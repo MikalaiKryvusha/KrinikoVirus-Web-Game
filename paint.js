@@ -1,7 +1,7 @@
-import { randomSource, RADIUS } from './match.js'
+import { randomSource, RADIUS, palette } from './match.js'
 
-const colors = ['#4fffe1','#ff507e']
-const shades = ['#006b82','#922049']
+const colors = palette
+const shades = ['#006b82','#922049','#2448ab','#af4f14','#8031b3','#3d843a','#736344','#8e266b']
 function disk(c,x,y,r,fill,line,width=1) {
   c.beginPath()
   c.arc(x,y,r,0,Math.PI*2)
@@ -75,7 +75,7 @@ function cell(team) {
   const c=el.getContext('2d'), col=colors[team], shade=shades[team]
   c.translate(320,320)
   glow(c,0,0,320,col+'62')
-  const count=team?13:19
+  const count=[19,13,16,11,15,12,17,14][team]
   for (let i=0;i<count;i++) {
     c.save()
     c.rotate((i+rnd()*.23)*2*Math.PI/count)
@@ -89,7 +89,7 @@ function cell(team) {
     c.lineTo(9,-h)
     c.quadraticCurveTo(3,-140,20,-112)
     c.fill();c.stroke()
-    if (team) {
+    if (team%2) {
       c.beginPath(); c.moveTo(-20,-h+6); c.lineTo(0,-h-24);c.lineTo(20,-h+6);c.closePath()
       c.fillStyle=col; c.fill()
     } else disk(c,0,-h,15,col,'#ceffff',3)
@@ -120,13 +120,17 @@ function cell(team) {
   return el
 }
 const art=[cell(0),cell(1)]
-const tiny=art.map((image,t)=>{
+const tiny=[]
+function sprite(t){
+  if(tiny[t])return tiny[t]
+  const image=art[t]??cell(t)
   const el=layer(56), c=el.getContext('2d')
   c.drawImage(image,0,0,56,56)
   disk(c,28,28,7,shades[t],colors[t],3)
   disk(c,25,25,3,'white')
+  tiny[t]=el
   return el
-})
+}
 
 export function backdrop(w,h,menu) {
   const el=layer(w,h), c=el.getContext('2d'), rand=randomSource(284)
@@ -199,7 +203,7 @@ function marker(c,q,t,clock) {
   c.restore()
 }
 
-export function paint(c, m, bg, cursor, preview) {
+export function paint(c, m, bg, cursors, previews) {
   const time=m.ticks/60
   c.drawImage(bg,0,0,m.w,m.h)
   for(const p of m.sites) {
@@ -222,34 +226,27 @@ export function paint(c, m, bg, cursor, preview) {
   }
   for(const u of m.units) {
     const size=18+2*Math.sin(time*3+u.phase)
-    c.drawImage(tiny[u.team],u.x-size/2,u.y-size/2,size,size)
+    c.drawImage(sprite(m.players[u.team].color-1),u.x-size/2,u.y-size/2,size,size)
     if (u.contact===m.ticks) disk(c,u.x,u.y,2.4,'#ffecbacc')
   }
   for(const e of m.effects) {
     c.globalAlpha=Math.max(0,1-e.age/.42)
-    disk(c,e.x,e.y,6+e.age*55,null,e.collision?'white':colors[e.team],2)
+    disk(c,e.x,e.y,6+e.age*55,null,e.collision?'white':colors[m.players[e.team].color-1],2)
   }
   c.globalAlpha=1
-  for (const t of [1,0]) for(const q of m.players[t].flags) marker(c,flagGeometry(q,m,c.canvas.clientWidth,c.canvas.clientHeight),t,time)
-  // A flag or a dense colony must not hide the resource it controls.
-  for (const p of m.sites) {
-    for(let i=0;i<4;i++) {
-      const a=i*Math.PI/2+time*.4
-      const x=p.x+Math.sin(a)*37, y=p.y+Math.cos(a)*37
-      disk(c,x,y,4.2,'#ffd772','#725416',1)
-    }
-  }
-  if(preview) {
+  for(const p of m.players) for(const q of p.flags)
+    marker(c,flagGeometry(q,m,c.canvas.clientWidth,c.canvas.clientHeight),p.color-1,time)
+  if(previews)for(const preview of previews) {
     c.save()
     c.globalAlpha=.72
     const q=flagGeometry(preview,m,c.canvas.clientWidth,c.canvas.clientHeight)
     c.translate(q.x,q.y)
     c.scale(1.55,1.55)
-    marker(c,{x:0,y:0,side:q.side},0,time)
+    marker(c,{x:0,y:0,side:q.side},preview.color-1,time)
     c.restore()
   }
-  if(cursor) {
-    disk(c,cursor.x,cursor.y,18,null,'#ffffff',3)
+  for(const cursor of cursors||[]) {
+    disk(c,cursor.x,cursor.y,18,null,colors[cursor.color-1],3)
     disk(c,cursor.x,cursor.y,3,'white')
   }
 }
