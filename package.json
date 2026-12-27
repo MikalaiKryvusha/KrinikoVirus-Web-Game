@@ -1,0 +1,14 @@
+{
+  "name": "krinikovirus",
+  "scripts": {
+    "kaif:version": "node .kaif/kaif-core.mjs version",
+    "kaif:check": "node .kaif/kaif-core.mjs check",
+    "kaif:update": "node .kaif/kaif-core.mjs update",
+    "start": "node tools/serve.mjs",
+    "build": "node tools/check.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "browser": "node tests/browser.mjs"
+  },
+  "private": true,
+  "type": "module"
+}

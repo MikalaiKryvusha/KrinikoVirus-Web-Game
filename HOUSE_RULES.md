@@ -1,0 +1,13 @@
+# Working agreements
+
+[OWNER] 27 December 2026. Preserve KrinikoVirus as the working title. The project lives in its own folder and RemoteLLM entry. Use Russian in chat. Write internal technical documents and code comments in English. Keep player text in both languages and extend through the catalogue.
+
+- Read GOAL.md and the current plan. Consult the KUIPS sheet and its library before UI work. Keep proposals separate from approved designs. Confirm decisions with the owner. Search for new development tools and get agreement before installing anything.
+- Draw our own vectors and textures, implement shaders and sound. Music is a separate Gemini prompt workflow. Preserve attribution. KAIF-LICENSE covers KAIF only. A license for the game has not been chosen.
+- Use the common machine voice policy at D:/work/_devtools/silero_tts/VOICE_RULES.md on the owner's machine. Never check in private voice files or local connection details. Use direct HTTPS links verified in a phone viewport.
+- Protect frame time. Test changed features through real input, with boundaries, failed actions and retries. Record the device and workload. Never infer hardware results from emulation.
+- Use the public KAIF writing portrait locally as AUTHOR_STYLOMETRY.md. Keep it ignored. Check public copy with npm run build.
+
+## Stands, environments and devices
+
+This checkout used Node 24 and the existing sibling KUIPS 1.3.1 checkout. Run npm start and open the address it prints. Use npm test and npm run browser. The browser test can use Playwright installed in the project or in KUIPS. No dependencies are required to play. Keep device verification separate from browser emulation.
