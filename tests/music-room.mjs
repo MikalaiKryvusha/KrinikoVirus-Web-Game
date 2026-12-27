@@ -57,6 +57,7 @@ try{
   await p.tap('#play')
   await p.click('#last')
   await p.tap('#begin')
+  await p.tap('#action')
   await p.waitForSelector('#player.playing')
   const title=await p.innerText('#trackTitle')
   await p.waitForFunction(t=>document.getElementById('trackTitle').textContent!==t,title)

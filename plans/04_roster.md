@@ -21,3 +21,7 @@
 [OWNER] 01:15. Select the win condition before setting up colonies. Include the original kill, colony size and survival ideas. See interview 004.
 
 [AI] Trial criteria for the additional modes: two minutes each. Hunt counts mutual enemy kills and breaks ties by surviving population. Bloom counts living viruses at finish. Survival starts with 12 and counts the best continuous 1–20 interval among allied colonies. Interview 004 is pending.
+
+[OWNER] 01:29. Remove field tips and wait for confirmation on a modal before each game, including rematches. [AI] Each connected device confirms once before the synchronized clock starts.
+
+[OWNER] 28 December 2026 01:30:55 +03:00. Timed autonomous finish until 01:45:55 +03:00, then soft closure. Complete the confirmation flow and deployment, verify published play, then hand over the project.

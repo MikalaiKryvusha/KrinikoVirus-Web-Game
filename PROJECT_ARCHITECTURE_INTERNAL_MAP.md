@@ -13,3 +13,5 @@ The initial document paints a small loader, preloads modules, activates the styl
 Flag order is canonicalized on placement and movement. A new random direction is sampled by distance alone. Inertia slows resampling and retains velocity between choices. Site position, lifetime and birth chance use their own seeded stream, independent of movement and combat. An empty field recovers sooner.
 
 A unit’s team field is the colony index. Each player’s team is the alliance number (1–4). A human controls only the selected source. An online guest joins one seat. The Sites worker maintains a room clock and ordered command history. Coordinates remain in each browser. Late commands trigger replay from the seed. The SHA-256 digest on a network pause is a diagnostic only. The room service never receives the digest.
+
+The brief state holds tick zero and shows only the selected win condition and OK. Offline confirmation enters play directly. The room holds an awaiting list for the host device and each invited seat. The last confirmation schedules a shared start. Manual resume cannot override the awaiting list. No field hint area exists.

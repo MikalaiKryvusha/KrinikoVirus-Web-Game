@@ -52,6 +52,19 @@ function change(r,b,now) {
       check(host,403)
       validateStart(r,b)
       r.start=now+1200
+      if(b.confirm){
+        r.start=r.paused=now
+        r.awaiting=[-1,...Object.keys(r.seats).map(Number)]
+      }
+      break
+    case 'confirm':
+      check(r.start,409)
+      if(!r.awaiting?.length)return
+      r.awaiting=r.awaiting.filter(id=>id!==(host?-1:Number(guest)))
+      if(!r.awaiting.length){
+        r.paused=null
+        r.start=now+1200
+      }
       break
     case 'order': {
       check(r.start&&!r.paused&&integer(b.seat,0,3),409)
@@ -71,7 +84,7 @@ function change(r,b,now) {
       if(!r.paused)r.paused=now
       break
     case 'resume':
-      check(r.start,409)
+      check(r.start&&!r.awaiting?.length,409)
       if(r.paused){r.start+=now-r.paused;r.paused=null}
       break
     case 'leave':
@@ -88,7 +101,7 @@ function view(r,b,now){
   return {room:r.id,closed:!!r.closed,ready:Object.keys(r.seats).filter(k=>r.seats[k].ready).map(Number),
     left:Object.keys(r.seats).filter(k=>r.seats[k].left).map(Number),
     ticket:host&&b.op==='invite'?r.seats[b.seat].ticket:undefined,
-    match:r.match??null,tick:r.start?at(r,now):0,paused:!!r.paused,
+    awaiting:r.awaiting??[],match:r.match??null,tick:r.start?at(r,now):0,paused:!!r.paused,
     cursor,orders:r.orders.slice(cursor)}
 }
 export async function exchange(db,b) {

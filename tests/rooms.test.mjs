@@ -26,7 +26,18 @@ test('three invitations, replay cursor, duplicate rejection, slot limits and exp
   const players=participants.map((_,seat)=>({seat,role:seat?'guest':'human',team:1+seat%2,color:1+seat,level:3,temper:3}))
   const config={players,mode:'last',w:1280,h:720}
   await assert.rejects(request('start',config,participants[1]),e=>e===403)
-  await request('start',config)
+  const pregame=await request('start',{...config,confirm:true})
+  assert.equal(pregame.tick,0)
+  assert.equal(pregame.awaiting.length,4)
+  await assert.rejects(request('resume'),e=>e===409)
+  for(const id of participants.slice(0,-1)){
+    const state=await request('confirm',{},id)
+    assert.equal(state.tick,0)
+    assert.equal(state.paused,true)
+  }
+  const go=await request('confirm',{},participants.at(-1))
+  assert.equal(go.paused,false)
+  assert.equal(go.awaiting.length,0)
   const order={seat:3,kind:'add',point:{x:50,y:15},key:randomUUID()}
   await assert.rejects(request('order',order,participants[1]),e=>e===403)
   await request('order',order,participants[3])

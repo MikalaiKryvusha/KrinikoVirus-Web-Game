@@ -41,6 +41,7 @@ try{
   await p.tap('#play')
   await p.click('#last')
   await p.tap('#begin')
+  await p.tap('#action')
   await p.waitForSelector('#player.playing[data-size=small]')
   const checkNote=async()=>assert.ok(await p.locator('#discMark').evaluate(el=>{
     // Measure against the disc before the entire stage rotates on portrait screens.
@@ -82,7 +83,7 @@ try{
   await p.waitForSelector('#player',{state:'hidden'})
   assert.equal(await p.evaluate(()=>document.elementFromPoint(innerWidth-36,36).id),'field')
   await p.touchscreen.tap(390-36,36)
-  assert.equal(await p.locator('#hint').textContent(),'')
+  assert.equal(await p.locator('#hint').count(),0)
   await p.keyboard.press('m')
   await p.waitForSelector('#player[data-size=large]')
   await checkNote()
@@ -106,6 +107,7 @@ try{
   await p.tap('#play')
   await p.click('#last')
   await p.tap('#begin')
+  await p.tap('#action')
   await p.tap('#openPlayer')
   assert.ok(await p.evaluate(()=>testAudio.paused))
   assert.equal(await p.locator('#cardStars .lit').count(),0)
@@ -117,6 +119,7 @@ try{
   await desktop.click('#play')
   await desktop.click('#last')
   await desktop.click('#begin')
+  await desktop.click('#action')
   await desktop.waitForSelector('#player.playing')
   const small=await desktop.locator('#openPlayer').boundingBox()
   await desktop.mouse.move(small.x+small.width/2,small.y+small.height/2)
@@ -142,6 +145,7 @@ try{
   await offline.click('#play')
   await offline.click('#last')
   await offline.click('#begin')
+  await offline.click('#action')
   await offline.waitForSelector('#player.empty')
   const files=offline.locator('#audioFiles')
   await files.setInputFiles([{name:'broken.wav',mimeType:'audio/wav',buffer:Buffer.from('x')},

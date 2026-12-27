@@ -121,10 +121,9 @@ svg { display:block; width:22px; height:22px }
 h2 { font-size:32px; letter-spacing:-.04em; margin:0 0 24px }
 #rules { line-height:1.5; text-align:left; margin-bottom:24px }
 small { color:var(--soft) }
-#hud,#foot { position:absolute; display:flex; align-items:center; gap:12px; pointer-events:none; font-variant-numeric:tabular-nums; text-shadow:0 1px 5px #010817 }
+#hud { position:absolute; display:flex; align-items:center; gap:12px; pointer-events:none; font-variant-numeric:tabular-nums; text-shadow:0 1px 5px #010817 }
 #hud { left:50%; top:var(--top); width:max-content; transform:translateX(-50%); font-size:14px }
-#hud,#hint:not(:empty) { background:#0414208c; border-radius:20px; padding:5px 12px }
-#foot { bottom:var(--bottom); right:max(14px,env(safe-area-inset-right)); max-width:42cqw; color:var(--soft); font-size:13px }
+#hud { background:#0414208c; border-radius:20px; padding:5px 12px }
 #clock { font-weight:650; color:#d5e0eb; text-align:center }
 .count { display:flex; align-items:center; gap:8px; white-space:nowrap }
 .me { color:var(--mint) }
@@ -348,4 +347,18 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
   #choose #modes { gap:3px }
   #choose #modes button { min-height:42px; padding-block:4px }
   #modeBack { min-height:35px; margin:0 auto }
+}
+
+#stage[data-state=brief] #overlay { background:#010b16a3; backdrop-filter:blur(4px) }
+#stage[data-state=brief] .panel { width:min(440px,83cqw); padding:clamp(16px,4cqh,32px); background:#071b2cf5 }
+#stage[data-state=brief] h2 { margin:0 0 12px }
+#ruleIcon svg { margin:auto; width:38px; height:38px; color:var(--mint) }
+#winRule { font-size:17px; line-height:1.45; margin:14px auto; text-wrap:balance }
+#controlRule,#readyState { color:var(--soft); margin:12px auto }
+#controlRule:empty,#readyState:empty {display:none}
+#stage[data-state=brief] #action {width:min(230px,100%);margin:18px auto 0;min-height:48px}
+@container(max-height:360px) {
+  #stage[data-state=brief] .panel {padding:12px 20px}
+  #winRule {margin:8px auto;font-size:15px}
+  #stage[data-state=brief] #action {margin-top:8px}
 }

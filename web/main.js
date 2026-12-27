@@ -1,6 +1,6 @@
 import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
-import { modeSeconds, metric, palette, teamScores, FIRST_SITE, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
+import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language } from './text.js'
 import { backdrop, paint, flagGeometry, prepareTexture } from './paint.js'
@@ -44,7 +44,6 @@ for(const id of modes){
 }
 let audio, sound=read('sound')!=='off'
 let backgroundMode, m, state='home', bg, cursors=new Map(), padUse=false, accumulator=0, lastTime=0
-let notice='', expires=0
 
 function tone(hz, end=hz*1.25, length=.12) {
   if(!sound || !window.AudioContext) return
@@ -111,6 +110,7 @@ function panel(joining){
   $('inviteBox').hidden=joining
   $('joinBox').hidden=!joining
   $('roomStatus').textContent=''
+  $('retryRoom').hidden=true
 }
 function roomRefresh(){
   lobby.render()
@@ -130,6 +130,12 @@ const net=linkRoom({
     show(value?'pause':'play')
     if(value)refreshSnapshot()
   },
+  gate: (needMe,n)=>{
+    $('readyState').textContent=needMe?'':t.waitConfirm+' '+n
+    $('action').hidden=!needMe
+    $('action').disabled=false
+    $('back').hidden=needMe
+  },
   notice:netNotice,
   closed:()=>{hidePanel();home();netNotice('expired')}
 })
@@ -147,9 +153,12 @@ async function invitation(seat){
     $('copyInvite').disabled=$('shareInvite').disabled=false
     $('roomStatus').textContent=net.joined(seat)?t.joined:t.waiting
   }catch{
+    if(seat!==panelSeat)return
     $('roomStatus').textContent=t.networkError
+    $('retryRoom').hidden=false
   }
 }
+$('retryRoom').onclick=()=>invitation(panelSeat)
 $('copyInvite').onclick=async()=>{
   const input=$('inviteLink')
   try{await navigator.clipboard.writeText(input.value);$('roomStatus').textContent=t.copied}
@@ -242,7 +251,7 @@ function show(next) {
   $('stage').dataset.state=state
   $('stage').classList.toggle('active',!!m)
   $('home').hidden=$('home').inert=!!m
-  $('hud').hidden=$('foot').hidden=!m
+  $('hud').hidden=!m
   $('pause').hidden=state!=='play'
   $('overlay').hidden=['play','home','choose','setup','preferences','library'].includes(state)
   $('intro').hidden=state!=='home'
@@ -253,14 +262,23 @@ function show(next) {
   music.show(state)
   $('home').inert=$('hud').inert=!$('overlay').hidden
   if (!$('overlay').hidden) {
-    const help=state==='help'
+    const help=state==='help',brief=state==='brief'
     $('heading').textContent=state==='result'?t.teamWin+' '+m.winner:t[state]
     $('action').textContent=t[help?'ok':state==='pause'?'resume':'again']
-    $('action').hidden=net.active() && state!=='pause'
+    $('action').hidden=net.active() && state!=='pause' && !brief
     $('rules').hidden=!help
-    $('back').hidden=help
-    $('stats').hidden=help
-    if(!help)scoreboard()
+    $('back').hidden=help||brief
+    $('stats').hidden=help||brief
+    $('modeRules').hidden=!brief
+    if(brief){
+      const seconds=modeSeconds[m.mode]
+      $('heading').textContent=t[modeText[m.mode]]
+      $('ruleIcon').innerHTML=icon(m.mode)
+      $('winRule').textContent=t[m.mode+'Info']
+      $('controlRule').textContent=seconds?t.limitTime+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):''
+      $('readyState').textContent=''
+      $('action').textContent=t.confirm
+    }else if(!help)scoreboard()
     focus($('action'))
   } else if(!m) focus($(state==='home'?'play':state==='choose'?mode:state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
   lastTime=performance.now()
@@ -351,9 +369,11 @@ function beginMatch(roster,seed,w,h,rule){
     cursors.set(p.id,{x:w/2,y:h/2,color:p.color})
   }
   setupHud()
-  accumulator=0;notice='first';expires=0
-  show('play')
-  resize();hud();tone(220,560,.24)
+  accumulator=0
+  show('brief')
+  resize()
+  paint(ctx,m,bg,cursors.values(),null)
+  hud()
 }
 function start() {
   lobby.sync(padList())
@@ -388,15 +408,27 @@ $('done').onclick=home
 $('begin').onclick=start
 $('pause').onclick=pause
 $('help').onclick=()=>show('help')
-$('action').onclick=()=>state==='help'?home():state==='pause'?pause():start()
+$('action').onclick=()=>{
+  if(state==='brief'){
+    tone(220,560,.24)
+    if(!net.active())return show('play')
+    $('action').disabled=true
+    net.confirm().catch(()=>{
+      $('action').disabled=false
+      $('readyState').textContent=t.networkError
+    })
+    return
+  }
+  if(state==='help')home()
+  else if(state==='pause')pause()
+  else start()
+}
 $('back').onclick=home
 document.addEventListener('visibilitychange',()=>{if(document.hidden && state==='play') pause()})
 
 function hud() {
-  if (m.ticks>=FIRST_SITE && !expires) expires=510
   const timed=!!modeSeconds[m.mode]
   function set(id,val){if($(id).textContent!==String(val)) $(id).textContent=val}
-  let active=0,locals=0
   for(const p of m.players){
     const id=p.id===0?'mine':p.id===1?'theirs':'colony'+p.id
     set(id,p.count)
@@ -404,11 +436,9 @@ function hud() {
     if(m.mode==='time')set('points'+p.id,'★'+score(p))
     if(m.mode==='survival')set('points'+p.id,Math.floor(p.longest*STEP)+t.seconds)
     $(id).closest('.count').classList.toggle('out',!p.count)
-    if(p.control){locals++;if(p.count)active++}
   }
   const sec=timed?Math.ceil(modeSeconds[m.mode]-m.ticks*STEP):Math.floor(m.ticks*STEP)
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))
-  set('hint',active && m.ticks<expires?(t[notice]??''):locals&&!active?t.out:'')
 }
 function hasControl(id){
   return m?.players.find(p=>p.control===id && p.count>0)
@@ -467,8 +497,6 @@ function command(user,p,hit=flagAt(user,p,false)) {
     action=hit?'remove':user.flags.length>=10?'limit':'add'
     if(action!=='limit')net.order(user,action,hit??p)
   }else action=flag(m,user.id,hit??p,0)
-  notice=action==='limit'?'limit':action==='remove' && m.sites.length?'first':''
-  expires=m.ticks+(action==='limit'?140:220)
   if (action==='add') tone(540,980)
   else if(action==='remove') tone(470,195)
   else tone(145,84)
@@ -512,7 +540,7 @@ field.onpointerup=e=>{
   if(!held && !moved) command(user,source,source)
   if(held && moved) {
     const movedFlag=net.active()?(net.order(user,'move',source,end),true):moveFlag(m,user.id,source,end)
-    if(movedFlag) { tone(460,750); expires=m.ticks }
+    if(movedFlag)tone(460,750)
     else tone(145,84)
   }
 }

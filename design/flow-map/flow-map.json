@@ -39,6 +39,9 @@
      "click": "#begin"
     },
     {
+     "click": "#action"
+    },
+    {
      "wait": "#hud"
     },
     {
@@ -62,6 +65,9 @@
     },
     {
      "click": "#begin"
+    },
+    {
+     "click": "#action"
     },
     {
      "click": "#pause"
@@ -96,6 +102,9 @@
     },
     {
      "click": "#begin"
+    },
+    {
+     "click": "#action"
     },
     {
      "click": "#field"
@@ -167,6 +176,9 @@
      "click": "#begin"
     },
     {
+     "click": "#action"
+    },
+    {
      "wait": "#player.playing"
     }
    ],
@@ -190,6 +202,9 @@
     },
     {
      "click": "#begin"
+    },
+    {
+     "click": "#action"
     },
     {
      "wait": "#player.playing"
@@ -294,6 +309,9 @@
     },
     {
      "click": "#begin"
+    },
+    {
+     "click": "#action"
     }
    ],
    "file": "design/flow-map/screens/cpu.webp",
@@ -314,6 +332,27 @@
    "file": "design/flow-map/screens/modesPage.webp",
    "x": 3400,
    "y": 5702
+  },
+  {
+   "id": "brief",
+   "name": "Правила режима",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#growth"
+    },
+    {
+     "click": "#begin"
+    }
+   ],
+   "file": "design/flow-map/screens/brief.webp",
+   "x": 380,
+   "y": 6960
   }
  ],
  "links": [
@@ -458,6 +497,16 @@
      0
     ]
    ]
+  },
+  {
+   "name": "Начало боя",
+   "places": [
+    [
+     "brief",
+     0,
+     0
+    ]
+   ]
   }
  ],
  "library": {
@@ -509,6 +558,9 @@
      },
      {
       "click": "#begin"
+     },
+     {
+      "click": "#action"
      }
     ]
    },
@@ -566,6 +618,9 @@
       "click": "#begin"
      },
      {
+      "click": "#action"
+     },
+     {
       "wait": "#player.playing"
      },
      {
@@ -615,10 +670,15 @@
    "name": "Состав партии",
    "y": 5702,
    "height": 878
+  },
+  {
+   "name": "Начало боя",
+   "y": 6960,
+   "height": 878
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 7080
+  "height": 8338
  }
 }

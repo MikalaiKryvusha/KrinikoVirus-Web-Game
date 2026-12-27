@@ -14,7 +14,7 @@ export function applyOrder(m,o){
   else if(o.kind==='add'&&!old)flag(m,player.id,o.point,0)
 }
 
-export function linkRoom({ready,begin,paused,notice,closed}){
+export function linkRoom({ready,begin,paused,notice,closed,gate}){
   let session=null
   const waiting=new Map()
   function reset(){
@@ -51,14 +51,24 @@ export function linkRoom({ready,begin,paused,notice,closed}){
     if(res.paused && res.tick<s.simulated)s.rewind=true
     s.tick=res.tick
     s.stamp=performance.now()
-    if(s.paused!==res.paused){s.paused=res.paused;paused(res.paused)}
+    if(res.awaiting?.length){
+      s.waiting=true
+      gate(res.awaiting.includes(s.guest??-1),res.awaiting.length)
+      return
+    }
+    if(s.waiting || s.paused!==res.paused || s.entered!==true){
+      s.entered=true
+      s.waiting=false
+      s.paused=res.paused
+      paused(res.paused)
+    }
   }
   function request(s,op,data={}){
     const run=async()=>{
       if(s!==session && op!=='leave')return
       const res=await fetch(roomURL,{method:'POST',headers:{'Content-Type':'text/plain'},
         body:JSON.stringify({op,room:s.room,auth:s.auth,cursor:s.orders.length,...data}),
-        credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7000)})
+        credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(['create','invite','join'].includes(op)?18000:7000)})
       if(!res.ok)throw Object.assign(Error('Room unavailable'),{status:res.status})
       const reply=await res.json()
       if(s!==session)return
@@ -129,7 +139,7 @@ export function linkRoom({ready,begin,paused,notice,closed}){
     if(!s||s.started)return
     s.bindings=Object.fromEntries(roster.filter(p=>p.role==='human').map(p=>[p.seat,p.control]))
     const players=roster.map(({role,seat,team,color,level,temper})=>({role,seat,team,color,level,temper}))
-    await request(s,'start',{players,w,h,mode})
+    await request(s,'start',{players,w,h,mode,confirm:true})
     poll(s)
   }
   function order(user,kind,point,end){
@@ -169,7 +179,7 @@ export function linkRoom({ready,begin,paused,notice,closed}){
     if(s?.room)request(s,'leave').catch(()=>{})
     reset()
   }
-  return {invite,join,revoke,start,order,advance,pause,leave,
+  return {invite,join,revoke,start,order,advance,pause,leave,confirm:()=>request(session,'confirm'),
     isPaused:()=>!!session?.paused,active:()=>!!session?.started,guest:()=>session?.guest!=null,
     joined:seat=>session?.ready.includes(seat)??false}
 }

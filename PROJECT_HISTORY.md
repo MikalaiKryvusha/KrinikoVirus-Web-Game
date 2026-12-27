@@ -46,3 +46,5 @@
 [OWNER] 00:31–01:11. Two to four independent colonies, colours, alliances, devices, all-AI lineups and invited players. Decision 002 permits watching an ally after elimination, 003 authorizes the public Sites service. Upper centre counters, a fixed top-left music card and relief from long dry spells on growth sites.
 
 [OWNER] 01:15. Choose a mode on a separate screen before selecting opponents. Added Hunt, Bloom and Survival to elimination and the timed score match. [AI] Survival is a trial while interview 004 is open.
+
+[OWNER] 01:29. Each match opens on its rule with one confirmation button. No field tips. [AI] A network match waits for each device to confirm before advancing.
