@@ -83,9 +83,6 @@
     <button id="fullscreen" class="icon" aria-pressed="false"></button>
     <div id="screenMessage" role="status" hidden></div>
     <button id="pause" hidden class="icon" data-label="pause" data-icon="pause"></button>
-    <div id="foot" hidden>
-      <span id="hint" role="status"></span>
-    </div>
     <div id="home">
       <section id="intro">
         <h1>Krinik-<span>O-Virus</span></h1>
@@ -170,6 +167,7 @@
           <button id="joinMatch" class="primary" data-t="joinMatch"></button>
         </div>
         <p id="roomStatus" role="status"></p>
+        <button id="retryRoom" class="primary" hidden data-t="againRoom"></button>
         <button id="roomBack" data-t="returnSettings"></button>
       </section>
     </div>
@@ -178,6 +176,12 @@
         <h2 id="heading"></h2>
         <div id="rules" hidden>
           <p data-t="rule1"></p><p data-t="rule2"></p><p data-t="rule3"></p><small data-t="controls"></small>
+        </div>
+        <div id="modeRules" hidden>
+          <div id="ruleIcon" aria-hidden="true"></div>
+          <p id="winRule"></p>
+          <p id="controlRule"></p>
+          <p id="readyState" role="status"></p>
         </div>
         <div id="stats"></div>
         <p id="reconnect" hidden role="status"></p>

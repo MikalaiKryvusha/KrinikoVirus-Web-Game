@@ -1,5 +1,7 @@
 export const strings = {
   ru: {
+    againRoom:'Повторить',
+    confirm:'ОК',limitTime:'Время партии',waitConfirm:'Ожидаем подтверждения от игроков ·',
     chooseMode:'Режим игры', changeMode:'К режимам', hunt:'Охота', growthMode:'Расцвет', survival:'Выживание',
     bestRun:'Рекорд', seconds:'с', teamResult:'Результат команд',
     killsHint:'Больше всего убитых врагов', growthHint:'Самая большая колония на финише', survivalHint:'Дольше всех продержаться малым роем',
@@ -34,7 +36,6 @@ export const strings = {
     help: 'Как играть', pause: 'Пауза', resume: 'Продолжить', menu: 'В меню', again: 'Ещё партия',
     win: 'Победа', lose: 'Поражение', tied: 'Ничья', born: 'Выросло', kills: 'Убито', points: 'Очки',
     total: 'Вирусы', growth: 'Точка роста', limit: 'Уже 10 флагов. Снимите один из них.',
-    first: 'Поставьте флаг на золотой точке',
     rule1: 'Выберите цвет и команду. Союзники не атакуют друг друга. У золотых точек вирусы размножаются, вдали от них постепенно гибнут.',
     rule2: 'Коснитесь поля, чтобы поставить флаг. Коснитесь ещё раз, чтобы снять. Для переноса удерживайте флаг, перетащите и отпустите. Все ваши флаги тянут колонию одновременно. Ближний флаг притягивает сильнее. До далёкого может не добраться никто.',
     rule3: 'Вирусы могут пережить короткое столкновение. Затяжная схватка опасна для обоих. Соберите силы и перехватите соперника у новой точки роста.',
@@ -42,6 +43,8 @@ export const strings = {
     ok: 'Понятно', empty: 'Поле битвы', pad: 'Стик · курсор     A · флаг     Start · пауза'
   },
   en: {
+    againRoom:'Retry',
+    confirm:'OK',limitTime:'Time limit',waitConfirm:'Waiting for players ·',
     chooseMode:'Game mode', changeMode:'Modes', hunt:'Hunt', growthMode:'Bloom', survival:'Survival',
     bestRun:'Record', seconds:'s', teamResult:'Team results',
     killsHint:'Most enemies killed', growthHint:'Largest living population at the finish', survivalHint:'Longest run with a small swarm',
@@ -76,7 +79,6 @@ export const strings = {
     help: 'How to play', pause: 'Paused', resume: 'Resume', menu: 'Main menu', again: 'Play again',
     win: 'Victory', lose: 'Defeat', tied: 'Draw', born: 'Born', kills: 'Kills', points: 'Score',
     total: 'Viruses', growth: 'Growth site', limit: '10 flags in play. Remove one first.',
-    first: 'Place a flag on a golden site',
     rule1: 'Pick a colour and a team. Allies never attack each other. Viruses multiply near golden sites and gradually die far from them.',
     rule2: 'Tap the field to plant a flag. Tap again to remove it. Hold, drag and release to move it. All your flags pull at once. Nearby flags pull harder. A distant flag might attract nobody.',
     rule3: 'Viruses can survive a brief encounter. Prolonged contact puts both at risk. Build up your numbers and intercept your opponent at a new site.',
