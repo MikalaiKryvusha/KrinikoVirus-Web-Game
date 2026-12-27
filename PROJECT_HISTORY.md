@@ -29,21 +29,21 @@
 
 ### 2026-12-27 — Foundation
 
-[OWNER] A new independent browser game. Working title KrinikoVirus, public repository KrinikoVirus-Web-Game, its own RemoteLLM entry. See GOAL.md and plans/01_foundation.md.
+[OWNER] A new independent browser game. Working title KrinikoVirus, public repository KrinikoVirus-Web-Game, its own RemoteLLM entry. See GOAL.md and plans/01_foundation.md. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 2, 346, 451 -->
 
-[OWNER] 22:24 +03:00. Continue game development in the original conversation for now. Keep the independent project and prepare RemoteLLM access.
+[OWNER] 22:24 +03:00. Continue game development in the original conversation for now. Keep the independent project and prepare RemoteLLM access. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 720 -->
 
 [OWNER] 22:26–23:04. Two opponent scales, a landscape interface with an unobtrusive overlay, scarce delayed sites, smaller and slower units, and a persistent random walk biased by flags. [AI] The earlier explicit destination experiment was removed. See the [movement tests](tests/rules.test.mjs).
 
 [OWNER] 23:21–23:29. Fullscreen toggle, slower motion and combat, larger touch target, hold and drag a flag to move it on release. [AI] Applied in the browser, portable edition and command interfaces. See reports/02_controls_and_pace.md.
 
-[OWNER] 27 December 23:39 to 28 December 00:00. Adapt the Unliminium music card, private phone upload, three supplied songs, Glass Slide Skirmish as the menu theme and equal eligibility in battle. Latest placement is top left. Show a single note at the lower left of the record and one per composition.
+[OWNER] 27 December 23:39 to 28 December 00:00. Adapt the Unliminium music card, private phone upload, three supplied songs, Glass Slide Skirmish as the menu theme and equal eligibility in battle. Latest placement is top left. Show a single note at the lower left of the record and one per composition. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 6884, 6934, 7905, 8085, 8233, 8460–8462 -->
 
 [OWNER] 28 December 00:06–00:10. Publish all three uploaded songs with a bilingual play link. Krinik-O-Virus replaces the working title KrinikoVirus. [AI] Keep the repository slug, private links, saves and storage paths stable.
 
 [OWNER] 00:14–00:20. Both sections open with matching descriptive headers. Distance takes precedence over past heading. The player leaves the field completely. Longer-lived sites should occasionally coexist or briefly vanish. [AI] See report 04.
 
-[OWNER] 00:31–01:11. Two to four independent colonies, colours, alliances, devices, all-AI lineups and invited players. Decision 002 permits watching an ally after elimination, 003 authorizes the public Sites service. Upper centre counters, a fixed top-left music card and relief from long dry spells on growth sites.
+[OWNER] 00:31–01:11. Two to four independent colonies, colours, alliances, devices, all-AI lineups and invited players. Decision 002 permits watching an ally after elimination, 003 authorizes the public Sites service. Upper centre counters, a fixed top-left music card and relief from long dry spells on growth sites. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 11028–11680, 12947–13611 -->
 
 [OWNER] 01:15. Choose a mode on a separate screen before selecting opponents. Added Hunt, Bloom and Survival to elimination and the timed score match. [AI] Survival is a trial while interview 004 is open.
 

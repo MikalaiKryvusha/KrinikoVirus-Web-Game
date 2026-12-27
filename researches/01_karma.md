@@ -1,6 +1,6 @@
 # KARMA in Krinik-O-Virus
 
-[OWNER] 27 December 2026. Keep the opponent simple. Interesting play should arise from the interaction of a few rules.
+[OWNER] 27 December 2026. Keep the opponent simple. Interesting play should arise from the interaction of a few rules. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 1211 -->
 
 Source: Mikalai Kryvusha, [KARMA draft 0.2, sections 0, 3, 5, 6 and 8](https://github.com/MikalaiKryvusha/KARMA/blob/0a5ca52916ed9c0bf4b22ba337b8144d054d2bb3/docs/MODEL.md). This is a game-specific adaptation. The colony makes one decision. Individual viruses respond to the field.
 

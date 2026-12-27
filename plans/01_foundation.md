@@ -13,9 +13,9 @@
 
 ## Landscape only
 
-[OWNER] 22:36. Use landscape exclusively. [OWNER] 22:41. Show landscape directly, with no rotation prompt or forced pause. Test transformed coordinates and live rotation in the same round. Test 844×390 and 1280×800.
+[OWNER] 22:36. Use landscape exclusively. [OWNER] 22:41. Show landscape directly, with no rotation prompt or forced pause. Test transformed coordinates and live rotation in the same round. Test 844×390 and 1280×800. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 1759, 2612 -->
 
-[OWNER] 22:37. Render the battlefield across the whole viewport. Check exact canvas bounds, corner placement, hit testing through each readout and the pause button. Do not reserve bars for the HUD.
+[OWNER] 22:37. Render the battlefield across the whole viewport. Check exact canvas bounds, corner placement, hit testing through each readout and the pause button. Do not reserve bars for the HUD. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 1880 -->
 
 ## Menu and scarcity
 
@@ -45,7 +45,7 @@
 
 [OWNER] 23:21–23:22. Top-right fullscreen toggle and slower motion. Matches currently end too quickly. [AI] Compare the same ten maps with a pilot who holds the nearest point against a balanced level-three opponent. Measure first contact and extinction. Verify organic dispersal and growth, both languages, mobile rotation, pause, denial, retry and browser exit. Preserve equal contact losses and the timed mode.
 
-[OWNER] 23:24. Viruses should survive longer in combat. Keep mutual kills, test a brush, sustained contact, separation, multiple opponents and retry. Validate the rules and observed round durations across seeds.
+[OWNER] 23:24. Viruses should survive longer in combat. Keep mutual kills, test a brush, sustained contact, separation, multiple opponents and retry. Validate the rules and observed round durations across seeds. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 5772 -->
 
 [OWNER] 23:29. Enlarge touch removal and allow hold, drag and release. [AI] Test 36 CSS pixels, nearest choice, ten occupied slots, held preview, release, interruption, cancellation and rotated touch. Old influence stays until release.
 
@@ -55,4 +55,4 @@ See [browser, simulation and interface checks](../reports/01_foundation.md).
 
 [AI] 23:31. Fullscreen, slower pacing, contact risk and the flag gesture are implemented. [Measurements and checks](../reports/02_controls_and_pace.md). The earlier travel and population measurements describe the first build.
 
-[OWNER] 23:33. Remove the post-placement removal hint. Check both locales and preserve the ten-flag warning and help. Prepare ten original Gemini prompts individually, with the owner’s musical reference in GOAL.md.
+[OWNER] 23:33. Remove the post-placement removal hint. Check both locales and preserve the ten-flag warning and help. Prepare ten original Gemini prompts individually, with the owner’s musical reference in GOAL.md. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 6449, 6460 -->

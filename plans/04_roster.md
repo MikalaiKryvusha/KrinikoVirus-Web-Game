@@ -16,12 +16,12 @@
 
 [OWNER] 01:03–01:05. Address long birth droughts, show cumulative kills, announce menu music and remove the browser tap highlight. [AI] Bound the wait to two seconds per occupied site and colony, subject to the capacity limit. Check entry, interruption, contact, independent sites, scoring and native focus.
 
-[OWNER] 01:11. Centre the HUD and keep the player anchored at top left at every width, including expanded. Overlap is permitted.
+[OWNER] 01:11. Centre the HUD and keep the player anchored at top left at every width, including expanded. Overlap is permitted. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 13544, 13557, 13611 -->
 
-[OWNER] 01:15. Select the win condition before setting up colonies. Include the original kill, colony size and survival ideas. See interview 004.
+[OWNER] 01:15. Select the win condition before setting up colonies. Include the original kill, colony size and survival ideas. See interview 004. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 13787, 13797 -->
 
 [AI] Trial criteria for the additional modes: two minutes each. Hunt counts mutual enemy kills and breaks ties by surviving population. Bloom counts living viruses at finish. Survival starts with 12 and counts the best continuous 1–20 interval among allied colonies. Interview 004 is pending.
 
-[OWNER] 01:29. Remove field tips and wait for confirmation on a modal before each game, including rematches. [AI] Each connected device confirms once before the synchronized clock starts.
+[OWNER] 01:29. Remove field tips and wait for confirmation on a modal before each game, including rematches. [AI] Each connected device confirms once before the synchronized clock starts. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 14750 -->
 
-[OWNER] 28 December 2026 01:30:55 +03:00. Timed autonomous finish until 01:45:55 +03:00, then soft closure. Complete the confirmation flow and deployment, verify published play, then hand over the project.
+[OWNER] 28 December 2026 01:30:55 +03:00. Timed autonomous finish until 01:45:55 +03:00, then soft closure. Complete the confirmation flow and deployment, verify published play, then hand over the project. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 14884 -->
