@@ -33,7 +33,9 @@ You play turquoise. Your viruses multiply around scarce golden sites. Away from 
 
 **Your opponent.** Difficulty affects reaction time and how well the rival judges a journey. Personality affects how much it will risk. Try a cautious master and an aggressive rookie on the same settings. [How the AI uses KARMA](researches/01_karma.md).
 
-**In development.** Local and online matches with friends, more ways to win and music are on the [roadmap](MASTER_PLAN.md). The working title may change.
+**Music.** Pick your own files in Settings → Music. During a match, tap the record at the top left or press M. Tap the record again to pause, rate the song with stars or select Next. Tap the selected star again to exclude the song from automatic playback. Volume and ratings are stored in this browser. The public download contains no recordings.
+
+**In development.** Local and online matches with friends and more ways to win are on the [roadmap](MASTER_PLAN.md). The working title may change.
 
 <a id="russian"></a>
 
@@ -70,7 +72,9 @@ You play turquoise. Your viruses multiply around scarce golden sites. Away from 
 
 **Соперник.** От сложности зависит, как быстро ИИ отреагирует и насколько точно оценит дорогу. От характера зависит, готов ли он рисковать. Попробуйте сыграть против осторожного мастера и агрессивного новичка.
 
-**В планах** игра с друзьями на одном устройстве и по сети, новые условия победы и музыка. KrinikoVirus пока рабочее название.
+**Музыка.** В настройках откройте «Музыку» и выберите свои файлы. Во время игры коснитесь пластинки вверху слева или нажмите M. Повторное нажатие на пластинку ставит музыку на паузу. Звёзды влияют на частоту воспроизведения. Чтобы исключить композицию из автоматического выбора, ещё раз нажмите выбранную звезду. Игра запомнит оценки и громкость в браузере. В открытом архиве аудиозаписей нет.
+
+**В планах** игра с друзьями на одном устройстве и по сети, новые условия победы. KrinikoVirus пока рабочее название.
 
 ---
 

@@ -1,5 +1,10 @@
 export const strings = {
   ru: {
+    music:'Музыка', volume:'Громкость музыки', next:'Дальше', chooseMusic:'С устройства',
+    returnSettings:'Назад', listening:'Включить музыку', silence:'Приостановить музыку',
+    noAudio:'Выберите композиции на устройстве.', stars:'Оценка', retryAudio:'Не удалось воспроизвести композицию.',
+    failedList:'Не удалось загрузить список. Откройте раздел ещё раз.', excluded:'Все композиции отключены.',
+    privateAudio:'Загрузить музыку',
     expand:'На весь экран', shrink:'Выйти из полноэкранного режима',
     unavailable:'В этом окне полноэкранный режим недоступен.',
     settings:'Настройки', begin:'Начать игру',
@@ -19,6 +24,11 @@ export const strings = {
     ok: 'Понятно', empty: 'Поле битвы', pad: 'Стик · курсор     A · флаг     Start · пауза'
   },
   en: {
+    music:'Music', volume:'Music volume', next:'Next', chooseMusic:'From device',
+    returnSettings:'Back', listening:'Play music', silence:'Pause music',
+    noAudio:'Choose audio files from your device.', stars:'Rating', retryAudio:'Could not play this track.',
+    failedList:'Could not load the library. Reopen this panel to retry.', excluded:'All tracks are disabled.',
+    privateAudio:'Upload music',
     expand:'Enter fullscreen', shrink:'Exit fullscreen',
     unavailable:'Fullscreen is unavailable in this window.',
     settings:'Settings', begin:'Start game',

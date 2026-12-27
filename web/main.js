@@ -1,4 +1,5 @@
 import { FIRST_SITE, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
+import { createMusic } from './music.js'
 import { strings, language } from './text.js'
 import { backdrop, paint, flagGeometry } from './paint.js'
 
@@ -71,12 +72,14 @@ fullscreenButton.onclick=async()=>{
   }
 }
 
+const music=createMusic({get:$,read,save,words:()=>t})
 function labels() {
   t=strings[locale]
   syncFullscreen()
   document.documentElement.lang=locale
   for(const el of document.querySelectorAll('[data-t]')) el.textContent=t[el.dataset.t]
   for(const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label',t[el.dataset.label])
+  music.render()
   $('locale').textContent=locale==='en'?'English':'Русский'
   $('speaker').innerHTML=icon(sound?'sound':'muted')
   $('sound').setAttribute('aria-pressed',String(sound))
@@ -124,10 +127,12 @@ function show(next) {
   $('home').hidden=$('home').inert=!!m
   $('hud').hidden=$('foot').hidden=!m
   $('pause').hidden=state!=='play'
-  $('overlay').hidden=['play','home','setup','preferences'].includes(state)
+  $('overlay').hidden=['play','home','setup','preferences','library'].includes(state)
   $('intro').hidden=state!=='home'
   $('setup').hidden=state!=='setup'
   $('preferences').hidden=state!=='preferences'
+  $('library').hidden=state!=='library'
+  music.show(state)
   $('home').inert=$('hud').inert=!$('overlay').hidden
   if (!$('overlay').hidden) {
     const help=state==='help'
@@ -142,7 +147,7 @@ function show(next) {
       $('stats').replaceChildren(...values.map(v=>{const el=document.createElement('span');el.textContent=v;return el}))
     }
     focus($('action'))
-  } else if(!m) focus($(state==='home'?'play':state==='setup'?'begin':'lang'))
+  } else if(!m) focus($(state==='home'?'play':state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
   lastTime=performance.now()
 }
 function start() {
@@ -160,6 +165,8 @@ function pause() { if (state==='play') show('pause'); else if(state==='pause') s
 $('play').onclick=()=>show('setup')
 $('begin').onclick=start
 $('settings').onclick=()=>show('preferences')
+$('musicSettings').onclick=()=>show('library')
+$('closeMusic').onclick=()=>show('preferences')
 $('cancel').onclick=$('done').onclick=home
 $('pause').onclick=pause
 $('help').onclick=()=>show('help')
@@ -256,8 +263,9 @@ field.onpointercancel=field.onlostpointercapture=e=>{
 window.addEventListener('blur',cancelGesture)
 window.addEventListener('pointerdown',()=>{padUse=false;document.querySelector('.pad')?.classList.remove('pad')},true)
 window.addEventListener('keydown',e=>{
-  if(e.key==='Escape' && !fullscreenActive()) !m?home():pause()
-  if(e.key===' ' && state==='play') { e.preventDefault();pause() }
+  if(state==='play' && e.code==='KeyM' && !e.repeat)music.reveal()
+  if(e.key==='Escape' && !fullscreenActive()) state==='library'?show('preferences'):!m?home():pause()
+  if(e.key===' ' && state==='play' && !e.target.closest('button,input,a')) { e.preventDefault();pause() }
 })
 
 let padAvailable=true
@@ -274,15 +282,27 @@ function gamepad(dt) {
   if(hit(9)||hit(1)) {
     if(state==='setup' && hit(9)) start()
     else if(state==='home' && hit(9)) show('setup')
+    else if(state==='library') show('preferences')
     else if(!m || m.winner!==null) home()
     else pause()
   } else if(state==='play'){
+    if(hit(3)) music.reveal()
+    if($('player').dataset.size==='large' && (hit(3)||hit(14)||hit(15)||hit(0))) {
+      const row=[$('vinyl'),...$('cardStars').children,$('skip')]
+      const index=Math.max(0,row.indexOf(document.activeElement))
+      const n=(index+Number(!!hit(15))-Number(!!hit(14))+row.length)%row.length
+      if(hit(0))row[n].click()
+      focus([$('vinyl'),...$('cardStars').children,$('skip')][n])
+      music.arm()
+      previous=keys
+      return
+    }
     const speed=dt*480
     cursor.x=clamp(cursor.x+axis(0)*speed,0,m.w)
     cursor.y=clamp(cursor.y+axis(1)*speed,0,m.h)
     if(hit(0)) command(cursor)
   } else if(padUse) {
-    const controls={home:['play','settings','help'],setup:['begin','last','time','level','temper','cancel'],preferences:['lang','sound','done']}
+    const controls={home:['play','settings','help'],setup:['begin','last','time','level','temper','cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic']}
     const items=(controls[state]??['action','back']).map($).filter(el=>!el.hidden)
     const index=Math.max(0,items.indexOf(document.activeElement))
     const el=items[index]

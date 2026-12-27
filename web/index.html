@@ -58,9 +58,40 @@
         <h2 data-t="settings"></h2>
         <button id="lang"><span data-t="language"></span><b id="locale"></b></button>
         <button id="sound"><span data-t="sound"></span><span id="speaker"></span></button>
+        <button id="musicSettings"><span data-t="music"></span><b id="settingsNote"></b></button>
         <button id="done" class="primary" data-t="menu"></button>
       </section>
+      <section id="library" hidden>
+        <h2 data-t="music"></h2>
+        <div class="level">
+          <label for="musicVolume" data-t="volume"></label>
+          <output id="musicPercent" for="musicVolume"></output>
+          <input type="range" min="0" max="100" step="1" id="musicVolume">
+        </div>
+        <div id="musicList"></div>
+        <div id="musicNotice" role="status"></div>
+        <div class="musicActions">
+          <a id="uploadLink" href="/" target="_blank" rel="noopener" data-t="privateAudio" hidden></a>
+          <input id="audioFiles" type="file" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.opus,.aac,.webm" multiple hidden>
+          <button id="chooseAudio" data-t="chooseMusic"></button>
+          <button id="closeMusic" class="primary" data-t="returnSettings"></button>
+        </div>
+      </section>
     </div>
+    <section id="player" hidden>
+      <button id="openPlayer" data-label="music"></button>
+      <div id="musicCard" inert>
+        <button id="vinyl"><span class="record"></span><span id="discMark"></span></button>
+        <div class="trackText">
+          <div id="trackTitle" dir="auto"></div>
+          <div class="needleLine"><span>◆</span></div>
+          <div class="playerRow">
+            <div class="starGroup" id="cardStars"></div>
+            <button id="skip"><span data-t="next"></span><span aria-hidden="true">»</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
     <div id="overlay" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="heading" class="panel">
         <h2 id="heading"></h2>

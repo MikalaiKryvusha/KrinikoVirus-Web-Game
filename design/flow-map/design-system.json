@@ -101,6 +101,20 @@
     "radius": "50%",
     "background": "rgba(5, 23, 41, 0.4)"
    }
+  },
+  {
+   "id": "player",
+   "name": "Карточка плеера",
+   "layer": "Музыка",
+   "selector": "#player",
+   "address": "/game",
+   "file": "design/flow-map/library/player.webp",
+   "measure": {
+    "width": 390,
+    "height": 108,
+    "radius": "0px",
+    "background": "rgba(0, 0, 0, 0)"
+   }
   }
  ],
  "missing": [],

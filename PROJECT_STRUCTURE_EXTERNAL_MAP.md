@@ -5,3 +5,5 @@
 - design/flow-map/ holds the KUIPS manifest, images and library. design/flow-map.html is the generated sheet. README.md uses the game's artwork.
 - tools/serve.mjs serves web/ only. tools/check.mjs checks the distribution and text. tools/play.mjs exposes a separate session through tools/cli.mjs and tools/mcp.mjs. tests/ covers simulation, browser and command input.
 - .kaif/ contains the deployed framework. npm run kaif:check checks it. See KAIF_FRAMEWORK.md and HOUSE_RULES.md.
+
+- web/music.js handles the player and library. tools/music-room.mjs and tools/music-room.html provide private upload and range playback. The music room reads the current portable build on each request. tests/music-browser.mjs and tests/music-room.mjs cover interaction and the private service.

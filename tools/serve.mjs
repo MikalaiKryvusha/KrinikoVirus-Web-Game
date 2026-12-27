@@ -4,10 +4,26 @@ import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.html':'text/html' }
-export function serve(port=0, allowed=()=>true) {
+export function serve(port=0, allowed=()=>true, fixtures=null) {
   const server=createServer(async (req,res)=>{
     if (!allowed(req)) return res.writeHead(403).end()
-    const file=req.url.split('?')[0].replace(/^\/$/,'/index.html')
+    const path=req.url.split('?')[0]
+    if(fixtures && path==='/tracks'){
+      res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(fixtures.examples))
+      return
+    }
+    if(fixtures && fixtures.examples.some(item=>path==='/audio/'+item.id)){
+      const data=fixtures.silence()
+      const seek=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range??'')
+      const start=seek?Number(seek[1]):0
+      const end=seek?.[2]?Math.min(data.length-1,Number(seek[2])):data.length-1
+      if(start>end){res.writeHead(416).end();return}
+      if(seek)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+data.length)
+      res.writeHead(seek?206:200,{'Content-Type':'audio/wav','Accept-Ranges':'bytes','Content-Length':end-start+1})
+      res.end(data.subarray(start,end+1))
+      return
+    }
+    const file=(fixtures && path==='/game')||path==='/'?'/index.html':path
     const type=mime[extname(file)]
     if(/^\/[a-z]+\.[a-z]+$/.test(file) && type) {
       try {
@@ -25,6 +41,7 @@ export function serve(port=0, allowed=()=>true) {
   })
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  const server=await serve(Number(process.env.PORT ?? 4173))
+  const fixtures=process.argv.includes('--kuips') ? await import('../tests/music-fixture.mjs') : null
+  const server=await serve(Number(process.env.PORT ?? 4173),undefined,fixtures)
   console.log('KrinikoVirus · http://127.0.0.1:'+server.address().port+'/')
 }

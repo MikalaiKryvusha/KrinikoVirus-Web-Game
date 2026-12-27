@@ -140,6 +140,75 @@
    "file": "design/flow-map/screens/help.webp",
    "x": 3400,
    "y": 3186
+  },
+  {
+   "id": "record",
+   "name": "Музыка в игре",
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#begin"
+    },
+    {
+     "wait": "#player.playing"
+    }
+   ],
+   "width": 844,
+   "height": 390,
+   "address": "/game",
+   "note": "Макет с тишиной для проверки плеера.",
+   "file": "design/flow-map/screens/record.webp",
+   "x": 380,
+   "y": 4444
+  },
+  {
+   "id": "expanded",
+   "name": "Оценка композиции",
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#begin"
+    },
+    {
+     "wait": "#player.playing"
+    },
+    {
+     "press": "m"
+    }
+   ],
+   "width": 844,
+   "height": 390,
+   "address": "/game",
+   "note": "Макет с тишиной для проверки плеера.",
+   "file": "design/flow-map/screens/expanded.webp",
+   "x": 1890,
+   "y": 4444
+  },
+  {
+   "id": "collection",
+   "name": "Список композиций",
+   "steps": [
+    {
+     "click": "#settings"
+    },
+    {
+     "click": "#musicSettings"
+    },
+    {
+     "wait": ".musicEntry"
+    }
+   ],
+   "width": 844,
+   "height": 390,
+   "address": "/game",
+   "note": "Макет с тишиной для проверки плеера.",
+   "file": "design/flow-map/screens/collection.webp",
+   "x": 3400,
+   "y": 4444
   }
  ],
  "links": [
@@ -172,6 +241,16 @@
    "from": "mobile",
    "to": "help",
    "label": "Правила"
+  },
+  {
+   "from": "record",
+   "to": "expanded",
+   "label": "Касание"
+  },
+  {
+   "from": "preferences",
+   "to": "collection",
+   "label": "Музыка"
   }
  ],
  "layout": [
@@ -225,6 +304,26 @@
     ],
     [
      "help",
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "Музыка",
+   "places": [
+    [
+     "record",
+     0,
+     0
+    ],
+    [
+     "expanded",
+     1,
+     0
+    ],
+    [
+     "collection",
      2,
      0
     ]
@@ -310,6 +409,27 @@
     "layer": "Команды",
     "selector": "#fullscreen",
     "address": "/"
+   },
+   {
+    "id": "player",
+    "name": "Карточка плеера",
+    "layer": "Музыка",
+    "selector": "#player",
+    "address": "/game",
+    "steps": [
+     {
+      "click": "#play"
+     },
+     {
+      "click": "#begin"
+     },
+     {
+      "wait": "#player.playing"
+     },
+     {
+      "press": "m"
+     }
+    ]
    }
   ]
  },
@@ -328,10 +448,15 @@
    "name": "Действия",
    "y": 3186,
    "height": 878
+  },
+  {
+   "name": "Музыка",
+   "y": 4444,
+   "height": 878
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 4564
+  "height": 5822
  }
 }

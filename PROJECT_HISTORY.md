@@ -36,3 +36,5 @@
 [OWNER] 22:26–23:04. Two opponent scales, a landscape interface with an unobtrusive overlay, scarce delayed sites, smaller and slower units, and a persistent random walk biased by flags. [AI] The earlier explicit destination experiment was removed. See the [movement tests](tests/rules.test.mjs).
 
 [OWNER] 23:21–23:29. Fullscreen toggle, slower motion and combat, larger touch target, hold and drag a flag to move it on release. [AI] Applied in the browser, portable edition and command interfaces. See reports/02_controls_and_pace.md.
+
+[OWNER] 27 December 23:39 to 28 December 00:00. Adapt the Unliminium music card, private phone upload, three supplied songs, Glass Slide Skirmish as the menu theme and equal eligibility in battle. Latest placement is top left. Show a single note at the lower left of the record and one per composition.
