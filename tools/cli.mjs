@@ -3,7 +3,7 @@ import { createSession } from './play.mjs'
 
 const play=createSession()
 const lines=process.argv.slice(2)
-if(!lines.length && process.stdin.isTTY) console.error('start [seed] [last|time] [level] [temper] · look · place x y · move x y toX toY · remove x y · advance seconds · quit')
+if(!lines.length && process.stdin.isTTY) console.error('start [seed] [last|time|kills|growth|survival] [level] [temper] · look · place x y · move x y toX toY · remove x y · advance seconds · quit')
 for await (const line of lines.length?lines:createInterface({input:process.stdin})) {
   const [name,...args]=line.trim().split(/\s+/)
   if(!name)continue

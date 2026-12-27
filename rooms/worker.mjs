@@ -8,7 +8,7 @@ const integer=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi
 function check(value,status=400){if(!value)throw status}
 
 function validateStart(r,b) {
-  check(!r.start && ['last','time'].includes(b.mode))
+  check(!r.start && ['last','time','kills','growth','survival'].includes(b.mode))
   check(integer(b.w,300,4500)&&integer(b.h,220,1800))
   const list=b.players
   check(Array.isArray(list)&&integer(list.length,2,4))

@@ -33,6 +33,9 @@
      "click": "#play"
     },
     {
+     "click": "#last"
+    },
+    {
      "click": "#begin"
     },
     {
@@ -53,6 +56,9 @@
    "steps": [
     {
      "click": "#play"
+    },
+    {
+     "click": "#last"
     },
     {
      "click": "#begin"
@@ -86,6 +92,9 @@
      "click": "#play"
     },
     {
+     "click": "#last"
+    },
+    {
      "click": "#begin"
     },
     {
@@ -105,6 +114,9 @@
    "steps": [
     {
      "click": "#play"
+    },
+    {
+     "click": "#last"
     }
    ],
    "file": "design/flow-map/screens/setup.webp",
@@ -149,6 +161,9 @@
      "click": "#play"
     },
     {
+     "click": "#last"
+    },
+    {
      "click": "#begin"
     },
     {
@@ -169,6 +184,9 @@
    "steps": [
     {
      "click": "#play"
+    },
+    {
+     "click": "#last"
     },
     {
      "click": "#begin"
@@ -221,6 +239,9 @@
      "click": "#play"
     },
     {
+     "click": "#last"
+    },
+    {
      "click": "#add2"
     },
     {
@@ -254,6 +275,9 @@
      "click": "#play"
     },
     {
+     "click": "#last"
+    },
+    {
      "click": "#add2"
     },
     {
@@ -275,6 +299,21 @@
    "file": "design/flow-map/screens/cpu.webp",
    "x": 1890,
    "y": 5702
+  },
+  {
+   "id": "modesPage",
+   "name": "Режим игры",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#play"
+    }
+   ],
+   "file": "design/flow-map/screens/modesPage.webp",
+   "x": 3400,
+   "y": 5702
   }
  ],
  "links": [
@@ -290,7 +329,7 @@
   },
   {
    "from": "mobile",
-   "to": "setup",
+   "to": "modesPage",
    "label": "Играть"
   },
   {
@@ -317,6 +356,11 @@
    "from": "preferences",
    "to": "collection",
    "label": "Музыка"
+  },
+  {
+   "from": "modesPage",
+   "to": "setup",
+   "label": "Выбор"
   }
  ],
  "layout": [
@@ -407,6 +451,11 @@
      "cpu",
      1,
      0
+    ],
+    [
+     "modesPage",
+     2,
+     0
     ]
    ]
   }
@@ -456,6 +505,9 @@
       "click": "#play"
      },
      {
+      "click": "#last"
+     },
+     {
       "click": "#begin"
      }
     ]
@@ -469,6 +521,9 @@
     "steps": [
      {
       "click": "#play"
+     },
+     {
+      "click": "#last"
      }
     ]
    },
@@ -481,6 +536,9 @@
     "steps": [
      {
       "click": "#play"
+     },
+     {
+      "click": "#last"
      }
     ]
    },
@@ -502,6 +560,9 @@
       "click": "#play"
      },
      {
+      "click": "#last"
+     },
+     {
       "click": "#begin"
      },
      {
@@ -521,6 +582,9 @@
     "steps": [
      {
       "click": "#play"
+     },
+     {
+      "click": "#last"
      }
     ]
    }

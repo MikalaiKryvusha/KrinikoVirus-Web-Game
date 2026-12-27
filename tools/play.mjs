@@ -1,4 +1,4 @@
-import { teamScores, createMatch, step, flag, moveFlag, score, STEP, dist2, RADIUS, MAX_FLAGS } from '../web/match.js'
+import { modeSeconds, metric, teamScores, createMatch, step, flag, moveFlag, score, STEP, dist2, RADIUS, MAX_FLAGS } from '../web/match.js'
 
 const point = p => ({ x:Math.round(p.x), y:Math.round(p.y) })
 const integer = (minimum,maximum) => ({type:'integer',minimum,maximum})
@@ -8,7 +8,7 @@ const rosterType={type:'array',minItems:2,maxItems:4,items:{type:'object',additi
   required:['role','team','color']}}
 export const actions = {
   start: ['Start a new 1280 by 720 match. You are turquoise. Time advances only on advance.',
-    {seed:integer(0,4294967295),mode:{enum:['last','time'],type:'string'},level:integer(1,5),temper:integer(1,5),roster:rosterType}],
+    {seed:integer(0,4294967295),mode:{enum:Object.keys(modeSeconds),type:'string'},level:integer(1,5),temper:integer(1,5),roster:rosterType}],
   look: ['Read both colonies, flags, visible growth sites, score and outcome.',{}],
   place: ['Plant one attraction flag at x,y. Origin is the top left.',coordinate,['x','y']],
   move: ['Move your flag from x,y to toX,toY in one action.',
@@ -44,13 +44,13 @@ export function observe(m) {
   function colony(player,team) {
     const units=m.units.filter(u=>u.team===team)
     const sum=units.reduce((s,u)=>({x:s.x+u.x,y:s.y+u.y}),{x:0,y:0})
-    return {role:player.role,team:player.team,color:player.color,level:player.level,temper:player.temper,count:player.count, born:player.born, kills:player.kills, score:score(player),
+    return {role:player.role,team:player.team,color:player.color,level:player.level,temper:player.temper,count:player.count, born:player.born, kills:player.kills, score:score(player),metric:metric(m,player),
       centre:units.length?point({x:sum.x/units.length,y:sum.y/units.length}):null,
       flags:player.flags.map(point)}
   }
   const colonies=m.players.map(colony)
   const me=m.players[m.human]
-  return { colonies,teamScores:Object.fromEntries(teamScores(m)),winnerTeam:m.winner,seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,
+  return { colonies,teamScores:Object.fromEntries(teamScores(m)),winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,
     result:m.winner===null?'playing':m.winner===-1?'draw':!me?'finished':m.winner===me.team?'win':'loss',
     you:colonies[m.human]??null, rival:colonies.find(p=>p.team!==me?.team),
     sites:m.sites.map(p=>({...point(p),counts:m.players.map((_,team)=>

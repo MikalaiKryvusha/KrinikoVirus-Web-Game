@@ -133,3 +133,57 @@ test('a lone survivor and a pair reproduce by two seconds, even after a dry spel
     assert.equal(m.players[0].born,2)
   }
 })
+
+test('hunt counts confirmed kills, bloom counts survivors and hunt ties use living units',()=>{
+  const m=game(roster([1,1,2,3]))
+  m.mode='kills'
+  m.players[0].kills=7
+  m.players[1].kills=5
+  m.players[2].kills=14
+  m.players[3].kills=10
+  m.ticks=7199
+  assert.equal(outcome(m),null)
+  m.ticks++
+  assert.equal(outcome(m),2)
+  m.players[2].kills=12
+  assert.equal(outcome(m),1)
+  m.players[2].count=220
+  assert.equal(outcome(m),-1)
+  m.mode='growth'
+  m.players[3].count=221
+  assert.equal(outcome(m),3)
+})
+
+test('survival keeps the best uninterrupted stretch at both thresholds',()=>{
+  const m=createMatch(1280,720,94,'survival',false)
+  m.random=()=>.5
+  m.nextSite=Infinity
+  assert.equal(m.players[0].count,12)
+  run(m,120)
+  m.players[0].count=21
+  step(m)
+  assert.equal(m.players[0].streak,0)
+  assert.equal(m.players[0].longest,120)
+  m.players[0].count=20
+  run(m,60)
+  assert.equal(m.players[0].longest,120)
+  m.players[0].count=1
+  run(m,65)
+  assert.equal(m.players[0].longest,125)
+  m.ticks=7200
+  assert.equal(outcome(m),2)
+})
+
+test('each mode runs from a fresh API session against three bots and resolves',()=>{
+  for(const mode of ['last','time','kills','growth','survival']){
+    const api=createSession()
+    const seats=roster([1,2,1,2])
+    let view=api('start',{roster:seats,seed:320,mode})
+    assert.equal(view.colonies.length,4)
+    for(let i=0;i<10&&view.result==='playing';i++)view=api('advance',{seconds:90})
+    assert.notEqual(view.result,'playing',mode)
+    assert.ok(view.seconds>0)
+    if(mode!=='last')assert.ok(view.seconds<=(mode==='time'?90:120))
+    console.log(mode,view.seconds,view.winnerTeam)
+  }
+})

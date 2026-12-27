@@ -16,7 +16,7 @@
   <a href="https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=en"><img src="design/play-en.svg" width="460" alt="PLAY"></a>
 </p>
 
-You control a colony of viruses competing with an AI rival for scarce growth sites. Flags steer the swarm. Their placement determines where your colony grows, how it divides and when it meets the enemy in battle.
+Two to four virus colonies compete for scarce growth sites. Play with friends or against AI, alone or in teams. Flags steer the swarm. Their placement determines where your colony grows, how it divides and when it meets the enemy in battle.
 
 ### A living swarm
 
@@ -26,10 +26,21 @@ Viruses multiply near golden growth sites. There may be several sites at once. O
 
 ![Two rival colonies on the playing field](design/flow-map/screens/small.webp)
 
-### Two ways to win
+### Five ways to win
 
-- **Last standing.** Wipe out the rival colony while keeping yours alive.
-- **90 seconds.** Earn a point for each virus you grow and each opponent you kill. The higher score wins. If a colony dies out, scoring ends early.
+- **Last standing.** Keep at least one allied colony alive and eliminate every rival team.
+- **90 seconds.** Earn a point for each birth and enemy kill.
+- **Hunt.** Get the most kills in two minutes. More survivors break a tie.
+- **Bloom.** Finish two minutes with the largest combined population.
+- **Survival.** Start with 12 viruses. Set the longest uninterrupted run with 1–20 living viruses in a single colony.
+
+Timed matches end early when only one team remains. The selected scoring rule determines the winner.
+
+### Who plays
+
+Choose a mode, then set the colour and team of each colony. Pick a separate mouse and keyboard setup, touchscreen or connected gamepad for each local player. For online play, select **Guest → Invite** and share the link. Your friend chooses a device and joins. The host starts the game once all guests are ready. Keep the host tab open. Each invitation is for one seat and the room expires after two hours.
+
+Give every occupied seat to the AI to watch a match. If your colony dies, you can still win with an ally, or leave through the pause screen.
 
 Difficulty and personality are independent. A cautious master may give up ground to rebuild, while an aggressive rookie may rush straight into battle.
 
@@ -63,7 +74,7 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
   <a href="https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru"><img src="design/play-ru.svg" width="460" alt="ИГРАТЬ"></a>
 </p>
 
-Вы управляете колонией вирусов и боретесь с искусственным интеллектом за редкие точки роста. Рой движется к вашим флагам. От их расстановки зависит, где будет расти колония, как она разделится и где вступит в бой с соперником.
+От двух до четырёх колоний вирусов борются за редкие точки роста. Играйте с друзьями или против ИИ, каждый за себя или командами. Рой движется к вашим флагам. От их расстановки зависит, где будет расти колония, как она разделится и где вступит в бой с соперником.
 
 ### Как живёт колония
 
@@ -73,10 +84,23 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 
 ![Две колонии на игровом поле](design/flow-map/screens/small.webp)
 
-### Два способа победить
+### Пять способов победить
 
-- **До победы.** Уничтожьте колонию соперника и сохраните свою.
-- **90 секунд.** Наберите больше очков, чем соперник. За каждого выращенного вируса и каждого убитого врага вы получаете по очку. Если одна из колоний погибла раньше срока, игра сразу подводит итог.
+- **До победы.** Уничтожьте все вражеские колонии. Команда побеждает, если у неё осталась хотя бы одна живая колония.
+- **90 секунд.** Команда получает по очку за каждого выращенного вируса и каждого убитого врага.
+- **Охота.** За две минуты убейте больше врагов. При равном счёте победит команда с большим числом оставшихся вирусов.
+- **Расцвет.** Через две минуты побеждает команда с наибольшим числом живых вирусов.
+- **Выживание.** На старте у каждой колонии 12 вирусов. Задача — дольше всех удерживать численность от 1 до 20. Команде засчитывается лучший непрерывный отрезок одной из её колоний.
+
+Если в игре осталась одна команда, партия на время заканчивается досрочно. Победителя определяют по правилам выбранного режима.
+
+### Кто играет
+
+Выберите режим, затем задайте цвет и команду каждой колонии. Людям за одним экраном назначьте разные устройства управления. Можно выбрать клавиатуру с мышью, сенсорный экран или один из подключённых геймпадов.
+
+Чтобы сыграть по сети, выберите «Гость», нажмите «Пригласить» и отправьте ссылку другу. Он выберет управление и присоединится. Когда все гости на месте, организатор начинает игру. Вкладку организатора нужно оставить открытой. Каждая ссылка даёт одно место в партии. Комната действует два часа.
+
+Можно отдать все занятые места ИИ и посмотреть бой. Если ваша колония погибла, можно дождаться победы союзника или выйти через паузу.
 
 Сложность и характер соперника можно выбирать независимо друг от друга. Осторожный мастер может уступить территорию, чтобы восстановить силы, а агрессивный новичок — сразу броситься в бой.
 

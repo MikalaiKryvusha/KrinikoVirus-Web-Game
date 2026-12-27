@@ -31,6 +31,7 @@ async function pole(page,x,y,expected=true) {
 async function state(p,name) {await p.waitForSelector('#stage[data-state="'+name+'"]')}
 async function play(p) {
   await p.click('#play')
+  await p.click('#last')
   await p.click('#begin')
   await state(p,'play')
 }
@@ -67,6 +68,7 @@ try {
   await p.click('#sound')
   await p.click('#done')
   await p.click('#play')
+  await p.click('#time')
   assert.equal(await p.inputValue('#temper'),'1')
   assert.equal(await p.inputValue('#level'),'5')
   assert.equal(await p.getAttribute('#time','aria-pressed'),'true')
@@ -118,6 +120,7 @@ try {
   await mobile.tap('#fullscreen')
   await mobile.waitForSelector('#fullscreen[aria-pressed=true]')
   await mobile.tap('#play')
+  await mobile.click('#last')
   await mobile.tap('#begin')
   await mobile.touchscreen.tap(60,200)
   await pole(mobile,200,330)
@@ -181,6 +184,7 @@ try {
       await new Promise(requestAnimationFrame)
     }
   },i)
+  await press(0); await state(pad,'choose')
   await press(0); await state(pad,'setup')
   await press(0); await state(pad,'play')
   await press(0)

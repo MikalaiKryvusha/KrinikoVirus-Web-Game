@@ -26,10 +26,10 @@
    "address": "/",
    "file": "design/flow-map/library/modes.webp",
    "measure": {
-    "width": 330,
-    "height": 50,
+    "width": 700,
+    "height": 396,
     "radius": "18px",
-    "background": "rgba(11, 34, 51, 0.9)"
+    "background": "rgba(0, 0, 0, 0)"
    }
   },
   {
@@ -159,7 +159,7 @@
      "typeface": "Segoe UI"
     },
     "h2": {
-     "fontSize": "30px",
+     "fontSize": "32px",
      "weight": "700",
      "lineHeight": "normal",
      "typeface": "Segoe UI"
@@ -172,9 +172,9 @@
      "typeface": "Segoe UI"
     },
     "small": {
-     "fontSize": "13.3333px",
+     "fontSize": "15px",
      "weight": "500",
-     "lineHeight": "20px",
+     "lineHeight": "normal",
      "typeface": "Segoe UI"
     }
    },
@@ -206,7 +206,7 @@
      "typeface": "Segoe UI"
     },
     "h2": {
-     "fontSize": "30px",
+     "fontSize": "32px",
      "weight": "700",
      "lineHeight": "normal",
      "typeface": "Segoe UI"
@@ -219,9 +219,9 @@
      "typeface": "Segoe UI"
     },
     "small": {
-     "fontSize": "13.3333px",
+     "fontSize": "15px",
      "weight": "500",
-     "lineHeight": "20px",
+     "lineHeight": "normal",
      "typeface": "Segoe UI"
     }
    },

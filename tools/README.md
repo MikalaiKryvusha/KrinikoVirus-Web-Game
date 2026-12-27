@@ -53,3 +53,5 @@ Use node tests/music-room.mjs for an isolated temporary library. It requires ffp
 ## Colony setup
 
 The optional start argument roster contains 2–4 records. Each has role (human or ai), colour number color (1–8), team (1–4), level and temper (each 1–5). Use at most one human in a command session. Omit the human to follow an AI-only party. A browser can bind several human seats to separate devices. The CLI accepts start followed by a JSON object on one line. The colonies and teamScores fields include all seats and alliances.
+
+start accepts last, time, kills, growth and survival. teamScores is in ticks at 60 Hz for survival. Run node tests/roster-browser.mjs for local seats, unavailable devices and all-AI play. The game room service uses the separate rooms/worker.mjs and D1. A room contains temporary seat claims, starting settings, game time and an ordered input log. It stops accepting requests after two hours. Expired records are purged on the next room creation.

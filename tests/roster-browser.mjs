@@ -26,7 +26,13 @@ async function press(p,n,i) {
 async function setup(p){
   await p.goto(url)
   await p.click('#play')
+  await p.waitForSelector('#choose')
+  assert.equal(await p.locator('#modes button').count(),5)
+  assert.equal(await p.locator('#roster').isVisible(),false)
+  assert.ok(await p.locator('#home').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
+  await p.click('#last')
   await p.waitForSelector('#roster')
+  assert.equal(await p.locator('#choose').isVisible(),false)
 }
 try{
   const p=await open(1280,720,'en-US')
@@ -69,6 +75,7 @@ try{
   await p.click('#back')
   await p.reload()
   await p.click('#play')
+  await p.click('#last')
   assert.equal(await p.inputValue('#color3'),'5')
   assert.equal(await p.inputValue('#control2'),'pad1')
   await p.close()

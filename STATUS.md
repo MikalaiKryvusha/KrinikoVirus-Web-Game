@@ -17,3 +17,7 @@ See [the first play report](reports/01_foundation.md). To play from an agent use
 ## Match roster
 
 See [plan 04](plans/04_roster.md). The web client, CLI and MCP share colony and team rules. The guest room uses the public service. The private music library remains independent.
+
+## Five modes
+
+Play opens a separate mode choice, then the roster. See [measurements](reports/05_roster.md). Survival uses a provisional best stretch rule, pending interview 004. Run node tests/roster-browser.mjs for the roster and npm test for the full mode suite.

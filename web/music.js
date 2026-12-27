@@ -30,7 +30,7 @@ export function createMusic({get,read,save,words}) {
   let current=null, state='home',compactTimer,hideTimer,hover=false,serial=0
   let muted=read('musicPaused')==='yes',loading=false,error=''
   let blocked=false
-  const inMenu=()=>['home','setup','help','preferences'].includes(state)
+  const inMenu=()=>['home','choose','setup','help','preferences'].includes(state)
   const rating=item=>ratings.get(item.id)??3
   const remember=(item,value)=>{
     ratings.set(item.id,value)

@@ -55,6 +55,7 @@ try{
   p.setDefaultTimeout(7500)
   await p.goto(origin+'/game')
   await p.tap('#play')
+  await p.click('#last')
   await p.tap('#begin')
   await p.waitForSelector('#player.playing')
   const title=await p.innerText('#trackTitle')
