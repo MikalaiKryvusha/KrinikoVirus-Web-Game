@@ -3,9 +3,9 @@
 ![KrinikoVirus](design/cover.webp)
 
 <p align="center">
-  <a href="#english"><img src="https://img.shields.io/badge/English-167976?style=for-the-badge" alt="English"></a>
+  <a href="#english"><img src="design/en.svg" alt="English"></a>
   &nbsp;
-  <a href="#russian"><img src="https://img.shields.io/badge/Русский-B0355A?style=for-the-badge" alt="Русский"></a>
+  <a href="#russian"><img src="design/ru.svg" alt="Русский"></a>
 </p>
 
 # KrinikoVirus
@@ -38,9 +38,9 @@ You play turquoise. Your viruses multiply around scarce golden sites. Away from 
 ---
 
 <p align="center">
-  <a href="#english"><img src="https://img.shields.io/badge/English-167976?style=for-the-badge" alt="English"></a>
+  <a href="#english"><img src="design/en.svg" alt="English"></a>
   &nbsp;
-  <a href="#russian"><img src="https://img.shields.io/badge/Русский-B0355A?style=for-the-badge" alt="Русский"></a>
+  <a href="#russian"><img src="design/ru.svg" alt="Русский"></a>
 </p>
 
 # KrinikoVirus на русском

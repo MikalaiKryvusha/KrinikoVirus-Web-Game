@@ -7,8 +7,9 @@
 - [x] Finish KAIF adaptation. Check version, registrations, privacy and working tree. Keep credentials, private portraits, voice, machine settings and local decisions out of Git.
 - [x] Produce a KUIPS proposal for a first round. First screen starts a match. The arena demonstrates reproduction, losses, collisions, attraction and removal. Instrument frame times and crowded play. No external runtime dependencies.
 - [x] Check on desktop and phone layouts with pointer, simulated touch and gamepad input. Verify the browser language, override, blocked storage and reload. Confirm flag 10, refusal of 11, removal and retry.
-- [ ] Publish an English and Russian README with original artwork, real scope and launch instructions. Verify mobile rendering through GitHub.
-- [ ] Add KrinikoVirus in RemoteLLM, preserving existing chat work. Verify the configured project against the live loader and check visibility after safe reload.
+- [x] Publish an English and Russian README with original artwork, real scope and launch instructions. Verify mobile rendering through GitHub.
+- [x] Add KrinikoVirus in RemoteLLM while preserving active chats. The installed API read the new configuration on an isolated loopback port.
+- [ ] Check live visibility after the queued reload. It requires all chats to finish, including the current turn.
 
 ## Landscape only
 

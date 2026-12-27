@@ -16,4 +16,10 @@ Source: Mikalai Kryvusha, [KARMA draft 0.2, sections 0, 3, 5, 6 and 8](https://g
 
 Example. A nearby site is about to disappear. A skilled opponent may move early to a more distant site. Put an enemy there and a cautious opponent may avoid it. After growth, the same colony can choose to attack. There is no script per pairing.
 
+## Коротко об игровом решении
+
+Каждая колония решает, где расти и когда атаковать. У слабой колонии велика потребность в росте. Многочисленная чаще идёт в бой. Характер определяет готовность рисковать, интеллект помогает вовремя пересмотреть решение и оценить дорогу до точки роста. Одна ситуация даёт разные решения. Для каждой пары настроек достаточно общих правил.
+
+ИИ управляет флагом. Отдельные вирусы движутся сами. Влияние всех флагов меняет вероятность очередного шага. Инерция удерживает направление. Новый флаг может увлечь за собой часть роя, а до далёкого порой никто не доберётся.
+
 The colony scans the units once per candidate on a decision tick. There are at most two sites, one rival target and one active AI flag. See [tests](../tests/rules.test.mjs) for matched decisions at all 25 settings, a vanishing site and invalid settings. The five labels on each scale are tuning proposals. Skill order still needs evaluation against human strategies.
