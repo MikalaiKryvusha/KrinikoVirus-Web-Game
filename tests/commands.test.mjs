@@ -5,7 +5,7 @@ import { createSession } from '../tools/play.mjs'
 
 test('JS, CLI and MCP play the same round and recover from invalid moves',()=>{
   const actions=[['start',{seed:6,mode:'last',level:2,temper:4}],['advance',{seconds:3}],
-    ['place',{x:420,y:320}],['remove',{x:420,y:320}],['look',{}]]
+    ['place',{x:420,y:320}],['move',{x:420,y:320,toX:570,toY:330}],['remove',{x:570,y:330}],['look',{}]]
   const api=createSession()
   assert.throws(()=>api('look'))
   const expected=actions.map(([key,args])=>api(key,args))
@@ -19,10 +19,10 @@ test('JS, CLI and MCP play the same round and recover from invalid moves',()=>{
   const mcp=spawnSync(process.execPath,['tools/mcp.mjs'],{input,encoding:'utf8'})
   assert.equal(mcp.status,0)
   const replies=mcp.stdout.trim().split('\n').map(l=>JSON.parse(l))
-  assert.equal(replies[1].result.tools.length,5)
-  assert.deepEqual(replies.slice(2,7).map(r=>r.result.structuredContent),expected)
-  assert.equal(replies[7].result.isError,true)
-  assert.deepEqual(replies[8].result.structuredContent,expected.at(-1))
+  assert.equal(replies[1].result.tools.length,6)
+  assert.deepEqual(replies.slice(2,8).map(r=>r.result.structuredContent),expected)
+  assert.equal(replies[8].result.isError,true)
+  assert.deepEqual(replies[9].result.structuredContent,expected.at(-1))
 })
 
 test('rejected input does not mutate the match or clear existing flags',()=>{

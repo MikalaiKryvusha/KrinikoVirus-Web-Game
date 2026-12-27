@@ -1,10 +1,12 @@
-import { FIRST_SITE, createMatch, step, STEP, flag, score, duration, clamp } from './match.js'
+import { FIRST_SITE, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
 import { strings, language } from './text.js'
 import { backdrop, paint, flagGeometry } from './paint.js'
 
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
 const icons = {
+  expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
+  shrink:'M4 9h5V4 M20 9h-5V4 M9 20v-5H4 M15 20v-5h5',
   settings:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   sound:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
   muted:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',
@@ -37,8 +39,41 @@ function tone(hz, end=hz*1.25, length=.12) {
   } catch { /* Audio availability must not block a match. */ }
 }
 
+const fullscreenButton=$('fullscreen')
+const fullscreenActive=()=>Boolean(document.fullscreenElement || document.webkitFullscreenElement)
+let messageTimer
+function syncFullscreen() {
+  const active=fullscreenActive()
+  const name=active?'shrink':'expand'
+  fullscreenButton.innerHTML=icon(name)
+  fullscreenButton.setAttribute('aria-pressed',String(active))
+  fullscreenButton.setAttribute('aria-label',t[name])
+  fullscreenButton.title=t[name]
+  $('screenMessage').hidden=true
+}
+for(const event of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(event,syncFullscreen)
+fullscreenButton.onclick=async()=>{
+  const root=document.documentElement
+  const exit=fullscreenActive()
+  const change=exit ? document.exitFullscreen??document.webkitExitFullscreen :
+    root.requestFullscreen??root.webkitRequestFullscreen
+  try {
+    if(!change)throw Error('Fullscreen unavailable')
+    await change.call(exit?document:root)
+    syncFullscreen()
+  } catch {
+    syncFullscreen()
+    const message=$('screenMessage')
+    message.textContent=t.unavailable
+    message.hidden=false
+    clearTimeout(messageTimer)
+    messageTimer=setTimeout(()=>{message.hidden=true},3000)
+  }
+}
+
 function labels() {
   t=strings[locale]
+  syncFullscreen()
   document.documentElement.lang=locale
   for(const el of document.querySelectorAll('[data-t]')) el.textContent=t[el.dataset.t]
   for(const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label',t[el.dataset.label])
@@ -65,13 +100,14 @@ for (const id of ['time','last']) $(id).onclick=()=>{mode=id;save('mode',mode);l
 
 const portrait=matchMedia('(orientation: portrait)')
 function resize() {
+  cancelGesture()
   const dpr=Math.min(window.devicePixelRatio || 1,2,2000/Math.max(1,field.clientWidth))
   field.width=Math.max(1,Math.round(field.clientWidth*dpr))
   field.height=Math.max(1,Math.round(field.clientHeight*dpr))
   bg=backdrop(field.width,field.height,!m)
   if (m) {
     ctx.setTransform(field.width/m.w,0,0,field.height/m.h,0,0)
-    paint(ctx,m,bg,padUse && cursor)
+    paint(ctx,m,bg,padUse && cursor,gesture?.held ? gesture.point : null)
   } else ctx.drawImage(bg,0,0)
 }
 new ResizeObserver(resize).observe(field)
@@ -81,6 +117,7 @@ function focus(el) {
   if(padUse) { el.classList.add('pad'); el.focus() }
 }
 function show(next) {
+  cancelGesture()
   state=next
   $('stage').dataset.state=state
   $('stage').classList.toggle('active',!!m)
@@ -141,29 +178,85 @@ function hud() {
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))
   set('hint',m.ticks<expires?(t[notice]??''):'')
 }
-function command(p) {
-  if(state!=='play') return
-  const hit=m.players[0].flags.find(q=>{
-    const f=flagGeometry(q,m,field.clientWidth,field.clientHeight), dx=(p.x-f.x)*f.side
-    return dx>=-4 && dx<=34 && p.y>=f.y-42 && p.y<=f.y
-  })
-  const action=flag(m,0,hit??p,Math.max(26,21*m.w/field.clientWidth))
-  notice=action==='limit'?'limit':action==='add'?'remove':m.sites.length?'first':''
+const HOLD_MS=330
+let gesture=null
+function cancelGesture() {
+  if(!gesture)return
+  clearTimeout(gesture.timer)
+  const id=gesture.id
+  gesture=null
+  if(field.hasPointerCapture(id)) field.releasePointerCapture(id)
+}
+function flagAt(p,touch) {
+  const width=field.clientWidth,height=field.clientHeight
+  const sx=width/m.w, sy=height/m.h
+  let best=Infinity, hit
+  for(const q of m.players[0].flags) {
+    const f=flagGeometry(q,m,width,height)
+    const dx=(p.x-f.x)*f.side, dy=p.y-f.y
+    const base=Math.hypot((p.x-q.x)*sx,(p.y-q.y)*sy)
+    const shape=Math.hypot((dx-clamp(dx,-4,34))*sx,(dy-clamp(dy,-42,0))*sy)
+    const distance=touch ? Math.min(base,Math.hypot(dx*sx,dy*sy),shape+13) :
+      (shape===0 ? 0 : base)
+    if(distance<best && distance<=(touch?36:Math.max(26*sx,21))) {
+      best=distance; hit=q
+    }
+  }
+  return hit
+}
+function command(p,hit=flagAt(p,false)) {
+  if(state!=='play' || gesture) return
+  const action=flag(m,0,hit??p,0)
+  notice=action==='limit'?'limit':action==='remove' && m.sites.length?'first':''
   expires=m.ticks+(action==='limit'?140:220)
   if (action==='add') tone(540,980)
   else if(action==='remove') tone(470,195)
   else tone(145,84)
   hud()
 }
-field.onpointerdown=e=>{
-  if(e.button!==0||state!=='play') return
+function position(e) {
   const box=field.getBoundingClientRect()
   const x=(e.clientX-box.left)/box.width, y=(e.clientY-box.top)/box.height
-  command(portrait.matches ? {x:y*m.w,y:(1-x)*m.h} : {x:x*m.w,y:y*m.h})
+  return portrait.matches ? {x:y*m.w,y:(1-x)*m.h} : {x:x*m.w,y:y*m.h}
 }
+field.oncontextmenu=e=>e.preventDefault()
+field.onpointerdown=e=>{
+  if(e.button!==0||state!=='play'||gesture) return
+  const p=position(e)
+  const hit=flagAt(p,e.pointerType!=='mouse')
+  if(!hit) {command(p,null);return}
+  field.setPointerCapture(e.pointerId)
+  gesture={id:e.pointerId,source:hit,x:e.clientX,y:e.clientY,point:p,held:false,moved:false}
+  gesture.timer=setTimeout(()=>{
+    gesture.held=true
+    tone(370,570,.09)
+  },HOLD_MS)
+}
+field.onpointermove=e=>{
+  if(e.pointerId!==gesture?.id)return
+  gesture.point=position(e)
+  if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>9)gesture.moved=true
+}
+field.onpointerup=e=>{
+  if(e.pointerId!==gesture?.id)return
+  const {held,moved,source}=gesture
+  const end=position(e)
+  cancelGesture()
+  if(state!=='play'||!m.players[0].flags.includes(source))return
+  if(!held && !moved) command(source,source)
+  if(held && moved) {
+    const movedFlag=moveFlag(m,0,source,end)
+    if(movedFlag) { tone(460,750); expires=m.ticks }
+    else tone(145,84)
+  }
+}
+field.onpointercancel=field.onlostpointercapture=e=>{
+  if(e.pointerId===gesture?.id) cancelGesture()
+}
+window.addEventListener('blur',cancelGesture)
 window.addEventListener('pointerdown',()=>{padUse=false;document.querySelector('.pad')?.classList.remove('pad')},true)
 window.addEventListener('keydown',e=>{
-  if(e.key==='Escape') !m?home():pause()
+  if(e.key==='Escape' && !fullscreenActive()) !m?home():pause()
   if(e.key===' ' && state==='play') { e.preventDefault();pause() }
 })
 
@@ -211,7 +304,7 @@ function frame(now) {
     const kills=m.players[0].kills
     while(accumulator>=STEP){step(m);accumulator-=STEP}
     if(kills<m.players[0].kills && m.ticks%6===0) tone(100,50,.08)
-    paint(ctx,m,bg,padUse && cursor)
+    paint(ctx,m,bg,padUse && cursor,gesture?.held ? gesture.point : null)
     hud()
     if(m.winner!==null) {
       show(['win','lose'][m.winner]??'tied')

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { INITIAL, CRUISE, createMatch, step, drift, flag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
+import { INITIAL, CRUISE, CONTACT_HALF_LIFE, createMatch, step, drift, flag, moveFlag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
 import { decide, skill } from '../web/ai.js'
 import { language } from '../web/text.js'
 
@@ -18,6 +18,20 @@ test('each colony has ten removable flags, rejected commands preserve state',()=
   assert.equal(m.players[1].flags.length,1)
   for(const p of [...m.players[0].flags]) assert.equal(flag(m,0,p),'remove')
   assert.equal(m.players[0].flags.length,0)
+})
+
+test('move at capacity is atomic, failed moves keep the old flag',()=>{
+  const m=game()
+  for(let i=0;i<10;i++) flag(m,0,{x:55*i,y:150})
+  const flags=m.players[0].flags
+  const p=flags[0]
+  assert.equal(moveFlag(m,0,p,flags[1]),false)
+  assert.equal(moveFlag(m,1,p,{x:50,y:95}),false)
+  assert.equal(moveFlag(m,0,p,{x:NaN,y:0}),false)
+  assert.deepEqual(p,{x:0,y:150})
+  assert.equal(moveFlag(m,0,p,{x:1000,y:550}),true)
+  assert.equal(flags.length,10)
+  assert.deepEqual(flags[0],{x:1000,y:550})
 })
 
 test('the nearer field biases stochastic direction, all poles stay finite',()=>{
@@ -52,14 +66,14 @@ test('slow drift and lateral motion coexist, sites remain reachable',()=>{
   let x=0,y=0,arrivals=0
   for(let i=0;i<400;i++) {
     const u={x:0,y:0,vx:0,vy:0}, rand=randomSource(i*3119+1)
-    for(let n=0;n<720;n++) {
+    for(let n=0;n<16/STEP;n++) {
       drift(u,[{x:380,y:0}],rand)
       if(n===119) { x+=u.x; y+=u.y**2 }
     }
     if(Math.hypot(u.x-380,u.y)<RADIUS) arrivals++
   }
   console.log({mean:x/400,lateral:Math.sqrt(y/400),arrivals})
-  assert.ok(x/400>68 && x/400<98 && Math.sqrt(y/400)>10 && Math.sqrt(y/400)<25 && arrivals>350)
+  assert.ok(x/400>51 && x/400<63 && Math.sqrt(y/400)>10 && Math.sqrt(y/400)<20 && arrivals>350)
 })
 
 test('crowds grow without hiding inside a flag, close flags stay finite',()=>{
@@ -95,11 +109,48 @@ test('mutual death resolves once and the result freezes',()=>{
   for(const p of m.players) p.count=1
   m.sites=[{x:50,y:50,life:100}]
   m.random=()=>.5
+  step(m)
+  assert.deepEqual(m.players.map(p=>p.kills),[0,0])
+  assert.equal(m.units[0].contact,m.ticks)
+  m.units[1].x+=20
+  step(m)
+  assert.notEqual(m.units[0].contact,m.ticks)
+  m.units[1].x-=20
+  let draws=0
+  // Two jitter draws and a decay draw per unit, then one lethal contact.
+  m.random=()=> ++draws===7 ? 0 : .5
   run(m,2)
-  assert.equal(m.ticks,1)
+  assert.equal(m.ticks,3)
   assert.equal(m.winner,-1)
   assert.deepEqual(m.players.map(p=>p.kills),[1,1])
   assert.equal(flag(m,0,{x:0,y:0}),'invalid')
+})
+
+test('contact odds accumulate over time and stay bounded in a crowd',()=>{
+  let survived=0
+  const m=game(), rng=randomSource(305)
+  m.nextSite=Infinity
+  m.sites=[]
+  m.units=[m.units[0],m.units.at(-1)]
+  for(let trial=0;trial<400;trial++){
+    m.winner=null
+    m.units=[0,1].map(team=>({x:500,y:300,team,vx:0,vy:0,alive:true}))
+    for(const p of m.players) p.count=1
+    let n=0
+    m.random=()=> ++n%7===0 ? rng() : .5
+    run(m,CONTACT_HALF_LIFE/STEP)
+    if(m.winner===null) survived++
+  }
+  assert.ok(survived>165 && survived<235)
+  const crowd=game()
+  crowd.units=[0,1,1].map(team=>({x:500,y:300,team,vx:0,vy:0,alive:true}))
+  crowd.players[0].count=1
+  crowd.players[1].count=2
+  let draws=0
+  crowd.random=()=>{ draws++;return .5 }
+  step(crowd)
+  assert.equal(draws,10)
+  assert.equal(crowd.units.filter(u=>u.contact===crowd.ticks).length,2)
 })
 
 test('timed score, last tick and a new site',()=>{

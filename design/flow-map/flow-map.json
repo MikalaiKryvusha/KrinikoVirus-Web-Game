@@ -303,6 +303,13 @@
       "click": "#play"
      }
     ]
+   },
+   {
+    "id": "fullscreen",
+    "name": "На весь экран",
+    "layer": "Команды",
+    "selector": "#fullscreen",
+    "address": "/"
    }
   ]
  },

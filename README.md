@@ -23,9 +23,11 @@ A gold speck appears between two colonies. Your rival is closer. Do you race for
 | Choose a menu item | Click or tap | D-pad and A |
 | Change a slider | Drag | D-pad left or right |
 | Plant or remove a flag | Select a spot or an existing flag | Left stick and A |
+| Move a flag | Hold, drag and release | Remove and replant with A |
+| Fullscreen | Top-right arrows | Use the browser control |
 | Pause | Pause button | Start |
 
-You play turquoise. Your viruses multiply around scarce golden sites. Away from them, the population gradually dwindles. A collision costs both colonies one virus. You can plant up to ten flags at once. A nearby flag can draw a thin stream from a swarm. A distant flag may draw none.
+You play turquoise. Your viruses multiply around scarce golden sites. Away from them, the population gradually dwindles. Brief encounters can be harmless. Sustained contact risks losing a virus on each side. You can plant up to ten flags at once. A nearby flag can draw a thin stream from a swarm. A distant flag may draw none.
 
 ![A match against the AI](design/flow-map/screens/small.webp)
 
@@ -58,9 +60,11 @@ You play turquoise. Your viruses multiply around scarce golden sites. Away from 
 | Выбрать пункт меню | Нажмите на него | Крестовина и A |
 | Передвинуть ползунок | Потяните его | Крестовина влево или вправо |
 | Поставить или снять флаг | Нажмите на поле или на свой флаг | Левый стик и A |
+| Перенести флаг | Удерживайте, перетащите и отпустите | Снимите и поставьте заново кнопкой A |
+| На весь экран и обратно | Кнопка вверху справа | Через браузер |
 | Сделать паузу | Кнопка паузы | Start |
 
-Ваша колония бирюзовая. У золотых точек вирусы размножаются, вдали от них постепенно гибнут. Столкновение стоит обеим колониям по одному вирусу. Расставьте до десяти флагов. Чтобы снять флаг, нажмите на него ещё раз. Поставьте второй флаг неподалёку, и от роя может отделиться тонкая струйка вирусов. К далёкому флагу порой не плывёт никто.
+Ваша колония бирюзовая. У золотых точек вирусы размножаются, вдали от них постепенно гибнут. Вирусы могут пережить короткую стычку. В затяжном бою обе колонии несут потери. Расставьте до десяти флагов. Чтобы снять флаг, нажмите на него ещё раз. Поставьте второй флаг неподалёку, и от роя может отделиться тонкая струйка вирусов. К далёкому флагу порой не плывёт никто.
 
 ![Выбор соперника](design/flow-map/screens/setup.webp)
 

@@ -41,6 +41,18 @@
 
 [OWNER] 22:47. No flag counter, no circles. Verify motion at the free end, a fixed pole and removal. Use «Игра против ИИ».
 
+## Fullscreen and tempo
+
+[OWNER] 23:21–23:22. Top-right fullscreen toggle and slower motion. Matches currently end too quickly. [AI] Compare the same ten maps with a pilot who holds the nearest point against a balanced level-three opponent. Measure first contact and extinction. Verify organic dispersal and growth, both languages, mobile rotation, pause, denial, retry and browser exit. Preserve equal contact losses and the timed mode.
+
+[OWNER] 23:24. Viruses should survive longer in combat. Keep mutual kills, test a brush, sustained contact, separation, multiple opponents and retry. Validate the rules and observed round durations across seeds.
+
+[OWNER] 23:29. Enlarge touch removal and allow hold, drag and release. [AI] Test 36 CSS pixels, nearest choice, ten occupied slots, held preview, release, interruption, cancellation and rotated touch. Old influence stays until release.
+
 ## Evidence
 
 See [browser, simulation and interface checks](../reports/01_foundation.md).
+
+[AI] 23:31. Fullscreen, slower pacing, contact risk and the flag gesture are implemented. [Measurements and checks](../reports/02_controls_and_pace.md). The earlier travel and population measurements describe the first build.
+
+[OWNER] 23:33. Remove the post-placement removal hint. Check both locales and preserve the ten-flag warning and help. Prepare ten original Gemini prompts individually, with the owner’s musical reference in GOAL.md.

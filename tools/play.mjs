@@ -1,4 +1,4 @@
-import { createMatch, step, flag, score, STEP, dist2, RADIUS, MAX_FLAGS } from '../web/match.js'
+import { createMatch, step, flag, moveFlag, score, STEP, dist2, RADIUS, MAX_FLAGS } from '../web/match.js'
 
 const point = p => ({ x:Math.round(p.x), y:Math.round(p.y) })
 const integer = (minimum,maximum) => ({type:'integer',minimum,maximum})
@@ -8,6 +8,8 @@ export const actions = {
     {seed:integer(0,4294967295),mode:{enum:['last','time'],type:'string'},level:integer(1,5),temper:integer(1,5)}],
   look: ['Read both colonies, flags, visible growth sites, score and outcome.',{}],
   place: ['Plant one attraction flag at x,y. Origin is the top left.',coordinate,['x','y']],
+  move: ['Move your flag from x,y to toX,toY in one action.',
+    {...coordinate,toX:coordinate.x,toY:coordinate.y},['x','y','toX','toY']],
   remove: ['Remove one of your flags at the reported x,y.',coordinate,['x','y']],
   advance: ['Play forward in simulated seconds. Stops at the result.',{seconds:integer(1,90)},['seconds']]
 }
@@ -61,6 +63,10 @@ export function createSession() {
       if(name==='place'&&occupied) throw Error('Flag already here')
       if(name==='place'&&flags.length>=MAX_FLAGS) throw Error('Flag limit reached')
       flag(m,0,args)
+    }
+    if(name==='move') {
+      const source=m.players[0].flags.find(p=>p.x===args.x&&p.y===args.y)
+      if(!moveFlag(m,0,source,{x:args.toX,y:args.toY}))throw Error('Invalid flag move')
     }
     if(name==='advance') for(let i=0;i<args.seconds/STEP&&m.winner===null;i++) step(m)
     return {seed,...observe(m)}

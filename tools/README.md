@@ -31,6 +31,7 @@ Use `node` as the command and the absolute path to `tools/mcp.mjs` as the only a
 | start | Optional integer seed, mode last or time, level and temper from 1 to 5 |
 | look | None |
 | place, remove | Integer x and y |
+| move | Source x and y, destination toX and toY. The old flag stays put on failure. |
 | advance | Integer seconds from 1 to 90 |
 
 Invalid commands leave the match intact. A match ends on extinction or at the timed deadline. Start a new match to play again.

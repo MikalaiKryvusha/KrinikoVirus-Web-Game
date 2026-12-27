@@ -8,4 +8,4 @@ Start here in KrinikoVirus, independently of KUMM. [Decision 001](interviews/int
 
 ## Verification
 
-See [the first play report](reports/01_foundation.md). To play from an agent use [API, CLI and MCP](tools/README.md). A fresh clone passed all 15 tests, the portable build and the browser suite. The working implementation is in web/. The CLI and MCP advance independent matches on demand.
+See [the first play report](reports/01_foundation.md). To play from an agent use [API, CLI and MCP](tools/README.md). The initial clone passed 15 tests. The 23:29 changes pass 17 tests, the portable build, browser checks and KUIPS. See the [tempo and input report](reports/02_controls_and_pace.md). The working implementation is in web/. The CLI and MCP advance independent matches on demand.
