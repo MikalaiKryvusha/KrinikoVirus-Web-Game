@@ -1,7 +1,7 @@
 import { FIRST_SITE, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language } from './text.js'
-import { backdrop, paint, flagGeometry } from './paint.js'
+import { backdrop, paint, flagGeometry, prepareTexture } from './paint.js'
 
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
@@ -18,10 +18,16 @@ const icon = name => `<svg viewBox="0 0 24 24" fill="${name==='play'?'currentCol
 for(const el of document.querySelectorAll('[data-icon]')) el.innerHTML=icon(el.dataset.icon)
 function read(key) { try { return localStorage.getItem('kv.'+key) } catch { return null } }
 function save(key,val) { try { localStorage.setItem('kv.'+key,val) } catch { /* Session-only settings. */ } }
-let locale=language(read('locale'),navigator.languages || [navigator.language])
+const entryURL=new URL(location.href)
+const requestedLanguage=entryURL.searchParams.get('lang')
+let locale=language(requestedLanguage,[read('locale'),...(navigator.languages || [navigator.language])])
+if(requestedLanguage && Object.hasOwn(strings,requestedLanguage) && location.protocol!=='file:'){
+  entryURL.searchParams.delete('lang')
+  history.replaceState(null,'',entryURL)
+}
 let t, mode=read('mode')==='time'?'time':'last'
 let audio, sound=read('sound')!=='off'
-let m, state='home', bg, cursor, padUse=false, previous=[], accumulator=0, lastTime=0
+let backgroundMode, m, state='home', bg, cursor, padUse=false, previous=[], accumulator=0, lastTime=0
 let notice='', expires=0
 
 function tone(hz, end=hz*1.25, length=.12) {
@@ -105,8 +111,12 @@ const portrait=matchMedia('(orientation: portrait)')
 function resize() {
   cancelGesture()
   const dpr=Math.min(window.devicePixelRatio || 1,2,2000/Math.max(1,field.clientWidth))
-  field.width=Math.max(1,Math.round(field.clientWidth*dpr))
-  field.height=Math.max(1,Math.round(field.clientHeight*dpr))
+  const w=Math.max(1,Math.round(field.clientWidth*dpr))
+  const h=Math.max(1,Math.round(field.clientHeight*dpr))
+  if(field.width===w && field.height===h && backgroundMode===!!m)return
+  backgroundMode=!!m
+  field.width=w
+  field.height=h
   bg=backdrop(field.width,field.height,!m)
   if (m) {
     ctx.setTransform(field.width/m.w,0,0,field.height/m.h,0,0)
@@ -336,3 +346,13 @@ function frame(now) {
 labels()
 home()
 requestAnimationFrame(frame)
+requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const warm=()=>{
+    if(prepareTexture()){
+      bg=backdrop(field.width,field.height,!m)
+      if(!m)ctx.drawImage(bg,0,0)
+    }
+  }
+  if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:1600})
+  else setTimeout(warm,100)
+}))
