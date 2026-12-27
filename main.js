@@ -1,6 +1,6 @@
 import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
-import { palette, teamScores, FIRST_SITE, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
+import { modeSeconds, metric, palette, teamScores, FIRST_SITE, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language } from './text.js'
 import { backdrop, paint, flagGeometry, prepareTexture } from './paint.js'
@@ -8,6 +8,11 @@ import { backdrop, paint, flagGeometry, prepareTexture } from './paint.js'
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
 const icons = {
+  last:'M3 7l4 4 5-7 5 7 4-4-2 11H5z M6 21h12',
+  time:'M9 2h6 M12 2v3 M18 7l2-2 M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8 M12 14l4-4',
+  kills:'M3 3l5 2 13 16 M21 3l-5 2L3 21 M3 14l7 7 M21 14l-7 7',
+  growth:'M12 21v-9 Q12 2 22 3 Q21 13 12 13 M12 17 Q2 17 2 8 Q12 8 12 17',
+  survival:'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M6 12h3l2-4 3 8 1-4h3',
   expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
   shrink:'M4 9h5V4 M20 9h-5V4 M9 20v-5H4 M15 20v-5h5',
   settings:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
@@ -27,7 +32,16 @@ if(requestedLanguage && Object.hasOwn(strings,requestedLanguage) && location.pro
   entryURL.searchParams.delete('lang')
   history.replaceState(null,'',entryURL)
 }
-let t, mode=read('mode')==='time'?'time':'last'
+const modes=Object.keys(modeSeconds)
+const modeText={last:'last',time:'time',kills:'hunt',growth:'growthMode',survival:'survival'}
+let t, mode=modes.includes(read('mode'))?read('mode'):'last'
+for(const id of modes){
+  const button=document.createElement('button')
+  button.id=id
+  button.innerHTML=icon(id)+'<strong></strong><span></span><small></small>'
+  button.onclick=()=>{mode=id;save('mode',mode);labels();show('setup');tone(320)}
+  $('modes').append(button)
+}
 let audio, sound=read('sound')!=='off'
 let backgroundMode, m, state='home', bg, cursors=new Map(), padUse=false, accumulator=0, lastTime=0
 let notice='', expires=0
@@ -184,12 +198,17 @@ function labels() {
   $('locale').textContent=locale==='en'?'English':'Русский'
   $('speaker').innerHTML=icon(sound?'sound':'muted')
   $('sound').setAttribute('aria-pressed',String(sound))
-  for (const id of ['time','last']) $(id).setAttribute('aria-pressed',String(id===mode))
+  for(const id of modes){
+    $(id).setAttribute('aria-pressed',String(id===mode))
+    $(id).querySelector('strong').textContent=t[modeText[id]]
+    $(id).querySelector('span').textContent=t[id+'Info']
+    $(id).querySelector('small').textContent=modeSeconds[id]?Math.floor(modeSeconds[id]/60)+':'+String(modeSeconds[id]%60).padStart(2,'0'):'∞'
+  }
+  $('ruleName').textContent=t[modeText[mode]]
   lobby.render()
 }
 $('lang').onclick=()=>{locale=locale==='en'?'ru':'en';save('locale',locale);labels()}
 $('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');tone(430);labels()}
-for (const id of ['time','last']) $(id).onclick=()=>{mode=id;save('mode',mode);labels();tone(320)}
 
 const portrait=matchMedia('(orientation: portrait)')
 function resize() {
@@ -225,8 +244,9 @@ function show(next) {
   $('home').hidden=$('home').inert=!!m
   $('hud').hidden=$('foot').hidden=!m
   $('pause').hidden=state!=='play'
-  $('overlay').hidden=['play','home','setup','preferences','library'].includes(state)
+  $('overlay').hidden=['play','home','choose','setup','preferences','library'].includes(state)
   $('intro').hidden=state!=='home'
+  $('choose').hidden=state!=='choose'
   $('setup').hidden=state!=='setup'
   $('preferences').hidden=state!=='preferences'
   $('library').hidden=state!=='library'
@@ -242,7 +262,7 @@ function show(next) {
     $('stats').hidden=help
     if(!help)scoreboard()
     focus($('action'))
-  } else if(!m) focus($(state==='home'?'play':state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
+  } else if(!m) focus($(state==='home'?'play':state==='choose'?mode:state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
   lastTime=performance.now()
 }
 function personName(p){
@@ -273,11 +293,12 @@ function scoreboard(){
       stats.append(el)
     }
   }
-  line([t.colony,t.team,t.total,t.kills,t.points])
-  for(const p of m.players)line([personName(p),p.team,p.count,p.kills,score(p)],palette[p.color-1])
-  const totals=[...teamScores(m)].map(([side,n])=>side+' · '+n)
+  const format=value=>m.mode==='survival'?(value*STEP).toFixed(1)+t.seconds:value
+  line([t.colony,t.team,t.total,t.kills,m.mode==='survival'?t.bestRun:t.points])
+  for(const p of m.players)line([personName(p),p.team,p.count,p.kills,m.mode==='survival'?format(p.longest):score(p)],palette[p.color-1])
+  const totals=[...teamScores(m)].map(([side,n])=>side+' · '+format(n))
   const el=document.createElement('small')
-  el.textContent=t.teamScore+'   '+totals.join('     /     ')
+  el.textContent=t.teamResult+'   '+totals.join('     /     ')
   el.style.gridColumn='1/-1'
   stats.append(el)
 }
@@ -312,7 +333,7 @@ function setupHud(){
     const kills=document.createElement('span')
     kills.id='kills'+i
     losses.append(kills)
-    if(m.mode==='time'){
+    if(m.mode==='time'||m.mode==='survival'){
       const points=document.createElement('span')
       points.id='points'+i
       points.className='tallyPoints'
@@ -357,11 +378,13 @@ function pause(){
   if(state==='play')show('pause')
   else if(state==='pause'&&!$('action').disabled)show('play')
 }
-$('play').onclick=()=>show('setup')
+$('play').onclick=()=>show('choose')
+$('modeBack').onclick=home
 $('settings').onclick=()=>show('preferences')
 $('musicSettings').onclick=()=>show('library')
 $('closeMusic').onclick=()=>show('preferences')
-$('cancel').onclick=$('done').onclick=home
+$('cancel').onclick=()=>show('choose')
+$('done').onclick=home
 $('begin').onclick=start
 $('pause').onclick=pause
 $('help').onclick=()=>show('help')
@@ -371,18 +394,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden && state===
 
 function hud() {
   if (m.ticks>=FIRST_SITE && !expires) expires=510
-  const timed=m.mode==='time'
+  const timed=!!modeSeconds[m.mode]
   function set(id,val){if($(id).textContent!==String(val)) $(id).textContent=val}
   let active=0,locals=0
   for(const p of m.players){
     const id=p.id===0?'mine':p.id===1?'theirs':'colony'+p.id
     set(id,p.count)
     set('kills'+p.id,p.kills)
-    if(timed)set('points'+p.id,'★'+score(p))
+    if(m.mode==='time')set('points'+p.id,'★'+score(p))
+    if(m.mode==='survival')set('points'+p.id,Math.floor(p.longest*STEP)+t.seconds)
     $(id).closest('.count').classList.toggle('out',!p.count)
     if(p.control){locals++;if(p.count)active++}
   }
-  const sec=timed?Math.ceil(duration-m.ticks*STEP):Math.floor(m.ticks*STEP)
+  const sec=timed?Math.ceil(modeSeconds[m.mode]-m.ticks*STEP):Math.floor(m.ticks*STEP)
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))
   set('hint',active && m.ticks<expires?(t[notice]??''):locals&&!active?t.out:'')
 }
@@ -500,7 +524,7 @@ window.addEventListener('pointerdown',e=>{preferred=e.pointerType==='mouse'?'mou
 window.addEventListener('keydown',e=>{
   if(state==='play' && e.code==='KeyM' && !e.repeat)music.reveal()
   if(!$('roomPanel').hidden){if(e.key==='Escape')$('roomBack').click();return}
-  if(e.key==='Escape' && !fullscreenActive()) state==='library'?show('preferences'):!m?home():pause()
+  if(e.key==='Escape' && !fullscreenActive()) state==='library'?show('preferences'):state==='setup'?show('choose'):!m?home():pause()
   if(e.key===' ' && state==='play' && !e.target.closest('button,input,a')) { e.preventDefault();pause() }
 })
 
@@ -544,7 +568,9 @@ function gamepad(dt){
     padUse=true;preferred='pad'+index
     if(hit(9)||hit(1)){
       if(state==='setup' && hit(9))start()
-      else if(state==='home' && hit(9))show('setup')
+      else if(state==='home' && hit(9))show('choose')
+      else if(state==='choose' && hit(9))$(mode).click()
+      else if(state==='setup')show('choose')
       else if(state==='library')show('preferences')
       else if(!m || m.winner!==null)home()
       else pause()
@@ -565,7 +591,7 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help'],setup:['begin','last','time',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic']}
+    const controls={home:['play','settings','help'],choose:[...modes,'modeBack'],setup:['begin',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic']}
     const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
     const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]
     const direction=Number(!!hit(15))-Number(!!hit(14))

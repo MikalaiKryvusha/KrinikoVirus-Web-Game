@@ -95,13 +95,15 @@
           <button id="help"><span data-icon="help"></span><span data-t="help"></span></button>
         </nav>
       </section>
+      <section id="choose" hidden>
+        <h2 data-t="chooseMode"></h2>
+        <div id="modes"></div>
+        <button id="modeBack" class="return" data-t="menu"></button>
+      </section>
       <section id="setup" hidden>
         <div class="gameHeader">
           <h2 data-t="duel"></h2>
-          <div id="modes">
-            <button id="last" data-t="last" aria-pressed="true"></button>
-            <button id="time" data-t="time" aria-pressed="false"></button>
-          </div>
+          <span id="ruleName"></span>
         </div>
         <div class="slotRow rosterHead">
           <span data-t="colony"></span><span data-t="color"></span><span data-t="team"></span>
@@ -109,7 +111,7 @@
         </div>
         <div id="roster"></div>
         <div class="setupFooter">
-          <button id="cancel" class="return" data-t="menu"></button>
+          <button id="cancel" class="return" data-t="changeMode"></button>
           <div id="description" role="status"></div>
           <button id="begin" class="primary"><span data-icon="play"></span><span data-t="begin"></span></button>
         </div>

@@ -3,6 +3,8 @@ export const STEP = 1 / 60
 export const MAX_FLAGS = 10
 export const CRUISE = 30
 export const CAP = 720
+export const modeSeconds={last:0,time:90,kills:120,growth:120,survival:120}
+export const SMALL_LIMIT=20
 export const INITIAL = 110
 export const FIRST_SITE = 180
 export const SITE_MIN_LIFE = 40
@@ -84,13 +86,14 @@ export function validRoster(entries) {
 }
 
 export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=3,temper=3,roster=null) {
+  if(!Object.hasOwn(modeSeconds,mode))throw new RangeError('Invalid rule')
   const entries=roster??[
     {role:'human',color:1,team:1,level:3,temper:3},
     {role:bot?'ai':'manual',color:2,team:2,level,temper}
   ]
   if(!validRoster(entries))throw new RangeError('Invalid colony setup')
   const players=entries.map((p,id)=>({
-    ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0, nextBot:skill[p.level-1].ticks
+    ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0, streak:0, longest:0, nextBot:skill[p.level-1].ticks
   }))
   const m={w,h,capacity:CAP,mode,players,human:players.findIndex(p=>p.role==='human'),
     random:randomSource(seed),units:[],sites:[],ticks:0,nextSite:FIRST_SITE,
@@ -99,31 +102,43 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=3,tem
     chain:new Int32Array(CAP*players.length)}
   for(const p of players) {
     const [x,y]=positions[players.length][p.id]
-    for(let i=0;i<INITIAL;i++)spawn(m,p.id,{x:x*w,y:y*h},60)
+    for(let i=0;i<(mode==='survival'?12:INITIAL);i++)spawn(m,p.id,{x:x*w,y:y*h},60)
   }
   return m
 }
 
-export function teamScores(m) {
-  const points=new Map()
-  for(const p of m.players)points.set(p.team,(points.get(p.team)??0)+score(p))
-  return points
+export function metric(m,p) {
+  switch(m.mode){
+    case 'kills':return p.kills
+    case 'growth':return p.count
+    case 'survival':return p.longest
+    default:return score(p)
+  }
 }
 
-// A result is a team number. A draw is -1. The clock stays live while
-// at least two alliances have a surviving colony.
+export function teamScores(m) {
+  const values=new Map()
+  for(const p of m.players){
+    const value=metric(m,p),prev=values.get(p.team)??0
+    values.set(p.team,m.mode==='survival'?Math.max(prev,value):prev+value)
+  }
+  return values
+}
+
 export function outcome(m) {
   let team=null, contested=false
   for(const p of m.players) if(p.count>0) {
     if(team!==null && team!==p.team) contested=true
     team=p.team
   }
-  if(contested && (m.mode!=='time'||m.ticks<duration/STEP))return null
-  if(m.mode!=='time')return team??-1
-  let best=-1, result=-1
+  if(contested && (!modeSeconds[m.mode]||m.ticks<modeSeconds[m.mode]/STEP))return null
+  if(m.mode==='last')return team??-1
+  let best=-1,extra=-1,result=-1
   for(const [id,value] of teamScores(m)){
-    if(value>best){best=value;result=id}
-    else if(value===best)result=-1
+    // Mutual kills can leave two opposing teams exactly level.
+    const living=m.mode==='kills'?m.players.reduce((n,p)=>p.team===id?n+p.count:n,0):0
+    if(value>best || (value===best && living>extra)){best=value;extra=living;result=id}
+    else if(value===best && living===extra)result=-1
   }
   return result
 }
@@ -171,7 +186,7 @@ function botTurn(m,player) {
 }
 
 export function score(p) { return p.kills + p.born }
-export const duration = 90
+export const duration = modeSeconds.time
 
 function lose(m, u, collision) {
   u.alive = false
@@ -309,5 +324,9 @@ export function step(m) {
   spread(m)
   collide(m)
   if(m.units.length!==m.players.reduce((n,p)=>n+p.count,0))m.units=m.units.filter(u=>u.alive)
+  if(m.mode==='survival')for(const p of m.players){
+    p.streak=p.count>0 && p.count<=SMALL_LIMIT ? p.streak+1 : 0
+    p.longest=Math.max(p.longest,p.streak)
+  }
   m.winner=outcome(m)
 }

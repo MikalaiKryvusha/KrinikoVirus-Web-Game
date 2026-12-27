@@ -1,5 +1,13 @@
 export const strings = {
   ru: {
+    chooseMode:'Режим игры', changeMode:'К режимам', hunt:'Охота', growthMode:'Расцвет', survival:'Выживание',
+    bestRun:'Рекорд', seconds:'с', teamResult:'Результат команд',
+    killsHint:'Больше всего убитых врагов', growthHint:'Самая большая колония на финише', survivalHint:'Дольше всех продержаться малым роем',
+    lastInfo:'Уничтожьте все вражеские колонии. Достаточно, чтобы выжил один союзник.',
+    timeInfo:'Каждый рождённый вирус и каждый убитый противник приносят команде по очку.',
+    killsInfo:'Убейте больше врагов. При равном счёте победит команда с большим числом вирусов.',
+    growthInfo:'Вырастите самую многочисленную команду. На финише считаются только живые вирусы.',
+    survivalInfo:'Начните с 12 вирусов. Продержитесь дольше всех с роем от 1 до 20 вирусов.',
     copy:'Скопировать', joinMatch:'Присоединиться', waitStart:'Вы в комнате. Организатор начнёт партию.',
     expired:'Приглашение недоступно или партия завершена.', preparing:'Создаём приглашение…',
     human:'Игрок', mouse:'Клавиатура + мышь', touch:'Сенсорный экран', padName:'Геймпад',
@@ -34,6 +42,14 @@ export const strings = {
     ok: 'Понятно', empty: 'Поле битвы', pad: 'Стик · курсор     A · флаг     Start · пауза'
   },
   en: {
+    chooseMode:'Game mode', changeMode:'Modes', hunt:'Hunt', growthMode:'Bloom', survival:'Survival',
+    bestRun:'Record', seconds:'s', teamResult:'Team results',
+    killsHint:'Most enemies killed', growthHint:'Largest living population at the finish', survivalHint:'Longest run with a small swarm',
+    lastInfo:'Eliminate all rival colonies. Your team wins if at least one ally survives.',
+    timeInfo:'Earn one point for each birth and each enemy virus killed by your team.',
+    killsInfo:'Get the most enemy kills. If tied, the team with more surviving viruses wins.',
+    growthInfo:'Grow the largest team. Only viruses still alive at the finish count.',
+    survivalInfo:'Start with 12 viruses. The longest uninterrupted run by a colony of 1–20 wins for its team.',
     copy:'Copy link', joinMatch:'Join game', waitStart:'You are in the room. Waiting for the host to start.',
     expired:'Invitation unavailable or match closed.', preparing:'Creating invitation…',
     human:'Player', mouse:'Keyboard + mouse', touch:'Touchscreen', padName:'Gamepad',

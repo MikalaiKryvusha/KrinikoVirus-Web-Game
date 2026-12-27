@@ -13,13 +13,14 @@ export function decide(m, radius, cruise, id=1) {
   if(!self?.count)return
   const { foresight }=skill[self.level-1]
   const risk=appetite[self.temper-1]
-  const hunger=1-self.count/m.capacity
+  const hunger=m.mode==='survival' ? Math.max(-.6,1-self.count/10) : 1-self.count/m.capacity
   let x=0,y=0
   for(const u of m.units) if(u.team===id){x+=u.x;y+=u.y}
   x/=self.count; y/=self.count
   const distance=p=>Math.hypot(p.x-x,p.y-y)
   const enemy=u=>m.players[u.team].team!==self.team
-  const pressure=count=>1.8*(self.count-count)/(self.count+count)+risk+(1-hunger)*.9+(m.mode==='time' ? .05 : .25)
+  const intent={last:.25,time:.05,kills:.6,growth:-.5,survival:-1.3}[m.mode]
+  const pressure=count=>1.8*(self.count-count)/(self.count+count)+risk+(1-hunger)*.9+intent
   let target,best=-Infinity
   function consider(p,value){
     const current=self.flags[0]
@@ -33,6 +34,7 @@ export function decide(m, radius, cruise, id=1) {
     const d=(u.x-x)**2+(u.y-y)**2
     if(d<(reach[u.team]??Infinity)){closest[u.team]=u;reach[u.team]=d}
   }
+  if(m.mode==='survival' && self.count>=10)consider({x,y},.85)
   for(const u of closest)if(u)consider(u,pressure(m.players[u.team].count))
   for(const site of m.sites){
     let rivals=0,enemySize=0,seen=0
