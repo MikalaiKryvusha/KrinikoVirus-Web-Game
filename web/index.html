@@ -61,6 +61,8 @@
   <link rel="modulepreload" href="paint.js">
   <link rel="modulepreload" href="soundtrack.js">
   <link rel="modulepreload" href="ai.js">
+  <link rel="modulepreload" href="lobby.js">
+  <link rel="modulepreload" href="network.js">
   <script type="module">
     try {
       await firstView
@@ -77,11 +79,7 @@
   </script>
   <main id="stage">
     <canvas id="field" data-label="empty"></canvas>
-    <div id="hud" hidden>
-      <div class="count me"><span data-t="you"></span><b id="mine"></b></div>
-      <div id="clock"></div>
-      <div class="count rival"><b id="theirs"></b><span data-t="ai"></span></div>
-    </div>
+    <div id="hud" hidden></div>
     <button id="fullscreen" class="icon" aria-pressed="false"></button>
     <div id="screenMessage" role="status" hidden></div>
     <button id="pause" hidden class="icon" data-label="pause" data-icon="pause"></button>
@@ -98,26 +96,23 @@
         </nav>
       </section>
       <section id="setup" hidden>
-        <h2 data-t="duel"></h2>
-        <div id="options">
+        <div class="gameHeader">
+          <h2 data-t="duel"></h2>
           <div id="modes">
             <button id="last" data-t="last" aria-pressed="true"></button>
             <button id="time" data-t="time" aria-pressed="false"></button>
           </div>
-          <div id="description" data-t="lastHint"></div>
-          <div class="level">
-            <label for="level" data-t="difficulty"></label>
-            <output id="skill" for="level"></output>
-            <input id="level" type="range" min="1" max="5" step="1" value="3">
-          </div>
-          <div class="level">
-            <label for="temper" data-t="personality"></label>
-            <output id="nature" for="temper"></output>
-            <input id="temper" type="range" min="1" max="5" step="1" value="3">
-          </div>
+        </div>
+        <div class="slotRow rosterHead">
+          <span data-t="colony"></span><span data-t="color"></span><span data-t="team"></span>
+          <span data-t="difficulty"></span><span data-t="personality"></span>
+        </div>
+        <div id="roster"></div>
+        <div class="setupFooter">
+          <button id="cancel" class="return" data-t="menu"></button>
+          <div id="description" role="status"></div>
           <button id="begin" class="primary"><span data-icon="play"></span><span data-t="begin"></span></button>
         </div>
-        <button id="cancel" class="return" data-t="menu"></button>
       </section>
       <section id="preferences" hidden>
         <h2 data-t="settings"></h2>
@@ -157,6 +152,25 @@
         </div>
       </div>
     </section>
+    <div id="netStatus" role="status" hidden></div>
+    <div id="roomPanel" hidden>
+      <section class="panel" role="dialog" aria-modal="true" aria-labelledby="roomHeading">
+        <h2 id="roomHeading"></h2>
+        <div id="inviteBox" hidden>
+          <input id="inviteLink" type="text" readonly data-label="invite">
+          <div class="musicActions">
+            <button id="copyInvite" class="primary" data-t="copy"></button>
+            <button id="shareInvite" data-t="share"></button>
+          </div>
+        </div>
+        <div id="joinBox" hidden>
+          <select id="guestControl" data-label="controlsTitle"></select>
+          <button id="joinMatch" class="primary" data-t="joinMatch"></button>
+        </div>
+        <p id="roomStatus" role="status"></p>
+        <button id="roomBack" data-t="returnSettings"></button>
+      </section>
+    </div>
     <div id="overlay" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="heading" class="panel">
         <h2 id="heading"></h2>
@@ -164,6 +178,7 @@
           <p data-t="rule1"></p><p data-t="rule2"></p><p data-t="rule3"></p><small data-t="controls"></small>
         </div>
         <div id="stats"></div>
+        <p id="reconnect" hidden role="status"></p>
         <button id="action" class="primary"></button>
         <button id="back" data-t="menu"></button>
       </section>

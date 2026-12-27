@@ -13,3 +13,7 @@ See [the first play report](reports/01_foundation.md). To play from an agent use
 ## Public launch and field balance
 
 [Plan 03](plans/03_public_play.md) and [report 04](reports/04_public_play.md). The public game and offline build include the owner-supplied soundtrack. The newest field balance uses velocity-independent weights, 40–75 second sites and stochastic arrivals. The record leaves with the card. Redeploy the web/ subtree after public game changes.
+
+## Match roster
+
+See [plan 04](plans/04_roster.md). The web client, CLI and MCP share colony and team rules. The guest room uses the public service. The private music library remains independent.

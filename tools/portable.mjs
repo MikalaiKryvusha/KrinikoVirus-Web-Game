@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { soundtrack } from '../web/soundtrack.js'
 
 const load = name => readFileSync('web/'+name,'utf8')
-const script=['ai','match','paint','text','music','main'].map(name=>
+const script=['ai','match','paint','text','music','lobby','network','main'].map(name=>
   load(name+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')
 ).join('\n\n')
 const page=playlist=>load('index.html')

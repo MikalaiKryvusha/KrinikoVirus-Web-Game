@@ -82,7 +82,7 @@ export function createMusic({get,read,save,words}) {
     arm()
   }
   function announce(){
-    if(!current || state!=='play')return
+    if(!current || !['home','play'].includes(state))return
     if(player.dataset.size!=='large')mode('small')
     arm()
   }
@@ -161,7 +161,7 @@ export function createMusic({get,read,save,words}) {
   function render(){
     const t=words()
     const playing=current && !audio.paused
-    player.hidden=state!=='play'
+    player.hidden=state!=='play' && !(state==='home' && current)
     player.classList.toggle('playing',Boolean(playing))
     player.classList.toggle('empty',!current)
     const title=current ? displayTitle(current) : error ? t[error] : t.chooseMusic
@@ -253,7 +253,7 @@ export function createMusic({get,read,save,words}) {
   get('vinyl').onclick=()=>toggle(current)
   audio.onended=()=>{failed.clear();if(!muted)next()}
   audio.onpause=render
-  audio.onplaying=render
+  audio.onplaying=()=>{render();if(state==='home')announce()}
 
   async function refresh(){
     if(!hosted||loading)return

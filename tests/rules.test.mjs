@@ -165,7 +165,7 @@ test('timed score, last tick and a new site',()=>{
   assert.notEqual(m.sites[0],p)
   assert.equal(m.winner,null)
   step(m)
-  assert.equal(m.winner,1)
+  assert.equal(m.winner,2)
 })
 
 test('25 combinations, personality shifts target at constant skill',()=>{
@@ -179,8 +179,8 @@ test('25 combinations, personality shifts target at constant skill',()=>{
       m.capacity=INITIAL*1.35
       choices.push(decide(m,RADIUS,CRUISE).x)
       assert.equal(a.count,b.count)
-      assert.equal(m.nextBot,skill[level-1].ticks)
-      m.ticks=m.nextBot-1
+      assert.equal(m.players[1].nextBot,skill[level-1].ticks)
+      m.ticks=m.players[1].nextBot-1
       step(m)
       assert.equal(b.flags.length,1)
     }
@@ -194,9 +194,9 @@ test('25 combinations, personality shifts target at constant skill',()=>{
 test('higher foresight avoids a site about to vanish',()=>{
   const m=game()
   m.sites=[{x:910,y:160,life:.2},{x:700,y:160,life:20}]
-  m.level=1
+  m.players[1].level=1
   assert.equal(decide(m,RADIUS,CRUISE).x,910)
-  m.level=5
+  m.players[1].level=5
   assert.equal(decide(m,RADIUS,CRUISE).x,700)
 })
 

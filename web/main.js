@@ -1,4 +1,6 @@
-import { FIRST_SITE, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
+import { linkRoom } from './network.js'
+import { createLobby, deviceName, devices } from './lobby.js'
+import { palette, teamScores, FIRST_SITE, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language } from './text.js'
 import { backdrop, paint, flagGeometry, prepareTexture } from './paint.js'
@@ -27,7 +29,7 @@ if(requestedLanguage && Object.hasOwn(strings,requestedLanguage) && location.pro
 }
 let t, mode=read('mode')==='time'?'time':'last'
 let audio, sound=read('sound')!=='off'
-let backgroundMode, m, state='home', bg, cursor, padUse=false, previous=[], accumulator=0, lastTime=0
+let backgroundMode, m, state='home', bg, cursors=new Map(), padUse=false, accumulator=0, lastTime=0
 let notice='', expires=0
 
 function tone(hz, end=hz*1.25, length=.12) {
@@ -78,6 +80,99 @@ fullscreenButton.onclick=async()=>{
   }
 }
 
+const inviteCode=location.hash.startsWith('#join=')?location.hash.slice(6):null
+let guestSourceKey='',panelSeat=null
+function netNotice(key){
+  $('netStatus').textContent=t[key]??''
+  $('netStatus').hidden=!key
+}
+function hidePanel(){
+  $('roomPanel').hidden=true
+  $('home').inert=false
+}
+function panel(joining){
+  $('roomPanel').hidden=false
+  $('home').inert=true
+  $('roomHeading').textContent=joining?t.joinMatch:t.invite
+  $('inviteBox').hidden=joining
+  $('joinBox').hidden=!joining
+  $('roomStatus').textContent=''
+}
+function roomRefresh(){
+  lobby.render()
+  if(panelSeat!==null && !$('roomPanel').hidden){
+    if(net.joined(panelSeat))$('roomStatus').textContent=t.joined
+    else if($('roomStatus').textContent===t.joined)invitation(panelSeat)
+  }
+}
+const net=linkRoom({
+  ready:roomRefresh,
+  begin:(...args)=>{hidePanel();netNotice('');beginMatch(...args)},
+  paused:value=>{
+    if(!m||m.winner!==null)return
+    if(value)net.advance(m)
+    if(m.winner!==null){finishMatch();return}
+    hud()
+    show(value?'pause':'play')
+    if(value)refreshSnapshot()
+  },
+  notice:netNotice,
+  closed:()=>{hidePanel();home();netNotice('expired')}
+})
+async function invitation(seat){
+  panelSeat=seat
+  panel(false)
+  $('roomStatus').textContent=t.preparing
+  $('inviteLink').value=''
+  $('copyInvite').disabled=$('shareInvite').disabled=true
+  $('shareInvite').hidden=!navigator.share
+  try{
+    const url=await net.invite(seat)
+    if(!url||seat!==panelSeat)return
+    $('inviteLink').value=url
+    $('copyInvite').disabled=$('shareInvite').disabled=false
+    $('roomStatus').textContent=net.joined(seat)?t.joined:t.waiting
+  }catch{
+    $('roomStatus').textContent=t.networkError
+  }
+}
+$('copyInvite').onclick=async()=>{
+  const input=$('inviteLink')
+  try{await navigator.clipboard.writeText(input.value);$('roomStatus').textContent=t.copied}
+  catch{input.focus();input.select()}
+}
+$('shareInvite').onclick=async()=>{
+  try{await navigator.share({title:'Krinik-O-Virus',url:$('inviteLink').value})}
+  catch(e){if(e.name!=='AbortError')$('copyInvite').click()}
+}
+$('roomBack').onclick=()=>{
+  if(!$('joinBox').hidden){
+    net.leave()
+    history.replaceState(null,'',location.pathname+location.search)
+  }
+  hidePanel()
+}
+function guestDevices(){
+  const sources=devices(padList())
+  if(guestSourceKey===sources.join(',') && $('guestControl').options.length)return
+  guestSourceKey=sources.join(',')
+  const old=$('guestControl').value
+  $('guestControl').replaceChildren(...sources.map(k=>new Option(deviceName(k,t),k)))
+  if(sources.includes(old))$('guestControl').value=old
+  $('joinMatch').disabled=!sources.length
+}
+$('joinMatch').onclick=async()=>{
+  $('joinMatch').disabled=true
+  $('guestControl').disabled=true
+  try{
+    await net.join(inviteCode,$('guestControl').value)
+    $('roomStatus').textContent=t.waitStart
+  }catch(e){
+    $('roomStatus').textContent=[409,403,410].includes(e.status)?t.expired:t.networkError
+    $('joinMatch').disabled=$('guestControl').disabled=false
+  }
+}
+const lobby=createLobby({get:$,read,save,words:()=>t,mode:()=>mode,invite:invitation,joined:net.joined,revoke:net.revoke})
 const music=createMusic({get:$,read,save,words:()=>t})
 function labels() {
   t=strings[locale]
@@ -90,18 +185,7 @@ function labels() {
   $('speaker').innerHTML=icon(sound?'sound':'muted')
   $('sound').setAttribute('aria-pressed',String(sound))
   for (const id of ['time','last']) $(id).setAttribute('aria-pressed',String(id===mode))
-  $('description').textContent=t[mode+'Hint']
-  $('skill').textContent=t.levels[$('level').value-1]
-  $('nature').textContent=t.tempers[$('temper').value-1]
-  for (const [id,label] of [['level','skill'],['temper','nature']]) {
-    $(id).setAttribute('aria-valuetext',$(label).value)
-    $(id).style.setProperty('--progress',25*($(id).value-1)+'%')
-  }
-}
-for (const id of ['level','temper']) {
-  const value=Number(read(id))
-  $(id).value=Number.isInteger(value) && value>=1 && value<=5 ? value : 3
-  $(id).oninput=()=>{save(id,$(id).value);labels()}
+  lobby.render()
 }
 $('lang').onclick=()=>{locale=locale==='en'?'ru':'en';save('locale',locale);labels()}
 $('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');tone(430);labels()}
@@ -120,7 +204,7 @@ function resize() {
   bg=backdrop(field.width,field.height,!m)
   if (m) {
     ctx.setTransform(field.width/m.w,0,0,field.height/m.h,0,0)
-    paint(ctx,m,bg,padUse && cursor,gesture?.held ? gesture.point : null)
+    paint(ctx,m,bg,cursors.values(),previews())
   } else ctx.drawImage(bg,0,0)
 }
 new ResizeObserver(resize).observe(field)
@@ -131,6 +215,10 @@ function focus(el) {
 }
 function show(next) {
   cancelGesture()
+  if(next==='setup')lobby.sync(padList(),preferred)
+  $('action').disabled=false
+  $('action').hidden=false
+  $('reconnect').hidden=true
   state=next
   $('stage').dataset.state=state
   $('stage').classList.toggle('active',!!m)
@@ -146,38 +234,135 @@ function show(next) {
   $('home').inert=$('hud').inert=!$('overlay').hidden
   if (!$('overlay').hidden) {
     const help=state==='help'
-    $('heading').textContent=t[state]
+    $('heading').textContent=state==='result'?t.teamWin+' '+m.winner:t[state]
     $('action').textContent=t[help?'ok':state==='pause'?'resume':'again']
+    $('action').hidden=net.active() && state!=='pause'
     $('rules').hidden=!help
     $('back').hidden=help
     $('stats').hidden=help
-    if(!help) {
-      const [a,b]=m.players
-      const values=['',t.you,t.ai,t.total,a.count,b.count,t.born,a.born,b.born,t.kills,a.kills,b.kills,t.points,score(a),score(b)]
-      $('stats').replaceChildren(...values.map(v=>{const el=document.createElement('span');el.textContent=v;return el}))
-    }
+    if(!help)scoreboard()
     focus($('action'))
   } else if(!m) focus($(state==='home'?'play':state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
   lastTime=performance.now()
 }
-function start() {
-  $('stage').classList.add('active')
-  const ratio=field.clientWidth/field.clientHeight
-  const h=Math.round(Math.sqrt(1000000/ratio)), w=Math.round(h*ratio)
-  m=createMatch(w,h,Date.now(),mode,true,Number($('level').value),Number($('temper').value))
-  cursor={x:w/2,y:h/2}
+function personName(p){
+  return (p.role==='ai'?t.cpu:p.role==='guest'?t.guest:t.human)+' '+(p.seat+1)
+}
+// Diagnostic witness at a shared pause. Never send the unit array.
+async function refreshSnapshot(){
+  const match=m
+  const panel=$('stats')
+  const tick=m.ticks
+  delete panel.dataset.check
+  const data=JSON.stringify([tick,m.sites,m.players.map(p=>[p.count,p.born,p.kills,p.flags]),
+    m.units.map(u=>[u.team,u.x,u.y,u.vx,u.vy,u.noiseX,u.noiseY])])
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
+  if(m===match && m.ticks===tick && state==='pause'){
+    panel.dataset.check=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
+    panel.dataset.tick=tick
+  }
+}
+function scoreboard(){
+  const stats=$('stats')
+  stats.replaceChildren()
+  function line(values,color){
+    for(const [i,value] of values.entries()){
+      const el=document.createElement('span')
+      el.textContent=value
+      if(color && i===0){el.className='statName';el.style.setProperty('--unit',color)}
+      stats.append(el)
+    }
+  }
+  line([t.colony,t.team,t.total,t.kills,t.points])
+  for(const p of m.players)line([personName(p),p.team,p.count,p.kills,score(p)],palette[p.color-1])
+  const totals=[...teamScores(m)].map(([side,n])=>side+' · '+n)
+  const el=document.createElement('small')
+  el.textContent=t.teamScore+'   '+totals.join('     /     ')
+  el.style.gridColumn='1/-1'
+  stats.append(el)
+}
+function setupHud(){
+  $('hud').replaceChildren()
+  for(const [i,p] of m.players.entries()){
+    if(i===Math.ceil(m.players.length/2)){
+      const clock=document.createElement('div')
+      clock.id='clock'
+      $('hud').append(clock)
+    }
+    const el=document.createElement('div')
+    el.className='count'+(p.control?' local':'')
+    el.style.setProperty('--unit',palette[p.color-1])
+    el.title=personName(p)+' · '+t.team+' '+p.team
+    const number=document.createElement('span')
+    number.className='sideNumber'
+    number.textContent=p.team
+    const tag=document.createElement('span')
+    tag.className='seatName'
+    tag.textContent=m.players.length<=2?personName(p):''
+    const count=document.createElement('b')
+    count.title=t.total
+    count.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M10 1v3m0 12v3M1 10h3m12 0h3M4 4l2 2m8 8 2 2M4 16l2-2m8-8 2-2"/></svg>'
+    const live=document.createElement('span')
+    live.id=i===0?'mine':i===1?'theirs':'colony'+i
+    count.append(live)
+    const losses=document.createElement('span')
+    losses.className='casualties'
+    losses.title=t.kills
+    losses.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l4 1 11 14M18 2l-4 1L3 17m-1-5 6 6m4 0 6-6"/></svg>'
+    const kills=document.createElement('span')
+    kills.id='kills'+i
+    losses.append(kills)
+    if(m.mode==='time'){
+      const points=document.createElement('span')
+      points.id='points'+i
+      points.className='tallyPoints'
+      points.title=t.points
+      losses.append(points)
+    }
+    el.append(number,count,losses)
+    $('hud').append(el)
+  }
+}
+function beginMatch(roster,seed,w,h,rule){
+  m=createMatch(w,h,seed,rule,true,3,3,roster)
+  cursors=new Map()
+  for(const p of m.players)if(p.control?.startsWith('pad')){
+    cursors.set(p.id,{x:w/2,y:h/2,color:p.color})
+  }
+  setupHud()
   accumulator=0;notice='first';expires=0
   show('play')
   resize();hud();tone(220,560,.24)
 }
-function home() { m=null;show('home');resize() }
-function pause() { if (state==='play') show('pause'); else if(state==='pause') show('play') }
+function start() {
+  lobby.sync(padList())
+  if($('begin').disabled)return
+  const ratio=field.clientWidth/field.clientHeight
+  const h=Math.round(Math.sqrt(1000000/ratio)), w=Math.round(h*ratio)
+  const roster=lobby.roster()
+  if(roster.some(p=>p.role==='guest')){
+    $('begin').disabled=true
+    net.start(roster,w,h,mode).catch(()=>{lobby.render();netNotice('networkError')})
+  }else beginMatch(roster,Date.now(),w,h,mode)
+}
+function home(){
+  if(net.guest())history.replaceState(null,'',location.pathname+location.search)
+  net.leave();netNotice('');m=null;cursors.clear();show('home');resize()
+}
+function pause(){
+  if(net.active()){
+    if(state==='play'||(state==='pause'&&!$('action').disabled))net.pause()
+    return
+  }
+  if(state==='play')show('pause')
+  else if(state==='pause'&&!$('action').disabled)show('play')
+}
 $('play').onclick=()=>show('setup')
-$('begin').onclick=start
 $('settings').onclick=()=>show('preferences')
 $('musicSettings').onclick=()=>show('library')
 $('closeMusic').onclick=()=>show('preferences')
 $('cancel').onclick=$('done').onclick=home
+$('begin').onclick=start
 $('pause').onclick=pause
 $('help').onclick=()=>show('help')
 $('action').onclick=()=>state==='help'?home():state==='pause'?pause():start()
@@ -186,29 +371,59 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden && state===
 
 function hud() {
   if (m.ticks>=FIRST_SITE && !expires) expires=510
-  const [a,b]=m.players
   const timed=m.mode==='time'
   function set(id,val){if($(id).textContent!==String(val)) $(id).textContent=val}
-  set('mine',timed?a.count+' · '+score(a):a.count)
-  set('theirs',timed?b.count+' · '+score(b):b.count)
+  let active=0,locals=0
+  for(const p of m.players){
+    const id=p.id===0?'mine':p.id===1?'theirs':'colony'+p.id
+    set(id,p.count)
+    set('kills'+p.id,p.kills)
+    if(timed)set('points'+p.id,'★'+score(p))
+    $(id).closest('.count').classList.toggle('out',!p.count)
+    if(p.control){locals++;if(p.count)active++}
+  }
   const sec=timed?Math.ceil(duration-m.ticks*STEP):Math.floor(m.ticks*STEP)
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))
-  set('hint',m.ticks<expires?(t[notice]??''):'')
+  set('hint',active && m.ticks<expires?(t[notice]??''):locals&&!active?t.out:'')
+}
+function hasControl(id){
+  return m?.players.find(p=>p.control===id && p.count>0)
+}
+function moveCursor(player,dx,dy,dt){
+  if(!cursors.has(player.id))cursors.set(player.id,{x:m.w/2,y:m.h/2,color:player.color})
+  const cursor=cursors.get(player.id)
+  cursor.x=clamp(cursor.x+dx*dt*480,0,m.w)
+  cursor.y=clamp(cursor.y+dy*dt*480,0,m.h)
+  return cursor
 }
 const HOLD_MS=330
-let gesture=null
-function cancelGesture() {
+const gestures=new Map()
+function activeGesture(user){
+  for(const g of gestures.values())if(g.user===user)return true
+  return false
+}
+function previews(){
+  if(!gestures.size)return null
+  const views=[]
+  for(const g of gestures.values())if(g.held)views.push({...g.point,color:g.user.color})
+  return views
+}
+function cancelGesture(id){
+  if(id===undefined){
+    for(const key of gestures.keys())cancelGesture(key)
+    return
+  }
+  const gesture=gestures.get(id)
   if(!gesture)return
   clearTimeout(gesture.timer)
-  const id=gesture.id
-  gesture=null
-  if(field.hasPointerCapture(id)) field.releasePointerCapture(id)
+  gestures.delete(id)
+  if(field.hasPointerCapture(id))field.releasePointerCapture(id)
 }
-function flagAt(p,touch) {
+function flagAt(user,p,touch) {
   const width=field.clientWidth,height=field.clientHeight
   const sx=width/m.w, sy=height/m.h
   let best=Infinity, hit
-  for(const q of m.players[0].flags) {
+  for(const q of user.flags) {
     const f=flagGeometry(q,m,width,height)
     const dx=(p.x-f.x)*f.side, dy=p.y-f.y
     const base=Math.hypot((p.x-q.x)*sx,(p.y-q.y)*sy)
@@ -221,9 +436,13 @@ function flagAt(p,touch) {
   }
   return hit
 }
-function command(p,hit=flagAt(p,false)) {
-  if(state!=='play' || gesture) return
-  const action=flag(m,0,hit??p,0)
+function command(user,p,hit=flagAt(user,p,false)) {
+  if(state!=='play' || activeGesture(user)) return
+  let action
+  if(net.active()){
+    action=hit?'remove':user.flags.length>=10?'limit':'add'
+    if(action!=='limit')net.order(user,action,hit??p)
+  }else action=flag(m,user.id,hit??p,0)
   notice=action==='limit'?'limit':action==='remove' && m.sites.length?'first':''
   expires=m.ticks+(action==='limit'?140:220)
   if (action==='add') tone(540,980)
@@ -238,113 +457,173 @@ function position(e) {
 }
 field.oncontextmenu=e=>e.preventDefault()
 field.onpointerdown=e=>{
-  if(e.button!==0||state!=='play'||gesture) return
+  if(e.button!==0||state!=='play') return
+  const user=hasControl(e.pointerType==='mouse'?'mouse':'touch')
+  if(!user||activeGesture(user))return
+  cursors.delete(user.id)
   const p=position(e)
-  const hit=flagAt(p,e.pointerType!=='mouse')
-  if(!hit) {command(p,null);return}
+  const hit=flagAt(user,p,e.pointerType!=='mouse')
+  if(!hit) {command(user,p,null);return}
   field.setPointerCapture(e.pointerId)
-  gesture={id:e.pointerId,source:hit,x:e.clientX,y:e.clientY,point:p,held:false,moved:false}
+  const gesture={user,id:e.pointerId,source:hit,x:e.clientX,y:e.clientY,point:p,held:false,moved:false}
+  gestures.set(e.pointerId,gesture)
   gesture.timer=setTimeout(()=>{
     gesture.held=true
     tone(370,570,.09)
   },HOLD_MS)
 }
 field.onpointermove=e=>{
-  if(e.pointerId!==gesture?.id)return
+  const gesture=gestures.get(e.pointerId)
+  if(!gesture)return
   gesture.point=position(e)
   if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>9)gesture.moved=true
 }
 field.onpointerup=e=>{
-  if(e.pointerId!==gesture?.id)return
-  const {held,moved,source}=gesture
+  const gesture=gestures.get(e.pointerId)
+  if(!gesture)return
+  const {held,moved,source,user}=gesture
   const end=position(e)
-  cancelGesture()
-  if(state!=='play'||!m.players[0].flags.includes(source))return
-  if(!held && !moved) command(source,source)
+  cancelGesture(e.pointerId)
+  if(state!=='play'||!user.count||!user.flags.includes(source))return
+  if(!held && !moved) command(user,source,source)
   if(held && moved) {
-    const movedFlag=moveFlag(m,0,source,end)
+    const movedFlag=net.active()?(net.order(user,'move',source,end),true):moveFlag(m,user.id,source,end)
     if(movedFlag) { tone(460,750); expires=m.ticks }
     else tone(145,84)
   }
 }
 field.onpointercancel=field.onlostpointercapture=e=>{
-  if(e.pointerId===gesture?.id) cancelGesture()
+  cancelGesture(e.pointerId)
 }
-window.addEventListener('blur',cancelGesture)
-window.addEventListener('pointerdown',()=>{padUse=false;document.querySelector('.pad')?.classList.remove('pad')},true)
+window.addEventListener('blur',()=>cancelGesture())
+window.addEventListener('pointerdown',e=>{preferred=e.pointerType==='mouse'?'mouse':'touch';padUse=false;document.querySelector('.pad')?.classList.remove('pad')},true)
 window.addEventListener('keydown',e=>{
   if(state==='play' && e.code==='KeyM' && !e.repeat)music.reveal()
+  if(!$('roomPanel').hidden){if(e.key==='Escape')$('roomBack').click();return}
   if(e.key==='Escape' && !fullscreenActive()) state==='library'?show('preferences'):!m?home():pause()
   if(e.key===' ' && state==='play' && !e.target.closest('button,input,a')) { e.preventDefault();pause() }
 })
 
-let padAvailable=true
-function gamepad(dt) {
-  if(!padAvailable)return
-  let pad
-  try { pad=Array.from(navigator.getGamepads?.()??[]).find(Boolean) }
-  catch { padAvailable=false;padUse=false;return }
-  if(!pad){previous=[];padUse=false;return}
-  const keys=pad.buttons.map(b=>b.pressed)
-  const hit=i=>keys[i]&&!previous[i]
-  const axis=i=>Math.abs(pad.axes[i])>.18?pad.axes[i]:0
-  if(keys.some(Boolean)||axis(0)||axis(1)) padUse=true
-  if(hit(9)||hit(1)) {
-    if(state==='setup' && hit(9)) start()
-    else if(state==='home' && hit(9)) show('setup')
-    else if(state==='library') show('preferences')
-    else if(!m || m.winner!==null) home()
-    else pause()
-  } else if(state==='play'){
-    if(hit(3)) music.reveal()
-    if($('player').dataset.size==='large' && (hit(3)||hit(14)||hit(15)||hit(0))) {
-      const row=[$('vinyl'),...$('cardStars').children,$('skip')]
-      const index=Math.max(0,row.indexOf(document.activeElement))
-      const n=(index+Number(!!hit(15))-Number(!!hit(14))+row.length)%row.length
-      if(hit(0))row[n].click()
-      focus([$('vinyl'),...$('cardStars').children,$('skip')][n])
-      music.arm()
-      previous=keys
-      return
+let preferred, padAvailable=true
+const oldButtons=new Map(), heldKeys=new Set()
+function padList(){
+  if(!padAvailable)return []
+  try{return Array.from(navigator.getGamepads?.()??[]).flatMap((pad,i)=>
+    pad && pad.connected!==false ? [{pad,index:pad.index??i}]:[])}
+  catch{padAvailable=false;return []}
+}
+function checkControls(pads){
+  if(!m || !['play','pause'].includes(state))return
+  const lost=m.players.filter(p=>p.count && p.control?.startsWith('pad') && !pads.some(d=>'pad'+d.index===p.control))
+  if(lost.length && state==='play'){if(net.active())net.pause();show('pause')}
+  if(state==='pause'){
+    $('action').disabled=!!lost.length
+    $('reconnect').hidden=!lost.length
+    if(lost.length)$('reconnect').textContent=t.reconnect+' · '+lost.map(p=>deviceName(p.control,t)).join(', ')
+  }
+}
+function gamepad(dt){
+  const pads=padList()
+  if(!$('roomPanel').hidden){if(!$('joinBox').hidden && !$('guestControl').disabled)guestDevices();return}
+  if(state==='setup')lobby.sync(pads)
+  checkControls(pads)
+  if(state==='play'){
+    const human=hasControl('mouse')
+    const dx=Number(heldKeys.has('ArrowRight'))-Number(heldKeys.has('ArrowLeft'))
+    const dy=Number(heldKeys.has('ArrowDown'))-Number(heldKeys.has('ArrowUp'))
+    if(human&&(dx||dy))moveCursor(human,dx,dy,dt)
+  }
+  for(const key of oldButtons.keys())if(!pads.some(d=>d.index===key))oldButtons.delete(key)
+  for(const {pad,index} of pads){
+    const previous=oldButtons.get(index)??[]
+    const keys=Array.from(pad.buttons,b=>b.pressed)
+    const hit=i=>keys[i]&&!previous[i]
+    const axis=i=>Math.abs(pad.axes[i])>.18?pad.axes[i]:0
+    oldButtons.set(index,keys)
+    if(!keys.some(Boolean)&&!axis(0)&&!axis(1))continue
+    padUse=true;preferred='pad'+index
+    if(hit(9)||hit(1)){
+      if(state==='setup' && hit(9))start()
+      else if(state==='home' && hit(9))show('setup')
+      else if(state==='library')show('preferences')
+      else if(!m || m.winner!==null)home()
+      else pause()
+      continue
     }
-    const speed=dt*480
-    cursor.x=clamp(cursor.x+axis(0)*speed,0,m.w)
-    cursor.y=clamp(cursor.y+axis(1)*speed,0,m.h)
-    if(hit(0)) command(cursor)
-  } else if(padUse) {
-    const controls={home:['play','settings','help'],setup:['begin','last','time','level','temper','cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic']}
-    const items=(controls[state]??['action','back']).map($).filter(el=>!el.hidden)
-    const index=Math.max(0,items.indexOf(document.activeElement))
-    const el=items[index]
+    if(state==='play'){
+      if(hit(3))music.reveal()
+      if($('player').dataset.size==='large' && (hit(3)||hit(14)||hit(15)||hit(0))){
+        const row=[$('vinyl'),...$('cardStars').children,$('skip')]
+        const n=(Math.max(0,row.indexOf(document.activeElement))+Number(!!hit(15))-Number(!!hit(14))+row.length)%row.length
+        if(hit(0))row[n].click()
+        focus([$('vinyl'),...$('cardStars').children,$('skip')][n])
+        music.arm();continue
+      }
+      const user=hasControl(preferred)
+      if(!user)continue
+      const cursor=moveCursor(user,axis(0),axis(1),dt)
+      if(hit(0))command(user,cursor)
+      continue
+    }
+    const controls={home:['play','settings','help'],setup:['begin','last','time',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic']}
+    const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
+    const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]
     const direction=Number(!!hit(15))-Number(!!hit(14))
     if(direction && el.type==='range'){
       el.value=Number(el.value)+direction
       el.oninput()
-    } else if(hit(0) && el.type!=='range') el.click()
-    else focus(items[(index+Number(!!hit(13))-Number(!!hit(12))+direction+items.length)%items.length])
+    }else if(el.tagName==='SELECT' && (direction||hit(0))){
+      const options=Array.from(el.options).filter(opt=>!opt.disabled)
+      const current=options.findIndex(opt=>opt.selected)
+      el.value=options[(current+(direction||1)+options.length)%options.length].value
+      el.onchange()
+    }else if(hit(0) && el.type!=='range')el.click()
+    else focus(items[(pos+Number(!!hit(13))-Number(!!hit(12))+direction+items.length)%items.length])
   }
-  previous=keys
+}
+window.addEventListener('keydown',e=>{
+  if(state!=='play' || !hasControl('mouse'))return
+  if(e.key.startsWith('Arrow')) {e.preventDefault();heldKeys.add(e.key)}
+  if(e.key==='Enter' && !e.repeat && !e.target.closest('button,input,select')){
+    const user=hasControl('mouse')
+    command(user,moveCursor(user,0,0,0))
+  }
+})
+window.addEventListener('keyup',e=>heldKeys.delete(e.key))
+window.addEventListener('blur',()=>heldKeys.clear())
+function finishMatch(){
+  const locals=m.players.filter(p=>p.control)
+  const won=locals.some(p=>p.team===m.winner)
+  hud()
+  show(m.winner===-1?'tied':locals.length===1?(won?'win':'lose'):'result')
+  tone(315,won?810:100,.45)
 }
 function frame(now) {
   const dt=clamp((now-lastTime)/1000,0,.1)
   lastTime=now
   gamepad(dt)
+  if(state==='pause' && net.isPaused()){
+    const tick=m.ticks
+    net.advance(m)
+    if(m.winner!==null)finishMatch()
+    else if(tick!==m.ticks){hud();scoreboard();refreshSnapshot()}
+  }
   if(state==='play') {
     accumulator+=dt
-    const kills=m.players[0].kills
-    while(accumulator>=STEP){step(m);accumulator-=STEP}
-    if(kills<m.players[0].kills && m.ticks%6===0) tone(100,50,.08)
-    paint(ctx,m,bg,padUse && cursor,gesture?.held ? gesture.point : null)
+    const kills=m.players.reduce((n,p)=>n+p.kills,0)
+    if(net.active()){net.advance(m);accumulator=0}
+    else while(accumulator>=STEP){step(m);accumulator-=STEP}
+    for(const id of cursors.keys())if(!m.players[id].count)cursors.delete(id)
+    if(kills<m.players.reduce((n,p)=>n+p.kills,0) && m.ticks%6===0) tone(100,50,.08)
+    paint(ctx,m,bg,cursors.values(),previews())
     hud()
-    if(m.winner!==null) {
-      show(['win','lose'][m.winner]??'tied')
-      tone(315,m.winner===0?810:100,.45)
-    }
+    if(m.winner!==null)finishMatch()
   }
   requestAnimationFrame(frame)
 }
 labels()
 home()
+if(inviteCode){panel(true);guestDevices()}
 requestAnimationFrame(frame)
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const warm=()=>{

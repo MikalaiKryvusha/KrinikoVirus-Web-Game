@@ -1,0 +1,175 @@
+import { createMatch, step, flag, moveFlag } from './match.js'
+
+const roomURL='https://krinik-o-virus-rooms.alivebatch128.chatgpt.site/room'
+const publicGame='https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/'
+const same=(a,b)=>a.x===b.x&&a.y===b.y
+
+// Remote clients replay only commands accepted by the room, in the same order.
+export function applyOrder(m,o){
+  const player=m.players.find(p=>p.seat===o.seat)
+  if(!player?.count || player.role==='ai')return
+  const old=player.flags.find(p=>same(p,o.point))
+  if(o.kind==='move')moveFlag(m,player.id,old,o.end)
+  else if(o.kind==='remove'&&old)flag(m,player.id,old,0)
+  else if(o.kind==='add'&&!old)flag(m,player.id,o.point,0)
+}
+
+export function linkRoom({ready,begin,paused,notice,closed}){
+  let session=null
+  const waiting=new Map()
+  function reset(){
+    if(session)clearTimeout(session.timer)
+    session=null
+    waiting.clear()
+  }
+  function newSession(){
+    reset()
+    return session={auth:crypto.randomUUID(),room:null,ready:[],orders:[],index:0,tick:0,stamp:0,guest:null,
+      paused:false,started:false,revision:0,requests:Promise.resolve(),failures:0}
+  }
+  function receive(s,res){
+    if(session!==s)return
+    if(res.closed){reset();closed();return}
+    if(!s.room)s.room=res.room
+    if(s.ready.join()!==res.ready.join()){
+      for(const seat of s.ready)if(!res.ready.includes(seat))waiting.delete(seat)
+      s.ready=res.ready
+      ready()
+    }
+    if(!res.match)return
+    if(!s.started){
+      s.started=true
+      s.config=res.match
+      const entries=res.match.players.map(p=>({...p,control:s.bindings[p.seat]||''}))
+      s.entries=entries
+      begin(entries,res.match.seed,res.match.w,res.match.h,res.match.mode)
+    }
+    for(const o of res.orders){
+      s.orders.push(o)
+      if(o.tick<=s.simulated)s.rewind=true
+    }
+    if(res.paused && res.tick<s.simulated)s.rewind=true
+    s.tick=res.tick
+    s.stamp=performance.now()
+    if(s.paused!==res.paused){s.paused=res.paused;paused(res.paused)}
+  }
+  function request(s,op,data={}){
+    const run=async()=>{
+      if(s!==session && op!=='leave')return
+      const res=await fetch(roomURL,{method:'POST',headers:{'Content-Type':'text/plain'},
+        body:JSON.stringify({op,room:s.room,auth:s.auth,cursor:s.orders.length,...data}),
+        credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(7000)})
+      if(!res.ok)throw Object.assign(Error('Room unavailable'),{status:res.status})
+      const reply=await res.json()
+      if(s!==session)return
+      receive(s,reply)
+      if(s.failures)notice('')
+      s.failures=0
+      return reply
+    }
+    const result=s.requests.then(run)
+    s.requests=result.catch(()=>{})
+    return result
+  }
+  function failure(s,error){
+    if(s!==session)return
+    if(error.status===410||error.status===403){reset();closed();return}
+    s.failures++
+    notice('networkError')
+  }
+  function poll(s){
+    if(s!==session)return
+    clearTimeout(s.timer)
+    s.timer=setTimeout(async()=>{
+      if(s!==session)return
+      try{await request(s,'poll')}catch(e){failure(s,e)}
+      poll(s)
+    },s.failures?1500:!s.started||s.paused?900:180)
+  }
+  async function invite(seat){
+    if(waiting.has(seat))return waiting.get(seat)
+    const s=session??newSession()
+    const promise=(async()=>{
+      if(!s.room){
+        s.creating??=request(s,'create').finally(()=>{s.creating=null})
+        await s.creating
+      }
+      const res=await request(s,'invite',{seat})
+      if(!res || s!==session)return
+      poll(s)
+      const base=location.hostname==='127.0.0.1'||location.hostname==='localhost'?location.origin+'/':publicGame
+      return base+'#join='+s.room+'.'+seat+'.'+res.ticket
+    })()
+    waiting.set(seat,promise)
+    try{return await promise}catch(e){waiting.delete(seat);throw e}
+  }
+  async function join(code,control){
+    const [room,seat,ticket]=code.split('.')
+    const s=newSession()
+    s.guest=Number(seat)
+    s.room=room
+    s.bindings={[seat]:control}
+    try{
+      const key='kv.invite.'+room+'.'+seat
+      s.auth=sessionStorage.getItem(key)??s.auth
+      sessionStorage.setItem(key,s.auth)
+    }catch{ /* Reload recovery requires storage. */ }
+    await request(s,'join',{seat:s.guest,ticket})
+    poll(s)
+  }
+  function revoke(seat){
+    waiting.delete(seat)
+    const s=session
+    if(!s||s.guest!==null)return
+    s.ready=s.ready.filter(n=>n!==seat)
+    if(s.room)request(s,'revoke',{seat}).catch(e=>failure(s,e))
+  }
+  async function start(roster,w,h,mode){
+    const s=session
+    if(!s||s.started)return
+    s.bindings=Object.fromEntries(roster.filter(p=>p.role==='human').map(p=>[p.seat,p.control]))
+    const players=roster.map(({role,seat,team,color,level,temper})=>({role,seat,team,color,level,temper}))
+    await request(s,'start',{players,w,h,mode})
+    poll(s)
+  }
+  function order(user,kind,point,end){
+    const s=session
+    const data={seat:user.seat,kind,point:{x:point.x,y:point.y},end,key:crypto.randomUUID()}
+    request(s,'order',data).catch(async e=>{
+      if(!e.status && s===session){
+        try{await request(s,'order',data);return}catch(err){e=err}
+      }
+      failure(s,e)
+    })
+  }
+  function advance(m){
+    const s=session
+    if(!s?.started)return
+    if(s.rewind){
+      const c=s.config
+      Object.assign(m,createMatch(c.w,c.h,c.seed,c.mode,true,3,3,s.entries))
+      s.index=0;s.rewind=false
+    }
+    // Interpolate the confirmed clock up to a bounded horizon between polls.
+    const extra=s.paused?0:Math.min(0,Math.floor((performance.now()-s.stamp)*.06)-18)
+    const target=Math.min(s.tick+extra,m.ticks+180)
+    while(m.ticks<target&&m.winner===null){
+      while(s.orders[s.index]?.tick<=m.ticks+1)applyOrder(m,s.orders[s.index++])
+      step(m)
+    }
+    s.simulated=m.ticks
+    return s.simulated===s.tick || m.winner!==null
+  }
+  function pause(){
+    const s=session
+    request(s,s.paused?'resume':'pause').catch(e=>failure(s,e))
+  }
+  function leave(){
+    const s=session
+    if(s?.room)request(s,'leave').catch(()=>{})
+    reset()
+  }
+  return {invite,join,revoke,start,order,advance,pause,leave,
+    isPaused:()=>!!session?.paused,active:()=>!!session?.started,guest:()=>session?.guest!=null,
+    joined:seat=>session?.ready.includes(seat)??false}
+}

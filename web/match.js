@@ -10,6 +10,7 @@ export const SITE_MAX_LIFE = 75
 // Birth hazard per tick by active site count. A sparse field recovers sooner.
 const spawnChance = [6,26,46,68].map(mean=>1-Math.exp(-STEP/mean))
 export const RADIUS = 82
+export const GROWTH_WAIT = 2
 export const HALF_LIFE = 38
 export const CONTACT_HALF_LIFE = 3
 const combatRisk = 1 - 2 ** (-STEP / CONTACT_HALF_LIFE)
@@ -59,26 +60,72 @@ export function updateSites(m) {
 function spawn(m, team, p, spread) {
   const a = m.random() * 2 * Math.PI
   const r = Math.sqrt(m.random()) * spread
-  m.units.push({ team, x: clamp(p.x + r * Math.cos(a), 8, m.w - 8),
-    y: clamp(p.y + r * Math.sin(a), 8, m.h - 8), vx: 0, vy: 0,
+  m.units.push({ team, x: clamp(p.x + Math.round(r * Math.cos(a)*1e6)/1e6, 8, m.w - 8),
+    y: clamp(p.y + Math.round(r * Math.sin(a)*1e6)/1e6, 8, m.h - 8), vx: 0, vy: 0,
     phase: m.random() * 6.28, alive: true, contact: -1 })
   m.players[team].count++
 }
 
-export function createMatch(w, h, seed = Date.now(), mode = 'last', bot = true, level = 3, temper = 3) {
-  if (!Number.isInteger(level) || !skill[level-1]) throw new RangeError('Level must be 1–5')
-  if (!Number.isInteger(temper) || appetite[temper-1] === undefined) throw new RangeError('Temper must be 1–5')
-  const m = { w, h, capacity:CAP, mode, bot, level, temper, random: randomSource(seed), units: [], sites: [],
-    players: [0, 1].map(() => ({ flags: [], count: 0, born: 0, kills: 0 })),
-    ticks: 0, nextSite:FIRST_SITE, siteRandom:randomSource(Math.imul(seed,2654435761)), spawned:0, winner: null, effects: [], nextBot: skill[level-1].ticks,
-    grid: new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
-    chain: new Int32Array(CAP*2) }
-  for (const t of [0,1]) {
-    const f = t ? 0.79 : 0.21
-    const site = { x: w * f, y: h * (1-f), life: 13 }
-    for (let i = 0; i < INITIAL; i++) spawn(m, t, site, 60)
+export const palette = ['#4fffe1','#ff507e','#6eb5ff','#ffae52','#da8bff','#acf077','#fff3dc','#fa81d7']
+const positions={
+  2:[[.21,.79],[.79,.21]],
+  3:[[.18,.74],[.5,.18],[.82,.74]],
+  4:[[.19,.76],[.81,.24],[.19,.24],[.81,.76]]
+}
+
+export function validRoster(entries) {
+  if(!Array.isArray(entries)||entries.length<2||entries.length>4)return false
+  const legal=(value,max)=>Number.isInteger(value) && value>=1 && value<=max
+  return entries.every(p=>p && ['human','ai','manual','guest'].includes(p.role) &&
+    legal(p.team,4) && legal(p.color,palette.length) && legal(p.level,5) && legal(p.temper,5)) &&
+    new Set(entries.map(p=>p.color)).size===entries.length &&
+    new Set(entries.map(p=>p.team)).size>=2 &&
+    entries.filter(p=>p.role==='human'&&p.control).every((p,i,list)=>list.findIndex(q=>q.control===p.control)===i)
+}
+
+export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=3,temper=3,roster=null) {
+  const entries=roster??[
+    {role:'human',color:1,team:1,level:3,temper:3},
+    {role:bot?'ai':'manual',color:2,team:2,level,temper}
+  ]
+  if(!validRoster(entries))throw new RangeError('Invalid colony setup')
+  const players=entries.map((p,id)=>({
+    ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0, nextBot:skill[p.level-1].ticks
+  }))
+  const m={w,h,capacity:CAP,mode,players,human:players.findIndex(p=>p.role==='human'),
+    random:randomSource(seed),units:[],sites:[],ticks:0,nextSite:FIRST_SITE,
+    siteRandom:randomSource(Math.imul(seed,2654435761)),spawned:0,winner:null,effects:[],
+    grid:new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
+    chain:new Int32Array(CAP*players.length)}
+  for(const p of players) {
+    const [x,y]=positions[players.length][p.id]
+    for(let i=0;i<INITIAL;i++)spawn(m,p.id,{x:x*w,y:y*h},60)
   }
   return m
+}
+
+export function teamScores(m) {
+  const points=new Map()
+  for(const p of m.players)points.set(p.team,(points.get(p.team)??0)+score(p))
+  return points
+}
+
+// A result is a team number. A draw is -1. The clock stays live while
+// at least two alliances have a surviving colony.
+export function outcome(m) {
+  let team=null, contested=false
+  for(const p of m.players) if(p.count>0) {
+    if(team!==null && team!==p.team) contested=true
+    team=p.team
+  }
+  if(contested && (m.mode!=='time'||m.ticks<duration/STEP))return null
+  if(m.mode!=='time')return team??-1
+  let best=-1, result=-1
+  for(const [id,value] of teamScores(m)){
+    if(value>best){best=value;result=id}
+    else if(value===best)result=-1
+  }
+  return result
 }
 
 // Assign the same random intervals to equal arrangements, even after moving a flag.
@@ -86,7 +133,7 @@ const spatialOrder=(a,b)=>a.x-b.x || a.y-b.y
 
 export function flag(m, team, p, reach = 25) {
   const player = m.players[team]
-  if (!player || m.winner !== null || !(p.x >= 0 && p.y >= 0 && p.x <= m.w && p.y <= m.h)) return 'invalid'
+  if (!player || !player.count || m.winner !== null || !(p.x >= 0 && p.y >= 0 && p.x <= m.w && p.y <= m.h)) return 'invalid'
   const { flags } = player
   const q = nearest(p, flags)
   if (q && dist2(p,q) <= reach ** 2) {
@@ -103,7 +150,7 @@ export function flag(m, team, p, reach = 25) {
 // changes one position atomically, even with all ten slots in use.
 export function moveFlag(m,team,source,end) {
   const flags=m.players[team]?.flags
-  if(m.winner!==null || !flags?.includes(source) || !end ||
+  if(m.winner!==null || !m.players[team]?.count || !flags?.includes(source) || !end ||
     !Number.isFinite(end.x) || !Number.isFinite(end.y) ||
     end.x<0 || end.y<0 || end.x>m.w || end.y>m.h ||
     flags.some(q=>q!==source && dist2(q,end)<=25**2))return false
@@ -113,14 +160,14 @@ export function moveFlag(m,team,source,end) {
   return true
 }
 
-function botTurn(m) {
-  const target=decide(m, RADIUS, CRUISE)
+function botTurn(m,player) {
+  const target=decide(m,RADIUS,CRUISE,player.id)
   if (target) {
-    const old=m.players[1].flags[0]
-    if (old) flag(m,1,old)
-    flag(m,1,target)
+    const old=player.flags[0]
+    if(old)moveFlag(m,player.id,old,target)
+    else flag(m,player.id,target)
   }
-  m.nextBot=m.ticks+skill[m.level-1].ticks
+  player.nextBot=m.ticks+skill[player.level-1].ticks
 }
 
 export function score(p) { return p.kills + p.born }
@@ -129,7 +176,7 @@ export const duration = 90
 function lose(m, u, collision) {
   u.alive = false
   m.players[u.team].count--
-  if (collision) m.players[1-u.team].kills++
+  if (!m.players[u.team].count)m.players[u.team].flags.length=0
   if (m.effects.length < 72) m.effects.push({ x:u.x, y:u.y, team:u.team, age:0, collision })
 }
 
@@ -164,36 +211,32 @@ function spread(m) {
 
 // Each virus gets one contact at most per tick, independent of crowd density.
 function collide(m) {
-  const { grid, chain, units } = m
+  const {grid,chain,units,players,ticks}=m
   grid.fill(-1)
-  const stride = Math.ceil(m.w / 16) + 2
-  for (let i=0; i<units.length; i++) {
-    const u = units[i]
-    if (u.team !== 1) continue
-    const key = (1 + Math.floor(u.y/16))*stride + 1 + Math.floor(u.x/16)
-    chain[i] = grid[key]
-    grid[key] = i
-  }
-  for (let i=0; i<units.length; i++) {
-    const u = units[i]
-    if (u.team !== 0) continue
-    const key = (1 + Math.floor(u.y/16))*stride + 1 + Math.floor(u.x/16)
-    search: for (let y=-1; y<=1; y++) {
-      for (let x=-1; x<=1; x++) {
-        for (let j=grid[key + y*stride+x]; j>=0; j=chain[j]) {
-          const v = units[j]
-          if (v.contact !== m.ticks && dist2(u,v) < 8.5 ** 2) {
-            v.contact = u.contact = m.ticks
-            if (m.random() < combatRisk) {
-              lose(m, u, true)
-              lose(m, v, true)
-            }
-            break search
-          }
+  const stride=Math.ceil(m.w/16)+2
+  // Rotate priority when several enemies share a cell. Check each unordered
+  // pair only once. The spatial grid is rebuilt after friendly separation.
+  const length=units.length
+  for(let offset=0;offset<length;offset++){
+    const i=(offset+ticks)%length
+    const u=units[i]
+    const key=(1+Math.floor(u.y/16))*stride+1+Math.floor(u.x/16)
+    const alliance=players[u.team].team
+    search: for(let y=-1;y<=1;y++) for(let x=-1;x<=1;x++){
+      for(let j=grid[key+y*stride+x];j>=0;j=chain[j]){
+        const v=units[j]
+        if(v.contact===ticks || players[v.team].team===alliance || dist2(u,v)>=8.5**2)continue
+        v.contact=u.contact=ticks
+        if(m.random()<combatRisk){
+          players[u.team].kills++
+          players[v.team].kills++
+          lose(m,u,true)
+          lose(m,v,true)
         }
+        break search
       }
     }
-
+    if(u.contact!==ticks){chain[i]=grid[key];grid[key]=i}
   }
 }
 
@@ -220,7 +263,7 @@ export function drift(u, flags, random, weights = []) {
     while(i+1<flags.length && pick>=weights[i])i++
     const dx=flags[i].x-u.x, dy=flags[i].y-u.y
     const d=Math.sqrt(dx*dx+dy*dy)
-    const scale=CRUISE*Math.min(1,(d/90)**1.5)/Math.max(1,d)
+    const scale=CRUISE*Math.min(1,(d/90)*Math.sqrt(d/90))/Math.max(1,d)
     u.vx=dx*scale
     u.vy=dy*scale
   } else {
@@ -239,28 +282,32 @@ export function step(m) {
   for (const e of m.effects) e.age += STEP
   m.effects = m.effects.filter(e => e.age < .42)
   updateSites(m)
-  if (m.bot && m.ticks >= m.nextBot) botTurn(m)
+  for(const p of m.players)if(p.role==='ai' && p.count && m.ticks>=p.nextBot)botTurn(m,p)
   const n = m.units.length, weights = []
   for (let i=0; i<n; i++) {
     const u = m.units[i], player = m.players[u.team]
     drift(u, player.flags, m.random, weights)
     u.x = clamp(u.x,8,m.w-8)
     u.y = clamp(u.y,8,m.h-8)
-    if (m.sites.length && dist2(u,nearest(u,m.sites)) <= RADIUS ** 2) {
-      if (player.count < CAP && m.random() < birth) {
+    const site=nearest(u,m.sites)
+    if(site && dist2(u,site)<=RADIUS**2){
+      // A continuously occupied site sustains even the smallest colony.
+      // Reset the deadline on a birth, vacancy or a new site.
+      site.growth??=[]
+      const growth=site.growth[u.team]??={seen:-1,by:0}
+      if(growth.seen<m.ticks-1)growth.by=m.ticks+GROWTH_WAIT/STEP-1
+      growth.seen=m.ticks
+      if(player.count<CAP && (m.random()<birth || m.ticks>=growth.by)){
         spawn(m,u.team,u,24)
         player.born++
+        growth.by=m.ticks+GROWTH_WAIT/STEP
       }
-    } else if (m.random() < danger) lose(m,u,false)
+    }else if(m.random()<danger)lose(m,u,false)
   }
   // Compact before indexing, including after a birth replaced a decayed unit.
-  if (m.units.length !== m.players[0].count + m.players[1].count) m.units = m.units.filter(u => u.alive)
+  if (m.units.length !== m.players.reduce((n,p)=>n+p.count,0)) m.units = m.units.filter(u => u.alive)
   spread(m)
   collide(m)
-  const [a,b] = m.players
-  if (m.units.length !== a.count + b.count) m.units = m.units.filter(u => u.alive)
-  if ((!a.count || !b.count) || (m.mode === 'time' && m.ticks >= duration / STEP)) {
-    const diff = m.mode === 'time' ? score(a)-score(b) : a.count-b.count
-    m.winner = diff === 0 ? -1 : diff > 0 ? 0 : 1
-  }
+  if(m.units.length!==m.players.reduce((n,p)=>n+p.count,0))m.units=m.units.filter(u=>u.alive)
+  m.winner=outcome(m)
 }

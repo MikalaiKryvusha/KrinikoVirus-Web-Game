@@ -26,8 +26,8 @@
    "address": "/",
    "file": "design/flow-map/library/modes.webp",
    "measure": {
-    "width": 340,
-    "height": 58,
+    "width": 330,
+    "height": 50,
     "radius": "18px",
     "background": "rgba(11, 34, 51, 0.9)"
    }
@@ -54,9 +54,9 @@
    "address": "/",
    "file": "design/flow-map/library/tally.webp",
    "measure": {
-    "width": 223,
-    "height": 32,
-    "radius": "20px",
+    "width": 218,
+    "height": 41,
+    "radius": "17px",
     "background": "rgba(4, 20, 32, 0.55)"
    }
   },
@@ -68,8 +68,8 @@
    "address": "/",
    "file": "design/flow-map/library/intellect.webp",
    "measure": {
-    "width": 334,
-    "height": 64,
+    "width": 217,
+    "height": 53,
     "radius": "0px",
     "background": "rgba(0, 0, 0, 0)"
    }
@@ -82,8 +82,8 @@
    "address": "/",
    "file": "design/flow-map/library/temper.webp",
    "measure": {
-    "width": 334,
-    "height": 64,
+    "width": 217,
+    "height": 53,
     "radius": "0px",
     "background": "rgba(0, 0, 0, 0)"
    }
@@ -112,6 +112,20 @@
    "measure": {
     "width": 390,
     "height": 108,
+    "radius": "0px",
+    "background": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": "seat",
+   "name": "Участник партии",
+   "layer": "Выбор",
+   "selector": "#seat1",
+   "address": "/",
+   "file": "design/flow-map/library/seat.webp",
+   "measure": {
+    "width": 886,
+    "height": 78,
     "radius": "0px",
     "background": "rgba(0, 0, 0, 0)"
    }
@@ -145,7 +159,7 @@
      "typeface": "Segoe UI"
     },
     "h2": {
-     "fontSize": "32px",
+     "fontSize": "30px",
      "weight": "700",
      "lineHeight": "normal",
      "typeface": "Segoe UI"
@@ -154,7 +168,7 @@
     "text": {
      "fontSize": "16px",
      "weight": "500",
-     "lineHeight": "24px",
+     "lineHeight": "normal",
      "typeface": "Segoe UI"
     },
     "small": {
@@ -192,7 +206,7 @@
      "typeface": "Segoe UI"
     },
     "h2": {
-     "fontSize": "32px",
+     "fontSize": "30px",
      "weight": "700",
      "lineHeight": "normal",
      "typeface": "Segoe UI"
@@ -201,7 +215,7 @@
     "text": {
      "fontSize": "16px",
      "weight": "500",
-     "lineHeight": "24px",
+     "lineHeight": "normal",
      "typeface": "Segoe UI"
     },
     "small": {

@@ -42,3 +42,5 @@
 [OWNER] 28 December 00:06–00:10. Publish all three uploaded songs with a bilingual play link. Krinik-O-Virus replaces the working title KrinikoVirus. [AI] Keep the repository slug, private links, saves and storage paths stable.
 
 [OWNER] 00:14–00:20. Both sections open with matching descriptive headers. Distance takes precedence over past heading. The player leaves the field completely. Longer-lived sites should occasionally coexist or briefly vanish. [AI] See report 04.
+
+[OWNER] 00:31–01:11. Two to four independent colonies, colours, alliances, devices, all-AI lineups and invited players. Decision 002 permits watching an ally after elimination, 003 authorizes the public Sites service. Upper centre counters, a fixed top-left music card and relief from long dry spells on growth sites.

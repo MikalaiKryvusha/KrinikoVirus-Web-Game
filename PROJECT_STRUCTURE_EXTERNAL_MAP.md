@@ -9,3 +9,5 @@
 - web/music.js handles the player and library. tools/music-room.mjs and tools/music-room.html provide private upload and range playback. The music room reads the current portable build on each request. tests/music-browser.mjs and tests/music-room.mjs cover interaction and the private service.
 
 - web/soundtrack.js lists the public tracks in web/music/. The root README.md contains both languages and both launch buttons. The gh-pages branch is the web/ subtree. Only this subtree is served publicly as the game.
+
+- web/lobby.js sets up participants and devices. web/network.js connects to the game rooms service in rooms/worker.mjs. The matching D1 schema is rooms/0000_rooms.sql. No provider credentials are stored in the repository.

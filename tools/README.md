@@ -49,3 +49,7 @@ Invalid commands leave the match intact. A match ends on extinction or at the ti
 The owner deployment uses Node 24, an existing ffprobe installation and Tailscale Serve on the same host. Run npm run build to refresh the portable edition. The room reads it on each /game request. The server binds to loopback and checks the Tailscale host, owner and upload origin. Never expose the local listener directly. The root page accepts multiple audio files up to 96 MiB each. The private library is under the user's local application data, outside the repository. Only the three MP3s explicitly selected for the public soundtrack are checked in. The upload directory is never published automatically. The private server reads dist/room.html. The offline build embeds web/music/ in dist/Krinik-O-Virus.html.
 
 Use node tests/music-room.mjs for an isolated temporary library. It requires ffprobe, Chromium, Playwright and a built portable file. Use node tests/music-browser.mjs for the player interaction suite. Both tests use silent samples.
+
+## Colony setup
+
+The optional start argument roster contains 2–4 records. Each has role (human or ai), colour number color (1–8), team (1–4), level and temper (each 1–5). Use at most one human in a command session. Omit the human to follow an AI-only party. A browser can bind several human seats to separate devices. The CLI accepts start followed by a JSON object on one line. The colonies and teamScores fields include all seats and alliances.

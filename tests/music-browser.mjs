@@ -56,9 +56,10 @@ try{
   const placement=await p.evaluate(()=>{
     const a=document.querySelector('#player').getBoundingClientRect()
     const b=document.querySelector('#hud').getBoundingClientRect()
-    return [a.top<40,a.left>b.right || a.right<b.left]
+    // The portrait viewport rotates the landscape stage 90 degrees.
+    return [a.top<20,innerWidth-a.right<20,Math.abs(b.top+b.height/2-innerHeight/2)<1]
   })
-  assert.deepEqual(placement,[true,true])
+  assert.deepEqual(placement,[true,true,true])
   await checkNote()
   assert.equal(await p.innerText('#trackTitle'),first)
   await p.tap('#vinyl')

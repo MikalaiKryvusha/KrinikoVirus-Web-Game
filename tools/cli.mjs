@@ -9,6 +9,10 @@ for await (const line of lines.length?lines:createInterface({input:process.stdin
   if(!name)continue
   if(name==='quit') break
   try {
+    if(name==='start'&&args[0]?.startsWith('{')){
+      console.log(JSON.stringify(play(name,JSON.parse(args.join(' ')))))
+      continue
+    }
     const keys=name==='start'?['seed','mode','level','temper']:name==='advance'?['seconds']:name==='look'?[]:name==='move'?['x','y','toX','toY']:['x','y']
     if(args.length>keys.length) throw Error('Too many arguments')
     const params=Object.fromEntries(args.map((val,i)=>[keys[i],keys[i]==='mode'?val:Number(val)]))

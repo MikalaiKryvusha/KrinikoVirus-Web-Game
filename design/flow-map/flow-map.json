@@ -2,7 +2,7 @@
  "project": "Krinik-O-Virus",
  "title": "Первая партия",
  "lang": "ru",
- "description": "Партия против ИИ. Меню, выбор соперника и поле на компьютере и телефоне.",
+ "description": "Партия до четырёх колоний. Люди, гости и ИИ. Состав команд, игровое поле, плеер и настройки.",
  "screen": {
   "width": 1280,
   "height": 800
@@ -209,6 +209,72 @@
    "file": "design/flow-map/screens/collection.webp",
    "x": 3400,
    "y": 4444
+  },
+  {
+   "id": "squads",
+   "address": "/",
+   "name": "Два на два",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#add2"
+    },
+    {
+     "click": "#add3"
+    },
+    {
+     "click": "#team2"
+    },
+    {
+     "click": "#team2"
+    },
+    {
+     "click": "#team3"
+    },
+    {
+     "click": "#team3"
+    }
+   ],
+   "file": "design/flow-map/screens/squads.webp",
+   "x": 380,
+   "y": 5702
+  },
+  {
+   "id": "cpu",
+   "address": "/",
+   "name": "Четыре ИИ",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#add2"
+    },
+    {
+     "click": "#add3"
+    },
+    {
+     "click": "#slot0"
+    },
+    {
+     "press": "ArrowDown"
+    },
+    {
+     "press": "Enter"
+    },
+    {
+     "click": "#begin"
+    }
+   ],
+   "file": "design/flow-map/screens/cpu.webp",
+   "x": 1890,
+   "y": 5702
   }
  ],
  "links": [
@@ -328,6 +394,21 @@
      0
     ]
    ]
+  },
+  {
+   "name": "Состав партии",
+   "places": [
+    [
+     "squads",
+     0,
+     0
+    ],
+    [
+     "cpu",
+     1,
+     0
+    ]
+   ]
   }
  ],
  "library": {
@@ -430,6 +511,18 @@
       "press": "m"
      }
     ]
+   },
+   {
+    "id": "seat",
+    "name": "Участник партии",
+    "layer": "Выбор",
+    "selector": "#seat1",
+    "address": "/",
+    "steps": [
+     {
+      "click": "#play"
+     }
+    ]
    }
   ]
  },
@@ -453,10 +546,15 @@
    "name": "Музыка",
    "y": 4444,
    "height": 878
+  },
+  {
+   "name": "Состав партии",
+   "y": 5702,
+   "height": 878
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 5822
+  "height": 7080
  }
 }
