@@ -1,0 +1,188 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { INITIAL, CRUISE, createMatch, step, drift, flag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
+import { decide, skill } from '../web/ai.js'
+import { language } from '../web/text.js'
+
+const run = (m,n) => { for(let i=0;i<n;i++) step(m) }
+const game = () => createMatch(1160,760,1,'last',false)
+
+test('each colony has ten removable flags, rejected commands preserve state',()=>{
+  const m=game()
+  for(let i=0;i<10;i++) assert.equal(flag(m,0,{x:i*80,y:0}),'add')
+  assert.equal(flag(m,0,{x:-1,y:0}),'invalid')
+  assert.equal(flag(m,0,{x:840,y:0}),'limit')
+  assert.equal(flag(m,1,{x:0,y:0}),'add')
+  assert.equal(flag(m,0,{x:0,y:0}),'remove')
+  assert.equal(flag(m,0,{x:840,y:0}),'add')
+  assert.equal(m.players[1].flags.length,1)
+  for(const p of [...m.players[0].flags]) assert.equal(flag(m,0,p),'remove')
+  assert.equal(m.players[0].flags.length,0)
+})
+
+test('the nearer field biases stochastic direction, all poles stay finite',()=>{
+  const rng=randomSource(33)
+  let right=0, left=0, north=0
+  for(let n=0;n<10000;n++) {
+    const u={x:0,y:0,vx:0,vy:0}
+    drift(u,[{x:-360,y:0},{x:200,y:0},{x:0,y:-240}],rng)
+    if(u.vx>0)right++
+    if(u.vx<0)left++
+    if(u.vy<0)north++
+  }
+  assert.ok(right>left*2 && left>10 && north>left)
+  const u={x:0,y:0,vx:0,vy:0}
+  drift(u,[{x:0,y:0}],()=>0)
+  assert.ok(Number.isFinite(u.x+u.y))
+})
+
+test('Brownian motion breaks a symmetric tie to either side',()=>{
+  let left=0,right=0
+  for(let i=1;i<=200;i++){
+    const u={x:0,y:0,vx:0,vy:0}, rand=randomSource(i*3119)
+    for(let n=0;n<720;n++) drift(u,[{x:250,y:0},{x:-250,y:0}],rand)
+    if(u.x<-100)left++
+    if(u.x>100)right++
+  }
+  console.log({left,right})
+  assert.ok(left>60 && right>60 && left+right>190)
+})
+
+test('slow drift and lateral motion coexist, sites remain reachable',()=>{
+  let x=0,y=0,arrivals=0
+  for(let i=0;i<400;i++) {
+    const u={x:0,y:0,vx:0,vy:0}, rand=randomSource(i*3119+1)
+    for(let n=0;n<720;n++) {
+      drift(u,[{x:380,y:0}],rand)
+      if(n===119) { x+=u.x; y+=u.y**2 }
+    }
+    if(Math.hypot(u.x-380,u.y)<RADIUS) arrivals++
+  }
+  console.log({mean:x/400,lateral:Math.sqrt(y/400),arrivals})
+  assert.ok(x/400>68 && x/400<98 && Math.sqrt(y/400)>10 && Math.sqrt(y/400)<25 && arrivals>350)
+})
+
+test('crowds grow without hiding inside a flag, close flags stay finite',()=>{
+  for (const n of [1,2]) {
+    const m=game(), p={x:m.w*.21,y:m.h*.79,life:18}
+    m.sites=[p]; m.nextSite=2000
+    flag(m,0,p)
+    if (n===2) flag(m,0,{x:p.x+64,y:p.y})
+    run(m,600)
+    const swarm=m.units.filter(u=>u.team===0)
+    assert.ok(swarm.length>60 && swarm.length<=CAP)
+    assert.ok(swarm.filter(u=>Math.hypot(u.x-p.x,u.y-p.y)<22).length < swarm.length*.24)
+    assert.ok(swarm.every(u=>Number.isFinite(u.x+u.y)))
+  }
+})
+
+test('away from all sites half survive on average, no births or kills',()=>{
+  let count=0
+  for(let seed=1;seed<=20;seed++) {
+    const m=createMatch(4000,2000,seed,'last',false)
+    m.nextSite=5000
+    run(m,HALF_LIFE/STEP)
+    for(const p of m.players) {count+=p.count;assert.equal(p.born+p.kills,0)}
+  }
+  console.log({survival:count/(40*INITIAL)})
+  assert.ok(Math.abs(count/(40*INITIAL)-.5)<.055)
+})
+
+test('mutual death resolves once and the result freezes',()=>{
+  const m=game()
+  m.units=[m.units[0],m.units.at(-1)]
+  for(const u of m.units) Object.assign(u,{x:500,y:330})
+  for(const p of m.players) p.count=1
+  m.sites=[{x:50,y:50,life:100}]
+  m.random=()=>.5
+  run(m,2)
+  assert.equal(m.ticks,1)
+  assert.equal(m.winner,-1)
+  assert.deepEqual(m.players.map(p=>p.kills),[1,1])
+  assert.equal(flag(m,0,{x:0,y:0}),'invalid')
+})
+
+test('timed score, last tick and a new site',()=>{
+  const m=game()
+  m.mode='time'
+  m.ticks=duration/STEP-2
+  m.players[0].born=20
+  m.players[1].kills=24
+  const p={x:150,y:350,life:.001};m.sites=[p]
+  step(m)
+  assert.notEqual(m.sites[0],p)
+  assert.equal(m.winner,null)
+  step(m)
+  assert.equal(m.winner,1)
+})
+
+test('25 combinations, personality shifts target at constant skill',()=>{
+  for(let level=1;level<=5;level++){
+    const choices=[]
+    for(let temper=1;temper<=5;temper++){
+      const m=createMatch(1160,760,4,'last',true,level,temper)
+      const [a,b]=m.players
+      for(const u of m.units) Object.assign(u,{x:u.team?650:340,y:500})
+      m.sites=[{x:665,y:495,life:10}]
+      m.capacity=INITIAL*1.35
+      choices.push(decide(m,RADIUS,CRUISE).x)
+      assert.equal(a.count,b.count)
+      assert.equal(m.nextBot,skill[level-1].ticks)
+      m.ticks=m.nextBot-1
+      step(m)
+      assert.equal(b.flags.length,1)
+    }
+    assert.equal(choices[0],665)
+    assert.equal(choices.at(-1),340)
+  }
+  assert.throws(()=>createMatch(1160,760,4,'last',true,0),RangeError)
+  assert.throws(()=>createMatch(1160,760,4,'last',true,3,6),RangeError)
+})
+
+test('higher foresight avoids a site about to vanish',()=>{
+  const m=game()
+  m.sites=[{x:910,y:160,life:.2},{x:700,y:160,life:20}]
+  m.level=1
+  assert.equal(decide(m,RADIUS,CRUISE).x,910)
+  m.level=5
+  assert.equal(decide(m,RADIUS,CRUISE).x,700)
+})
+
+test('language uses explicit preference, list and fallback',()=>{
+  assert.equal(language('en',['ru-RU']),'en')
+  assert.equal(language(null,['de','ru-BY']),'ru')
+  assert.equal(language('bad',['de']),'en')
+})
+
+test('three-second opening and sparse replacement schedule',()=>{
+  const m=game()
+  run(m,179)
+  assert.equal(m.sites.length,0)
+  step(m)
+  assert.equal(m.sites.length,1)
+  const first=m.sites[0]
+  assert.ok(m.nextSite-m.ticks>=840 && m.nextSite-m.ticks<=1200)
+  run(m,m.nextSite-m.ticks)
+  assert.equal(m.sites.length,2)
+  assert.notDeepEqual(first,m.sites[1])
+  run(m,Math.ceil(first.life/STEP)+1)
+  assert.equal(m.sites.includes(first),false)
+})
+
+test('a stream emerges with a nearby flag and can be absent far away',()=>{
+  const runs=gap=>Array.from({length:8},(_,seed)=>{
+    const random=randomSource((seed+1)*3119)
+    const flags=[{x:0,y:0},{x:gap,y:0}]
+    let passed=0
+    for(let i=0;i<110;i++){
+      const u={x:random()*80-40,y:random()*80-40,vx:0,vy:0}
+      for(let j=0;j<720;j++)drift(u,flags,random)
+      if(u.x>135)passed++
+    }
+    return passed
+  })
+  const near=runs(260), far=runs(980)
+  console.log({near,far})
+  assert.ok(near.every(n=>n>1 && n<55))
+  assert.ok(far.includes(0) && Math.max(...far)<Math.min(...near))
+})

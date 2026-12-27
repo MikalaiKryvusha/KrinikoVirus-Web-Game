@@ -1,0 +1,330 @@
+{
+ "project": "KrinikoVirus",
+ "title": "Первая партия",
+ "lang": "ru",
+ "description": "Партия против ИИ. Меню, выбор соперника и поле на компьютере и телефоне.",
+ "screen": {
+  "width": 1280,
+  "height": 800
+ },
+ "shoot": {
+  "base": "http://127.0.0.1:4173/",
+  "locale": "ru-RU",
+  "scale": 1.25,
+  "format": "webp",
+  "pause": 720
+ },
+ "screens": [
+  {
+   "id": "home",
+   "name": "Главное меню",
+   "address": "/",
+   "wait": "#play",
+   "file": "design/flow-map/screens/home.webp",
+   "x": 380,
+   "y": 260
+  },
+  {
+   "id": "arena",
+   "name": "Колонии",
+   "address": "/",
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#begin"
+    },
+    {
+     "wait": "#hud"
+    },
+    {
+     "click": "#field"
+    }
+   ],
+   "file": "design/flow-map/screens/arena.webp",
+   "x": 1890,
+   "y": 260
+  },
+  {
+   "id": "pause",
+   "name": "Пауза",
+   "address": "/",
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#begin"
+    },
+    {
+     "click": "#pause"
+    }
+   ],
+   "file": "design/flow-map/screens/pause.webp",
+   "x": 3400,
+   "y": 260
+  },
+  {
+   "id": "mobile",
+   "name": "Меню на телефоне",
+   "width": 844,
+   "height": 390,
+   "address": "/",
+   "file": "design/flow-map/screens/mobile.webp",
+   "x": 380,
+   "y": 1928
+  },
+  {
+   "id": "small",
+   "name": "Поле на телефоне",
+   "width": 844,
+   "height": 390,
+   "address": "/",
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#begin"
+    },
+    {
+     "click": "#field"
+    }
+   ],
+   "file": "design/flow-map/screens/small.webp",
+   "x": 1890,
+   "y": 1928
+  },
+  {
+   "id": "setup",
+   "name": "Новая партия",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#play"
+    }
+   ],
+   "file": "design/flow-map/screens/setup.webp",
+   "x": 380,
+   "y": 3186
+  },
+  {
+   "id": "preferences",
+   "name": "Настройки",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#settings"
+    }
+   ],
+   "file": "design/flow-map/screens/preferences.webp",
+   "x": 1890,
+   "y": 3186
+  },
+  {
+   "id": "help",
+   "name": "Как играть",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#help"
+    }
+   ],
+   "file": "design/flow-map/screens/help.webp",
+   "x": 3400,
+   "y": 3186
+  }
+ ],
+ "links": [
+  {
+   "from": "home",
+   "to": "arena",
+   "label": "Новая партия"
+  },
+  {
+   "from": "arena",
+   "to": "pause",
+   "label": "Пауза"
+  },
+  {
+   "from": "mobile",
+   "to": "setup",
+   "label": "Играть"
+  },
+  {
+   "from": "setup",
+   "to": "small",
+   "label": "Начать"
+  },
+  {
+   "from": "mobile",
+   "to": "preferences",
+   "label": "Настройки"
+  },
+  {
+   "from": "mobile",
+   "to": "help",
+   "label": "Правила"
+  }
+ ],
+ "layout": [
+  {
+   "name": "Компьютер",
+   "places": [
+    [
+     "home",
+     0,
+     0
+    ],
+    [
+     "arena",
+     1,
+     0
+    ],
+    [
+     "pause",
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "Телефон",
+   "places": [
+    [
+     "mobile",
+     0,
+     0
+    ],
+    [
+     "small",
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "Действия",
+   "places": [
+    [
+     "setup",
+     0,
+     0
+    ],
+    [
+     "preferences",
+     1,
+     0
+    ],
+    [
+     "help",
+     2,
+     0
+    ]
+   ]
+  }
+ ],
+ "library": {
+  "schemeAddress": "/",
+  "components": [
+   {
+    "id": "start",
+    "name": "В бой",
+    "layer": "Команды",
+    "selector": "#play",
+    "address": "/"
+   },
+   {
+    "id": "modes",
+    "name": "Условие победы",
+    "layer": "Выбор",
+    "selector": "#modes",
+    "address": "/",
+    "steps": [
+     {
+      "click": "#play"
+     }
+    ]
+   },
+   {
+    "id": "switch",
+    "name": "Язык",
+    "layer": "Команды",
+    "selector": "#lang",
+    "address": "/",
+    "steps": [
+     {
+      "click": "#settings"
+     }
+    ]
+   },
+   {
+    "id": "tally",
+    "name": "Численность",
+    "layer": "Партия",
+    "selector": "#hud",
+    "address": "/",
+    "steps": [
+     {
+      "click": "#play"
+     },
+     {
+      "click": "#begin"
+     }
+    ]
+   },
+   {
+    "id": "intellect",
+    "name": "Интеллект",
+    "layer": "Выбор",
+    "selector": ".level:has(#level)",
+    "address": "/",
+    "steps": [
+     {
+      "click": "#play"
+     }
+    ]
+   },
+   {
+    "id": "temper",
+    "name": "Характер",
+    "layer": "Выбор",
+    "selector": ".level:has(#temper)",
+    "address": "/",
+    "steps": [
+     {
+      "click": "#play"
+     }
+    ]
+   }
+  ]
+ },
+ "rows": [
+  {
+   "name": "Компьютер",
+   "y": 260,
+   "height": 1288
+  },
+  {
+   "name": "Телефон",
+   "y": 1928,
+   "height": 878
+  },
+  {
+   "name": "Действия",
+   "y": 3186,
+   "height": 878
+  }
+ ],
+ "sheet": {
+  "width": 5030,
+  "height": 4564
+ }
+}

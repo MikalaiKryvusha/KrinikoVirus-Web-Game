@@ -1,0 +1,189 @@
+{
+ "_comment": [
+  "СГЕНЕРИРОВАНО kuips library — руками не править. Компонент — кроп настоящего элемента, токен — значение из вычисленных стилей браузера."
+ ],
+ "taken": "2026-12-27",
+ "components": [
+  {
+   "id": "start",
+   "name": "В бой",
+   "layer": "Команды",
+   "selector": "#play",
+   "address": "/",
+   "file": "design/flow-map/library/start.webp",
+   "measure": {
+    "width": 348,
+    "height": 64,
+    "radius": "18px",
+    "background": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": "modes",
+   "name": "Условие победы",
+   "layer": "Выбор",
+   "selector": "#modes",
+   "address": "/",
+   "file": "design/flow-map/library/modes.webp",
+   "measure": {
+    "width": 340,
+    "height": 58,
+    "radius": "18px",
+    "background": "rgba(11, 34, 51, 0.9)"
+   }
+  },
+  {
+   "id": "switch",
+   "name": "Язык",
+   "layer": "Команды",
+   "selector": "#lang",
+   "address": "/",
+   "file": "design/flow-map/library/switch.webp",
+   "measure": {
+    "width": 364,
+    "height": 56,
+    "radius": "18px",
+    "background": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": "tally",
+   "name": "Численность",
+   "layer": "Партия",
+   "selector": "#hud",
+   "address": "/",
+   "file": "design/flow-map/library/tally.webp",
+   "measure": {
+    "width": 223,
+    "height": 32,
+    "radius": "20px",
+    "background": "rgba(4, 20, 32, 0.55)"
+   }
+  },
+  {
+   "id": "intellect",
+   "name": "Интеллект",
+   "layer": "Выбор",
+   "selector": ".level:has(#level)",
+   "address": "/",
+   "file": "design/flow-map/library/intellect.webp",
+   "measure": {
+    "width": 334,
+    "height": 64,
+    "radius": "0px",
+    "background": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
+   "id": "temper",
+   "name": "Характер",
+   "layer": "Выбор",
+   "selector": ".level:has(#temper)",
+   "address": "/",
+   "file": "design/flow-map/library/temper.webp",
+   "measure": {
+    "width": 334,
+    "height": 64,
+    "radius": "0px",
+    "background": "rgba(0, 0, 0, 0)"
+   }
+  }
+ ],
+ "missing": [],
+ "scheme": {
+  "light": {
+   "tokens": {
+    "--bottom": "max(12px,0px)",
+    "--coral": "#ff7595",
+    "--deep": "#040b17",
+    "--edge": "#9bc6e633",
+    "--font": "\"Segoe UI\",system-ui,sans-serif",
+    "--glass": "#0b2233e6",
+    "--gold": "#ffd576",
+    "--ink": "#02231f",
+    "--mint": "#68ffe0",
+    "--radius": "18px",
+    "--sea": "#071725",
+    "--soft": "#b6cadd",
+    "--text": "#f0f9ff",
+    "--top": "max(12px,0px)"
+   },
+   "aliases": {},
+   "typography": {
+    "h1": {
+     "fontSize": "130.56px",
+     "weight": "850",
+     "lineHeight": "135.782px",
+     "typeface": "Segoe UI"
+    },
+    "h2": {
+     "fontSize": "32px",
+     "weight": "700",
+     "lineHeight": "normal",
+     "typeface": "Segoe UI"
+    },
+    "h3": null,
+    "text": {
+     "fontSize": "16px",
+     "weight": "500",
+     "lineHeight": "24px",
+     "typeface": "Segoe UI"
+    },
+    "small": {
+     "fontSize": "13.3333px",
+     "weight": "500",
+     "lineHeight": "20px",
+     "typeface": "Segoe UI"
+    }
+   },
+   "targetFound": true
+  },
+  "dark": {
+   "tokens": {
+    "--bottom": "max(12px,0px)",
+    "--coral": "#ff7595",
+    "--deep": "#040b17",
+    "--edge": "#9bc6e633",
+    "--font": "\"Segoe UI\",system-ui,sans-serif",
+    "--glass": "#0b2233e6",
+    "--gold": "#ffd576",
+    "--ink": "#02231f",
+    "--mint": "#68ffe0",
+    "--radius": "18px",
+    "--sea": "#071725",
+    "--soft": "#b6cadd",
+    "--text": "#f0f9ff",
+    "--top": "max(12px,0px)"
+   },
+   "aliases": {},
+   "typography": {
+    "h1": {
+     "fontSize": "130.56px",
+     "weight": "850",
+     "lineHeight": "135.782px",
+     "typeface": "Segoe UI"
+    },
+    "h2": {
+     "fontSize": "32px",
+     "weight": "700",
+     "lineHeight": "normal",
+     "typeface": "Segoe UI"
+    },
+    "h3": null,
+    "text": {
+     "fontSize": "16px",
+     "weight": "500",
+     "lineHeight": "24px",
+     "typeface": "Segoe UI"
+    },
+    "small": {
+     "fontSize": "13.3333px",
+     "weight": "500",
+     "lineHeight": "20px",
+     "typeface": "Segoe UI"
+    }
+   },
+   "targetFound": true
+  }
+ }
+}

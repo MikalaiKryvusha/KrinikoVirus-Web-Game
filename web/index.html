@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04111e">
+  <title>KrinikoVirus</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main id="stage">
+    <canvas id="field" data-label="empty"></canvas>
+    <div id="hud" hidden>
+      <div class="count me"><span data-t="you"></span><b id="mine"></b></div>
+      <div id="clock"></div>
+      <div class="count rival"><b id="theirs"></b><span data-t="ai"></span></div>
+    </div>
+    <button id="pause" hidden class="icon" data-label="pause" data-icon="pause"></button>
+    <div id="foot" hidden>
+      <span id="hint" role="status"></span>
+    </div>
+    <div id="home">
+      <section id="intro">
+        <h1>Kriniko<span>Virus</span></h1>
+        <nav>
+          <button id="play" class="primary"><span data-icon="play"></span><span data-t="play"></span></button>
+          <button id="settings"><span data-icon="settings"></span><span data-t="settings"></span></button>
+          <button id="help"><span data-icon="help"></span><span data-t="help"></span></button>
+        </nav>
+      </section>
+      <section id="setup" hidden>
+        <h2 data-t="duel"></h2>
+        <div id="options">
+          <div id="modes">
+            <button id="last" data-t="last" aria-pressed="true"></button>
+            <button id="time" data-t="time" aria-pressed="false"></button>
+          </div>
+          <div id="description" data-t="lastHint"></div>
+          <div class="level">
+            <label for="level" data-t="difficulty"></label>
+            <output id="skill" for="level"></output>
+            <input id="level" type="range" min="1" max="5" step="1" value="3">
+          </div>
+          <div class="level">
+            <label for="temper" data-t="personality"></label>
+            <output id="nature" for="temper"></output>
+            <input id="temper" type="range" min="1" max="5" step="1" value="3">
+          </div>
+          <button id="begin" class="primary"><span data-icon="play"></span><span data-t="begin"></span></button>
+        </div>
+        <button id="cancel" class="return" data-t="menu"></button>
+      </section>
+      <section id="preferences" hidden>
+        <h2 data-t="settings"></h2>
+        <button id="lang"><span data-t="language"></span><b id="locale"></b></button>
+        <button id="sound"><span data-t="sound"></span><span id="speaker"></span></button>
+        <button id="done" class="primary" data-t="menu"></button>
+      </section>
+    </div>
+    <div id="overlay" hidden>
+      <section role="dialog" aria-modal="true" aria-labelledby="heading" class="panel">
+        <h2 id="heading"></h2>
+        <div id="rules" hidden>
+          <p data-t="rule1"></p><p data-t="rule2"></p><p data-t="rule3"></p><small data-t="controls"></small>
+        </div>
+        <div id="stats"></div>
+        <button id="action" class="primary"></button>
+        <button id="back" data-t="menu"></button>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

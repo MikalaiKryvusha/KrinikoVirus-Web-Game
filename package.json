@@ -7,7 +7,9 @@
     "start": "node tools/serve.mjs",
     "build": "node tools/check.mjs",
     "test": "node --test tests/*.test.mjs",
-    "browser": "node tests/browser.mjs"
+    "browser": "node tests/browser.mjs",
+    "cli": "node tools/cli.mjs",
+    "mcp": "node tools/mcp.mjs"
   },
   "private": true,
   "type": "module"

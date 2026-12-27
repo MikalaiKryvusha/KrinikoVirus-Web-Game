@@ -4,9 +4,9 @@
 [OWNER] Use the working name KrinikoVirus and the public repository MikalaiKryvusha/KrinikoVirus-Web-Game. Hand off to a separate RemoteLLM project after preparation. Keep the game out of KUMM.
 
 - [x] Record the brief in GOAL.md. Study KAIF release assets, KUIPS and the bilingual Krinik Oblivion Mod Pack cover and language controls.
-- [ ] Finish KAIF adaptation. Check version, registrations, privacy and working tree. Keep credentials, private portraits, voice, machine settings and local decisions out of Git.
-- [ ] Produce a KUIPS proposal for a first round. First screen starts a match. The arena demonstrates reproduction, losses, collisions, attraction and removal. Instrument frame times and crowded play. No external runtime dependencies.
-- [ ] Check on desktop and phone layouts with pointer, simulated touch and gamepad input. Verify the browser language, override, blocked storage and reload. Confirm flag 10, refusal of 11, removal and retry.
+- [x] Finish KAIF adaptation. Check version, registrations, privacy and working tree. Keep credentials, private portraits, voice, machine settings and local decisions out of Git.
+- [x] Produce a KUIPS proposal for a first round. First screen starts a match. The arena demonstrates reproduction, losses, collisions, attraction and removal. Instrument frame times and crowded play. No external runtime dependencies.
+- [x] Check on desktop and phone layouts with pointer, simulated touch and gamepad input. Verify the browser language, override, blocked storage and reload. Confirm flag 10, refusal of 11, removal and retry.
 - [ ] Publish an English and Russian README with original artwork, real scope and launch instructions. Verify mobile rendering through GitHub.
 - [ ] Add KrinikoVirus in RemoteLLM, preserving existing chat work. Verify the configured project against the live loader and check visibility after safe reload.
 
@@ -28,10 +28,18 @@
 
 ## Movement and KISS
 
-[OWNER] 22:32. Adapt the KARMA theory as interacting simple rules with emergent behaviour. Keep a project digest. [OWNER] 22:38. Slow migration and increase Brownian motion. Check net progress and transverse dispersion separately. [AI] Spread friendly neighbours so the colony stays visible under attraction.
+[OWNER] 22:32. Adapt the KARMA theory as interacting simple rules with emergent behaviour. Keep a project digest. [OWNER] 22:52. Superseding 22:38 after play, slow migration and attenuate Brownian motion, make viruses smaller and increase population. [AI] Target 44 units per second, 110 initial units, 720 per side, 12 seconds to test a 380-unit journey. Check net progress and transverse dispersion separately. [AI] Spread friendly neighbours so the colony stays visible under attraction.
+
+## Agent play and initiative
+
+[OWNER] 22:55–22:56. Supply API, CLI and MCP play, play through them and assess the experience. Exercise the same match logic, no privileged flag settings. [OWNER] With a new flag at another growth site the colony must be able to split while the old flag remains. A naive strongest-field choice sent zero of 289 residents to a second site at four distances. [AI] Compare random steps with persistence. [OWNER] 23:01. A thin stream leaves the original swarm gradually. [AI] The owner rejected the scheduled departure approach at 23:02. Each step samples flag direction by gravity and inertia. No assignments or quota. [OWNER] 23:03. A sufficiently distant flag can receive no visitors. Check removal and replanting, equal pulls, old site retention and migration cost.
 
 ## Flag choice
 
-[OWNER] Up to ten removable attraction flags per player. Interview 001 covers two simultaneous destinations. [OWNER] 22:26. Consider the gravitational pull of every friendly flag. [OWNER] 22:41. At a fork the strongest flag wins, other pulls cannot stall it. Brownian motion breaks a symmetric tie. Check an off-axis third flag, an exact pole, removal of the last flag and a failed placement followed by retry. [AI] Use a broad, smooth field, keep nearby colonies mobile and limit speed after summation. Tune by play. No final balance, visual identity, network architecture, new tool installation or release in this pass.
+[OWNER] Up to ten removable attraction flags per player. Interview 001 covers two simultaneous destinations. [OWNER] 22:26. Consider the gravitational pull of every friendly flag. [OWNER] 22:41. At a fork favour the stronger flag. Apply the later probability decision above. Brownian motion breaks a symmetric tie. Check an off-axis third flag, an exact pole, removal of the last flag and a failed placement followed by retry. [AI] Use a broad, smooth field, keep nearby colonies mobile and limit speed after summation. Tune by play. No final balance, visual identity, network architecture, new tool installation or release in this pass.
 
 [OWNER] 22:47. No flag counter, no circles. Verify motion at the free end, a fixed pole and removal. Use «Игра против ИИ».
+
+## Evidence
+
+See [browser, simulation and interface checks](../reports/01_foundation.md).

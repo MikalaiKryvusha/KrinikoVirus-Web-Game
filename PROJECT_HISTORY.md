@@ -32,3 +32,5 @@
 [OWNER] A new independent browser game. Working title KrinikoVirus, public repository KrinikoVirus-Web-Game, its own RemoteLLM entry. See GOAL.md and plans/01_foundation.md.
 
 [OWNER] 22:24 +03:00. Continue game development in the original conversation for now. Keep the independent project and prepare RemoteLLM access.
+
+[OWNER] 22:26–23:04. Two opponent scales, a landscape interface with an unobtrusive overlay, scarce delayed sites, smaller and slower units, and a persistent random walk biased by flags. [AI] The earlier explicit destination experiment was removed. See the [movement tests](tests/rules.test.mjs).

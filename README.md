@@ -1,0 +1,79 @@
+<a id="english"></a>
+
+![KrinikoVirus](design/cover.webp)
+
+<p align="center">
+  <a href="#english"><img src="https://img.shields.io/badge/English-167976?style=for-the-badge" alt="English"></a>
+  &nbsp;
+  <a href="#russian"><img src="https://img.shields.io/badge/Русский-B0355A?style=for-the-badge" alt="Русский"></a>
+</p>
+
+# KrinikoVirus
+
+A gold speck appears between two colonies. Your rival is closer. Do you race for it, wait for the next one, or plant a flag across the rival's path?
+
+**KrinikoVirus** is a browser strategy game by Mikalai Kryvusha (KOT KRINIK). This playable prototype has two ways to win against AI. Eliminate the rival colony or earn the higher score in 90 seconds. Each birth and each enemy kill is worth one point. Elimination ends the clock early.
+
+### Play
+
+[Download the project](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip), extract it and run `npm start` with Node.js 24. Open the address printed in the terminal. For a single offline file, run `npm run build` and open `dist/KrinikoVirus.html`. Neither command needs a package install.
+
+| Action | Mouse or touch | Gamepad |
+| --- | --- | --- |
+| Choose a menu item | Click or tap | D-pad and A |
+| Change a slider | Drag | D-pad left or right |
+| Plant or remove a flag | Select a spot or an existing flag | Left stick and A |
+| Pause | Pause button | Start |
+
+You play turquoise. Your viruses multiply around scarce golden sites. Away from them, the population gradually dwindles. A collision costs both colonies one virus. You can plant up to ten flags at once. A nearby flag can draw a thin stream from a swarm. A distant flag may draw none.
+
+![A match against the AI](design/flow-map/screens/small.webp)
+
+**Your opponent.** Difficulty affects reaction time and how well the rival judges a journey. Personality affects how much it will risk. Try a cautious master and an aggressive rookie on the same settings. [How the AI uses KARMA](researches/01_karma.md).
+
+**In development.** Local and online matches with friends, more ways to win and music are on the [roadmap](MASTER_PLAN.md). The working title may change.
+
+<a id="russian"></a>
+
+---
+
+<p align="center">
+  <a href="#english"><img src="https://img.shields.io/badge/English-167976?style=for-the-badge" alt="English"></a>
+  &nbsp;
+  <a href="#russian"><img src="https://img.shields.io/badge/Русский-B0355A?style=for-the-badge" alt="Русский"></a>
+</p>
+
+# KrinikoVirus на русском
+
+Между двумя колониями появилась золотая точка. Соперник ближе. Попробуете его опередить, подождёте следующую точку или поставите флаг у него на пути?
+
+**KrinikoVirus** — браузерная стратегия автора под псевдонимом KOT KRINIK. В первой версии можно сыграть против ИИ. В одном режиме нужно уничтожить колонию соперника. В другом за 90 секунд нужно набрать больше очков. За каждого выращенного вируса и каждого убитого врага вы получаете по очку. Если колония погибла раньше срока, игра сразу подводит итог.
+
+### Как запустить
+
+[Скачайте архив](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip) и распакуйте его. Понадобится Node.js 24. В папке игры выполните `npm start` и откройте в браузере адрес, который появится в терминале. Команда `npm run build` собирает всю игру в один файл `dist/KrinikoVirus.html`. Его можно открыть без интернета.
+
+| Действие | Мышь или сенсорный экран | Геймпад |
+| --- | --- | --- |
+| Выбрать пункт меню | Нажмите на него | Крестовина и A |
+| Передвинуть ползунок | Потяните его | Крестовина влево или вправо |
+| Поставить или снять флаг | Нажмите на поле или на свой флаг | Левый стик и A |
+| Сделать паузу | Кнопка паузы | Start |
+
+Ваша колония бирюзовая. У золотых точек вирусы размножаются, вдали от них постепенно гибнут. Столкновение стоит обеим колониям по одному вирусу. Расставьте до десяти флагов. Чтобы снять флаг, нажмите на него ещё раз. Поставьте второй флаг неподалёку, и от роя может отделиться тонкая струйка вирусов. К далёкому флагу порой не плывёт никто.
+
+![Выбор соперника](design/flow-map/screens/setup.webp)
+
+**Соперник.** От сложности зависит, как быстро ИИ отреагирует и насколько точно оценит дорогу. От характера зависит, готов ли он рисковать. Попробуйте сыграть против осторожного мастера и агрессивного новичка.
+
+**В планах** игра с друзьями на одном устройстве и по сети, новые условия победы и музыка. KrinikoVirus пока рабочее название.
+
+---
+
+### Development
+
+[Play through the JavaScript API, CLI or local MCP server](tools/README.md) · [Команды для игры через API, CLI и MCP](tools/README.md)
+
+The game uses ES modules, Canvas 2D, a WebGL 2 texture shader and Web Audio. It uses the browser language and saves manual choices locally. Landscape on desktop, phone and tablet. [KUIPS screens](design/README.md) · [Project brief](GOAL.md) · [KAIF](KAIF_FRAMEWORK.md).
+
+Run `npm test` for the rules. With Playwright and Chromium available locally or in a sibling KUIPS checkout, run `npm run build` and `npm run browser`. The latter checks pointer, touch, simulated gamepad, language persistence and offline play.

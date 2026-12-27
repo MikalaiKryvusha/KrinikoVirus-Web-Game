@@ -1,0 +1,11 @@
+# Foundation play report
+
+27 December 2026. Node 24.15.0, Chromium 149.0.7827.55, Windows.
+
+- npm test passed 15 cases. npm run build checked the portrait, locales and scripts and produced a portable file. npm run browser passed on the local server and standalone file. KUIPS 1.3.1 checked eight screens, six components and six connections with zero layout defects.
+- Desktop, simulated touch through a 390×844 window rotated to 844×390 and virtual gamepad. Verified language override, denied storage, denied Gamepad API, ten flag limit, removal, retry, pause, clock, flag motion and upper corner hit testing. Physical gamepads, phones and tablets remain unverified.
+- A 1280×720 Chromium stress fixture started at 1,440 units with ten flags per team. Over 180 frames it ended with 1,437 units. Median and 95th percentile frame intervals were 16.7 and 16.8 ms. Simulation and draw submission took 2.4 and 4.2 ms respectively. These are local measurements with synthetic placement.
+- The independent review found a denied gamepad request blocking the loop, a top-edge flag clipping, and missing documentation of the early finish on extinction. The denial and corner regressions now pass. The README documents the current timed rule.
+- The early direct-commitment experiment allowed a 17.1 second intercept win but had predetermined destinations. The owner chose a field-biased random walk. The live code has no batches, assignment or fixed travel target. The optional choice-study script isolates alternative hypothetical walks, separate from the release tests.
+- In the motion test, 18–35 of 110 units crossed x=135 after 12 seconds toward a flag 260 units away. With a 980-unit gap, seven trials yielded none and one yielded one. These are crossings, not arrivals. In the full simulation at 260 units, 8 of 247 tracked residents were inside the new site after the crossing test. Births and deaths are active there.
+- JS, CLI and MCP replayed the same steps and preserved state after rejected commands. In CLI match 1 against level 3, the first site was near the opponent. Retreating along the lower edge led to a loss at 50.95 s. In MCP match 28 against level 5, contesting a nearer enemy site and retreating to the second ended in defeat at 27.32 s. Investigate how often the first site's location predicts the winner.
