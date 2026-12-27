@@ -1,0 +1,241 @@
+import { randomSource, RADIUS } from './match.js'
+
+const colors = ['#4fffe1','#ff507e']
+const shades = ['#006b82','#922049']
+function disk(c,x,y,r,fill,line,width=1) {
+  c.beginPath()
+  c.arc(x,y,r,0,Math.PI*2)
+  if (fill) { c.fillStyle=fill; c.fill() }
+  if (line) { c.strokeStyle=line; c.lineWidth=width; c.stroke() }
+}
+function glow(c,x,y,r,color) {
+  const g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,color)
+  g.addColorStop(1,color.slice(0,7)+'00')
+  disk(c,x,y,r,g)
+}
+function layer(w,h=w) {
+  const el=document.createElement('canvas')
+  el.width=w; el.height=h
+  return el
+}
+
+// Synthesize the liquid texture once per size. The match does no shader readback.
+function liquid() {
+  const el=layer(800,600)
+  const gl=el.getContext('webgl2',{alpha:false, antialias:false})
+  if (!gl) return null
+  const p=gl.createProgram()
+  for (const [type,src] of [[gl.VERTEX_SHADER,`#version 300 es
+    void main() {
+      vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+      gl_Position=vec4(uv*2.-1.,0.,1.);
+    }`],[gl.FRAGMENT_SHADER,`#version 300 es
+    precision highp float;
+    out vec4 pixel;
+    float hash(vec2 p) { return fract(sin(dot(p,vec2(21.3,71.9)))*4342.73); }
+    float noise(vec2 p) {
+      vec2 i=floor(p), u=fract(p);
+      u=u*u*(3.-2.*u);
+      return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),
+        mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);
+    }
+    float fbm(vec2 p) {
+      float a=0.,r=.52;
+      for(int i=0;i<5;i++){a+=noise(p)*r;p=mat2(1.7,-1.2,1.2,1.7)*p+5.;r*=.52;}
+      return a;
+    }
+    void main(){
+      vec2 p=gl_FragCoord.xy/vec2(800.,600.);
+      float n=fbm(4.*p+fbm(6.*p));
+      vec3 tint=mix(vec3(.01,.29,.34),vec3(.18,.05,.28),smoothstep(.05,1.,p.x*.7+p.y*.3));
+      pixel=vec4(vec3(.008,.025,.065)+tint*n*n+.012*hash(gl_FragCoord.xy),1.);
+    }`]]) {
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    gl.attachShader(p,shader)
+  }
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p,gl.LINK_STATUS)) return null
+  gl.useProgram(p)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  const copy=layer(el.width,el.height)
+  copy.getContext('2d').drawImage(el,0,0)
+  return copy
+}
+const texture=liquid()
+
+function cell(team) {
+  const rnd=randomSource(33+team), el=layer(640)
+  const c=el.getContext('2d'), col=colors[team], shade=shades[team]
+  c.translate(320,320)
+  glow(c,0,0,320,col+'62')
+  const count=team?13:19
+  for (let i=0;i<count;i++) {
+    c.save()
+    c.rotate((i+rnd()*.23)*2*Math.PI/count)
+    const h=156+rnd()*40
+    c.fillStyle=shade
+    c.strokeStyle=col
+    c.lineWidth=3
+    c.beginPath()
+    c.moveTo(-20,-112)
+    c.quadraticCurveTo(-3,-140,-9,-h)
+    c.lineTo(9,-h)
+    c.quadraticCurveTo(3,-140,20,-112)
+    c.fill();c.stroke()
+    if (team) {
+      c.beginPath(); c.moveTo(-20,-h+6); c.lineTo(0,-h-24);c.lineTo(20,-h+6);c.closePath()
+      c.fillStyle=col; c.fill()
+    } else disk(c,0,-h,15,col,'#ceffff',3)
+    disk(c,-3,-h-4,5,'#fff9')
+    c.restore()
+  }
+  const g=c.createRadialGradient(-47,-62,0,0,0,143)
+  for(const [stop,color] of [[0,col],[.33,shade],[.73,'#041127'],[.93,shade],[1,col]]) g.addColorStop(stop,color)
+  disk(c,0,0,144,g,col,5)
+  disk(c,0,0,126,null,col+'84',3)
+  for(let i=0;i<110;i++){
+    const a=6.28*rnd(),r=124*Math.sqrt(rnd())
+    disk(c,Math.cos(a)*r,Math.sin(a)*r,1+rnd()*7,col+'44',col+'85',1)
+  }
+  c.save()
+  c.rotate(team?.65:-.45)
+  for(let j=0;j<2;j++){
+    c.strokeStyle=j?col:'#fff9'
+    c.lineWidth=6
+    c.lineCap='round'
+    c.beginPath()
+    for(let i=-85;i<86;i++) c.lineTo(i,Math.sin(i*.07+j*Math.PI)*29+8)
+    c.stroke()
+  }
+  c.restore()
+  c.lineCap='round'; c.strokeStyle='#ffffffac'; c.lineWidth=9
+  c.beginPath();c.arc(-6,-6,125,3.54,4.55);c.stroke()
+  return el
+}
+const art=[cell(0),cell(1)]
+const tiny=art.map((image,t)=>{
+  const el=layer(56), c=el.getContext('2d')
+  c.drawImage(image,0,0,56,56)
+  disk(c,28,28,7,shades[t],colors[t],3)
+  disk(c,25,25,3,'white')
+  return el
+})
+
+export function backdrop(w,h,menu) {
+  const el=layer(w,h), c=el.getContext('2d'), rand=randomSource(284)
+  c.fillStyle='#061727'; c.fillRect(0,0,w,h)
+  if (texture) c.drawImage(texture,0,0,w,h)
+  const compact=w/h>1.75
+  const d=Math.min(w,h)
+  glow(c,0,h*.72,w*.75,menu?'#00898977':'#005d6826')
+  glow(c,w,h*.28,w*.7,menu?'#9c104b67':'#73255322')
+  for(let i=0;i<Math.min(4000,w*h/650);i++) {
+    const x=rand()*w,y=rand()*h
+    disk(c,x,y,(rand()**5*2+.38)*d/890,rand()>.5?'#b8ffff44':'#afbfe02d')
+    if(i%27===0) disk(c,x,y,rand()*d/39,'#bbfaff03','#bdefff11',1)
+  }
+  if (!menu) return el
+  function stamp(t,x,y,size,opacity) {
+    c.save()
+    c.translate(x,y); c.rotate(rand()*6.28); c.globalAlpha=opacity
+    c.drawImage(art[t],-size/2,-size/2,size,size)
+    c.restore()
+  }
+  for(const t of [0,1]) {
+    for(let i=0;i<58;i++) {
+      const a=rand(), b=rand()
+      const x=Math.pow(a,1.7)*(compact?.28:.39)
+      const y=.12+b*.92
+      stamp(t,(t?1-x:x)*w,(t?1-y:y)*h,d*(.03+.16*rand()**4),.15+.66*rand())
+    }
+    const items=compact?[[.08,.64,.75],[.182,.94,.31],[.05,.17,.23],[.21,.31,.16]]:[[.095,.64,.64],[.238,.86,.25],[.10,.21,.17],[.24,.42,.114]]
+    for(const [x,y,size] of items) stamp(t,(t?1-x:x)*w,(t?1-y:y)*h,size*d,1)
+  }
+  return el
+}
+
+export function flagGeometry(p,m,width,height) {
+  const underPause=p.x>m.w-60*m.w/width
+  const minY=43+(underPause?56*m.h/height:0)
+  return {x:p.x,y:Math.max(p.y,minY),side:p.x>m.w-36?-1:1}
+}
+
+function marker(c,q,t,clock) {
+  const col=colors[t]
+  c.save()
+  c.translate(q.x,q.y)
+  c.scale(q.side,1)
+  c.lineCap='round'
+  c.beginPath()
+  c.moveTo(0,0)
+  c.lineTo(0,-38)
+  c.lineWidth=6;c.strokeStyle='#041922';c.stroke()
+  c.lineWidth=3;c.strokeStyle='#e2f9f9';c.stroke()
+  // Propagate the wave along the cloth. Its hoist stays anchored.
+  const phase=clock*2.15 + q.x*.012 + q.y*.02
+  function edge(i, side) {
+    const f=i/16
+    const wave=4*f*Math.sin(phase-f*5)
+    c.lineTo(1+f*31,-36+wave+side*(19-3*f))
+  }
+  c.beginPath();c.moveTo(1,-36)
+  for(let i=1;i<=16;i++) edge(i,0)
+  for(let i=16;i>=0;i--) edge(i,1)
+  c.closePath()
+  const fabric=c.createLinearGradient(0,0,32,0)
+  for(let i=0;i<=8;i++) {
+    fabric.addColorStop(i/8,Math.sin(phase-i*.625)>.3?col:colors[t]+'c9')
+  }
+  c.fillStyle=shades[t];c.fill()
+  c.fillStyle=fabric;c.fill()
+  c.strokeStyle='#03111f';c.lineWidth=1.6;c.stroke()
+  c.restore()
+}
+
+export function paint(c, m, bg, cursor) {
+  const time=m.ticks/60
+  c.drawImage(bg,0,0,m.w,m.h)
+  for(const p of m.sites) {
+    const {x,y}=p
+    // A small golden seed, with no countdown or filled radius.
+    glow(c,x,y,32,'#ffb43c56')
+    for(let j=0;j<6;j++){
+      const a=time*.48+j*Math.PI/3
+      const r=24+4*Math.sin(time*2+j)
+      disk(c,x+Math.cos(a)*r,y+Math.sin(a)*r,2.4,'#ffe58fbd')
+    }
+    const size=12+1.6*Math.sin(time*3)
+    c.save()
+    c.translate(x,y)
+    c.rotate(Math.PI/4)
+    c.fillStyle='#ffcb5c'
+    c.fillRect(-size*.72,-size*.72,size*1.44,size*1.44)
+    disk(c,0,0,5,'#fffada')
+    c.restore()
+  }
+  for(const u of m.units) {
+    const size=18+2*Math.sin(time*3+u.phase)
+    c.drawImage(tiny[u.team],u.x-size/2,u.y-size/2,size,size)
+  }
+  for(const e of m.effects) {
+    c.globalAlpha=Math.max(0,1-e.age/.42)
+    disk(c,e.x,e.y,6+e.age*55,null,e.collision?'white':colors[e.team],2)
+  }
+  c.globalAlpha=1
+  for (const t of [1,0]) for(const q of m.players[t].flags) marker(c,flagGeometry(q,m,c.canvas.clientWidth,c.canvas.clientHeight),t,time)
+  // A flag or a dense colony must not hide the resource it controls.
+  for (const p of m.sites) {
+    for(let i=0;i<4;i++) {
+      const a=i*Math.PI/2+time*.4
+      const x=p.x+Math.sin(a)*37, y=p.y+Math.cos(a)*37
+      disk(c,x,y,4.2,'#ffd772','#725416',1)
+    }
+  }
+  if(cursor) {
+    disk(c,cursor.x,cursor.y,18,null,'#ffffff',3)
+    disk(c,cursor.x,cursor.y,3,'white')
+  }
+}
