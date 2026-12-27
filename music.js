@@ -56,15 +56,21 @@ export function createMusic({get,read,save,words}) {
   volume.oninput=()=>{setVolume();save('musicVolume',volume.value)}
 
   function mode(name) {
+    if(name==='gone'){
+      clearTimeout(compactTimer)
+      clearTimeout(hideTimer)
+      hover=false
+    }
+    player.inert=name==='gone'
     player.dataset.size=name
     card.inert=name!=='large'
     open.hidden=name==='large'
   }
   function arm(delay=3000){
     clearTimeout(compactTimer);clearTimeout(hideTimer)
-    if(hover || !current)return
+    if(hover || !current || player.dataset.size==='gone')return
     compactTimer=setTimeout(()=>mode('small'),delay)
-    hideTimer=setTimeout(()=>mode('disc'),6000)
+    hideTimer=setTimeout(()=>mode('gone'),6000)
   }
   function expand() {
     if(!current) return
@@ -97,7 +103,7 @@ export function createMusic({get,read,save,words}) {
   player.addEventListener('pointerdown',()=>arm())
   player.addEventListener('focusin',()=>{if(player.dataset.size==='large')arm()})
   player.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.stopPropagation();hover=false;mode('disc');open.focus()}
+    if(e.key==='Escape'){e.stopPropagation();hover=false;mode('gone')}
   })
 
   function rate(item,n){
@@ -167,7 +173,7 @@ export function createMusic({get,read,save,words}) {
     get('vinyl').setAttribute('aria-label',playing?t.silence:t.listening)
     drawStars(get('cardStars'),current)
     get('skip').disabled=!items.some(item=>rating(item)>0)
-    if(!current)mode('disc')
+    if(!current)mode('empty')
     if(state==='library')library()
   }
 
@@ -289,7 +295,7 @@ export function createMusic({get,read,save,words}) {
   function show(nextState){
     const before=state
     state=nextState
-    if(state!=='play'){hover=false;mode('disc')}
+    if(state!=='play'){hover=false;mode('gone')}
     if(state==='library'||state==='setup')refresh()
     if(state==='home')enterMenu()
     if(state==='play' && before!=='play'){
@@ -314,7 +320,7 @@ export function createMusic({get,read,save,words}) {
   }
   function reveal(){
     if(!current)return false
-    if(player.dataset.size==='large'){hover=false;mode('disc')}
+    if(player.dataset.size==='large'){hover=false;mode('gone')}
     else expand()
     return true
   }
