@@ -1,4 +1,4 @@
-# KrinikoVirus — File map
+# Krinik-O-Virus — File map
 
 - GOAL.md, MASTER_PLAN.md, STATUS.md and plans/01_foundation.md track the brief and progress.
 - web/ holds the standalone playable KUIPS proposal. index.html and style.css define composition, main.js binds inputs, text.js holds copy, match.js handles rules, ai.js evaluates targets and paint.js draws the world.
@@ -7,3 +7,5 @@
 - .kaif/ contains the deployed framework. npm run kaif:check checks it. See KAIF_FRAMEWORK.md and HOUSE_RULES.md.
 
 - web/music.js handles the player and library. tools/music-room.mjs and tools/music-room.html provide private upload and range playback. The music room reads the current portable build on each request. tests/music-browser.mjs and tests/music-room.mjs cover interaction and the private service.
+
+- web/soundtrack.js lists the public tracks in web/music/. The root README.md contains both languages and both launch buttons. The gh-pages branch is the web/ subtree. Only this subtree is served publicly as the game.

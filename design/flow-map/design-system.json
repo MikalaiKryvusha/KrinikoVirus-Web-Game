@@ -139,9 +139,9 @@
    "aliases": {},
    "typography": {
     "h1": {
-     "fontSize": "130.56px",
+     "fontSize": "116.48px",
      "weight": "850",
-     "lineHeight": "135.782px",
+     "lineHeight": "121.139px",
      "typeface": "Segoe UI"
     },
     "h2": {
@@ -186,9 +186,9 @@
    "aliases": {},
    "typography": {
     "h1": {
-     "fontSize": "130.56px",
+     "fontSize": "116.48px",
      "weight": "850",
-     "lineHeight": "135.782px",
+     "lineHeight": "121.139px",
      "typeface": "Segoe UI"
     },
     "h2": {

@@ -1,10 +1,10 @@
-# KrinikoVirus — Current status
+# Krinik-O-Virus — Current status
 
 28 December 2026. Playable browser prototype in the public repository. See the checklist in [plan 01](plans/01_foundation.md). See [brief](GOAL.md), [roadmap](MASTER_PLAN.md) and [working agreements](HOUSE_RULES.md).
 
 ## Where to continue
 
-Start here in KrinikoVirus, independently of KUMM. [Decision 001](interviews/interview_001_flags.md) requires all flags to exert gravitational pull. Review the first KUIPS proposal with Nikolai. The latest owner adjustments supersede earlier drafts. See GOAL.md. Review the probability of migration to a second flag and the advantage of spawning near the first site. No final balance, network transport or public game release yet. See [music](plans/02_music.md) and [the verification report](reports/03_music.md). The hosted edition uses a private three-song library. The standalone build accepts local files.
+Start here in Krinik-O-Virus, independently of KUMM. [Decision 001](interviews/interview_001_flags.md) requires all flags to exert gravitational pull. Review the first KUIPS proposal with Nikolai. The latest owner adjustments supersede earlier drafts. See GOAL.md. Review the probability of migration to a second flag and the advantage of spawning near the first site. The playable prototype is published on GitHub Pages. Balance and network play are in development. See [music](plans/02_music.md) and [the verification report](reports/03_music.md). The public and offline editions include the three songs. The separate private music room manages incoming files. See [public play](plans/03_public_play.md).
 
 ## Verification
 

@@ -4425,8 +4425,8 @@
     "GOAL.md"
   ],
   "values": {
-    "<PROJECT_NAME>": "KrinikoVirus",
-    "<SHORT_NAME>": "KrinikoVirus",
+    "<PROJECT_NAME>": "Krinik-O-Virus",
+    "<SHORT_NAME>": "Krinik-O-Virus",
     "<AUTHOR>": "Mikalai Kryvusha",
     "<LOCAL_PATH>": "KrinikoVirus",
     "<COMMIT_COMMAND>": "git add each path you mean to ship by name — new, changed, deleted, and both names of a move (git status --short lists them; never -A) — check the staged set with git diff --cached --stat, then git commit -m \"<msg>\", then git push — each its own tool call",
@@ -4451,6 +4451,6 @@
     "language": "ru",
     "canonArtifacts": [],
     "build": "e2c286748a1f",
-    "projectName": "KrinikoVirus"
+    "projectName": "Krinik-O-Virus"
   }
 }

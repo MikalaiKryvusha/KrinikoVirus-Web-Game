@@ -1,4 +1,4 @@
-# KrinikoVirus — AI Agent Guide
+# Krinik-O-Virus — AI Agent Guide
 
 This file is read by the AI agent before every task. It is the **canon** of the project: the rules,
 the map, the commands, the conventions. Keep it accurate — a fresh agent session with empty context
@@ -483,8 +483,8 @@ successes). Living reference — never DONE-tagged.
 
 | Field | Value |
 |-------|-------|
-| **Name / brand** | `KrinikoVirus` |
-| **Short name** | `KrinikoVirus` |
+| **Name / brand** | `Krinik-O-Virus` |
+| **Short name** | `Krinik-O-Virus` |
 | **GitHub repository** | `https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game` |
 | **Local project folder** | `KrinikoVirus` |
 | **Author / owner** | `Mikalai Kryvusha` |

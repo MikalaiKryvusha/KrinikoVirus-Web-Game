@@ -1,3 +1,11 @@
+# Development and offline play
+
+With Node.js 24 run `npm start` in the project root and open the printed address. For offline play run `npm run build` and open `dist/Krinik-O-Virus.html`. The built file contains the game and all three MP3s. No dependency installation is needed for either path.
+
+Для игры без интернета [скачайте архив](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip) и распакуйте его. Понадобится Node.js 24. В папке проекта выполните `npm run build`. Откройте в браузере `dist/Krinik-O-Virus.html`. В этом файле есть игра и все три композиции.
+
+Run npm test for the rules. With Playwright and Chromium available in the project or sibling KUIPS checkout, run npm run browser and node tests/launch.mjs after building. The source of the public website is the web/ subtree. After verification and authorization, publish with `git subtree push --prefix=web origin gh-pages` and check the Pages build and both README links.
+
 # Play from an agent
 
 All three interfaces use the browser's match engine. Each session owns one independent match, with a 1280 × 720 field. The origin is at the top left. The agent plays turquoise. Time advances only on request. Commands expose the current battlefield, site occupancy and results. The player cannot set population, grant points or move individual viruses.
@@ -38,6 +46,6 @@ Invalid commands leave the match intact. A match ends on extinction or at the ti
 
 ## Optional private music room
 
-The owner deployment uses Node 24, an existing ffprobe installation and Tailscale Serve on the same host. Run npm run build to refresh the portable edition. The room reads it on each /game request. The server binds to loopback and checks the Tailscale host, owner and upload origin. Never expose the local listener directly. The root page accepts multiple audio files up to 96 MiB each. The private library is under the user's local application data, outside the repository. No uploads go into the portable file or the Git repository.
+The owner deployment uses Node 24, an existing ffprobe installation and Tailscale Serve on the same host. Run npm run build to refresh the portable edition. The room reads it on each /game request. The server binds to loopback and checks the Tailscale host, owner and upload origin. Never expose the local listener directly. The root page accepts multiple audio files up to 96 MiB each. The private library is under the user's local application data, outside the repository. Only the three MP3s explicitly selected for the public soundtrack are checked in. The upload directory is never published automatically. The private server reads dist/room.html. The offline build embeds web/music/ in dist/Krinik-O-Virus.html.
 
 Use node tests/music-room.mjs for an isolated temporary library. It requires ffprobe, Chromium, Playwright and a built portable file. Use node tests/music-browser.mjs for the player interaction suite. Both tests use silent samples.

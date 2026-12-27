@@ -1,6 +1,10 @@
 <a id="english"></a>
 
-![KrinikoVirus](design/cover.webp)
+![Krinik-O-Virus](design/cover.webp)
+
+<h1 align="center">Krinik-O-Virus</h1>
+
+<h3 align="center"><em>A real-time browser strategy game about rival virus colonies</em></h3>
 
 <p align="center">
   <a href="#english"><img src="design/en.svg" alt="English"></a>
@@ -8,38 +12,46 @@
   <a href="#russian"><img src="design/ru.svg" alt="Русский"></a>
 </p>
 
-# KrinikoVirus
+<p align="center">
+  <a href="https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=en"><img src="design/play-en.svg" width="460" alt="PLAY"></a>
+</p>
 
-A gold speck appears between two colonies. Your rival is closer. Do you race for it, wait for the next one, or plant a flag across the rival's path?
+You control a colony of viruses competing with an AI rival for scarce growth sites. Flags steer the swarm. Their placement determines where your colony grows, how it divides and when it meets the enemy in battle.
 
-**KrinikoVirus** is a browser strategy game by Mikalai Kryvusha (KOT KRINIK). This playable prototype has two ways to win against AI. Eliminate the rival colony or earn the higher score in 90 seconds. Each birth and each enemy kill is worth one point. Elimination ends the clock early.
+### A living swarm
 
-### Play
+Each virus moves on its own. Your flags influence the direction of its next step. A flag near the colony can draw a thin stream of viruses away from the main group. Put it too far away and the entire swarm might stay put. You can have up to ten flags in play.
 
-[Download the project](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip), extract it and run `npm start` with Node.js 24. Open the address printed in the terminal. For a single offline file, run `npm run build` and open `dist/KrinikoVirus.html`. Neither command needs a package install.
+Viruses multiply near golden growth sites. The sites disappear over time, and new ones form elsewhere. The longer your colony spends in open water, the more viruses it loses. A brief brush with the enemy can pass without casualties. A prolonged battle costs both sides.
 
-| Action | Mouse or touch | Gamepad |
-| --- | --- | --- |
-| Choose a menu item | Click or tap | D-pad and A |
-| Change a slider | Drag | D-pad left or right |
-| Plant or remove a flag | Select a spot or an existing flag | Left stick and A |
-| Move a flag | Hold, drag and release | Remove and replant with A |
-| Fullscreen | Top-right arrows | Use the browser control |
-| Pause | Pause button | Start |
+![Two rival colonies on the playing field](design/flow-map/screens/small.webp)
 
-You play turquoise. Your viruses multiply around scarce golden sites. Away from them, the population gradually dwindles. Brief encounters can be harmless. Sustained contact risks losing a virus on each side. You can plant up to ten flags at once. A nearby flag can draw a thin stream from a swarm. A distant flag may draw none.
+### Two ways to win
 
-![A match against the AI](design/flow-map/screens/small.webp)
+- **Last standing.** Wipe out the rival colony while keeping yours alive.
+- **90 seconds.** Earn a point for each virus you grow and each opponent you kill. The higher score wins. If a colony dies out, scoring ends early.
 
-**Your opponent.** Difficulty affects reaction time and how well the rival judges a journey. Personality affects how much it will risk. Try a cautious master and an aggressive rookie on the same settings. [How the AI uses KARMA](researches/01_karma.md).
+Difficulty and personality are independent. A cautious master may give up ground to rebuild, while an aggressive rookie may rush straight into battle.
 
-**Music.** Pick your own files in Settings → Music. During a match, tap the record at the top left or press M. Tap the record again to pause, rate the song with stars or select Next. Tap the selected star again to exclude the song from automatic playback. Volume and ratings are stored in this browser. The public download contains no recordings.
+### Controls
 
-**In development.** Local and online matches with friends and more ways to win are on the [roadmap](MASTER_PLAN.md). The working title may change.
+Click or tap to plant a flag. Select it again to remove it, or hold and drag to move it. On a gamepad, move the cursor with the left stick and press **A** to plant or remove a flag. Press **Start** to pause.
+
+Play in landscape on desktop, tablet or phone. The arrows at the top right toggle fullscreen. The game follows your browser language and remembers changes in Settings.
+
+### Music
+
+[Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3) plays in the menu and joins [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3) and [Siege at Sector Four](web/music/siege_at_sector_four.mp3) in battle. Open the record at the top left to pause, skip or rate a song. Higher ratings make a song more likely to play.
+
+---
 
 <a id="russian"></a>
 
----
+![Krinik-O-Virus](design/cover.webp)
+
+<h1 align="center">Krinik-O-Virus</h1>
+
+<h3 align="center"><em>Браузерная стратегия в реальном времени о соперничестве колоний вирусов</em></h3>
 
 <p align="center">
   <a href="#english"><img src="design/en.svg" alt="English"></a>
@@ -47,41 +59,41 @@ You play turquoise. Your viruses multiply around scarce golden sites. Away from 
   <a href="#russian"><img src="design/ru.svg" alt="Русский"></a>
 </p>
 
-# KrinikoVirus на русском
+<p align="center">
+  <a href="https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru"><img src="design/play-ru.svg" width="460" alt="ИГРАТЬ"></a>
+</p>
 
-Между двумя колониями появилась золотая точка. Соперник ближе. Попробуете его опередить, подождёте следующую точку или поставите флаг у него на пути?
+Вы управляете колонией вирусов и боретесь с искусственным интеллектом за редкие точки роста. Рой движется к вашим флагам. От их расстановки зависит, где будет расти колония, как она разделится и где вступит в бой с соперником.
 
-**KrinikoVirus** — браузерная стратегия автора под псевдонимом KOT KRINIK. В первой версии можно сыграть против ИИ. В одном режиме нужно уничтожить колонию соперника. В другом за 90 секунд нужно набрать больше очков. За каждого выращенного вируса и каждого убитого врага вы получаете по очку. Если колония погибла раньше срока, игра сразу подводит итог.
+### Как живёт колония
 
-### Как запустить
+Каждый вирус движется самостоятельно. Ваши флаги влияют на то, в какую сторону он сделает следующий шаг. Поставьте флаг неподалёку, и от роя может отделиться тонкая струйка вирусов. К далёкому флагу порой не плывёт никто. Одновременно на поле можно держать до десяти флагов.
 
-[Скачайте архив](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip) и распакуйте его. Понадобится Node.js 24. В папке игры выполните `npm start` и откройте в браузере адрес, который появится в терминале. Команда `npm run build` собирает всю игру в один файл `dist/KrinikoVirus.html`. Его можно открыть без интернета.
+Вирусы размножаются у золотых точек роста. Со временем эти точки гаснут, а новые возникают в других местах. Вдали от них колония постепенно редеет. При встрече с противником вирусы вступают в бой. Короткая стычка может обойтись без потерь. В затяжной схватке гибнут вирусы обеих колоний.
 
-| Действие | Мышь или сенсорный экран | Геймпад |
-| --- | --- | --- |
-| Выбрать пункт меню | Нажмите на него | Крестовина и A |
-| Передвинуть ползунок | Потяните его | Крестовина влево или вправо |
-| Поставить или снять флаг | Нажмите на поле или на свой флаг | Левый стик и A |
-| Перенести флаг | Удерживайте, перетащите и отпустите | Снимите и поставьте заново кнопкой A |
-| На весь экран и обратно | Кнопка вверху справа | Через браузер |
-| Сделать паузу | Кнопка паузы | Start |
+![Две колонии на игровом поле](design/flow-map/screens/small.webp)
 
-Ваша колония бирюзовая. У золотых точек вирусы размножаются, вдали от них постепенно гибнут. Вирусы могут пережить короткую стычку. В затяжном бою обе колонии несут потери. Расставьте до десяти флагов. Чтобы снять флаг, нажмите на него ещё раз. Поставьте второй флаг неподалёку, и от роя может отделиться тонкая струйка вирусов. К далёкому флагу порой не плывёт никто.
+### Два способа победить
 
-![Выбор соперника](design/flow-map/screens/setup.webp)
+- **До победы.** Уничтожьте колонию соперника и сохраните свою.
+- **90 секунд.** Наберите больше очков, чем соперник. За каждого выращенного вируса и каждого убитого врага вы получаете по очку. Если одна из колоний погибла раньше срока, игра сразу подводит итог.
 
-**Соперник.** От сложности зависит, как быстро ИИ отреагирует и насколько точно оценит дорогу. От характера зависит, готов ли он рисковать. Попробуйте сыграть против осторожного мастера и агрессивного новичка.
+Сложность и характер соперника можно выбирать независимо друг от друга. Осторожный мастер может уступить территорию, чтобы восстановить силы, а агрессивный новичок — сразу броситься в бой.
 
-**Музыка.** В настройках откройте «Музыку» и выберите свои файлы. Во время игры коснитесь пластинки вверху слева или нажмите M. Повторное нажатие на пластинку ставит музыку на паузу. Звёзды влияют на частоту воспроизведения. Чтобы исключить композицию из автоматического выбора, ещё раз нажмите выбранную звезду. Игра запомнит оценки и громкость в браузере. В открытом архиве аудиозаписей нет.
+### Управление
 
-**В планах** игра с друзьями на одном устройстве и по сети, новые условия победы. KrinikoVirus пока рабочее название.
+Нажмите на поле мышью или коснитесь экрана, чтобы поставить флаг. Повторное нажатие снимает его. Для переноса удерживайте флаг, перетащите и отпустите. На геймпаде левый стик управляет курсором, кнопка **A** ставит и снимает флаг, **Start** ставит игру на паузу.
+
+Играйте на компьютере, планшете или телефоне в альбомной ориентации. Кнопка со стрелками вверху справа разворачивает игру на весь экран. Игра выбирает язык браузера и запоминает ваш выбор в настройках.
+
+### Музыка
+
+В меню звучит [Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3). В бою у неё такие же шансы прозвучать, как у [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3) и [Siege at Sector Four](web/music/siege_at_sector_four.mp3). Коснитесь пластинки вверху слева, чтобы приостановить музыку, сменить композицию или поставить оценку. Любимые композиции будут звучать чаще.
 
 ---
 
-### Development
-
-[Play through the JavaScript API, CLI or local MCP server](tools/README.md) · [Команды для игры через API, CLI и MCP](tools/README.md)
-
-The game uses ES modules, Canvas 2D, a WebGL 2 texture shader and Web Audio. It uses the browser language and saves manual choices locally. Landscape on desktop, phone and tablet. [KUIPS screens](design/README.md) · [Project brief](GOAL.md) · [KAIF](KAIF_FRAMEWORK.md).
-
-Run `npm test` for the rules. With Playwright and Chromium available locally or in a sibling KUIPS checkout, run `npm run build` and `npm run browser`. The latter checks pointer, touch, simulated gamepad, language persistence and offline play.
+<p align="center"><b>Mikalai Kryvusha · KOT KRINIK</b></p>
+<p align="center">
+  <a href="tools/README.md">Development &amp; offline play · Разработка и игра без интернета</a>
+  &nbsp;·&nbsp; <a href="design/README.md">KUIPS</a> &nbsp;·&nbsp; <a href="KAIF_FRAMEWORK.md">KAIF</a>
+</p>

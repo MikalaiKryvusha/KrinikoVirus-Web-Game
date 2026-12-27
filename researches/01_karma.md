@@ -1,4 +1,4 @@
-# KARMA in KrinikoVirus
+# KARMA in Krinik-O-Virus
 
 [OWNER] 27 December 2026. Keep the opponent simple. Interesting play should arise from the interaction of a few rules.
 

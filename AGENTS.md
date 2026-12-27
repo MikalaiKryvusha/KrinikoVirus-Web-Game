@@ -6,4 +6,4 @@ A message that opens with the word `resume` (or the /resume alias of your langua
 
 Kimi Code: run a KAIF skill as `/skill:<name>` — a bare `/resume` is Kimi's own session list, so the entry ritual is `/skill:resume`. A permission mode that runs tools without asking (Never Ask) covers tool calls only. A vision-level decision of the project is never decided alone: bring it to the owner as an interview in `interviews/` through the KAIF interactive contour (`AGENT_GUIDE.md` → "Decisions the agent must NOT make alone — interviews").
 
-Read HOUSE_RULES.md and GOAL.md. KrinikoVirus is the working title. Use KUIPS for screen proposals before production UI.
+Read HOUSE_RULES.md and GOAL.md. Krinik-O-Virus is the title. Use KUIPS for screen proposals before production UI.

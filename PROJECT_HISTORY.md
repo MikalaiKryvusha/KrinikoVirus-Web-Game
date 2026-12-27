@@ -1,4 +1,4 @@
-# KrinikoVirus — Project History (the chronicle)
+# Krinik-O-Virus — Project History (the chronicle)
 
 > The APPEND-ONLY chronicle of how this project lived and grew: closed sessions, shipped phases,
 > releases, big decisions in the order they happened. This is where `STATUS.md` sheds its past —
@@ -38,3 +38,5 @@
 [OWNER] 23:21–23:29. Fullscreen toggle, slower motion and combat, larger touch target, hold and drag a flag to move it on release. [AI] Applied in the browser, portable edition and command interfaces. See reports/02_controls_and_pace.md.
 
 [OWNER] 27 December 23:39 to 28 December 00:00. Adapt the Unliminium music card, private phone upload, three supplied songs, Glass Slide Skirmish as the menu theme and equal eligibility in battle. Latest placement is top left. Show a single note at the lower left of the record and one per composition.
+
+[OWNER] 28 December 00:06–00:10. Publish all three uploaded songs with a bilingual play link. Krinik-O-Virus replaces the working title KrinikoVirus. [AI] Keep the repository slug, private links, saves and storage paths stable.

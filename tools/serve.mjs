@@ -1,3 +1,4 @@
+import { soundtrack } from '../web/soundtrack.js'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
@@ -12,14 +13,15 @@ export function serve(port=0, allowed=()=>true, fixtures=null) {
       res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(fixtures.examples))
       return
     }
-    if(fixtures && fixtures.examples.some(item=>path==='/audio/'+item.id)){
-      const data=fixtures.silence()
+    const song=soundtrack.find(item=>path==='/'+item.url)
+    if(song || (fixtures && fixtures.examples.some(item=>path==='/audio/'+item.id))){
+      const data=song?await readFile(new URL('../web/'+song.url,import.meta.url)):fixtures.silence()
       const seek=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range??'')
       const start=seek?Number(seek[1]):0
       const end=seek?.[2]?Math.min(data.length-1,Number(seek[2])):data.length-1
       if(start>end){res.writeHead(416).end();return}
       if(seek)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+data.length)
-      res.writeHead(seek?206:200,{'Content-Type':'audio/wav','Accept-Ranges':'bytes','Content-Length':end-start+1})
+      res.writeHead(seek?206:200,{'Content-Type':song?'audio/mpeg':'audio/wav','Accept-Ranges':'bytes','Content-Length':end-start+1})
       res.end(data.subarray(start,end+1))
       return
     }
@@ -43,5 +45,5 @@ export function serve(port=0, allowed=()=>true, fixtures=null) {
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   const fixtures=process.argv.includes('--kuips') ? await import('../tests/music-fixture.mjs') : null
   const server=await serve(Number(process.env.PORT ?? 4173),undefined,fixtures)
-  console.log('KrinikoVirus · http://127.0.0.1:'+server.address().port+'/')
+  console.log('Krinik-O-Virus · http://127.0.0.1:'+server.address().port+'/')
 }

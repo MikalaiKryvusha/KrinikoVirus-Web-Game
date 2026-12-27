@@ -1,4 +1,4 @@
-# KrinikoVirus — Master plan
+# Krinik-O-Virus — Master plan
 
 The destination is [GOAL.md](GOAL.md). The player should be able to see the cost of crossing open water and change the outcome by moving flags.
 
@@ -9,4 +9,4 @@ The destination is [GOAL.md](GOAL.md). The player should be able to see the cost
 
 ## Decision log
 
-[OWNER] 2026-12-27. Working title KrinikoVirus. Separate public repository and RemoteLLM project. The brief covers the whole game. Phase order and all prototype constants are proposals. See [interview 001](interviews/interview_001_flags.md) for the approved movement rule.
+[OWNER] 2026-12-27. Game title confirmed as Krinik-O-Virus on 28 December. Separate public repository and RemoteLLM project. The brief covers the whole game. Phase order and all prototype constants are proposals. See [interview 001](interviews/interview_001_flags.md) for the approved movement rule.

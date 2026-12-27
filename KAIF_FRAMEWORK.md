@@ -1,4 +1,4 @@
-# KAIF в KrinikoVirus — развёрнутый фреймворк
+# KAIF в Krinik-O-Virus — развёрнутый фреймворк
 
 ## Что такое KAIF
 

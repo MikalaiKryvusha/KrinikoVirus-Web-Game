@@ -128,7 +128,8 @@ try{
   await desktop.close()
 
   const offline=await open(false)
-  await offline.goto(origin+'/')
+  await offline.route('**/tracks',route=>route.fulfill({json:[]}))
+  await offline.goto(origin+'/game')
   await offline.click('#play')
   await offline.click('#begin')
   await offline.waitForSelector('#player.empty')

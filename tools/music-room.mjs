@@ -1,4 +1,5 @@
 // Private owner service. Only a local Tailscale Serve proxy may supply the identity.
+import { gzipSync } from 'node:zlib'
 import { createServer } from 'node:http'
 import { execFileSync, execFile } from 'node:child_process'
 import { promisify } from 'node:util'
@@ -89,7 +90,15 @@ export async function room(identity,dir){
       if(!['GET','HEAD'].includes(req.method))return end(405)
       const route=req.url.split('?')[0]
       if(route==='/')return end(200,await readFile(new URL('tools/music-room.html',root)),'text/html; charset=utf-8')
-      if(route==='/game')return end(200,await readFile(new URL('dist/KrinikoVirus.html',root)),'text/html; charset=utf-8')
+      if(route==='/game'){
+        let page=await readFile(new URL('dist/room.html',root))
+        res.setHeader('Vary','Accept-Encoding')
+        if(req.headers['accept-encoding']?.includes('gzip')){
+          page=gzipSync(page)
+          res.setHeader('Content-Encoding','gzip')
+        }
+        return end(200,page,'text/html; charset=utf-8')
+      }
       if(route==='/tracks')return json([...tracks.values()].sort((a,b)=>a.at-b.at))
       const item=tracks.get(/^\/audio\/([a-f0-9]{64})$/.exec(route)?.[1])
       if(!item)return end(404)

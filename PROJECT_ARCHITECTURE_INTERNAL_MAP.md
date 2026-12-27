@@ -1,4 +1,4 @@
-# KrinikoVirus — Prototype boundaries
+# Krinik-O-Virus — Prototype boundaries
 
 Pointer and gamepad actions share one flag command. Each player owns a separate set of flags. The bot uses the same rules. A fixed simulation step advances a seeded world. At every step the relative strengths of the softened fields bias a random direction sample. Velocity adds persistence. No virus stores a target or receives a dispatch timer. A separate random walk remains active near the poles. The CLI and MCP import the same match module from tools/play.mjs. In-game counters and match outcomes come from the simulation. The renderer only reads world state. Replay checks can vary the seed without a browser.
 
@@ -7,3 +7,5 @@ World units are independent of pixel density. The browser chooses the first supp
 The fullscreen control reads browser state on change events. A pointer gesture owns its own preview and commits an existing flag only on release. The simulation sees the old position until then. Brief encounters carry a per-step risk. Each unit participates in at most one pair per simulation step.
 
 One HTML audio element handles local file previews, the menu theme and battle music. Music changes on user actions, media events and scene transitions, outside the simulation loop. The music room keeps owner-provided originals and their metadata outside the tree. The game reads the private catalogue on its own origin only at /game. Tests use synthetic silence.
+
+The initial document paints a small loader, preloads modules, activates the style sheet, then displays the menu. The shader runs after the menu is usable. The public edition streams the three included MP3s on demand. The offline HTML inlines them. The private room serves its own small HTML shell and a separate library.

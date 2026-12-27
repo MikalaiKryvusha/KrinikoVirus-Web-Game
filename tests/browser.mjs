@@ -73,7 +73,7 @@ try {
   await p.click('#begin')
   await state(p,'play')
   assert.deepEqual(await p.locator('#field').boundingBox(),{x:0,y:0,width:1280,height:800})
-  for(const [x,y] of [[640,24],[8,780],[12,14],[1278,797],[270,630],[222,30],[980,45],[750,150],[540,220],[200,300]]) await p.mouse.click(x,y)
+  for(const [x,y] of [[640,24],[8,780],[12,14],[1278,797],[270,630],[300,100],[980,45],[750,150],[540,220],[200,300]]) await p.mouse.click(x,y)
   assert.equal(await p.locator('#flags,#flagCount').count(),0)
   assert.equal(await p.textContent('#hint'),'')
   await p.click('#fullscreen')
@@ -220,7 +220,7 @@ try {
   console.log('Gamepad adapter with simulated input and storage denial passed')
 
   const offline=await open(844,390,'en-US')
-  await offline.goto(pathToFileURL(resolve('dist/KrinikoVirus.html')).href)
+  await offline.goto(pathToFileURL(resolve('dist/Krinik-O-Virus.html')).href)
   await state(offline,'home')
   await play(offline)
   await offline.click('#field')
