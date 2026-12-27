@@ -14,7 +14,7 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 @media(orientation:portrait) {
   #stage { width:100dvh; height:100dvw; transform-origin:top left; transform:translateX(100dvw) rotate(90deg) }
 }
-#field { touch-action:none }
+#field { touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none }
 #stage.active #field { cursor:crosshair }
 #home,#overlay { display:grid; place-items:center; text-align:center; overflow:auto }
 #home { background:radial-gradient(ellipse 32% 61% at 50% 50%, #03101efc, #040d1bd9 53%, transparent 100%) }
@@ -59,7 +59,10 @@ small { color:var(--soft) }
 .rival { color:var(--coral) }
 .count b { font-size:17px }
 .count span { font-size:12px }
-#pause { position:fixed; right:max(8px,env(safe-area-inset-right)); top:max(4px,env(safe-area-inset-top)); min-height:44px; width:44px; background:#05172966; border-color:#ffffff20; border-radius:50%; color:#cee7f2c9 }
+#pause { right:calc(max(8px,env(safe-area-inset-right)) + 50px) }
+#fullscreen { right:max(8px,env(safe-area-inset-right)); z-index:3 }
+#screenMessage { position:absolute; top:54px; right:12px; z-index:4; background:var(--glass); color:var(--text); border-radius:var(--radius); padding:10px 14px; max-width:80%; font-size:14px; pointer-events:none }
+#pause,#fullscreen { position:absolute; top:max(4px,env(safe-area-inset-top)); min-height:44px; width:44px; background:#05172966; border-color:#ffffff20; border-radius:50%; color:#cee7f2c9 }
 #stats { display:grid; grid-template-columns:1.2fr 1fr 1fr; margin-bottom:24px; gap:10px; font-variant-numeric:tabular-nums }
 #stats :nth-child(3n+1) { text-align:left }
 #stats :nth-child(3n+2) { color:var(--mint) }

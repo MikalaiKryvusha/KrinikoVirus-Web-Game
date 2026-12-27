@@ -1,14 +1,16 @@
 import { decide, skill, appetite } from './ai.js'
 export const STEP = 1 / 60
 export const MAX_FLAGS = 10
-export const CRUISE = 44
+export const CRUISE = 30
 export const CAP = 720
 export const INITIAL = 110
 export const FIRST_SITE = 180
 export const RADIUS = 82
-export const HALF_LIFE = 20
+export const HALF_LIFE = 38
+export const CONTACT_HALF_LIFE = 3
+const combatRisk = 1 - 2 ** (-STEP / CONTACT_HALF_LIFE)
 const danger = 1 - 2 ** (-STEP / HALF_LIFE)
-const birth = 1 - Math.exp(-0.138 * STEP)
+const birth = 1 - Math.exp(-0.095 * STEP)
 export const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2
 export const clamp = (v, min, max) => Math.max(min, Math.min(v, max))
 
@@ -45,7 +47,7 @@ function spawn(m, team, p, spread) {
   const r = Math.sqrt(m.random()) * spread
   m.units.push({ team, x: clamp(p.x + r * Math.cos(a), 8, m.w - 8),
     y: clamp(p.y + r * Math.sin(a), 8, m.h - 8), vx: 0, vy: 0,
-    phase: m.random() * 6.28, alive: true })
+    phase: m.random() * 6.28, alive: true, contact: -1 })
   m.players[team].count++
 }
 
@@ -77,6 +79,19 @@ export function flag(m, team, p, reach = 25) {
   if (flags.length >= MAX_FLAGS) return 'limit'
   flags.push({x:p.x,y:p.y})
   return 'add'
+}
+
+// The existing flag keeps its influence throughout a drag. A valid release
+// changes one position atomically, even with all ten slots in use.
+export function moveFlag(m,team,source,end) {
+  const flags=m.players[team]?.flags
+  if(m.winner!==null || !flags?.includes(source) || !end ||
+    !Number.isFinite(end.x) || !Number.isFinite(end.y) ||
+    end.x<0 || end.y<0 || end.x>m.w || end.y>m.h ||
+    flags.some(q=>q!==source && dist2(q,end)<=25**2))return false
+  source.x=end.x
+  source.y=end.y
+  return true
 }
 
 function botTurn(m) {
@@ -128,7 +143,7 @@ function spread(m) {
   }
 }
 
-// Visit each cross-colony pair once. A defeated unit cannot kill a second enemy.
+// Each virus gets one contact at most per tick, independent of crowd density.
 function collide(m) {
   const { grid, chain, units } = m
   grid.fill(-1)
@@ -144,14 +159,17 @@ function collide(m) {
     const u = units[i]
     if (u.team !== 0) continue
     const key = (1 + Math.floor(u.y/16))*stride + 1 + Math.floor(u.x/16)
-    for (let y=-1; y<=1 && u.alive; y++) {
-      for (let x=-1; x<=1 && u.alive; x++) {
+    search: for (let y=-1; y<=1; y++) {
+      for (let x=-1; x<=1; x++) {
         for (let j=grid[key + y*stride+x]; j>=0; j=chain[j]) {
           const v = units[j]
-          if (v.alive && dist2(u,v) < 8.5 ** 2) {
-            lose(m, u, true)
-            lose(m, v, true)
-            break
+          if (v.contact !== m.ticks && dist2(u,v) < 8.5 ** 2) {
+            v.contact = u.contact = m.ticks
+            if (m.random() < combatRisk) {
+              lose(m, u, true)
+              lose(m, v, true)
+            }
+            break search
           }
         }
       }
@@ -190,8 +208,8 @@ export function drift(u, flags, random, weights = []) {
     u.vx*=flags.length ? .988 : .9
     u.vy*=flags.length ? .988 : .9
   }
-  u.noiseX=(u.noiseX??0)*.85+(random()-.5)*66
-  u.noiseY=(u.noiseY??0)*.85+(random()-.5)*66
+  u.noiseX=(u.noiseX??0)*.85+(random()-.5)*48
+  u.noiseY=(u.noiseY??0)*.85+(random()-.5)*48
   u.x+=(u.vx+u.noiseX)*STEP
   u.y+=(u.vy+u.noiseY)*STEP
 }

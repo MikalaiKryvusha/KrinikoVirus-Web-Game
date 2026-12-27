@@ -158,8 +158,8 @@ export function backdrop(w,h,menu) {
 }
 
 export function flagGeometry(p,m,width,height) {
-  const underPause=p.x>m.w-60*m.w/width
-  const minY=43+(underPause?56*m.h/height:0)
+  const underControls=p.x>m.w-110*m.w/width
+  const minY=43+(underControls?56*m.h/height:0)
   return {x:p.x,y:Math.max(p.y,minY),side:p.x>m.w-36?-1:1}
 }
 
@@ -195,7 +195,7 @@ function marker(c,q,t,clock) {
   c.restore()
 }
 
-export function paint(c, m, bg, cursor) {
+export function paint(c, m, bg, cursor, preview) {
   const time=m.ticks/60
   c.drawImage(bg,0,0,m.w,m.h)
   for(const p of m.sites) {
@@ -219,6 +219,7 @@ export function paint(c, m, bg, cursor) {
   for(const u of m.units) {
     const size=18+2*Math.sin(time*3+u.phase)
     c.drawImage(tiny[u.team],u.x-size/2,u.y-size/2,size,size)
+    if (u.contact===m.ticks) disk(c,u.x,u.y,2.4,'#ffecbacc')
   }
   for(const e of m.effects) {
     c.globalAlpha=Math.max(0,1-e.age/.42)
@@ -233,6 +234,15 @@ export function paint(c, m, bg, cursor) {
       const x=p.x+Math.sin(a)*37, y=p.y+Math.cos(a)*37
       disk(c,x,y,4.2,'#ffd772','#725416',1)
     }
+  }
+  if(preview) {
+    c.save()
+    c.globalAlpha=.72
+    const q=flagGeometry(preview,m,c.canvas.clientWidth,c.canvas.clientHeight)
+    c.translate(q.x,q.y)
+    c.scale(1.55,1.55)
+    marker(c,{x:0,y:0,side:q.side},0,time)
+    c.restore()
   }
   if(cursor) {
     disk(c,cursor.x,cursor.y,18,null,'#ffffff',3)
