@@ -64,7 +64,11 @@ function liquid() {
   copy.getContext('2d').drawImage(el,0,0)
   return copy
 }
-const texture=liquid()
+let texture
+export function prepareTexture(){
+  texture=liquid()
+  return Boolean(texture)
+}
 
 function cell(team) {
   const rnd=randomSource(33+team), el=layer(640)

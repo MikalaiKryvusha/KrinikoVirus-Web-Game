@@ -173,8 +173,8 @@ small { color:var(--soft) }
 }
 
 #intro { padding:0 12px; text-align:center }
-#intro h1 { font-size:min(10.2cqw,20cqh); margin:0 0 7cqh; line-height:1.04; letter-spacing:-.052em }
-#intro h1 span { color:var(--mint); background:linear-gradient(180deg,#bdffe6,#42efd3 75%); background-clip:text; -webkit-text-fill-color:transparent; text-shadow:0 6px 44px #5effc626 }
+#intro h1 { white-space:nowrap; font-size:min(9.1cqw,19cqh); margin:0 0 7cqh; line-height:1.04; letter-spacing:-.052em }
+#intro h1 span { padding-inline:.14em; margin-inline:-.14em; color:var(--mint); background:linear-gradient(180deg,#bdffe6,#42efd3 75%); background-clip:text; -webkit-text-fill-color:transparent; text-shadow:0 6px 44px #5effc626 }
 nav { width:clamp(230px,31cqw,346px); display:grid; gap:clamp(8px,1.8cqh,16px); margin:auto }
 nav #help, nav #settings,#preferences button:not(.primary) { background:linear-gradient(110deg,#18364edd,#0b2031ed); border:1px solid #87cbd34d; color:var(--text); width:100%; min-height:clamp(44px,7cqh,58px); margin:0; font-size:clamp(15px,2.3cqh,18px) }
 nav #help svg,nav #settings svg { color:var(--mint); width:20px; height:20px }

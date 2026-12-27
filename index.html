@@ -4,12 +4,77 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#04111e">
-  <title>KrinikoVirus</title>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script type="module" src="main.js"></script>
+  <title>Krinik-O-Virus</title>
+  <style>
+    html,body{margin:0;background:#040b17}
+    #stage{visibility:hidden}
+    #boot{position:fixed;inset:0;z-index:10;display:grid;place-content:center;justify-items:center;gap:14px;color:#effaff;font-family:system-ui,sans-serif;background:radial-gradient(ellipse at 2% 80%,#08333f,transparent 58%),radial-gradient(ellipse at 98% 20%,#36142c,transparent 56%),#040c1c}
+    #boot b{font-size:clamp(34px,10vmin,76px);line-height:1.2;letter-spacing:-.04em}
+    #boot span{color:#69ffe0}
+    #bootOrbit{height:56px;width:56px;box-sizing:border-box;border:1px solid #67e9df52;border-radius:50%;animation:orbit 2.2s linear infinite}
+    #bootOrbit:before,#bootOrbit:after{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#67ffe0;margin:-6px auto 42px;box-shadow:0 0 18px #65ffda}
+    #bootOrbit:after{background:#ff668c;box-shadow:0 0 18px #ff5684}
+    #bootStatus{color:#bad0e4;font-size:15px;letter-spacing:.04em}
+    #boot button{background:#62f5d9;color:#09221f;padding:12px 24px;border:0;border-radius:14px}
+    @keyframes orbit{to{transform:rotate(360deg)}}
+    @media(orientation:portrait){#boot{width:100dvh;height:100dvw;transform:translateX(100dvw) rotate(90deg);transform-origin:top left}}
+    @media(prefers-reduced-motion:reduce){#bootOrbit{animation:none}}
+  </style>
 </head>
 <body>
+  <div id="boot" role="status">
+    <div id="bootOrbit" aria-hidden="true"></div>
+    <b>Krinik-<span>O-Virus</span></b>
+    <div id="bootStatus">Loading…</div>
+    <button id="retry" hidden>Retry</button>
+  </div>
+  <script>
+    const bootLanguage=new URLSearchParams(location.search).get('lang')
+    let bootSaved
+    try {bootSaved=localStorage.getItem('kv.locale')} catch {}
+    const bootRU=[bootLanguage,bootSaved,...(navigator.languages || [navigator.language])]
+      .map(tag=>tag?.toLowerCase().split('-')[0]).find(key=>key==='ru'||key==='en')==='ru'
+    const bootStatus=document.getElementById('bootStatus'), retry=document.getElementById('retry')
+    if(bootRU){bootStatus.textContent='Загрузка…';retry.textContent='Повторить'}
+    retry.onclick=()=>location.reload()
+    function bootFailure(){
+      bootStatus.textContent=bootRU?'Не удалось загрузить игру':'Could not load the game'
+      retry.hidden=false
+    }
+    const firstView=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    performance.mark('boot-visible')
+  </script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css" media="print" id="skin">
+  <script>
+    const skin=document.getElementById('skin')
+    const skinReady=skin?.sheet||!skin ? Promise.resolve() : new Promise((ok,fail)=>{
+      skin.onload=ok
+      skin.onerror=fail
+    })
+    skinReady.catch(bootFailure)
+  </script>
+  <link rel="modulepreload" href="main.js">
+  <link rel="modulepreload" href="match.js">
+  <link rel="modulepreload" href="music.js">
+  <link rel="modulepreload" href="text.js">
+  <link rel="modulepreload" href="paint.js">
+  <link rel="modulepreload" href="soundtrack.js">
+  <link rel="modulepreload" href="ai.js">
+  <script type="module">
+    try {
+      await firstView
+      await skinReady
+      if(skin)skin.media='all'
+      await import('./main.js')
+      document.getElementById('stage').style.visibility='visible'
+      document.getElementById('boot').remove()
+      performance.mark('menu-ready')
+    } catch(error) {
+      bootFailure()
+      console.error(error)
+    }
+  </script>
   <main id="stage">
     <canvas id="field" data-label="empty"></canvas>
     <div id="hud" hidden>
@@ -25,7 +90,7 @@
     </div>
     <div id="home">
       <section id="intro">
-        <h1>Kriniko<span>Virus</span></h1>
+        <h1>Krinik-<span>O-Virus</span></h1>
         <nav>
           <button id="play" class="primary"><span data-icon="play"></span><span data-t="play"></span></button>
           <button id="settings"><span data-icon="settings"></span><span data-t="settings"></span></button>

@@ -1,3 +1,5 @@
+import { soundtrack } from './soundtrack.js'
+
 // The same playlist is used by the library, the compact card and the expanded card.
 export function chooseTrack(items, rating, previous, failed, random=Math.random) {
   let pool=items.filter(item=>rating(item)>0 && !failed.has(item.id))
@@ -289,7 +291,7 @@ export function createMusic({get,read,save,words}) {
     state=nextState
     if(state!=='play'){hover=false;mode('disc')}
     if(state==='library'||state==='setup')refresh()
-    if(state==='home' && before!=='home')enterMenu()
+    if(state==='home')enterMenu()
     if(state==='play' && before!=='play'){
       // A new battle draws from the full pool, including the menu theme.
       if(!muted && items.length && before!=='pause'){
@@ -304,6 +306,7 @@ export function createMusic({get,read,save,words}) {
     }
     render()
   }
+  if(!hosted)for(const track of soundtrack)add(track)
   if(hosted){
     refresh()
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
