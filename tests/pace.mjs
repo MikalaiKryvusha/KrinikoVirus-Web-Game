@@ -16,9 +16,9 @@ for(let seed=1;seed<=count;seed++){
         flag(m,0,target)
       }
     }
-    const before=m.nextSite
+    const before=m.spawned
     step(m)
-    if(m.nextSite!==before)sites++
+    if(m.spawned!==before)sites++
     if(!first && m.units.some(u=>u.contact===m.ticks)) first=m.ticks*STEP
     if(!kill && m.players[0].kills>0) kill=m.ticks*STEP
   }

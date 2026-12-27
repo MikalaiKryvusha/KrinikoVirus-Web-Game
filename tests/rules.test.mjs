@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { INITIAL, CRUISE, CONTACT_HALF_LIFE, createMatch, step, drift, flag, moveFlag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
+import { updateSites, SITE_MIN_LIFE, SITE_MAX_LIFE, INITIAL, CRUISE, CONTACT_HALF_LIFE, createMatch, step, drift, flag, moveFlag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
 import { decide, skill } from '../web/ai.js'
 import { language } from '../web/text.js'
 
@@ -31,7 +31,8 @@ test('move at capacity is atomic, failed moves keep the old flag',()=>{
   assert.deepEqual(p,{x:0,y:150})
   assert.equal(moveFlag(m,0,p,{x:1000,y:550}),true)
   assert.equal(flags.length,10)
-  assert.deepEqual(flags[0],{x:1000,y:550})
+  assert.ok(flags.includes(p))
+  assert.deepEqual(p,{x:1000,y:550})
 })
 
 test('the nearer field biases stochastic direction, all poles stay finite',()=>{
@@ -205,19 +206,59 @@ test('language uses explicit preference, list and fallback',()=>{
   assert.equal(language('bad',['de']),'en')
 })
 
-test('three-second opening and sparse replacement schedule',()=>{
-  const m=game()
-  run(m,179)
-  assert.equal(m.sites.length,0)
-  step(m)
-  assert.equal(m.sites.length,1)
-  const first=m.sites[0]
-  assert.ok(m.nextSite-m.ticks>=840 && m.nextSite-m.ticks<=1200)
-  run(m,m.nextSite-m.ticks)
-  assert.equal(m.sites.length,2)
-  assert.notDeepEqual(first,m.sites[1])
-  run(m,Math.ceil(first.life/STEP)+1)
-  assert.equal(m.sites.includes(first),false)
+test('growth sites last longer and coexist, with rare empty intervals',()=>{
+  const counts=[0,0,0,0,0]
+  const starts=[]
+  for(let seed=1;seed<=64;seed++){
+    const m=createMatch(1280,720,seed)
+    for(m.ticks=1;m.ticks<=900/STEP;m.ticks++){
+      const before=m.spawned
+      updateSites(m)
+      if(m.ticks<180) assert.equal(m.sites.length,0)
+      if(m.ticks===180) assert.equal(m.sites.length,1)
+      if(before!==m.spawned){
+        const q=m.sites.at(-1)
+        assert.ok(q.life>=SITE_MIN_LIFE && q.life<=SITE_MAX_LIFE)
+        assert.ok(q.x>=95 && q.x<=m.w-95 && q.y>=95 && q.y<=m.h-95)
+        starts.push(q.life)
+      }
+      assert.ok(m.sites.length<=4)
+      if(m.ticks>180)counts[m.sites.length]++
+    }
+  }
+  const total=counts.reduce((a,b)=>a+b)
+  const percentages=counts.map(n=>Math.round(n*1000/total)/10)
+  console.log({percentages,sites:starts.length})
+  assert.ok(percentages[0]>0 && percentages[0]<8)
+  assert.ok(percentages[1]>20 && percentages[2]>20 && percentages[3]>2)
+  assert.ok(Math.max(...starts)-Math.min(...starts)>30)
+})
+
+test('placement order, including a moved flag, cannot affect a seeded match',()=>{
+  const a=game(), b=game(), c=game()
+  const near={x:390,y:600},far={x:1100,y:600}
+  flag(a,0,near);flag(a,0,far)
+  flag(b,0,far);flag(b,0,near)
+  flag(c,0,far);flag(c,0,{x:1150,y:200})
+  moveFlag(c,0,c.players[0].flags[1],near)
+  for(const m of [a,b,c]) run(m,240)
+  assert.deepEqual(a.units,b.units)
+  assert.deepEqual(a.units,c.units)
+  assert.deepEqual(a.sites,b.sites)
+})
+
+test('an approaching swarm can turn towards a closer flag behind it',()=>{
+  const r=randomSource(5791)
+  let turned=0,away=0
+  for(let i=0;i<1000;i++){
+    const u={x:0,y:0,vx:-CRUISE,vy:0}
+    const flags=[{x:-360,y:0},{x:120,y:0}]
+    for(let n=0;n<180;n++)drift(u,flags,r)
+    if(u.x>12)turned++
+    if(u.x< -12)away++
+  }
+  console.log({turned,away})
+  assert.ok(turned>650 && turned>3*away)
 })
 
 test('a stream emerges with a nearby flag and can be absent far away',()=>{

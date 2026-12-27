@@ -9,3 +9,5 @@ The fullscreen control reads browser state on change events. A pointer gesture o
 One HTML audio element handles local file previews, the menu theme and battle music. Music changes on user actions, media events and scene transitions, outside the simulation loop. The music room keeps owner-provided originals and their metadata outside the tree. The game reads the private catalogue on its own origin only at /game. Tests use synthetic silence.
 
 The initial document paints a small loader, preloads modules, activates the style sheet, then displays the menu. The shader runs after the menu is usable. The public edition streams the three included MP3s on demand. The offline HTML inlines them. The private room serves its own small HTML shell and a separate library.
+
+Flag order is canonicalized on placement and movement. A new random direction is sampled by distance alone. Inertia slows resampling and retains velocity between choices. Site position, lifetime and birth chance use their own seeded stream, independent of movement and combat. An empty field recovers sooner.

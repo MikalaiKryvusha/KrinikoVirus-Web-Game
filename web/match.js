@@ -5,6 +5,10 @@ export const CRUISE = 30
 export const CAP = 720
 export const INITIAL = 110
 export const FIRST_SITE = 180
+export const SITE_MIN_LIFE = 40
+export const SITE_MAX_LIFE = 75
+// Birth hazard per tick by active site count. A sparse field recovers sooner.
+const spawnChance = [6,26,46,68].map(mean=>1-Math.exp(-STEP/mean))
 export const RADIUS = 82
 export const HALF_LIFE = 38
 export const CONTACT_HALF_LIFE = 3
@@ -32,14 +36,24 @@ export function nearest(p, points) {
 }
 
 function placeSite(m) {
+  const random=m.siteRandom
   let p
   for (let i = 0; i < 80; i++) {
     const margin = m.ticks === FIRST_SITE ? m.w*.36 : 95
-    p = { x: margin + m.random() * (m.w - 2*margin), y: 95 + m.random() * (m.h - 190) }
+    p = { x: margin + random() * (m.w - 2*margin), y: 95 + random() * (m.h - 190) }
     if (m.sites.every(q => dist2(p,q) > 280 ** 2)) break
   }
-  m.sites.push({ ...p, life: 22 + m.random() * 5 })
-  m.nextSite = m.ticks + Math.round((14 + m.random()*6)/STEP)
+  m.sites.push({ ...p, life: SITE_MIN_LIFE + random() * (SITE_MAX_LIFE-SITE_MIN_LIFE) })
+  m.spawned++
+}
+
+export function updateSites(m) {
+  for (let i=m.sites.length-1;i>=0;i--) {
+    if ((m.sites[i].life -= STEP) <= 0) m.sites.splice(i,1)
+  }
+  if(m.ticks<m.nextSite)return
+  const probability=spawnChance[m.sites.length]??0
+  if(m.ticks===FIRST_SITE || (probability>0 && m.siteRandom()<probability))placeSite(m)
 }
 
 function spawn(m, team, p, spread) {
@@ -56,7 +70,7 @@ export function createMatch(w, h, seed = Date.now(), mode = 'last', bot = true, 
   if (!Number.isInteger(temper) || appetite[temper-1] === undefined) throw new RangeError('Temper must be 1–5')
   const m = { w, h, capacity:CAP, mode, bot, level, temper, random: randomSource(seed), units: [], sites: [],
     players: [0, 1].map(() => ({ flags: [], count: 0, born: 0, kills: 0 })),
-    ticks: 0, nextSite:FIRST_SITE, winner: null, effects: [], nextBot: skill[level-1].ticks,
+    ticks: 0, nextSite:FIRST_SITE, siteRandom:randomSource(Math.imul(seed,2654435761)), spawned:0, winner: null, effects: [], nextBot: skill[level-1].ticks,
     grid: new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
     chain: new Int32Array(CAP*2) }
   for (const t of [0,1]) {
@@ -66,6 +80,9 @@ export function createMatch(w, h, seed = Date.now(), mode = 'last', bot = true, 
   }
   return m
 }
+
+// Assign the same random intervals to equal arrangements, even after moving a flag.
+const spatialOrder=(a,b)=>a.x-b.x || a.y-b.y
 
 export function flag(m, team, p, reach = 25) {
   const player = m.players[team]
@@ -78,6 +95,7 @@ export function flag(m, team, p, reach = 25) {
   }
   if (flags.length >= MAX_FLAGS) return 'limit'
   flags.push({x:p.x,y:p.y})
+  flags.sort(spatialOrder)
   return 'add'
 }
 
@@ -91,6 +109,7 @@ export function moveFlag(m,team,source,end) {
     flags.some(q=>q!==source && dist2(q,end)<=25**2))return false
   source.x=end.x
   source.y=end.y
+  flags.sort(spatialOrder)
   return true
 }
 
@@ -186,27 +205,27 @@ export function drift(u, flags, random, weights = []) {
   for (let i=0;i<flags.length;i++) {
     const dx=flags[i].x-u.x, dy=flags[i].y-u.y
     const d2=dx*dx+dy*dy
-    const strength=1/(1+d2/145**2)
+    const strength=1/(1+d2/125**2)
     strongest=Math.max(strongest,strength)
-    const alignment=(dx*u.vx+dy*u.vy)/Math.max(1,CRUISE*Math.sqrt(d2))
-    sum+=strength*strength*(1+.94*alignment)**5
+    // Only distance weights the choice. Velocity persists between samples.
+    sum+=strength*strength
     weights[i]=sum
   }
   // Diffusion dominates in a broad core. In open water a moving virus
   // tends to continue in its current direction on the next step.
-  const bias=.011 + .4*(1-strongest)**4 + .24*speed/CRUISE
+  const bias=.009 + .12*(1-strongest)**4 + .08*(1-speed/CRUISE)**3
   if (sum && random()<bias) {
     const pick=random()*sum
     let i=0
     while(i+1<flags.length && pick>=weights[i])i++
     const dx=flags[i].x-u.x, dy=flags[i].y-u.y
     const d=Math.sqrt(dx*dx+dy*dy)
-    const scale=CRUISE*Math.min(1,(d/90)**3)/Math.max(1,d)
+    const scale=CRUISE*Math.min(1,(d/90)**1.5)/Math.max(1,d)
     u.vx=dx*scale
     u.vy=dy*scale
   } else {
-    u.vx*=flags.length ? .988 : .9
-    u.vy*=flags.length ? .988 : .9
+    u.vx*=flags.length ? .999 : .9
+    u.vy*=flags.length ? .999 : .9
   }
   u.noiseX=(u.noiseX??0)*.85+(random()-.5)*48
   u.noiseY=(u.noiseY??0)*.85+(random()-.5)*48
@@ -219,10 +238,7 @@ export function step(m) {
   m.ticks++
   for (const e of m.effects) e.age += STEP
   m.effects = m.effects.filter(e => e.age < .42)
-  for (let i=m.sites.length-1;i>=0;i--) {
-    if ((m.sites[i].life -= STEP) <= 0) m.sites.splice(i,1)
-  }
-  if(m.ticks >= m.nextSite && m.sites.length < 2) placeSite(m)
+  updateSites(m)
   if (m.bot && m.ticks >= m.nextBot) botTurn(m)
   const n = m.units.length, weights = []
   for (let i=0; i<n; i++) {

@@ -22,7 +22,7 @@ You control a colony of viruses competing with an AI rival for scarce growth sit
 
 Each virus moves on its own. Your flags influence the direction of its next step. A flag near the colony can draw a thin stream of viruses away from the main group. Put it too far away and the entire swarm might stay put. You can have up to ten flags in play.
 
-Viruses multiply near golden growth sites. The sites disappear over time, and new ones form elsewhere. The longer your colony spends in open water, the more viruses it loses. A brief brush with the enemy can pass without casualties. A prolonged battle costs both sides.
+Viruses multiply near golden growth sites. There may be several sites at once. Occasionally the last one fades before a new one appears. The longer your colony spends in open water, the more viruses it loses. A brief brush with the enemy can pass without casualties. A prolonged battle costs both sides.
 
 ![Two rival colonies on the playing field](design/flow-map/screens/small.webp)
 
@@ -41,7 +41,7 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 
 ### Music
 
-[Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3) plays in the menu and joins [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3) and [Siege at Sector Four](web/music/siege_at_sector_four.mp3) in battle. Open the record at the top left to pause, skip or rate a song. Higher ratings make a song more likely to play.
+[Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3) plays in the menu and joins [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3) and [Siege at Sector Four](web/music/siege_at_sector_four.mp3) in battle. The record appears briefly at the top left when a song starts. Tap it to pause, skip or rate the song. Press M or resume the game after a pause to bring it back. Higher ratings make a song more likely to play.
 
 ---
 
@@ -69,7 +69,7 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 
 Каждый вирус движется самостоятельно. Ваши флаги влияют на то, в какую сторону он сделает следующий шаг. Поставьте флаг неподалёку, и от роя может отделиться тонкая струйка вирусов. К далёкому флагу порой не плывёт никто. Одновременно на поле можно держать до десяти флагов.
 
-Вирусы размножаются у золотых точек роста. Со временем эти точки гаснут, а новые возникают в других местах. Вдали от них колония постепенно редеет. При встрече с противником вирусы вступают в бой. Короткая стычка может обойтись без потерь. В затяжной схватке гибнут вирусы обеих колоний.
+Вирусы размножаются у золотых точек роста. Порой на поле горят сразу несколько точек. Иногда последняя успевает погаснуть до появления новой. Вдали от них колония постепенно редеет. При встрече с противником вирусы вступают в бой. Короткая стычка может обойтись без потерь. В затяжной схватке гибнут вирусы обеих колоний.
 
 ![Две колонии на игровом поле](design/flow-map/screens/small.webp)
 
@@ -88,7 +88,7 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 
 ### Музыка
 
-В меню звучит [Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3). В бою у неё такие же шансы прозвучать, как у [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3) и [Siege at Sector Four](web/music/siege_at_sector_four.mp3). Коснитесь пластинки вверху слева, чтобы приостановить музыку, сменить композицию или поставить оценку. Любимые композиции будут звучать чаще.
+В меню звучит [Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3). В бою у неё такие же шансы прозвучать, как у [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3) и [Siege at Sector Four](web/music/siege_at_sector_four.mp3). В начале композиции вверху слева появляется пластинка. Коснитесь её, чтобы приостановить музыку, сменить композицию или поставить оценку. Чтобы вновь открыть плеер, нажмите M или продолжите игру после паузы. Любимые композиции будут звучать чаще.
 
 ---
 

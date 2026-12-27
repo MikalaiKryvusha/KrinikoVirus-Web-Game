@@ -15,3 +15,7 @@
 > ### EXP-0001 · 2026-12-27 · #kuips
 
 The existing KUIPS checkout provides both its CLI and Playwright. Use it without adding dependencies to the game. Regenerate the sheet from the playable proposal so the controls and images stay together.
+
+### EXP-0002 · 2026-12-28 · #movement #stochastic
+
+A directional multiplier raised to the fifth power could overwhelm a threefold distance advantage. Test the same fork both from rest and with a full opposing velocity. Reverse insertion and move a flag to reproduce the same configuration. Keep a separate generator for site events so match comparisons use the same resource sequence.

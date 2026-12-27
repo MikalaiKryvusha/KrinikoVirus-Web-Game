@@ -40,3 +40,5 @@
 [OWNER] 27 December 23:39 to 28 December 00:00. Adapt the Unliminium music card, private phone upload, three supplied songs, Glass Slide Skirmish as the menu theme and equal eligibility in battle. Latest placement is top left. Show a single note at the lower left of the record and one per composition.
 
 [OWNER] 28 December 00:06–00:10. Publish all three uploaded songs with a bilingual play link. Krinik-O-Virus replaces the working title KrinikoVirus. [AI] Keep the repository slug, private links, saves and storage paths stable.
+
+[OWNER] 00:14–00:20. Both sections open with matching descriptive headers. Distance takes precedence over past heading. The player leaves the field completely. Longer-lived sites should occasionally coexist or briefly vanish. [AI] See report 04.

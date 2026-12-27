@@ -9,3 +9,7 @@ Start here in Krinik-O-Virus, independently of KUMM. [Decision 001](interviews/i
 ## Verification
 
 See [the first play report](reports/01_foundation.md). To play from an agent use [API, CLI and MCP](tools/README.md). The initial clone passed 15 tests. The 23:29 changes pass 17 tests, the portable build, browser checks and KUIPS. See the [tempo and input report](reports/02_controls_and_pace.md). The working implementation is in web/. The CLI and MCP advance independent matches on demand.
+
+## Public launch and field balance
+
+[Plan 03](plans/03_public_play.md) and [report 04](reports/04_public_play.md). The public game and offline build include the owner-supplied soundtrack. The newest field balance uses velocity-independent weights, 40–75 second sites and stochastic arrivals. The record leaves with the card. Redeploy the web/ subtree after public game changes.
