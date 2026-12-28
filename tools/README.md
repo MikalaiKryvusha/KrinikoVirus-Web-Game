@@ -10,11 +10,11 @@ Run `node tests/locales-browser.mjs` after building to exercise all 15 languages
 
 ## Running the game
 
-For offline play, [download Krinik-O-Virus 1.6.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.0/Krinik-O-Virus-1.6.0.html) and open the HTML file in a browser. All eight tracks are included. Online invitations require the published game and an internet connection.
+For offline play, [download Krinik-O-Virus 1.6.1](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.1/Krinik-O-Virus-1.6.1.html) and open the HTML file in a browser. All eight tracks are included. Online invitations require the published game and an internet connection.
 
 To run from source, unpack the [main branch archive](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Check `web/version.js` for its build. With Node.js 24 run `npm start` in the project folder and open the printed address. Run `npm run build` to recreate `dist/Krinik-O-Virus.html`. Neither command requires a package installation.
 
-Для игры без интернета [скачайте Krinik-O-Virus 1.6.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.0/Krinik-O-Virus-1.6.0.html) и откройте HTML-файл в браузере. В него входят все восемь композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
+Для игры без интернета [скачайте Krinik-O-Virus 1.6.1](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.1/Krinik-O-Virus-1.6.1.html) и откройте HTML-файл в браузере. В него входят все восемь композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
 
 Для запуска из исходников распакуйте [архив ветки main](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Номер сборки указан в `web/version.js`. Установите Node.js 24, выполните `npm start` в папке игры и откройте адрес из терминала. Команда `npm run build` соберёт автономный файл `dist/Krinik-O-Virus.html`.
 
@@ -76,9 +76,9 @@ Pass `boosts: true` to `start` in the JS API or MCP. In the interactive CLI use 
 
 After building, run `node tests/boost-browser.mjs` for pickup, stacking, pause and expiry. Use `node tests/online-browser.mjs --local --boosts` for two browsers against the in-memory worker, `--local --legacy` for a missing boost capability, and `--local` for a normal room. Deploy the room worker before updating the game. Rooms compare the source stamp on join, including re-entry. Use matching game builds on all devices. Refresh both clients after an update before creating a new invitation.
 
-## 1.6.0 acceptance
+## 1.6.1 acceptance
 
-Run `node tests/home-player-browser.mjs`, `node tests/music-queue-browser.mjs`, `node tests/music-swipe-browser.mjs` and `node tests/mode-focus-browser.mjs` after the build. Repeat each with `--public` after Pages deploys. The [cases](../testcases/TC_music_160.md) cover fullscreen timing, serial delivery, recovery, touch gestures and single focus. The private music library keeps its streaming endpoint.
+Run `node tests/home-player-browser.mjs`, `node tests/music-queue-browser.mjs`, `node tests/music-swipe-browser.mjs` and `node tests/mode-focus-browser.mjs` after the build. Repeat each with `--public` after Pages deploys. The [startup cases](../testcases/TC_music_161.md) and [regressions](../testcases/TC_music_160.md) cover fullscreen timing, serial delivery, recovery, touch gestures and single focus. Run `node tests/music-queue-browser.mjs --stall --slow` to interrupt the menu theme for three minutes and then test continuous progress. Run `node tests/music-browser.mjs` and `node tests/music-room.mjs` to check the private library.
 
 ## 1.5.0 acceptance
 

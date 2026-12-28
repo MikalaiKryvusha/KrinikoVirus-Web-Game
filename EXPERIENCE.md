@@ -4,6 +4,13 @@
 
 ## Entries
 
+### EXP-0019 · 2026-12-28 · ❌→✅ · #music #browser
+class: overlay-layout
+
+**Lesson:** A playback request and the first audible frame can be far apart. A player can open and dismiss the card manually in that interval. Keep the dismissal with the selected recording across retries.
+**Repro:** `node tests/music-swipe-browser.mjs` holds the battle song, presses M, swipes and releases the response. Build 128 showed the record again. On 129 it happened after a skip or rating change. On 130 all three paths kept the card hidden.
+**Mechanization:** mechanized: [pending swipe](tests/music-swipe-browser.mjs) and [denied autoplay, gain and first presentation](tests/home-player-browser.mjs).
+
 ### EXP-0018 · 2026-12-28 · ❌→✅ · #music #browser
 class: overlay-layout
 

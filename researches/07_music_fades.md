@@ -7,7 +7,7 @@
 
 ## 1.6.0 · Browser delivery
 
-[AI] The [playing event](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/playing_event) can recur after a delay. Keep the menu card deadline tied to track selection and actual interaction. In the 113 probe a media seek caused waiting and playing even though the same song continued.
+[AI] The [playing event](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/playing_event) can recur after a delay. As of 1.6.1 start the menu card deadline at the first audible playback and renew it only on actual interaction. In the 113 probe a media seek caused waiting and playing even though the same song continued.
 
 The eight shipped MP3s total 28,365,300 bytes. [Response.blob](https://developer.mozilla.org/en-US/docs/Web/API/Response/blob) resolves after reading the body. Wait for that before starting the next transfer. [Object URLs](https://developer.mozilla.org/en-US/docs/Web/URI/Reference/Schemes/blob) let the media element read the completed recording throughout the document lifetime. The offline edition already carries data URLs. Keep the private, potentially unbounded upload catalogue and its range requests separate from this fixed set.
 

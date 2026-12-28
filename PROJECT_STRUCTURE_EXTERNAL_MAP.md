@@ -1,6 +1,6 @@
 # Krinik-O-Virus — File map
 
-- In 1.6.0 web/music.js queues the web soundtrack and owns player dismissal. tests/home-player-browser.mjs, tests/music-queue-browser.mjs and tests/music-swipe-browser.mjs cover fullscreen timing, transfer order, recovery and both card sizes. web/main.js and web/style.css share mode focus through the active DOM button. tests/mode-focus-browser.mjs exercises neutral entry, swiping, mouse, keyboard and controller input.
+- In 1.6.1 web/index.html awaits the first verified track from web/music.js, which also owns the background queue and player visibility. tools/portable.mjs omits the public fetch in both exports. tests/home-player-browser.mjs, tests/music-queue-browser.mjs and tests/music-swipe-browser.mjs cover fullscreen timing, transfer order, recovery and both card sizes. web/main.js and web/style.css share mode focus through the active DOM button. tests/mode-focus-browser.mjs exercises neutral entry, swiping, mouse, keyboard and controller input.
 
 - web/main.js handles pointer capture and queues live drag positions through web/network.js. web/match.js applies each legal position. tests/drag-browser.mjs compares the swarm with a planted flag and tests/online-browser.mjs checks delivery during the drag. tests/music-settings-browser.mjs covers the library, preview, tooltip and English track titles. tests/results-browser.mjs checks automatic dismissal and panel centring.
 

@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 1.6.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.0/Krinik-O-Virus-1.6.0.html) · One HTML file with all eight tracks.
+[Download 1.6.1 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.1/Krinik-O-Virus-1.6.1.html) · One HTML file with all eight tracks.
 
 ### Key features
 
@@ -122,7 +122,9 @@ Open **Settings → Music**. Tap the note beside a track to start it. A small re
 
 Tap the record to open the player. You can pause, skip or rate the track there. Swipe left on the record or the open player to hide it and keep listening. The player also hides after six seconds of inactivity. During a battle or on the results screen, press **M** to bring it back.
 
-Once the menu opens, the game downloads all eight tracks in the background, one at a time. At the start of a battle it picks a battle track that has finished downloading. If none is ready, you can start playing straight away. The music joins in when the first eligible track is ready. Clear all the stars from all six battle tracks to play without battle music or the player.
+The game loads and checks the menu theme before opening the main menu. The other seven tracks download one at a time in the background. The record appears when the music starts. If your browser blocks autoplay, tap the fullscreen button to start the music.
+
+At the start of a battle the game picks a battle track that has finished downloading. If none is ready, you can start playing straight away. The music joins in when the first eligible track is ready. Clear all the stars from all six battle tracks to play without battle music or the player.
 
 ### Development and offline play
 
@@ -154,7 +156,7 @@ Once the menu opens, the game downloads all eight tracks in the background, one 
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 1.6.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.0/Krinik-O-Virus-1.6.0.html) · Игра и все восемь композиций в одном HTML-файле.
+[Скачать 1.6.1 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.1/Krinik-O-Virus-1.6.1.html) · Игра и все восемь композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -256,7 +258,9 @@ Once the menu opens, the game downloads all eight tracks in the background, one 
 
 Коснитесь пластинки, чтобы открыть плеер. В нём можно приостановить музыку, сменить композицию или поставить оценку. Смахните пластинку или раскрытый плеер влево. Музыка продолжит играть. Если шесть секунд не трогать плеер, он скроется сам. Во время боя и на экране результатов нажмите **M**, чтобы вернуть плеер.
 
-Когда откроется меню, игра начнёт загружать в фоне все восемь композиций по одной. В начале партии игра выбирает музыку из уже загруженных боевых композиций. Если ни одна ещё не готова, бой начнётся сразу, а музыка зазвучит, как только загрузится первая доступная композиция. Уберите все звёзды у шести боевых композиций, чтобы играть без боевой музыки и плеера.
+Главное меню открывается, когда игра загрузит и проверит его музыкальную тему. Остальные семь композиций загружаются в фоне по одной. Пластинка появится, когда зазвучит музыка. Если браузер запрещает автоматическое воспроизведение, коснитесь кнопки полного экрана.
+
+В начале партии игра выбирает музыку из уже загруженных боевых композиций. Если ни одна ещё не готова, бой начнётся сразу, а музыка зазвучит, как только загрузится первая доступная композиция. Уберите все звёзды у шести боевых композиций, чтобы играть без боевой музыки и плеера.
 
 ### Разработка и игра без интернета
 

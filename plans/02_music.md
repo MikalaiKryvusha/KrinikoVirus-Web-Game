@@ -1,5 +1,12 @@
 # Plan 02 — Music player and private upload
 
+## 1.6.1 · Menu theme first
+
+[AI] [Owner instructions at 22:15–22:17](../GOAL.md) supersede the 1.6.0 startup order. [Run these cases](../testcases/TC_music_161.md).
+
+- [x] Load and verify Glass Slide Skirmish at high priority on the initial screen. Keep the range and retry rules. Queue the other seven recordings after the menu opens.
+- [x] Show the player automatically when music starts. Preserve fullscreen unlock, manual controls, idle dismissal and swipe across refills. Keep all six excluded battle tracks silent.
+
 ## 1.6.0 · Ready tracks and startup
 
 [AI] [Owner request at 21:19](../GOAL.md) · [browser delivery](../researches/07_music_fades.md) · [startup defect](../bugs/40_DONE_home_player.md). Let players start immediately and hear an available recording even when the network is slow.
