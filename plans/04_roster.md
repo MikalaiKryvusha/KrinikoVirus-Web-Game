@@ -96,7 +96,7 @@
 
 [OWNER] 01:15. Select the win condition before setting up colonies. Include the original kill, colony size and survival ideas. See interview 004. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 13787, 13797 -->
 
-[AI] Trial criteria for the additional modes: two minutes each. Hunt counts mutual enemy kills and breaks ties by surviving population. Bloom counts living viruses at finish. Survival starts with 12 and counts the best continuous 1–20 interval among allied colonies. Interview 004 is pending.
+[AI] Interview #007, Q1 retires the Hunt kill contest in favour of [Domination](09_EPIC_objectives.md). Bloom counts living viruses at finish. Survival starts with 12 and counts the best continuous 1–20 interval among allied colonies. Interview 004 is pending.
 
 [OWNER] 28 December 2026. Set the birth-and-kill scoring round to five minutes. <!-- attribution-ok: RemoteLLM request for five minutes after f05a815 -->
 
