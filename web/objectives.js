@@ -87,7 +87,10 @@ function dominate(m,o){
       point.claimant=null
     }
     // A zone cannot serve a team that has died out.
-    if(point.team!==null && !m.players.some(p=>p.team===point.team && p.count))point.team=null
+    if(point.team!==null && !m.players.some(p=>p.team===point.team && p.count)){
+      point.team=point.claimant=null
+      point.claim=0
+    }
   }
 }
 
@@ -102,7 +105,9 @@ export function updateObjective(m){
         o.scores[team]++
         o.gains[team]-=TICKS_PER_SECOND
       }
-    }else if(o.scores[team]||o.gains[team]){
+    }else if((o.scores[team]||o.gains[team]) && !o.points?.some(p=>p.team===Number(team))){
+      // A fight for a zone stops its income. Only a team without any zone or
+      // without the flag loses points.
       o.losses[team]++
       if(o.losses[team]===DECAY_SECONDS*TICKS_PER_SECOND){
         o.scores[team]--

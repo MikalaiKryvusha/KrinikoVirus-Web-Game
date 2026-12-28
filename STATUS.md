@@ -1,22 +1,22 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-29 00:35 +03:00. The owner moved 1.7.0 to a new chat at 00:27. The release is authorized by his words of 23:06 and 23:14 on 28 December, after review, tests and polish. Strict independent review continues until a clean round.
+[AI] 2026-12-29 02:28 +03:00. The next release is 2.0.0, renamed from 1.7.0 by the owner at 00:45. He allowed autonomous work and one follow-up chat, Opus 5.6 with «АВТО» and «Очень высокие», at 01:34. «Не гоню к релизу 2.0.0, делаем качественно.» Release is authorized by his words of 23:06 and 23:14 on 28 December, after review, tests and polish. Strict independent review continues until a clean round.
 
-## Handover · 1.7.0 (165)
+## Handover · 2.0.0
 
-The code is in a local work-in-progress commit on main, not pushed. 138 rule tests pass. The browser scripts passed in two halves on builds 154 to 164. Every request of the owner is at the top of [GOAL.md](GOAL.md). Issues #17–#30 list the scope, [plan 12](plans/12_EPIC_ai_freedom.md) covers the AI, bugs 45–51 the defects.
+The code is on local main and on the backup branch work-2.0.0 at GitHub. The public main still shows 1.6.1, because README links the 2.0.0 downloads. Every request is at the top of [GOAL.md](GOAL.md), the list with states is issue [#50](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/50), milestone 2.0.0. New requests get an issue there and a line in #50.
 
-1. New rule of 00:27. Capture the Flag ends at once with a win for the last team on the field. Change outcome() in web/match.js, tests/objectives.test.mjs, the ctfInfo text in 15 languages, README.md in both languages and the AI if needed. Domination keeps its target of 100.
-2. Two independent reviewers were reading the tree of about 00:20, one for rules, AI and network, one for rendering, input and music. The previous chat forwards their findings. Verify each one, fix, then give the whole diff to fresh reviewers. Later changes no reviewer has seen are the Survival signals, the white flag and gold score in Capture the Flag, cache keys for all modules, the name clash guard in tools/portable.mjs and the smooth light on the cloth.
-3. The ladder on seeds 2001–2016. L7 beats L1 in 66–98% of games in five modes, L4 beats L1 in 63–94% in six. L7 beats L4 in 53–59% in five modes, below the 60% target of plan 12. The time limit cut off all three pairs in Capture the Flag and L7 against L4 and L1 in Bloom. Measure those, and Capture the Flag after its new rule. Split long runs. Worst decision with 2880 viruses took 6.8 ms on this computer, a step 2.0 ms.
-4. Write testcases/TC_170.md and testcases/reports/2026-12-29_170.md. The report must hold the boost measurements quoted by tests/personality.test.mjs. The raw numbers are in .work/bo1.txt, .work/bo2.txt and .work/bo3.txt. Flip the [NOT-TESTED] markers in web/ with that address.
-5. Write releases/1.7.0.md in both languages and homeworks/07_release_170_copy.md. Load the writing portrait first. Mark bugs 45–51 DONE. Update PROJECT_STRUCTURE_EXTERNAL_MAP.md, PROJECT_ARCHITECTURE_INTERNAL_MAP.md, EXPERIENCE.md, PROJECT_HISTORY.md and this file. The maps still describe 1.6.2, two AI flags and crossfaded audio elements.
-6. Run every script again, build, commit with the review line, tag v1.7.0, push, publish the HTML and ZIP with gh and update gh-pages from web/. Follow EXP-0014 for the byte-exact archive. Verify the public game, both README buttons, the update from a cached 1.6.1 and a public room.
-7. Close issues #17–#30 with links to the evidence. #25 and #26 were built, measured without benefit and left out.
+Done and measured: five second zones with a ring, last team in Capture the Flag, calm crowds, the results table with a crown, zone letters, golden points, optical centring, icons, link card, 15 manifests, the forward model of the AI, feelings, grudges, telemetry. Numbers are in [the run report](testcases/reports/2026-12-29_200.md), cases in [TC_200](testcases/TC_200.md), AI phases in [plan 14](plans/14_epic12_phases.md), the industry note in [research 15](researches/15_game_ai_recon.md).
 
-The AI stands live in .work/duel (chase.mjs, ladder.mjs, ab.mjs, picks.mjs, rim.mjs, boosts.mjs, cost.mjs). Copy the current web modules there first. .work/pool.mjs runs argument lists and .work/suite.mjs runs browser scripts with a bounded number of workers. Run node tools/portable.mjs before browser scripts, and never start several servers after an unbuilt edit, because each one rewrites web/version.js.
+1. Third review round. The second round of 02:14 found 13 defects, all fixed in the commit after e5ec18a and listed in the report. Give the whole diff c727698..HEAD to two fresh reviewers again, one for rules, AI and network, one for screen, music and site. Briefs in the wording of round two worked well: read-only, a frozen copy from git archive, reproduce every finding, 700 words. Repeat until a round is clean.
+2. Hunt. Level 7 beats level 4 in 61% and level 1 in 70%, the epic wants 60% and 80%. Use `node tools/ai-log.mjs --mode hunt --levels 7,4 --seeds 1-10` and its --explain. Validate on maps 5001 and up with at least 80 matches.
+3. After the last code change run every check again. Rule tests in parallel, browser scripts with .work/suite.mjs and at most four workers, tests/online-browser.mjs with --local and --boosts, --hunt, --domination, --ctf. Never edit web/ while they run.
+4. KUIPS. Capture the results, zones and score again for the flow map, see design/README.md.
+5. Release by the release skill and EXP-0014. Build, tag v2.0.0, push main, publish HTML and ZIP with gh, update gh-pages from web/ with web/site and web/sitemap.xml. The room worker is unchanged since 1.6.1. Verify the public game, both README buttons, an update from a cached 1.6.1, a public room, `node tests/install-browser.mjs --public` and the link card.
+6. Close the issues of the milestone with links to the evidence, #25 and #26 as measured and left out. Mark bugs 45–48, 50, 51 DONE. Bug 49 waits for the owner's tablet.
+7. Update PROJECT_HISTORY.md, this file and the farewell.
 
-Bug 49, the backdrop seam, was never reproduced here. Only the owner's tablet can confirm it.
+Not verified: physical phones and tablets, iOS volume, a live room between two people.
 
 ## Public release · 2026-12-28 22:44 +03:00
 
@@ -26,8 +26,8 @@ Use gh for GitHub operations. The existing public Sites room service remains on 
 
 ## Where to continue
 
-1. Continue with the numbered list above. Before opening any new chat follow the [mandatory settings](HOUSE_RULES.md#opening-a-new-project-chat).
-2. Keep hardware trials separate from Chromium touch and gamepad emulation. [Author proofreading](homeworks/06_release_161_copy.md) remains open. Review decay and time spent playing after the last rival dies in [two objective modes](testcases/reports/2026-12-28_objectives.md) when requested. Discuss respawn changes first.
-3. The generic KAIF hook counts imported files as pending even after browser execution. See the [run report](testcases/reports/2026-12-28_161.md) and rerun `npm run build`, `npm test`, `npm run browser`, `node tests/music-queue-browser.mjs`, `node tests/home-player-browser.mjs` and `node tests/music-swipe-browser.mjs` for changes to startup.
+1. Follow the numbered handover above. Before opening any new chat follow the [mandatory settings](HOUSE_RULES.md#opening-a-new-project-chat). The recipe is in the project memory of Claude, open-remotellm-chat.
+2. Author proofreading of [2.0.0](homeworks/07_release_200_copy.md) and [1.6.1](homeworks/06_release_161_copy.md) stays open.
+3. The generic KAIF hook counts imported files as pending even after a browser run.
 
-KNOWLEDGE: [Architecture](PROJECT_ARCHITECTURE_INTERNAL_MAP.md) covers separate download and playback conditions. EXP-0019 covers dismissal during a pending transfer, EXP-0014 the byte-exact archive. [Tests](testcases/TC_music_161.md) supersede the 1.6.0 startup order.
+KNOWLEDGE: EXP-0020 to EXP-0023 cover the forward model, dense crowds, optical centring and event-driven browser checks.

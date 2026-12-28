@@ -184,7 +184,8 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
     if(distance(o.point)>radius*(2+3*foresight) && o.type!=='point')continue
     if(crew-cost[o.type]<reserve*(o.type==='item'||o.type==='point'?.35:1))continue
     // Do not feed a small stream to a strong group already waiting there.
-    if(o.contested && level>=5 && o.type==='item')continue
+    // A bomb is made for exactly that place.
+    if(o.contested && level>=5 && o.type==='item' && o.point.kind!=='biobomb')continue
     add(o.point)
     crew-=cost[o.type]
   }

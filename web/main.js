@@ -422,6 +422,9 @@ function labels() {
   syncFullscreen()
   document.documentElement.lang=locale
   document.documentElement.dir=locale==='ar'?'rtl':'ltr'
+  // The install window follows the language of the game. Offline has neither.
+  document.getElementById('manifest')?.setAttribute('href','site/'+locale+'.webmanifest')
+  document.querySelector('meta[name=description]')?.setAttribute('content',t.about)
   const release=new Date(gameBuild.releaseDate).toLocaleDateString(locale,{dateStyle:'long',timeZone:'UTC'})
   $('releaseDate').textContent=(locale==='ru'?'от ':'· ')+release
   for(const el of document.querySelectorAll('[data-t]')) el.textContent=t[el.dataset.t]
@@ -699,7 +702,7 @@ async function refreshSnapshot(){
   const data=JSON.stringify([tick,m.mode,m.limitSeconds,m.sites,m.boosts,m.sightings,m.objective,
     m.objective?.carrier?m.units.indexOf(m.objective.carrier):null,
     m.hunt?m.units.indexOf(m.hunt.queen):null,
-    m.players.map(p=>[p.count,p.born,p.kills,p.flags,p.level,p.temper,p.nextBot,p.turns,p.plan,p.streak,p.longest,p.huntScore]),
+    m.players.map(p=>[p.count,p.born,p.kills,p.flags,p.level,p.temper,p.nextBot,p.turns,p.plan?.situation,p.plan?.feelings,p.streak,p.longest,p.huntScore]),
     m.units.map(u=>[u.team,u.x,u.y,u.vx,u.vy,u.noiseX,u.noiseY,u.spentAt])])
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
   if(m===match && m.ticks===tick && state==='pause'){
@@ -746,6 +749,8 @@ function scoreboard(){
   head.append(cell(''),cell(''),cell(t.player,'statName'),...columns.map(([label])=>cell(label)),
     cell(columns.some(([label])=>label===unit)?t.team:unit,'statResult'))
   for(const el of head.children)el.setAttribute('role','columnheader')
+  head.children[0].setAttribute('aria-label',t.win)
+  head.children[1].setAttribute('aria-label',t.team)
   stats.setAttribute('role','table')
   stats.setAttribute('aria-label',t.teamResult)
   stats.style.setProperty('--columns',columns.length)
@@ -754,20 +759,23 @@ function scoreboard(){
     const row=document.createElement('div'),list=teams.get(team),won=team===m.winner
     row.className='statTeam'+(won?' winner':'')
     row.dataset.team=team
-    row.setAttribute('role','row')
+    row.setAttribute('role','rowgroup')
     row.style.setProperty('--unit',palette[list[0].color-1])
     row.style.setProperty('--rows',list.length)
     const crown=cell('','statCrown'),badge=cell('','sideNumber'),total=cell(show(result(team)),'statResult')
     if(won){crown.innerHTML=CROWN;crown.title=t.win;crown.setAttribute('aria-label',t.win)}
     badge.innerHTML=teamNumber(team)
     badge.title=t.team+' '+team
-    row.append(crown,badge)
-    for(const p of list){
+    // The first line of a team also holds what the whole team shares.
+    for(const el of [crown,badge,total])el.setAttribute('aria-rowspan',list.length)
+    row.append(...list.map((p,i)=>{
+      const line=document.createElement('div')
+      line.setAttribute('role','row')
       const name=cell(personName(p),'statName'+(p.count?'':' fallen'))
       name.style.setProperty('--unit',palette[p.color-1])
-      row.append(name,...columns.map(([,value])=>cell(value(p))))
-    }
-    row.append(total)
+      line.append(...i?[]:[crown,badge],name,...columns.map(([,value])=>cell(value(p))),...i?[]:[total])
+      return line
+    }))
     return row
   }))
 }

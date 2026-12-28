@@ -32,6 +32,7 @@ try{
     }
     const [a,b]=await Promise.all(pages.map(p=>p.evaluate(run,[mode,31+i,seconds])))
     const split=a.findIndex((v,k)=>v!==b[k])
+    assert.equal(a.length,b.length,mode+' ends at another second')
     assert.equal(split,-1,mode+' differs after '+(split+1)+' s '+a[split]+' '+b[split])
     console.log(mode,'identical for',a.length,'s, sizes',a.at(-1).split(':')[1])
   }))

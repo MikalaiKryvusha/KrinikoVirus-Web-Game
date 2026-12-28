@@ -43,6 +43,17 @@ try{
     console.log(query||'plain address',lang,'installable,',data.icons.length,'icons,',data.screenshots.length,'screenshots,',head.about.slice(0,40)+'…')
     await p.close()
   }
+  {
+    const p=await browser.newPage({locale:'en-US'})
+    await p.goto(origin+'?lang=en')
+    await p.waitForSelector('#play')
+    await p.selectOption('#quickLang','ru')
+    const data=JSON.parse((await (await p.context().newCDPSession(p)).send('Page.getAppManifest')).data)
+    assert.equal(data.lang,'ru')
+    assert.equal(data.description,await p.getAttribute('meta[name=description]','content'))
+    console.log('The install window follows a language chosen in the menu')
+    await p.close()
+  }
   if(!live){
     const p=await browser.newPage({offline:true})
     await p.goto(pathToFileURL(resolve('dist/Krinik-O-Virus.html')).href)

@@ -145,6 +145,24 @@ test('a zone of a team that has died out turns neutral and cannot win for it',()
   assert.deepEqual(m.objective.rates,{1:0,2:0,3:0})
 })
 
+test('clearing the zone of a dying team never shortens the capture itself',()=>{
+  const m=trial('domination',[1,2,3]),[a]=m.objective.points
+  const u=place(m,0,a.x)
+  claim(m)
+  u.y=200
+  place(m,1,a.x)
+  run(m,250)
+  assert.deepEqual([a.team,a.claimant,a.claim],[1,2,250])
+  m.units=m.units.filter(v=>v.team!==0)
+  m.players[0].count=0
+  step(m)
+  assert.equal(a.team,null)
+  run(m,CLAIM_TICKS-1)
+  assert.equal(a.team,null)
+  step(m)
+  assert.equal(a.team,2)
+})
+
 test('both teams fill their meters at exactly the same instant',()=>{
   const m=trial('domination')
   place(m,0,m.objective.points[0].x)
@@ -176,7 +194,8 @@ test('allies share a zone, a rival contests only that zone, leaving restores con
   assert.equal(b.contested,false)
   assert.deepEqual(o.rates,{1:0,2:1})
   const {[1]:kept}=o.scores
-  run(m,60)
+  // The fight stops the income, not more. The team still owns the zone.
+  run(m,900)
   assert.equal(o.scores[1],kept)
   u.y=450
   run(m,60)

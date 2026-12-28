@@ -80,7 +80,7 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
 test('the offline build refuses two modules that declare one name, functions included',()=>{
   const source=readFileSync(new URL('../tools/portable.mjs',import.meta.url),'utf8')
   // Run the guard itself on a small pair of modules.
-  const guard=/new AsyncFunction\((.*)\)\n/.exec(source)[1]
+  const guard=/new AsyncFunction\((.*)\)\r?\n/.exec(source)[1]
   const check=script=>new Function('AsyncFunction','catalogue','script','return new AsyncFunction('+guard+')')((async()=>{}).constructor,'',script)
   check('const a=1\nfunction b(){}\nawait b()')
   for(const twin of ['const a=1\nconst a=2','function b(){}\nfunction b(){}','let c\nfunction c(){}'])

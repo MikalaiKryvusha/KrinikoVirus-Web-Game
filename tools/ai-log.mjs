@@ -88,7 +88,7 @@ for(let seed=from;seed<=to;seed++)for(let turn=0;turn<levels.length;turn++){
   games++;length+=m.ticks*STEP
   let winner=m.winner
   if(winner===null){
-    const value=m.objective?m.players.map(p=>teamScores(m).get(p.team)):m.players.map(p=>p.count),best=Math.max(...value)
+    const value=m.mode==='last'?m.players.map(p=>p.count):m.players.map(p=>teamScores(m).get(p.team)),best=Math.max(...value)
     winner=value.filter(v=>v===best).length>1?-1:value.indexOf(best)+1
   }
   for(const p of m.players){

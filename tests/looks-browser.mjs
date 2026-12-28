@@ -77,32 +77,37 @@ try{
   assert.equal(seen.twenty,0)
   assert.ok(seen.crowd>=6)
 
-  // The white flag beside a planted one looks the other way, so both stay
-  // visible. At a rim it swings round its pole over several frames.
+  // The white flag always streams to the right and hides nothing behind it.
+  // A flag planted at the same place looks the other way.
   const white=await p.evaluate(async()=>{
     const {make,P,c,bg,flag,settle,pixel}=stand,m=make('ctf',1),f=m.objective.flag
     m.units[0].x=900
     Object.assign(f,{x:400,y:300})
+    await settle(m,300)
     flag(m,0,{x:400,y:300},0)
     await settle(m,900)
     const teal=([r,g,b])=>g>r+60&&b>r+40,pearl=([r,g,b])=>Math.min(r,g,b)>150
     const right=pixel(418,273),left=pixel(382,273)
     m.players[0].flags.length=0
     await settle(m,500)
-    // Walk towards the left rim. Follow the free edge of the cloth.
+    // Carry it over a planted flag, then to both rims. Nothing changes.
+    m.players[0].flags.length=0
+    flag(m,0,{x:600,y:300},0)
+    await settle(m,300)
+    f.x=600;await settle(m,700)
+    const over=[pixel(612,268),pixel(620,272)]
+    m.players[0].flags.length=0
     const width=()=>{const from=Math.max(0,f.x-40),d=c.getImageData(from,273,f.x-from+41,1).data,pole=f.x-from;let l=pole,r=pole
       for(let i=0;i<d.length/4;i++)if(Math.min(d[i*4],d[i*4+1],d[i*4+2])>165){l=Math.min(l,i);r=Math.max(r,i)}
       return r-pole-(pole-l)}
-    f.x=44;await settle(m,700)
-    const reach=[width()]
-    f.x=33
-    for(let i=0;i<30;i++){P.paint(c,m,bg);reach.push(width());await new Promise(requestAnimationFrame)}
-    return {both:teal(right)&&pearl(left)||teal(left)&&pearl(right),right,left,reach}
+    const reach=[]
+    for(const x of [500,60,20,900,955]){f.x=x;await settle(m,400);reach.push(width())}
+    return {beside:pearl(right)&&teal(left),right,left,over,opaque:over.every(([r,g,b])=>Math.min(r,g,b)>225),reach}
   })
   console.log('White flag',JSON.stringify(white))
-  assert.ok(white.both,'both cloths are visible')
-  const changes=white.reach.slice(1).map((v,i)=>Math.abs(v-white.reach[i]))
-  assert.ok(Math.max(...changes)<=30 && Math.abs(white.reach.at(-1)-white.reach[0])>=30,'the cloth turns gradually')
+  assert.ok(white.beside,'a flag planted at the white one looks left')
+  assert.ok(white.opaque,'nothing shines through the white cloth')
+  assert.ok(white.reach.every(v=>v>=24),'always to the right')
   await p.close()
 
   // Without WebGL 2 the light of the flag still takes the colour of a team.

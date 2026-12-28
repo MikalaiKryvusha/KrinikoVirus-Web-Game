@@ -123,7 +123,48 @@ async function finish(outcome,width,height){
   await page.close()
   console.log(outcome,width,height,'music, buttons and restart passed')
 }
+// Allies need more room. Measure every cell in every language on a small and
+// a large screen, and read the table the way a screen reader does.
+async function allies(width,height){
+  const page=await browser.newPage({viewport:{width,height}})
+  page.setDefaultTimeout(9000)
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
+  await page.route('**/match.js*',async route=>{
+    const source=await (await route.fetch()).text()
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+  })
+  const languages=['en','ru','de','fr','es','ja','it','ar','ko','pl','nl','ro','zh','sv','cs']
+  for(const lang of languages){
+    await page.goto('http://127.0.0.1:'+server.address().port+'/?lang='+lang)
+    await page.click('#play');await page.click('#survival')
+    for(const i of [2,3])await page.selectOption('#slot'+i,'ai')
+    await page.click('#begin');await page.click('#action')
+    await page.evaluate(()=>{match.players.forEach((q,i)=>{q.team=i<2?1:2;q.longest=[36000,900,4300,100][i];q.kills=100+i});match.winner=1})
+    await page.waitForSelector('.statTeam.winner')
+    const table=await page.locator('#stats').evaluate(el=>({
+      cut:[...el.querySelectorAll('span')].filter(c=>c.textContent&&c.scrollWidth>c.clientWidth+1).map(c=>c.textContent),
+      // Arabic mixes directions, so compare the lines and not the pieces.
+      tall:[...el.querySelectorAll('.statTeam .statResult')].filter(c=>{
+        const r=document.createRange();r.selectNodeContents(c)
+        const tops=Array.from(r.getClientRects(),b=>b.top)
+        return Math.max(...tops)-Math.min(...tops)>8
+      }).length,
+      head:el.querySelectorAll('.statHead [role=columnheader]').length,
+      rows:[...el.querySelectorAll('.statTeam [role=row]')].map(r=>r.querySelectorAll('[role=cell]').length)}))
+    assert.deepEqual(table.cut,[],lang+' '+width)
+    assert.equal(table.tall,0,lang+' keeps the total on one line')
+    // Three cells of the first line span both players of a team.
+    assert.deepEqual(table.rows,[table.head,table.head-3,table.head,table.head-3],lang)
+    const box=await page.locator('#overlay .panel').boundingBox()
+    assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,lang+JSON.stringify(box))
+  }
+  await page.close()
+  console.log('Allied results fit in',languages.length,'languages at',width+'×'+height)
+}
 try{
+  await allies(568,320)
+  await allies(1280,720)
   for(const args of [['lose',854,533],['win',844,390],['lose',390,844],['tied',1280,800],['result',568,320]])await finish(...args)
   assert.deepEqual(errors,[])
 }finally{

@@ -324,7 +324,8 @@ const REPLANT=30
 let banners=[],bannersAt=0
 // A flag planted right beside others looks to the less crowded side. Flags
 // that already stand keep their direction, the newcomer adapts to them.
-// The white flag travels with its carrier, so it adapts to all of them.
+// The white flag always streams to the right and stays opaque, so a flag
+// planted beside it looks the other way.
 function chooseSide(f,standing,current){
   if(f.edge)return f.edge
   const near=standing.filter(o=>o!==f && Math.abs(o.x-f.x)<20 && Math.abs(o.y-f.y)<26)
@@ -348,16 +349,16 @@ function trackBanners(shown){
     if(f.white||gap<REPLANT)pairs.push({f,b,gap})
   }
   for(const {f,b} of pairs.sort((p,q)=>p.gap-q.gap))if(!f.banner && spare.has(b))f.banner=claim(b)
-  const planted=f=>f.banner && !f.white && !f.held && !f.banner.held && Math.hypot(f.banner.x-f.x,f.banner.y-f.y)<REPLANT
+  const planted=f=>f.banner && !f.held && !f.banner.held && Math.hypot(f.banner.x-f.x,f.banner.y-f.y)<REPLANT
   const standing=shown.filter(planted)
-  for(const f of standing)if(f.edge)f.banner.side=f.edge
+  for(const f of standing)if(f.edge && !f.white)f.banner.side=f.edge
   for(const [i,f] of shown.entries()){
     const vary=spread=>1-spread+2*spread*Math.random()
     const b=f.banner??={alpha:1,rate:2.15*vary(.16),ripple:5*vary(.16),sway:3.5*vary(.14),phase:Math.random()*2*Math.PI,side:0,facing:0}
     if(!standing.includes(f)){
       // A lifted flag keeps its direction until it is set down.
-      b.side=f.held?f.edge||b.side||1:chooseSide(f,standing,b.side||1)
-      if(!f.held && !f.white)standing.push(f)
+      b.side=f.white?1:f.held?f.edge||b.side||1:chooseSide(f,standing,b.side||1)
+      if(!f.held)standing.push(f)
     }
     // Swing the cloth round its pole instead of flipping it.
     b.facing=quietObjectives.matches||!b.facing?b.side:
@@ -368,7 +369,7 @@ function trackBanners(shown){
   for(const [i,f] of shown.entries()){
     const b=f.banner
     let beneath=0
-    for(let j=0;j<i;j++)if(covers(f,shown[j]))beneath++
+    if(!f.white)for(let j=0;j<i;j++)if(covers(f,shown[j]))beneath++
     const target=COVER_ALPHA[Math.min(beneath,COVER_ALPHA.length-1)]
     b.alpha=quietObjectives.matches?target:b.alpha+Math.max(-change,Math.min(change,target-b.alpha))
   }
@@ -558,7 +559,7 @@ function lookOf(m,p){
   // A zone under dispute looks white, whoever owned it before the fight.
   const owner=!p.contested && m.players.find(q=>q.team===p.team)
   const look=ease(m,p.name,[...channels(owner?colors[owner.color-1]:'#ffffff'),owner?1:0,p.contested?1:0])
-  return {ink:a=>rgba(look,a),owned:look[3],battle:look[4]}
+  return {ink:a=>rgba(look,a),bright:rgba(look.slice(0,3).map(v=>v+(255-v)*.5)),owned:look[3],battle:look[4]}
 }
 // The colony that owns the Queen or carries the white flag tints its light.
 // Without an owner the tint fades and leaves pure gold.
@@ -621,8 +622,9 @@ function paintRings(c,m,time,width){
     // Thirteen long dashes with round ends close the circle without a seam.
     c.lineCap='round'
     c.setLineDash([9,68*Math.PI/13-9])
-    disk(c,0,0,34,null,'#021324b0',4)
-    disk(c,0,0,34,null,lookOf(m,p).ink(1),2.2)
+    // A lighter tint and a dark edge lift the dashes off a swarm of one colour.
+    disk(c,0,0,34,null,'#021324d9',5)
+    disk(c,0,0,34,null,lookOf(m,p).bright,2.2)
     c.restore()
   }
 }
@@ -714,6 +716,8 @@ export function illustrate(canvas,topic){
   const c=canvas.getContext('2d')
   c.save()
   c.scale(2,2)
+  // Pictures and their numbers read left to right in every language.
+  c.direction='ltr'
   c.fillStyle='#061524';c.fillRect(0,0,480,132)
   const rand=randomSource(33)
   for(let i=0;i<110;i++)disk(c,rand()*480,rand()*132,rand()+.25,'#b4ffff38')

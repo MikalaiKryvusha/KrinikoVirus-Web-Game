@@ -118,3 +118,15 @@ test('a colony takes revenge on the rival who hurt it',()=>{
   }
   for(const level of [1,2,3])assert.deepEqual([aim(level,1),aim(level,2)],[1,2],'level '+level)
 })
+test('a strong colony sends a stream for a bomb beside the rival',()=>{
+  const m=scene(170,110)
+  // Colony 1 is larger here, the bomb lies at the edge of the rival's crowd.
+  m.boosts.item={kind:'biobomb',x:600,y:330,until:18/STEP}
+  for(const level of [5,6,7]){
+    m.players[1].level=level
+    const plan={}
+    decide(m,RADIUS,CRUISE,1,STEP,plan)
+    const goals=[plan.path[0],...plan.extra]
+    assert.ok(goals.some(p=>Math.hypot(p.x-600,p.y-330)<1),'level '+level+' '+JSON.stringify(goals))
+  }
+})
