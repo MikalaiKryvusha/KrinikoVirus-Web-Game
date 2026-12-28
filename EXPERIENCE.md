@@ -1,8 +1,15 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility -->
 
 ## Entries
+
+### EXP-0015 · 2026-12-28 · ❌→✅ · #browser #rendering
+class: marker-visibility
+
+**Lesson:** Compare an opaque part of the site, pole and cloth against an empty-field reference. On build 71 the swarm changed the gold sample to teal while leaving the pole intact. Vary only the expiry of a single site to detect opacity leaking to neighbours.
+**Repro:** `npm run browser` and `node tests/effects-browser.mjs`.
+**Mechanization:** mechanized: [dense-swarm checks](tests/browser.mjs) and [independent warnings](tests/effects-browser.mjs) cover both cases.
 
 ### EXP-0014 · 2026-12-28 16:55 +03:00 · #release #git
 class: archive-eol

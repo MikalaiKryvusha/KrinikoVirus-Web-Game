@@ -1,5 +1,7 @@
 # Krinik-O-Virus — File map
 
+- web/paint.js draws growth markers and flags over the swarm. web/boostart.js shares the five-second warning between growth sites and pickups. Only rendering reads site lifetime for this cue. tests/browser.mjs and tests/effects-browser.mjs check layering and independent warning phases.
+
 - web/strategy.js estimates public event intervals, forecasts opposing movement and compares routes. web/ai.js scores visible destinations. web/match.js applies at most two AI flags through the same controls as local players. tests/strategy.test.mjs, tests/ai-study.mjs and tests/duels-120.mjs cover the seven levels, five temperaments and paired games.
 
 - GOAL.md, MASTER_PLAN.md, STATUS.md and plans/01_foundation.md track the brief and progress.

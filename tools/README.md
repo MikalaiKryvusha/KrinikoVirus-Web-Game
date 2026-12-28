@@ -10,11 +10,11 @@ Run `node tests/locales-browser.mjs` after building to exercise all 15 languages
 
 ## Running the game
 
-For offline play, [download Krinik-O-Virus 1.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.2.0/Krinik-O-Virus-1.2.0.html) and open the HTML file in a browser. All eight tracks are included. Online invitations require the published game and an internet connection.
+For offline play, [download Krinik-O-Virus 1.3.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.3.0/Krinik-O-Virus-1.3.0.html) and open the HTML file in a browser. All eight tracks are included. Online invitations require the published game and an internet connection.
 
 To run from source, unpack the [main branch archive](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Check `web/version.js` for its build. With Node.js 24 run `npm start` in the project folder and open the printed address. Run `npm run build` to recreate `dist/Krinik-O-Virus.html`. Neither command requires a package installation.
 
-Для игры без интернета [скачайте Krinik-O-Virus 1.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.2.0/Krinik-O-Virus-1.2.0.html) и откройте HTML-файл в браузере. В него входят все восемь композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
+Для игры без интернета [скачайте Krinik-O-Virus 1.3.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.3.0/Krinik-O-Virus-1.3.0.html) и откройте HTML-файл в браузере. В него входят все восемь композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
 
 Для запуска из исходников распакуйте [архив ветки main](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Номер сборки указан в `web/version.js`. Установите Node.js 24, выполните `npm start` в папке игры и откройте адрес из терминала. Команда `npm run build` соберёт автономный файл `dist/Krinik-O-Virus.html`.
 

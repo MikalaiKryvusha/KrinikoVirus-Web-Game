@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 1.2.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.2.0/Krinik-O-Virus-1.2.0.html) · One HTML file with all eight tracks.
+[Download 1.3.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.3.0/Krinik-O-Virus-1.3.0.html) · One HTML file with all eight tracks.
 
 ### Key features
 
@@ -46,7 +46,7 @@
 
 Each flag pulls on every virus in your colony and influences its next random step. A flag near the colony can draw a thin stream of viruses away from the main group. Put it too far away and the entire swarm might stay put. You can have up to ten flags in play.
 
-Viruses multiply near golden growth sites. There may be several sites at once. Occasionally the last one fades before a new one appears. The longer your colony spends in open water, the more viruses it loses. When two unprotected enemies collide, both die. A tight column can break through a swarm at the cost of its leading ranks.
+Viruses multiply near golden growth sites. You can see the flags and the golden markers even in a dense swarm. Each marker pulses for its last five seconds. With reduced motion, a bright outline appears around it. There may be several sites at once. Occasionally the last one fades before a new one appears. The longer your colony spends in open water, the more viruses it loses. When two unprotected enemies collide, both die. A tight column can break through a swarm at the cost of its leading ranks.
 
 ### Five ways to win
 
@@ -138,7 +138,7 @@ The record appears briefly at the top left when a track starts. Tap it to pause,
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 1.2.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.2.0/Krinik-O-Virus-1.2.0.html) · Игра и все восемь композиций в одном HTML-файле.
+[Скачать 1.3.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.3.0/Krinik-O-Virus-1.3.0.html) · Игра и все восемь композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -164,7 +164,7 @@ The record appears briefly at the top left when a track starts. Tap it to pause,
 
 Флаги притягивают каждый вирус вашей колонии и влияют на направление его следующего шага. Поставьте флаг неподалёку, и от роя может отделиться тонкая струйка вирусов. К далёкому флагу порой не плывёт никто. Одновременно на поле можно держать до десяти флагов.
 
-Вирусы размножаются у золотых точек роста. Порой на поле горят сразу несколько точек. Иногда последняя успевает погаснуть до появления новой. Вдали от них колония постепенно редеет. При столкновении двух вражеских вирусов без защиты погибают оба. Плотная колонна может пробить брешь в чужом рое ценой потери передних рядов.
+Вирусы размножаются у золотых точек роста. Даже в густом рое видны и флаг, и сама точка. За пять секунд до исчезновения точка начинает плавно мерцать. При ограниченной анимации вокруг неё появляется светлая обводка. Порой на поле горят сразу несколько точек. Иногда последняя успевает погаснуть до появления новой. Вдали от них колония постепенно редеет. При столкновении двух вражеских вирусов без защиты погибают оба. Плотная колонна может пробить брешь в чужом рое ценой потери передних рядов.
 
 ### Пять способов победить
 

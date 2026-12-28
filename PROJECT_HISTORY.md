@@ -1,5 +1,11 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 · 1.3.0
+
+[OWNER] 17:23 +03:00. «Те изменения, что я прошу - делаем и релизим 1.3.0». «Баланс будешь дальше тестировать после релиза 1.3.0». <!-- attribution-ok: current chat, 2026-12-28 17:23 +03:00 -->
+
+[AI] [Owner decisions](GOAL.md) cover marker visibility and the expiry warning. The release uses the factual title Krinik-O-Virus 1.3. No codename was requested. [Release notes](releases/1.3.0.md) · [Local checks](testcases/reports/2026-12-28_130.md).
+
 ### 2026-12-28 16:55 +03:00 · Release handover
 
 [AI] The [milestone](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) closed after all 15 feature issues and the parent epic received results. GitHub confirmed 16 closed and zero open. The public verification commit is a598d11. The source branch and the deployed game agree on build 71.
