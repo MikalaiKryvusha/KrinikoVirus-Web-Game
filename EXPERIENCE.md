@@ -4,6 +4,13 @@
 
 ## Entries
 
+### EXP-0006 · 2026-12-28 · ❌→✅ · #combat #boosts
+class: enemy-contact
+
+**Lesson:** Contact leaves dead units in the list until compaction. Ignore them when choosing a reachable spawn point, awarding items and applying a wave.
+**Repro:** `node --test --test-name-pattern "pair lost" tests/boosts.test.mjs`
+**Mechanization:** mechanized: `tests/boosts.test.mjs` checks a three-team spawn with one surviving side in range.
+
 ### EXP-0005 · 2026-12-28 · ❌→✅ · #combat #movement
 class: enemy-contact
 

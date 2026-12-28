@@ -4,6 +4,7 @@
 
 ## Current build
 
+- Local game and portable build: optional boosts in all five modes. Match setup remembers the switch, initially off. The host sets it for the room. [Plan 05](plans/05_boosts.md) · [43 checks and local browser runs](testcases/reports/2026-12-28_boosts.md). The public game and room worker have not been updated.
 - Local game and portable build: Harvest (Жатва) lasts up to five minutes. [Verification](testcases/reports/2026-12-28_timed.md) covers the former deadline, result and rematch. The public version still has the earlier name and limit.
 - Local game and portable build: opposing viruses now die in pairs on first contact. The two colonies get one kill each. Allied colonies remain safe. [Combat verification](testcases/reports/2026-12-28_contact.md) covers 35 checks, a browser encounter and ten pilot matches. Publication of this change is pending.
 - [Public game](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru). The web tree in 47facc9 matches the deployed gh-pages tree at 09ad48c. 41df616 adds the repeatable guest check. No app release tag was created.
@@ -15,7 +16,7 @@
 
 The [perk proposal](ideas/01_colony_perks.md) was declined. The experience question in [interview 005](interviews/interview_005_perks.md) is withdrawn.
 
-❓ Awaiting review: [map boosts](ideas/02_map_boosts.md) and [who receives the effect](interviews/interview_006_boosts.md). The reach study used the current flag physics. No pickup logic has been added.
+The [boost system](ideas/02_map_boosts.md) is in the local build. The proposed colony-wide effect is in use pending feedback on [interview 006](interviews/interview_006_boosts.md). When publication is authorized, deploy the compatible room worker before the game and verify a fresh online match with boosts.
 
 1. Review combat pacing after the rule change. Three of ten pilot matches ended in under 30 seconds. The RemoteLLM registration check from the previous handover passed. The live project list matched the checkout on 2026-12-28 10:11 +03:00.
 2. Resolve [interview 004](interviews/interview_004_survival.md) before treating survival balance as final. Trial: 12 starting viruses, best uninterrupted run of 1–20 in one colony. The other provisional choices are in [plan 04](plans/04_roster.md).

@@ -8,7 +8,7 @@ const rosterType={type:'array',minItems:2,maxItems:4,items:{type:'object',additi
   required:['role','team','color']}}
 export const actions = {
   start: ['Start a new 1280 by 720 match. You are turquoise. Time advances only on advance.',
-    {seed:integer(0,4294967295),mode:{enum:Object.keys(modeSeconds),type:'string'},level:integer(1,5),temper:integer(1,5),roster:rosterType}],
+    {seed:integer(0,4294967295),mode:{enum:Object.keys(modeSeconds),type:'string'},boosts:{type:'boolean'},level:integer(1,5),temper:integer(1,5),roster:rosterType}],
   look: ['Read both colonies, flags, visible growth sites, score and outcome.',{}],
   place: ['Plant one attraction flag at x,y. Origin is the top left.',coordinate,['x','y']],
   move: ['Move your flag from x,y to toX,toY in one action.',
@@ -29,6 +29,10 @@ function validate(name,args){
   for(const [key,val] of Object.entries(args)) {
     if(!Object.hasOwn(fields,key)) throw Error('Unexpected '+key)
     const type=fields[key]
+    if(type.type==='boolean'){
+      if(typeof val!=='boolean')throw Error('Invalid '+key)
+      continue
+    }
     if(key==='roster'){
       if(!Array.isArray(val)||val.length<2||val.length>4 || val.some(p=>!p||!['ai','human'].includes(p.role)||
         Object.keys(p).some(k=>!Object.hasOwn(rosterType.items.properties,k)))||val.filter(p=>p.role==='human').length>1)
@@ -50,7 +54,9 @@ export function observe(m) {
   }
   const colonies=m.players.map(colony)
   const me=m.players[m.human]
+  const boostView=b=>b && {...point(b),kind:b.kind,owner:b.owner??null,secondsLeft:+((b.until-m.ticks)*STEP).toFixed(2)}
   return { colonies,teamScores:Object.fromEntries(teamScores(m)),winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,
+    boosts:m.boosts?{item:boostView(m.boosts.item),active:boostView(m.boosts.active)}:null,
     result:m.winner===null?'playing':m.winner===-1?'draw':!me?'finished':m.winner===me.team?'win':'loss',
     you:colonies[m.human]??null, rival:colonies.find(p=>p.team!==me?.team),
     sites:m.sites.map(p=>({...point(p),counts:m.players.map((_,team)=>
@@ -64,7 +70,7 @@ export function createSession() {
     if(name==='start'){
       const proposed=args.seed??(Date.now()>>>0)
       const entries=args.roster?.map(p=>({level:3,temper:3,...p}))
-      m=createMatch(1280,720,proposed,args.mode??'last',true,args.level??3,args.temper??3,entries)
+      m=createMatch(1280,720,proposed,args.mode??'last',true,args.level??3,args.temper??3,entries,args.boosts)
       seed=proposed
     }
     if(!m) throw Error('Start a match first')

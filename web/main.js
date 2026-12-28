@@ -3,7 +3,7 @@ import { createLobby, deviceName, devices } from './lobby.js'
 import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language } from './text.js'
-import { backdrop, paint, flagGeometry, prepareTexture } from './paint.js'
+import { backdrop, paint, flagGeometry, prepareTexture, boostArt } from './paint.js'
 
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
@@ -26,7 +26,11 @@ const icons = {
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3l-1 2m0 3v.2'
 }
 const icon = name => `<svg viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?4:2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
-for(const el of document.querySelectorAll('[data-icon]')) el.innerHTML=icon(el.dataset.icon)
+for(const [kind,art] of Object.entries(boostArt))icons[kind]=art.path
+for(const el of document.querySelectorAll('[data-icon]')){
+  el.innerHTML=icon(el.dataset.icon)
+  if(boostArt[el.dataset.icon])el.style.color=boostArt[el.dataset.icon].color
+}
 function read(key) { try { return localStorage.getItem('kv.'+key) } catch { return null } }
 function save(key,val) { try { localStorage.setItem('kv.'+key,val) } catch { /* Session-only settings. */ } }
 const entryURL=new URL(location.href)
@@ -39,6 +43,14 @@ if(requestedLanguage && Object.hasOwn(strings,requestedLanguage) && location.pro
 const modes=Object.keys(modeSeconds)
 const modeText={last:'last',time:'time',kills:'hunt',growth:'growthMode',survival:'survival'}
 let t, mode=modes.includes(read('mode'))?read('mode'):'last'
+let boosts=read('boosts')==='on'
+$('boosts').setAttribute('aria-checked',String(boosts))
+$('boosts').onclick=()=>{
+  boosts=!boosts
+  $('boosts').setAttribute('aria-checked',String(boosts))
+  save('boosts',boosts?'on':'off')
+  netNotice('')
+}
 for(const id of modes){
   const button=document.createElement('button')
   button.id=id
@@ -274,6 +286,7 @@ function show(next) {
     $('back').hidden=help||brief
     $('stats').hidden=help||brief
     $('modeRules').hidden=!brief
+    $('boostRules').hidden=!brief||!m.boosts
     if(brief){
       const seconds=modeSeconds[m.mode]
       $('heading').textContent=t[modeText[m.mode]]
@@ -296,7 +309,7 @@ async function refreshSnapshot(){
   const panel=$('stats')
   const tick=m.ticks
   delete panel.dataset.check
-  const data=JSON.stringify([tick,m.sites,m.players.map(p=>[p.count,p.born,p.kills,p.flags]),
+  const data=JSON.stringify([tick,m.sites,m.boosts,m.players.map(p=>[p.count,p.born,p.kills,p.flags]),
     m.units.map(u=>[u.team,u.x,u.y,u.vx,u.vy,u.noiseX,u.noiseY])])
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
   if(m===match && m.ticks===tick && state==='pause'){
@@ -363,11 +376,18 @@ function setupHud(){
       losses.append(points)
     }
     el.append(number,count,losses)
+    if(m.boosts){
+      const badge=document.createElement('span')
+      badge.className='boostStatus'
+      badge.id='effect'+i
+      badge.hidden=true
+      el.append(badge)
+    }
     $('hud').append(el)
   }
 }
-function beginMatch(roster,seed,w,h,rule){
-  m=createMatch(w,h,seed,rule,true,3,3,roster)
+function beginMatch(roster,seed,w,h,rule,withBoosts){
+  m=createMatch(w,h,seed,rule,true,3,3,roster,withBoosts)
   cursors=new Map()
   for(const p of m.players)if(p.control?.startsWith('pad')){
     cursors.set(p.id,{x:w/2,y:h/2,color:p.color})
@@ -387,8 +407,12 @@ function start() {
   const roster=lobby.roster()
   if(roster.some(p=>p.role==='guest')){
     $('begin').disabled=true
-    net.start(roster,w,h,mode).catch(()=>{lobby.render();netNotice('networkError')})
-  }else beginMatch(roster,Date.now(),w,h,mode)
+    $('boosts').disabled=true
+    net.start(roster,w,h,mode,boosts).catch(error=>{
+      lobby.render()
+      netNotice(error.code==='boostsUnavailable'?'boostsUnavailable':'networkError')
+    }).finally(()=>{$('boosts').disabled=false})
+  }else beginMatch(roster,Date.now(),w,h,mode,boosts)
 }
 function home(){
   if(net.guest())history.replaceState(null,'',location.pathname+location.search)
@@ -437,6 +461,19 @@ function hud() {
     const id=p.id===0?'mine':p.id===1?'theirs':'colony'+p.id
     set(id,p.count)
     set('kills'+p.id,p.kills)
+    if(m.boosts){
+      const effect=m.boosts.active,badge=$('effect'+p.id)
+      badge.hidden=!p.count || effect?.owner!==p.id
+      if(!badge.hidden){
+        if(badge.dataset.kind!==effect.kind){
+          badge.dataset.kind=effect.kind
+          badge.title=t[effect.kind]
+          badge.innerHTML=icon(effect.kind)+'<span></span>'
+        }
+        const remaining=Math.ceil((effect.until-m.ticks)*STEP)+' '+t.seconds
+        if(badge.lastChild.textContent!==remaining)badge.lastChild.textContent=remaining
+      }
+    }
     if(m.mode==='time')set('points'+p.id,'★'+score(p))
     if(m.mode==='survival')set('points'+p.id,Math.floor(p.longest*STEP)+t.seconds)
     $(id).closest('.count').classList.toggle('out',!p.count)
@@ -623,7 +660,7 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help'],choose:[...modes,'modeBack'],setup:['begin',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic']}
+    const controls={home:['play','settings','help'],choose:[...modes,'modeBack'],setup:['begin','boosts',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic']}
     const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
     const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]
     const direction=Number(!!hit(15))-Number(!!hit(14))

@@ -1,17 +1,45 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {DatabaseSync} from 'node:sqlite'
-import {readFileSync} from 'node:fs'
+import {roomFixture} from './room-fixture.mjs'
 import {exchange} from '../rooms/worker.mjs'
+import {linkRoom,applyOrder} from '../web/network.js'
+import {createMatch,step} from '../web/match.js'
+
+test('a late command replays the pickup from the room seed and host setting',async t=>{
+  const players=['human','guest'].map((role,seat)=>({role,seat,team:seat+1,color:seat+1,level:3,temper:3}))
+  const match={players,mode:'time',seed:1,w:1333,h:750,boosts:true}
+  const late={seat:0,kind:'add',point:{x:764,y:571},tick:601}
+  let state
+  const net=linkRoom({ready(){},paused(){},begin:(entries,seed,w,h,mode,boosts)=>{
+    state=createMatch(w,h,seed,mode,true,3,3,entries,boosts)
+  }})
+  const tick=1400
+  t.mock.method(globalThis,'fetch',async(url,request)=>{
+    const {op}=JSON.parse(request.body)
+    return Response.json({ready:[1],match,tick,paused:true,orders:op==='confirm'?[late]:[]})
+  })
+  await net.join('test.1.ticket','mouse')
+  try{
+    for(let i=0;i<8;i++)net.advance(state)
+    assert.equal(state.ticks,tick)
+    assert.equal(state.boosts.item.kind,'rush')
+    await net.confirm()
+    for(let i=0;i<8;i++)net.advance(state)
+    assert.equal(state.ticks,tick)
+    const expected=createMatch(1333,750,1,'time',true,3,3,players,true)
+    while(expected.ticks<tick){
+      if(expected.ticks+1===late.tick)applyOrder(expected,late)
+      step(expected)
+    }
+    assert.equal(state.boosts.active.owner,0)
+    assert.deepEqual(state.boosts.active,expected.boosts.active)
+    assert.deepEqual(state.units,expected.units)
+  }finally{net.leave()}
+})
 
 test('three invitations, replay cursor, duplicate rejection, slot limits and expiry',async()=>{
-  const sql=new DatabaseSync(':memory:')
-  sql.exec(readFileSync('rooms/0000_rooms.sql','utf8'))
-  const db={prepare:q=>({bind:(...args)=>({
-    first:()=>sql.prepare(q).get(...args),
-    run:()=>({meta:sql.prepare(q).run(...args)})
-  })})}
+  const {db,sql}=roomFixture()
   const owner=randomUUID()
   const {room}=await exchange(db,{op:'create',auth:owner})
   const request=(op,args={},auth=owner)=>exchange(db,{op,room,auth,...args})
@@ -26,7 +54,10 @@ test('three invitations, replay cursor, duplicate rejection, slot limits and exp
   const players=participants.map((_,seat)=>({seat,role:seat?'guest':'human',team:1+seat%2,color:1+seat,level:3,temper:3}))
   const config={players,mode:'last',w:1280,h:720}
   await assert.rejects(request('start',config,participants[1]),e=>e===403)
+  await assert.rejects(request('start',{...config,boosts:1}),e=>e===400)
+  await assert.rejects(request('start',{...config,boosts:true}),e=>e===409)
   const pregame=await request('start',{...config,confirm:true})
+  assert.equal(pregame.match.boosts,false)
   assert.equal(pregame.tick,0)
   assert.equal(pregame.awaiting.length,4)
   await assert.rejects(request('resume'),e=>e===409)

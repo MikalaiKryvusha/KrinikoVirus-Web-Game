@@ -100,6 +100,9 @@
       <section id="setup" hidden>
         <div class="gameHeader">
           <h2 data-t="duel"></h2>
+          <button id="boosts" role="switch" aria-checked="false">
+            <span data-t="boosts"></span><span class="boostTrack" aria-hidden="true"></span>
+          </button>
           <span id="ruleName"></span>
         </div>
         <div class="slotRow rosterHead">
@@ -181,6 +184,12 @@
           <div id="ruleIcon" aria-hidden="true"></div>
           <p id="winRule"></p>
           <p id="controlRule"></p>
+          <div id="boostRules" hidden>
+            <strong data-t="boostHelp"></strong>
+            <div><span data-icon="rush"></span><span data-t="rushInfo"></span></div>
+            <div><span data-icon="reserve"></span><span data-t="reserveInfo"></span></div>
+            <div><span data-icon="wave"></span><span data-t="waveInfo"></span></div>
+          </div>
           <p id="readyState" role="status"></p>
         </div>
         <div id="stats"></div>

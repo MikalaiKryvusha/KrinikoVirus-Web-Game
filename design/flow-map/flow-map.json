@@ -257,6 +257,9 @@
      "click": "#last"
     },
     {
+     "click": "#boosts"
+    },
+    {
      "click": "#add2"
     },
     {
@@ -345,6 +348,9 @@
     },
     {
      "click": "#growth"
+    },
+    {
+     "click": "#boosts"
     },
     {
      "click": "#begin"

@@ -31,6 +31,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(session!==s)return
     if(res.closed){reset();closed();return}
     if(!s.room)s.room=res.room
+    s.supportsBoosts=res.supportsBoosts===true
     if(s.ready.join()!==res.ready.join()){
       for(const seat of s.ready)if(!res.ready.includes(seat))waiting.delete(seat)
       s.ready=res.ready
@@ -42,7 +43,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
       s.config=res.match
       const entries=res.match.players.map(p=>({...p,control:s.bindings[p.seat]||''}))
       s.entries=entries
-      begin(entries,res.match.seed,res.match.w,res.match.h,res.match.mode)
+      begin(entries,res.match.seed,res.match.w,res.match.h,res.match.mode,res.match.boosts??false)
     }
     for(const o of res.orders){
       s.orders.push(o)
@@ -124,7 +125,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
       s.auth=sessionStorage.getItem(key)??s.auth
       sessionStorage.setItem(key,s.auth)
     }catch{ /* Reload recovery requires storage. */ }
-    await request(s,'join',{seat:s.guest,ticket})
+    await request(s,'join',{seat:s.guest,ticket,supportsBoosts:true})
     poll(s)
   }
   function revoke(seat){
@@ -134,12 +135,15 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     s.ready=s.ready.filter(n=>n!==seat)
     if(s.room)request(s,'revoke',{seat}).catch(e=>failure(s,e))
   }
-  async function start(roster,w,h,mode){
+  async function start(roster,w,h,mode,boosts=false){
     const s=session
     if(!s||s.started)return
+    // Older relays silently drop unknown settings. Never launch a different
+    // match from the one selected by the host.
+    if(boosts&&!s.supportsBoosts)throw Object.assign(Error('Boosts unavailable'),{code:'boostsUnavailable'})
     s.bindings=Object.fromEntries(roster.filter(p=>p.role==='human').map(p=>[p.seat,p.control]))
     const players=roster.map(({role,seat,team,color,level,temper})=>({role,seat,team,color,level,temper}))
-    await request(s,'start',{players,w,h,mode,confirm:true})
+    await request(s,'start',{players,w,h,mode,boosts,confirm:true})
     poll(s)
   }
   function order(user,kind,point,end){
@@ -157,7 +161,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(!s?.started)return
     if(s.rewind){
       const c=s.config
-      Object.assign(m,createMatch(c.w,c.h,c.seed,c.mode,true,3,3,s.entries))
+      Object.assign(m,createMatch(c.w,c.h,c.seed,c.mode,true,3,3,s.entries,c.boosts??false))
       s.index=0;s.rewind=false
     }
     // Interpolate the confirmed clock up to a bounded horizon between polls.

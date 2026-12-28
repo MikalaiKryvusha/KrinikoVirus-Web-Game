@@ -36,6 +36,16 @@ Viruses multiply near golden growth sites. There may be several sites at once. O
 
 Timed matches end early when only one team remains. The selected scoring rule determines the winner.
 
+### Map boosts
+
+Turn on **Boosts** in Match setup for any mode. The game remembers your choice. In an online match the host decides for everyone.
+
+Place a flag near a glowing hexagon. After collisions, the living virus closest to the centre of the hexagon collects the boost. An unclaimed boost disappears after 18 seconds.
+
+- **Rush** makes your colony move 50% faster towards flags for 6 seconds.
+- **Reserve** protects your colony from hunger for 10 seconds. Collisions remain lethal.
+- **Wave** pushes nearby enemies away from the pickup.
+
 ### Who plays
 
 Choose a mode, then set the colour and team of each colony. Pick a separate mouse and keyboard setup, touchscreen or connected gamepad for each local player. For online play, select **Guest → Invite** and share the link. Your friend chooses a device and joins. The host opens the match once all guests have joined. Read the selected rules and press **OK**. The first turn waits for every device. Keep the host tab open. Each invitation is for one seat and the room expires after two hours.
@@ -93,6 +103,16 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 - **Выживание.** На старте у каждой колонии 12 вирусов. Задача — дольше всех удерживать численность от 1 до 20. Команде засчитывается лучший непрерывный отрезок одной из её колоний.
 
 Если в игре осталась одна команда, партия на время заканчивается досрочно. Победителя определяют по правилам выбранного режима.
+
+### Бусты на карте
+
+Включите **«Бусты»** на экране «Состав партии». Переключатель доступен во всех режимах. Игра запомнит ваш выбор. В сетевой партии бусты включает организатор.
+
+Поставьте флаг у светящегося шестиугольника. После столкновений буст получает живой вирус, оказавшийся ближе всех к центру значка. Если за 18 секунд никто не подберёт буст, он исчезнет.
+
+- **Рывок** на 6 секунд увеличивает скорость движения всей колонии к флагам на 50 %.
+- **Запас** на 10 секунд защищает колонию от голода. При столкновении с врагом оба вируса погибают.
+- **Волна** отбрасывает ближайших врагов от места подбора.
 
 ### Кто играет
 
