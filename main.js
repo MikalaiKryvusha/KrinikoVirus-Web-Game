@@ -25,6 +25,7 @@ const icons = {
   growth:'M12 21v-9 Q12 2 22 3 Q21 13 12 13 M12 17 Q2 17 2 8 Q12 8 12 17',
   domination:'M3 8a4 4 0 1 1 8 0 4 4 0 1 1-8 0 M13 16a4 4 0 1 1 8 0 4 4 0 1 1-8 0 M6 16v3h3 M18 8V5h-3',
   ctf:'M5 22V3 M5 4c5-5 9 5 16 0v10c-7 5-11-5-16 0',
+  hunt:'M12 2V6 M12 18v4 M2 12h4 M18 12h4 M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M8 10l2 2 2-3 2 3 2-2-1 5H9Z',
   survival:'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M6 12h3l2-4 3 8 1-4h3',
   expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
   shrink:'M4 9h5V4 M20 9h-5V4 M9 20v-5H4 M15 20v-5h5',
@@ -60,28 +61,33 @@ $('minutes').onchange=()=>{
   save('minutes.'+mode,$('minutes').value)
   $(mode).querySelector('small').textContent=matchMinutes[mode]+':00'
 }
-const modeText={last:'last',time:'time',domination:'domination',ctf:'ctf',growth:'growthMode',survival:'survival'}
+const modeText={last:'last',time:'time',domination:'domination',ctf:'ctf',growth:'growthMode',survival:'survival',hunt:'hunt'}
 const savedMode=read('mode')
 let t=strings[locale], mode=savedMode==='kills'?'domination':modes.includes(savedMode)?savedMode:'last'
 // The topic list and the card grid share the dialog's focus loop.
 const lessons={growth:'rule1',hunger:'hungerInfo',self:'rule2',pull:'pullInfo',combat:'rule3',team:'teamInfo',padName:'controls'}
 let selectedTopic='growth'
-const topics=Object.keys(lessons).map(topic=>{
+let selectedModeLesson='hunt'
+function lessonButton(topic,isMode){
   const el=document.createElement('button')
-  el.id='topic-'+topic
-  el.dataset.t=topic
+  el.id=(isMode?'lesson-':'topic-')+topic
+  el.dataset.t=isMode?modeText[topic]:topic
   el.setAttribute('aria-controls','lesson')
-  el.onclick=()=>openLesson(topic)
-  $('topics').append(el)
+  el.onclick=()=>openLesson(topic,isMode)
   return el
-})
-function openLesson(topic){
-  selectedTopic=topic
-  for(const el of topics)el.setAttribute('aria-pressed',String(el.dataset.t===topic))
+}
+const basics=Object.keys(lessons).map(topic=>lessonButton(topic,false))
+const modeLessons=['hunt','domination','ctf',...modes.filter(id=>!['hunt','domination','ctf'].includes(id))]
+  .map(id=>lessonButton(id,true))
+let topics=basics
+function openLesson(topic,isMode){
+  if(isMode)selectedModeLesson=topic
+  else selectedTopic=topic
+  for(const el of topics)el.setAttribute('aria-pressed',String(el.dataset.t===(isMode?modeText[topic]:topic)))
   const lesson=$('lesson')
-  lesson.lastElementChild.textContent=t[lessons[topic]]
+  lesson.lastElementChild.textContent=isMode?[t[topic+'Info'],t[topic+'Tip']].filter(Boolean).join(' '):t[lessons[topic]]
   lesson.scrollTop=0
-  illustrate(lesson.firstElementChild,topic)
+  illustrate(lesson.firstElementChild,isMode?'mode-'+topic:topic)
 }
 
 // Help is available even when boosts are disabled for the next match.
@@ -136,6 +142,7 @@ function attachScroll(list,track){
 }
 attachScroll($('boostChoices'),$('boostTrack'))
 attachScroll($('topics'),$('topicTrack'))
+attachScroll($('lesson'),$('lessonTrack'))
 attachScroll($('musicList'),$('musicTrack'))
 function selectBoost(kind){
   for(const entry of guideCards)entry.el.setAttribute('aria-pressed',String(entry.kind===kind))
@@ -144,8 +151,9 @@ function selectBoost(kind){
   detail.textContent=t[kind+'Info']
   detail.scrollTop=0
 }
-function helpPage(items){
-  $('helpBasics').setAttribute('aria-pressed',String(!items))
+function helpPage(items,showModes=false){
+  $('helpBasics').setAttribute('aria-pressed',String(!items&&!showModes))
+  $('helpModes').setAttribute('aria-pressed',String(showModes))
   $('helpBoosts').setAttribute('aria-pressed',String(items))
   $('basics').hidden=items
   $('boostRules').hidden=!items
@@ -153,9 +161,18 @@ function helpPage(items){
     $('boostChoices').scrollTop=0
     selectBoost('rush')
   }
-  else openLesson(selectedTopic)
+  else {
+    topics=showModes?modeLessons:basics
+    for(const button of topics)button.textContent=t[button.dataset.t]
+    $('topics').replaceChildren(...topics)
+    $('topics').setAttribute('aria-label',showModes?t.modeGuide:t.basics)
+    openLesson(showModes?selectedModeLesson:selectedTopic,showModes)
+    const active=$('topics').querySelector('[aria-pressed=true]')
+    $('topics').scrollTop=active.offsetTop-topics[0].offsetTop
+  }
 }
 $('helpBasics').onclick=()=>helpPage(false)
+$('helpModes').onclick=()=>helpPage(false,true)
 $('helpBoosts').onclick=()=>helpPage(true)
 let boosts=read('boosts')==='on'
 $('boosts').setAttribute('aria-checked',String(boosts))
@@ -627,7 +644,8 @@ async function refreshSnapshot(){
   delete panel.dataset.check
   const data=JSON.stringify([tick,m.mode,m.limitSeconds,m.sites,m.boosts,m.sightings,m.objective,
     m.objective?.carrier?m.units.indexOf(m.objective.carrier):null,
-    m.players.map(p=>[p.count,p.born,p.kills,p.flags,p.level,p.temper,p.nextBot,p.turns,p.plan,p.streak,p.longest]),
+    m.hunt?m.units.indexOf(m.hunt.queen):null,
+    m.players.map(p=>[p.count,p.born,p.kills,p.flags,p.level,p.temper,p.nextBot,p.turns,p.plan,p.streak,p.longest,p.huntScore]),
     m.units.map(u=>[u.team,u.x,u.y,u.vx,u.vy,u.noiseX,u.noiseY,u.spentAt])])
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
   if(m===match && m.ticks===tick && state==='pause'){
@@ -649,7 +667,7 @@ function scoreboard(){
   const format=value=>m.mode==='survival'?(value*STEP).toFixed(1)+t.seconds:value
   line([t.player,t.team,t.total,t.kills,m.mode==='survival'?t.bestRun:t.points])
   for(const p of m.players){
-    const points=m.objective?metric(m,p):m.mode==='survival'?format(p.longest):score(p)
+    const points=m.objective||m.hunt?metric(m,p):m.mode==='survival'?format(p.longest):score(p)
     line([personName(p),p.team,p.count,p.kills,points],palette[p.color-1])
   }
   const totals=[...teamScores(m)].map(([side,n])=>side+' · '+format(n))
@@ -711,7 +729,7 @@ function setupHud(){
     const kills=document.createElement('span')
     kills.id='kills'+i
     losses.append(kills)
-    if(m.mode==='time'||m.mode==='survival'){
+    if(m.mode==='time'||m.mode==='survival'||m.hunt){
       const points=document.createElement('span')
       points.id='points'+i
       points.className='tallyPoints'
@@ -873,6 +891,15 @@ function hud() {
     set(id,p.count)
     set('kills'+p.id,p.kills)
     if(m.mode==='time')set('points'+p.id,'★'+score(p))
+    if(m.hunt){
+      const active=m.hunt.queen?.team===p.id
+      const counter=$(id).closest('.count')
+      if(counter.classList.contains('hunter')!==active){
+        counter.classList.toggle('hunter',active)
+        counter.title=personName(p)+' · '+t.team+' '+p.team+(active?' · '+t.hunter+' · '+t.queen:'')
+      }
+      set('points'+p.id,(active?'♛':'★')+p.huntScore)
+    }
     if(m.mode==='survival')set('points'+p.id,Math.floor(p.longest*STEP)+t.seconds)
     $(id).closest('.count').classList.toggle('out',!p.count)
   }
@@ -1061,6 +1088,7 @@ function gamepad(dt){
     const hit=i=>keys[i]&&!previous[i]
     const axis=i=>Math.abs(pad.axes[i])>.18?pad.axes[i]:0
     oldButtons.set(index,keys)
+    if(state==='help'&&!$('basics').hidden&&axis(3))$('lesson').scrollTop+=axis(3)*dt*320
     if(!keys.some(Boolean)&&!axis(0)&&!axis(1))continue
     padUse=true;preferred='pad'+index
     if(hit(9)||hit(1)){
@@ -1095,7 +1123,7 @@ function gamepad(dt){
       continue
     }
     const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done','quickLang'],library:['musicVolume','uploadLink','closeMusic'],
-      help:['action','helpBasics','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
+      help:['action','helpBasics','helpModes','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
     const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
     if(!items.length)continue // Waiting for the room to acknowledge START.
     const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]

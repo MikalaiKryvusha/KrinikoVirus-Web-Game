@@ -419,6 +419,9 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #choose strong { font-size:17px;color:var(--text);line-height:1.15 }
 #choose svg { color:var(--mint); width:26px;height:26px }
 #choose #domination svg { color:#98baff }
+#choose #hunt svg {color:#ffd472}
+#hud .count.hunter .sideNumber {box-shadow:0 0 0 2px #ffc754,0 0 10px 3px #ffae1480}
+#hud .count.hunter .tallyPoints {color:#ffe28d;text-shadow:0 0 6px #f6a322}
 #choose #ctf svg { color:#fff9de;filter:drop-shadow(0 0 4px #ffbf4799) }
 #choose #time svg { color:var(--gold) }
 #choose small { text-align:right; color:var(--mint);font-size:15px }
@@ -487,7 +490,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 .teamMeter em {transform-origin:left;background:var(--unit)}
 .teamMeter strong {color:#eefaff;text-align:right}
 .teamMeter small {font-size:10px;text-align:center;color:#ffdd8f}
-@container(max-width:960px) {
+@container(max-width:1160px) {
   #hud:is([data-seats="3"],[data-seats="4"]) .casualties {display:grid;grid-template-columns:10px 5.2ch;gap:1px 3px}
   #hud .tallyPoints {grid-column:1/-1}
 }
@@ -513,13 +516,15 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
   #hud:not([hidden],[inert]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 480px),390px)}
 }
 #modeBack {margin:10px auto 0}
-/* Keep all six modes in view on a landscape phone. */
-@container(max-height:650px){
+/* Six paired cards plus Hunt across the last row on a landscape phone. */
+@container(max-height:740px){
  #choose{width:min(94cqw,800px);padding:10px 15px 3px}
  #choose h2{font-size:22px;margin:0 0 8px}
  #choose #modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
- #choose #modes button{min-height:clamp(66px,22cqh,96px);font-size:13px;line-height:1.15;padding:7px 12px;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 8px}
+ #choose #modes button{min-height:clamp(60px,19cqh,96px);font-size:13px;line-height:1.15;padding:6px 12px;grid-template-columns:24px minmax(0,1fr) auto;gap:4px 8px}
  #choose #modes button span{grid-row:2;grid-column:1/-1}
+ #choose #modes #hunt {grid-column:1/-1;min-height:clamp(36px,12cqh,62px);grid-template-columns:24px auto 1fr auto}
+ #choose #modes #hunt span {grid-row:1;grid-column:3;text-align:center}
  #choose #modes button svg{width:22px;height:22px}
  #choose strong{font-size:15px}
  #choose small{font-size:13px}
@@ -536,7 +541,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
   #choose { padding:5px 12px 0 }
   #choose h2 { font-size:19px; margin-bottom:4px }
   #choose #modes { gap:3px }
-  #choose #modes button { min-height:clamp(58px,23cqh,78px); padding:4px 8px }
+  #choose #modes button { min-height:clamp(48px,19cqh,65px); padding:3px 8px }
   #modeBack { min-height:35px; margin:0 auto }
 }
 
@@ -597,9 +602,15 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 }
 #topics button[aria-pressed=true] {background:linear-gradient(110deg,#124b51,#0c283b);border-color:#64ffdc99;color:var(--mint)}
 #topics button:is(.pad,:focus-visible) {outline:2px solid var(--gold);outline-offset:-2px}
-#lesson {padding-inline-end:6px}
+.lessonPane:has(#lessonTrack[hidden]) {padding-right:0}
+#lesson {height:100%;padding-inline-end:4px}
 #lesson canvas {width:100%;display:block;aspect-ratio:40/11;border-radius:16px;background:#041625;border:1px solid var(--edge)}
 #lesson p {margin:12px 0 0;text-align:start;line-height:1.45}
+.guideNav button {padding-inline:12px}
+@container(max-width:800px) {
+  .guideNav button {padding-inline:7px;overflow-wrap:anywhere}
+  #stage[data-state=help] .panel {grid-template-columns:minmax(0,1fr) auto}
+}
 html[dir=rtl] :is(#topics,#lesson) {direction:rtl}
 /* The cards scroll inside the panel. Keep navigation and dismissal
    outside the scrollport, even on a rotated phone. */
@@ -658,9 +669,12 @@ html[dir=rtl] #boostChoices strong {direction:rtl}
   #boostChoices strong {font-size:14px}
   #boostDetail {padding:2px 9px;line-height:1.28}
   #basics {gap:10px}
-  #topics button {font-size:14px;min-height:38px;padding:7px 10px}
+  #topics button {font-size:14px;min-height:38px;padding:7px 8px}
   #lesson canvas {max-height:34cqh;object-fit:contain}
   #lesson p {margin:6px 0 0;line-height:1.35}
+  #basics:has(#lesson-hunt) {grid-template-columns:clamp(158px,24cqw,208px) minmax(0,1fr)}
+  #basics:has(#lesson-hunt) #lesson canvas {max-height:24cqh}
+  #basics:has(#lesson-hunt) #lesson p {font-size:14px;line-height:1.28}
 }
 @container(max-width:960px) {
   .guideNav {margin-right:32px}
@@ -671,6 +685,8 @@ html[dir=rtl] #boostChoices strong {direction:rtl}
 @container(max-height:350px) {
   #stage[data-state=help] .panel {gap:5px;padding:8px 14px}
   #stage[data-state=help] #rules {font-size:13px}
+  #basics:has(#lesson-hunt) #lesson p {font-size:13px}
+  #basics:has(#lesson-hunt) #topics button {font-size:13px}
 }
 
 /* Keep the landscape transform and simulation coordinates physical. Only

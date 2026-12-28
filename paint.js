@@ -412,7 +412,57 @@ export function illustrate(canvas,topic){
     c.lineWidth=2.5;c.lineCap='round';c.strokeStyle='#acdedf'
     c.stroke(new Path2D('M-16 0H16M8 -7L16 0 8 7'));c.restore()
   }
-  if(topic==='growth'){
+  if(topic.startsWith('mode-')){
+    const scene={w:1,ticks:30,players:[{color:1,team:1},{color:2,team:2}]}
+    function swarm(team,x,y,n){
+      for(let j=0;j<n;j++){
+        const a=j*2.4,r=10*Math.sqrt(j+1)
+        virus(team,x+r*Math.cos(a),y+r*Math.sin(a),22)
+      }
+    }
+    function caption(text,x,y,col='#ffe198'){
+      c.fillStyle=col;c.textAlign='center';c.font='bold 17px system-ui'
+      c.fillText(text,x,y)
+    }
+    if(topic==='mode-hunt'){
+      for(const [x,team] of [[78,1],[402,0]]){
+        swarm(team,x,62,15)
+        paintQueen(c,scene,{team,x,y:62})
+      }
+      arrow(158,64);arrow(322,64)
+      virus(1,229,64,42);virus(0,251,64,38)
+      glow(c,240,64,26,'#ffb05699')
+      disk(c,240,64,11,null,'#fff2c7',2)
+    }else if(topic==='mode-domination'){
+      for(const [x,contested] of [[121,true],[359,false]]){
+        scene.objective={points:[{name:'A',x:x-48,y:53,team:1},
+          {name:'B',x:x+48,y:53,team:contested?null:1,contested}]}
+        paintObjective(c,scene,.1)
+        caption(contested?'+1':'+2',x,118)
+      }
+      arrow(240,55)
+    }else if(topic==='mode-ctf'){
+      for(const [x,team] of [[64,null],[218,1],[378,2]]){
+        if(team)swarm(team-1,x,83,8)
+        scene.objective={flag:{x,y:85,team,player:team?team-1:null}}
+        paintObjective(c,scene,1)
+      }
+      arrow(156,66);arrow(310,66)
+    }else if(topic==='mode-last'){
+      swarm(0,66,66,12);swarm(1,146,66,6);arrow(236,66);swarm(0,366,66,6)
+    }else if(topic==='mode-time'){
+      growthMarker(c,{x:85,y:65},1);virus(0,60,46);virus(0,108,76)
+      caption('+1',85,116);caption('+',169,70)
+      virus(0,232,64,34);virus(1,253,64,34);disk(c,242,64,9,null,'white',2)
+      caption('+1',242,116);arrow(322,66);caption('★ 2',406,71)
+    }else if(topic==='mode-growth'){
+      swarm(0,125,65,21);swarm(1,355,65,6);caption('21 > 6',240,70)
+    }else if(topic==='mode-survival'){
+      swarm(0,80,66,12);arrow(160,66);caption('1–20',240,71);arrow(320,66)
+      disk(c,405,66,28,null,colors[0],3)
+      c.strokeStyle='white';c.beginPath();c.moveTo(405,46);c.lineTo(405,66);c.lineTo(422,73);c.stroke()
+    }
+  }else if(topic==='growth'){
     for(let i=0;i<3;i++){
       const x=78+162*i,n=[2,5,10][i]
       glow(c,x,66,74,'#ffc45029')
@@ -543,6 +593,32 @@ function controller(c){
   c.restore()
 }
 
+// A Queen is a normal moving virus. Enlarge only the artwork so the
+// marker stays visible over a dense swarm without changing combat.
+function paintQueen(c,m,queen){
+  c.save()
+  c.translate(queen.x,queen.y)
+  // Soft rays share the Queen's centre. Only the light shimmers.
+  const time=quietObjectives.matches?0:m.ticks*STEP
+  glow(c,0,0,34,'#ffb31799')
+  for(let i=0;i<5;i++){
+    c.save()
+    c.rotate(.23+i*Math.PI/5)
+    c.scale(1,.095)
+    c.globalAlpha=.31+.09*Math.sin(time*2.1+i*2.4)
+    glow(c,0,0,38+5*Math.sin(i*4),'#ffdf89cf')
+    c.restore()
+  }
+  c.drawImage(sprite(m.players[queen.team].color-1),-16,-16,32,32)
+  const powers=m.boosts?.effects[queen.team]
+  if(powers?.immunity)c.drawImage(sphereSprite(),-15,-15,30,30)
+  if(powers?.berserk&&queen.spentAt!==powers.berserk.start){
+    c.beginPath();c.moveTo(-7,-16);c.lineTo(0,-11);c.lineTo(7,-16)
+    c.lineWidth=3;c.strokeStyle='#ffae68';c.stroke()
+  }
+  c.restore()
+}
+
 export function paint(c, m, bg, cursors, previews) {
   const time=m.ticks/60
   c.drawImage(bg,0,0,m.w,m.h)
@@ -571,6 +647,7 @@ export function paint(c, m, bg, cursors, previews) {
     disk(c,e.x,e.y,3+6*phase,null,e.collision?'white':colors[m.players[e.team].color-1],1.25)
   }
   c.globalAlpha=1
+  if(m.hunt?.queen)paintQueen(c,m,m.hunt.queen)
   // Keep the site and any flag planted on it above the swarm and its effects.
   for(const p of m.sites)growthMarker(c,p,time)
   if(m.boosts)paintBoost(c,m,time)

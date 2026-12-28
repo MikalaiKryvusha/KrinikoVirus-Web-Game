@@ -9,7 +9,7 @@ export const CAP = 720
 export const DEFAULT_MINUTES=5
 export const MAX_MINUTES=10
 const standardTime=DEFAULT_MINUTES*60
-export const modeSeconds={last:0,time:standardTime,domination:0,ctf:0,growth:standardTime,survival:standardTime}
+export const modeSeconds={last:0,time:standardTime,domination:0,ctf:0,growth:standardTime,survival:standardTime,hunt:standardTime}
 export const SMALL_LIMIT=20
 export const INITIAL = 110
 export const FIRST_SITE = 180
@@ -139,11 +139,39 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
     const [x,y]=positions[players.length][p.id]
     for(let i=0;i<(mode==='survival'?12:INITIAL);i++)spawn(m,p.id,{x:x*w,y:y*h},60)
   }
+  if(mode==='hunt'){
+    for(const p of players)p.huntScore=0
+    // A separate stream keeps movement, pickups and sites on the original seed.
+    m.hunt={random:randomSource(Math.imul(seed,2246822519)),queen:null,killer:null}
+    selectQueen(m)
+  }
   return m
+}
+
+// Choose a colony first so that population does not weight the initial draw.
+// Resolve succession after the entire tick, including blast and recoil victims.
+function selectQueen(m){
+  const h=m.hunt
+  const previous=m.players[h.queen?.team]
+  const pick=list=>list[Math.floor(h.random()*list.length)]
+  let next=m.players[h.killer]
+  if(!next?.count){
+    const live=m.players.filter(p=>p.count)
+    const rivals=live.filter(p=>p.team!==previous?.team)
+    next=pick(rivals.length?rivals:live)
+  }
+  h.killer=null
+  h.queen=next?pick(m.units.filter(u=>u.team===next.id&&u.alive)):null
+}
+
+export function queenView(m){
+  const q=m.hunt?.queen
+  return q?{x:q.x,y:q.y,player:q.team,team:m.players[q.team].team}:null
 }
 
 export function metric(m,p) {
   switch(m.mode){
+    case 'hunt':return p.huntScore
     case 'domination':
     case 'ctf':return m.objective.scores[p.team]
     case 'growth':return p.count
@@ -227,7 +255,7 @@ function botTurn(m,player) {
   const sites=m.sites.map(({x,y})=>({x,y}))
   const boosts=m.boosts && {effects:m.boosts.effects,item:m.boosts.item}
   const plan={}
-  const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings,objective:objectiveView(m)},
+  const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings,objective:objectiveView(m),queen:queenView(m)},
     RADIUS,CRUISE,player.id,STEP,plan)
   player.plan=plan
   if(target){
@@ -342,6 +370,14 @@ function survivesContact(u,boosts){
   return boosts.combatRandom()<BERSERK_CHANCE
 }
 
+function kill(m,victim,killer,hunter){
+  const player=m.players[killer]
+  player.kills++
+  if(killer===hunter)player.huntScore++
+  if(m.hunt?.queen===victim)m.hunt.killer=killer
+  lose(m,victim,true)
+}
+
 // Each actual loss gives one kill to the opposing colony. A shielded
 // attacker can clear several neighbours, regardless of iteration order.
 // [TESTED: 2026-12-28 · protected contact, testcases/reports/2026-12-28_front.md]
@@ -366,13 +402,11 @@ function collide(m,previous=null) {
         // separated opponents enter contact. Never spend a second charge
         // on a pair that survived the normal combat pass together.
         if(previous && dist2(previous.get(u)??u,previous.get(v)??v)<=CONTACT_DISTANCE**2)continue
-        if(!survivesContact(v,m.boosts)){
-          players[u.team].kills++
-          lose(m,v,true)
-        }
+        // A mutual hit is one event. Array order cannot change who scores.
+        const hunter=m.hunt?.queen?.alive?m.hunt.queen.team:null
+        if(!survivesContact(v,m.boosts))kill(m,v,u.team,hunter)
         if(!survivesContact(u,m.boosts)){
-          players[v.team].kills++
-          lose(m,u,true)
+          kill(m,u,v.team,hunter)
           break search
         }
       }
@@ -435,8 +469,8 @@ function pushWave(m,source,owner){
     moving.sort((a,b)=>a.d-b.d)
     const exposed=moving.filter(({u})=>!m.boosts.effects[u.team].immunity)
     const casualties=exposed.slice(0,Math.round(exposed.length/3))
-    for(const {u} of casualties)lose(m,u,true)
-    m.players[owner].kills+=casualties.length
+    const hunter=m.hunt?.queen?.alive?m.hunt.queen.team:null
+    for(const {u} of casualties)kill(m,u,owner,hunter)
   }
   const previous=new Map()
   for(let i=0;i<steps;i++){
@@ -588,6 +622,7 @@ export function step(m) {
   if(m.boosts)resolveBoost(m)
   if(m.units.length!==m.players.reduce((n,p)=>n+p.count,0))m.units=m.units.filter(u=>u.alive)
   if(m.objective)updateObjective(m)
+  if(m.hunt && !m.hunt.queen?.alive)selectQueen(m)
   if(m.mode==='survival')for(const p of m.players){
     p.streak=p.count>0 && p.count<=SMALL_LIMIT ? p.streak+1 : 0
     p.longest=Math.max(p.longest,p.streak)
