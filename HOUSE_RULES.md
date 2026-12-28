@@ -15,3 +15,20 @@ This checkout used Node 24 and the existing sibling KUIPS 1.3.1 checkout. Run np
 [OWNER] 28 December 2026 00:14. Open each language section of the single root README with the genre, goal and the way the player controls the colony. Keep the play action prominent. Describe the game as a whole. Leave update notes and implementation details in the project history and developer guide. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 9838 -->
 
 [OWNER] 28 December 2026 00:15. Both README sections repeat the same complete header. Match the cover, title, localized genre, language controls and play button placement. Compare both language sections of KOMP, KUIPS and KrinikCam when revisiting the layout. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 9890 -->
+
+[OWNER] 2026-12-28. Maintain all 15 game locales and both selectors. Increment the build number when game code changes. <!-- attribution-ok: RemoteLLM entries 923, 1053, 1062, 1073 and 1074 -->
+
+[AI] Run `npm run build` after game source changes and commit the generated web/version.js with those changes. See [the build counter](tools/README.md) and [language coverage](researches/04_game_languages.md).
+
+## Environment dossier
+
+Taken 2026-12-28. Refresh after four weeks with the probes below.
+
+| Fact | Value | Probe |
+|---|---|---|
+| OS and capacity | Windows 11 Pro 10.0.26200, 16 logical processors, 33,341,600 KiB visible | `Get-CimInstance Win32_OperatingSystem`, `[Environment]::ProcessorCount` |
+| Consoles | Windows PowerShell 5.1 and PowerShell 7.7.1 use ru-RU, output 65001 and ANSI 1251 in the tool. cmd reported 866. Git Bash 5.2.21 uses C.UTF-8. | `Get-Culture`, `[Console]::OutputEncoding`, `chcp`, `locale` |
+| tar, curl and find | System32 in cmd and PowerShell except curl aliases Invoke-WebRequest in 5.1. Git Bash uses /usr/bin for tar and find and /mingw64/bin for curl. | `where.exe`, `Get-Command`, `type` |
+| Build and packages | Node 24.15.0, npm 10.8.2, Git 2.43.0.windows.1 in all four shells | `node -v`, `npm -v`, `git --version` |
+| Git | autocrlf true, manager helper | `git config --get core.autocrlf`, `git config --get credential.helper` |
+| Browser tooling | [EXP-0001](EXPERIENCE.md#exp-0001--2026-12-27----kuips) | `node ../KUIPS/bin/kuips.mjs check` |

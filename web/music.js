@@ -13,7 +13,8 @@ export function menuTheme(items) {
   return items.find(item=>item.title.trim().toLowerCase().replaceAll(' ','_')==='glass_slide_skirmish')
 }
 export function displayTitle(item){
-  return item.title.replaceAll('_',' ').replace(/(^| )([a-z])/g,(_,space,letter)=>space+letter.toUpperCase()).replace(/ At /g,' at ')
+  return item.title.replaceAll('_',' ').replace(/(^| )([a-z])/g,(_,space,letter)=>space+letter.toUpperCase())
+    .replace(/ (At|Of) /g,word=>word.toLowerCase())
 }
 
 export function createMusic({get,read,save,words}) {
@@ -30,7 +31,7 @@ export function createMusic({get,read,save,words}) {
   let current=null, state='home',compactTimer,hideTimer,hover=false,serial=0
   let muted=read('musicPaused')==='yes',loading=false,error=''
   let blocked=false
-  const inMenu=()=>['home','choose','setup','help','preferences'].includes(state)
+  const inMenu=()=>['home','choose','setup','help','author','preferences'].includes(state)
   const rating=item=>ratings.get(item.id)??3
   const remember=(item,value)=>{
     ratings.set(item.id,value)

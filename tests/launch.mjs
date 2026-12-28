@@ -58,14 +58,17 @@ try {
   await offline.tap('#settings')
   await offline.tap('#musicSettings')
   await offline.waitForSelector('.musicEntry')
-  assert.equal(await offline.locator('.musicEntry').count(),3)
+  assert.equal(await offline.locator('.musicEntry').count(),6)
+  const lengths=new Set()
   for(const entry of await offline.locator('.musicEntry').all()){
     const btn=entry.locator('button').first()
     if(await btn.getAttribute('aria-pressed')!=='true')await btn.tap()
     await offline.waitForFunction(()=>testAudio.currentTime>.1 && testAudio.duration>90 && !testAudio.paused)
     assert.ok(await offline.evaluate(()=>testAudio.src.startsWith('data:audio/mpeg;base64,')))
+    lengths.add(await offline.evaluate(()=>testAudio.duration))
     console.log('Offline playback',await entry.locator('span').first().textContent(),await offline.evaluate(()=>testAudio.duration))
   }
+  assert.equal(lengths.size,6,'Each supplied recording has a distinct duration')
 }finally{
   await browser.close()
   server.close()

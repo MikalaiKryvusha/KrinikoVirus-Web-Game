@@ -10,10 +10,12 @@ try {
   const page=await browser.newPage()
   await page.goto('http://127.0.0.1:'+server.address().port+'/')
   const cover=await page.evaluate(async()=>{
-    const {backdrop,prepareTexture}=await import('./paint.js')
+    const {backdrop,paintMenu,prepareTexture}=await import('./paint.js')
     prepareTexture()
-    const el=backdrop(1800,580,true)
+    const el=document.createElement('canvas')
+    el.width=1800;el.height=580
     const c=el.getContext('2d')
+    paintMenu(c,backdrop(el.width,el.height,true),0)
     c.font='900 140px "Segoe UI",sans-serif'
     c.letterSpacing='-7px'
     const left=900-c.measureText('Krinik-O-Virus').width/2

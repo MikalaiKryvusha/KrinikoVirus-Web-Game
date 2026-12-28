@@ -3,6 +3,7 @@
 const lifetime=2*60*60*1000
 const token=()=>crypto.randomUUID()
 const idOk=s=>typeof s==='string' && /^[a-f0-9-]{36}$/.test(s)
+const buildOk=s=>s===undefined || (typeof s==='string' && /^[0-9a-f]{64}$/.test(s))
 const at=(r,now)=>Math.floor(Math.max(0,(r.paused??now)-r.start)*.06)
 const integer=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi
 function check(value,status=400){if(!value)throw status}
@@ -32,16 +33,37 @@ function change(r,b,now) {
   const guest=Object.keys(r.seats).find(key=>r.seats[key].device===b.auth)
   if(b.op==='join'){
     check(integer(b.seat,0,3)&&idOk(b.ticket))
+    check(b.visit===undefined||idOk(b.visit))
+    check(b.sequence===undefined||integer(b.sequence,1,Number.MAX_SAFE_INTEGER))
     const entry=r.seats[b.seat]
     check(entry && entry.ticket===b.ticket,403)
+    // Both sides of a legacy room omit the build. Do not mix simulations
+    // or let a reload change the rules for an already claimed seat.
+    check(b.build===r.build,412)
     check(!entry.device || entry.device===b.auth,409)
+    // Visit order belongs to the invitation. A released seat must not
+    // forget a newer visit when an earlier join is still in flight.
+    const released=entry.released?.[b.auth]
+    if(released!==undefined)check(b.sequence>released,409)
+    // A previous join can arrive after its replacement. Order requests
+    // from one device by issue sequence, never by network arrival time.
+    if(entry.device && entry.sequence!==undefined){
+      const current=!entry.left && b.sequence===entry.sequence && entry.visit===b.visit
+      check(b.sequence>entry.sequence || current,409)
+    }
     if(r.match?.boosts)check(b.supportsBoosts===true,409)
     entry.supportsBoosts=b.supportsBoosts===true
     entry.device=b.auth
+    entry.visit=b.visit
+    entry.sequence=b.sequence
     entry.ready=true
+    delete entry.left
     return
   }
   check(host||guest!==undefined,403)
+  // Reloads reuse the device key. Never apply a delayed command from
+  // an earlier visit after the same device has rejoined the seat.
+  if(!host)check(r.seats[guest].visit===b.visit,403)
   switch(b.op){
     case 'poll': return
     case 'invite':
@@ -93,7 +115,13 @@ function change(r,b,now) {
       break
     case 'leave':
       if(host)r.closed=true
-      else if(!r.start)delete r.seats[guest]
+      // Leaving before kickoff releases the device, not the invitation.
+      // Only a host can revoke or replace the ticket.
+      else if(!r.start){
+        const {ticket,sequence,released={}}=r.seats[guest]
+        if(sequence!==undefined)released[b.auth]=sequence
+        r.seats[guest]={ticket,released}
+      }
       else r.seats[guest].left=true
       break
     default:throw 400
@@ -113,7 +141,8 @@ export async function exchange(db,b) {
   check(b&&idOk(b.auth))
   if(b.op==='create'){
     const now=Date.now()
-    const r={id:token(),host:b.auth,seats:{},orders:[]}
+    check(buildOk(b.build))
+    const r={id:token(),host:b.auth,seats:{},orders:[],build:b.build}
     await db.prepare('DELETE FROM rooms WHERE expires < ?').bind(now).run()
     await db.prepare('INSERT INTO rooms(id,revision,expires,body) VALUES(?,0,?,?)').bind(r.id,now+lifetime,JSON.stringify(r)).run()
     return view(r,b,now)

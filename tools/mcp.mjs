@@ -1,5 +1,6 @@
 import { createInterface } from 'node:readline'
 import { createSession, tools } from './play.mjs'
+import { gameBuild } from '../web/version.js'
 
 const play=createSession()
 const versions=['2025-11-25','2025-06-18','2025-03-26','2024-11-05']
@@ -9,7 +10,7 @@ function result(method,params) {
   if(method==='initialize') {
     ready=true
     const protocolVersion=versions.includes(params.protocolVersion)?params.protocolVersion:versions[0]
-    return {protocolVersion,capabilities:{tools:{}},serverInfo:{name:'krinikovirus',version:'0.1.0'}}
+    return {protocolVersion,capabilities:{tools:{}},serverInfo:{name:'krinikovirus',version:gameBuild.version}}
   }
   if(!ready)throw {code:-32002,message:'Initialize first'}
   if(method==='tools/list')return {tools}

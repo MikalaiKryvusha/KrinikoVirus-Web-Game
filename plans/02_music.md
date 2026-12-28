@@ -1,5 +1,7 @@
 # Plan 02 — Music player and private upload
 
+[OWNER] 2026-12-28 13:58 +03:00 · «Загрузил три боевых трека». Follow [public play](03_public_play.md). Only the three new battle files alongside the three existing tracks are part of the distribution. Check all six recordings against the private library, launch offline, and test the first draw with equal ratings. Keep the menu theme.
+
 [OWNER] 27 December 2026, 23:39–23:41. Adapt the Unliminium digital game's player to the top left (latest position, 23:57) and accept audio directly over Tailscale. Keep uploads private. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 6884, 6934, 8233 -->
 
 Reference inspected locally at 11edf61. See Unliminium plan 65, S6, music flow map mus-card-small and mus-card-lth, MusicDirector, MusicSelector and the Godot playback adapter. The card master is approved there. Its implementation was still listed as S7. The new game has its own art, code and music.

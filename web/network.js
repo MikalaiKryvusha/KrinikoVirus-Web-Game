@@ -1,4 +1,5 @@
 import { createMatch, step, flag, moveFlag } from './match.js'
+import { gameBuild } from './version.js'
 
 const roomURL='https://krinik-o-virus-rooms.alivebatch128.chatgpt.site/room'
 const publicGame='https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/'
@@ -33,7 +34,8 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(!s.room)s.room=res.room
     s.supportsBoosts=res.supportsBoosts===true
     if(s.ready.join()!==res.ready.join()){
-      for(const seat of s.ready)if(!res.ready.includes(seat))waiting.delete(seat)
+      // Leaving only releases the guest device. The host can keep sharing
+      // this invitation until the seat is revoked or the room closes.
       s.ready=res.ready
       ready()
     }
@@ -68,7 +70,8 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     const run=async()=>{
       if(s!==session && op!=='leave')return
       const res=await fetch(roomURL,{method:'POST',headers:{'Content-Type':'text/plain'},
-        body:JSON.stringify({op,room:s.room,auth:s.auth,cursor:s.orders.length,...data}),
+        body:JSON.stringify({op,room:s.room,auth:s.auth,visit:s.visit,cursor:s.orders.length,...data,
+          build:op==='create'||op==='join'?gameBuild.source:undefined}),
         credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(['create','invite','join'].includes(op)?18000:7000)})
       if(!res.ok)throw Object.assign(Error('Room unavailable'),{status:res.status})
       const reply=await res.json()
@@ -118,14 +121,25 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     const [room,seat,ticket]=code.split('.')
     const s=newSession()
     s.guest=Number(seat)
+    // The device identity survives a reload, the visit identity does not.
+    s.visit=crypto.randomUUID()
     s.room=room
     s.bindings={[seat]:control}
+    let sequence=1
     try{
       const key='kv.invite.'+room+'.'+seat
-      s.auth=sessionStorage.getItem(key)??s.auth
-      sessionStorage.setItem(key,s.auth)
+      const saved=sessionStorage.getItem(key)
+      const last=Number(sessionStorage.getItem(key+'.sequence'))
+      if(saved && Number.isSafeInteger(last) && last>=0 && last<Number.MAX_SAFE_INTEGER){
+        sequence=last+1
+        sessionStorage.setItem(key+'.sequence',String(sequence))
+        s.auth=saved
+      }else{
+        sessionStorage.setItem(key,s.auth)
+        sessionStorage.setItem(key+'.sequence','1')
+      }
     }catch{ /* Reload recovery requires storage. */ }
-    await request(s,'join',{seat:s.guest,ticket,supportsBoosts:true})
+    await request(s,'join',{seat:s.guest,ticket,supportsBoosts:true,sequence})
     poll(s)
   }
   function revoke(seat){

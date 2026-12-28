@@ -1,8 +1,18 @@
 # Development and offline play
 
-With Node.js 24 run `npm start` in the project root and open the printed address. For offline play run `npm run build` and open `dist/Krinik-O-Virus.html`. The built file contains the game and all three MP3s. No dependency installation is needed for either path.
+## Game version and build counter
 
-Для игры без интернета [скачайте архив](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip) и распакуйте его. Понадобится Node.js 24. В папке проекта выполните `npm run build`. Откройте в браузере `dist/Krinik-O-Virus.html`. В этом файле есть игра и все три композиции.
+Set `version` (x.y.z) and `releaseDate` (YYYY-MM-DD) in package.json. Run `npm run build` after game edits and include the generated web/version.js with those edits. The local server also checks the stamp whenever a client loads version.js. Both HTML exports and the static site use that stamp. The counter started from the 14 code revisions through c58a11a.
+
+Each different source snapshot seen by the builder or local game server increments the previous number once. A snapshot includes HTML, CSS, JS, MJS and SQL under web/ and rooms/, with sorted paths and normalized line endings. Multiple edits before one build count together. Rebuilding identical code, changing only the release version, documentation, tests, music files or tools leaves the counter alone. Keep the stamp when building a source ZIP. The version test rejects stale metadata.
+
+Run `node tests/locales-browser.mjs` after building to exercise all 15 languages, both selectors, the author links and offline version. The manual language preference survives reload. Query strings such as `?lang=ar-EG` select the language on entry.
+
+## Running the game
+
+With Node.js 24 run `npm start` in the project root and open the printed address. For offline play run `npm run build` and open `dist/Krinik-O-Virus.html`. The built file contains the game and all six MP3s. No dependency installation is needed for either path.
+
+Для игры без интернета [скачайте архив](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip) и распакуйте его. Понадобится Node.js 24. В папке проекта выполните `npm run build`. Откройте в браузере `dist/Krinik-O-Virus.html`. В этом файле есть игра и все шесть композиций.
 
 Run npm test for the rules. With Playwright and Chromium available in the project or sibling KUIPS checkout, run npm run browser and node tests/launch.mjs after building. The source of the public website is the web/ subtree. After verification and authorization, publish with `git subtree push --prefix=web origin gh-pages` and check the Pages build and both README links.
 
@@ -46,7 +56,7 @@ Invalid commands leave the match intact. A match ends on extinction or at the ti
 
 ## Optional private music room
 
-The owner deployment uses Node 24, an existing ffprobe installation and Tailscale Serve on the same host. Run npm run build to refresh the portable edition. The room reads it on each /game request. The server binds to loopback and checks the Tailscale host, owner and upload origin. Never expose the local listener directly. The root page accepts multiple audio files up to 96 MiB each. The private library is under the user's local application data, outside the repository. Only the three MP3s explicitly selected for the public soundtrack are checked in. The upload directory is never published automatically. The private server reads dist/room.html. The offline build embeds web/music/ in dist/Krinik-O-Virus.html.
+The owner deployment uses Node 24, an existing ffprobe installation and Tailscale Serve on the same host. Run npm run build to refresh the portable edition. The room reads it on each /game request. The server binds to loopback and checks the Tailscale host, owner and upload origin. Never expose the local listener directly. The root page accepts multiple audio files up to 96 MiB each. The private library is under the user's local application data, outside the repository. Only the six MP3s explicitly selected for the public soundtrack are checked in. The upload directory is never published automatically. The private server reads dist/room.html. The offline build embeds web/music/ in dist/Krinik-O-Virus.html.
 
 Use node tests/music-room.mjs for an isolated temporary library. It requires ffprobe, Chromium, Playwright and a built portable file. Use node tests/music-browser.mjs for the player interaction suite. Both tests use silent samples.
 
@@ -58,6 +68,6 @@ start accepts last, time, kills, growth and survival. teamScores is in ticks at 
 
 ## Optional boosts
 
-Pass `boosts: true` to `start` in the JS API or MCP. In the interactive CLI use `start {"seed":1,"mode":"time","boosts":true}`. The command default is off. A snapshot contains `boosts: null` when off. Otherwise `boosts.item` and `boosts.active` are null or contain the kind, coordinates, remaining seconds and zero-based owner index (null for an available item). Guide a colony with the usual flag commands.
+Pass `boosts: true` to `start` in the JS API or MCP. In the interactive CLI use `start {"seed":1,"mode":"time","boosts":true}`. The command default is off. A snapshot contains `boosts: null` when off. Otherwise `boosts.effects` lists each active colony and kind once, with coordinates, seconds left and zero-based owner index. `boosts.active` retains the most recent live effect for older callers. `boosts.item` is the available pickup with a null owner. Both singular fields are null when empty. Use the usual flag commands.
 
-After building, run `node tests/boost-browser.mjs` for pickup, pause and expiry. Use `node tests/online-browser.mjs --local --boosts` for two browsers against the in-memory worker, `--local --legacy` for fallback, and `--local` for a normal room. Publish the compatible room worker before enabling online boosts on the public site. Old relays and guests still allow a round with boosts off.
+After building, run `node tests/boost-browser.mjs` for pickup, stacking, pause and expiry. Use `node tests/online-browser.mjs --local --boosts` for two browsers against the in-memory worker, `--local --legacy` for a missing boost capability, and `--local` for a normal room. Deploy the room worker before updating the game. Rooms compare the source stamp on join, including re-entry. Older clients can still play together. Refresh both clients after an update before creating a new invitation.

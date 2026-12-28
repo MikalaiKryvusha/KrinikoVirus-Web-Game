@@ -1,8 +1,33 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets -->
 
 ## Entries
+
+### EXP-0010 · 2026-12-28 · ❌→✅ · #readme #layout
+class: svg-insets
+
+**Lesson:** A centred outer button can hide an off-centre face. Measure the rendered rim at all four edges.
+**Mechanization:** mechanized: `node tests/readme-browser.mjs` checks two languages at three widths.
+
+### EXP-0009 · 2026-12-28 · ❌→✅ · #network #gamepad
+class: guest-confirmation
+
+**Lesson:** A held button spans frames while all confirmation buttons may be disabled. Skip focus traversal when the list is empty.
+**Mechanization:** mechanized: `node tests/online-browser.mjs --local --boosts` holds A across a delayed response.
+
+### EXP-0008 · 2026-12-28 · ❌→✅ · #boosts #combat
+class: enemy-contact
+
+**Lesson:** A pulse must resolve only newly touching pairs. Rechecking the entire field can spend a distant survivor's protection twice.
+**Mechanization:** mechanized: `node --test tests/boosts.test.mjs` checks pulse isolation and final state after knockback.
+
+### EXP-0007 · 2026-12-28 · ❌→✅ · #combat #movement
+class: enemy-contact
+
+**Lesson:** A contact-distance check misses passages between defenders. Count surrounded survivors and test the same gap with a lone scout and a stronger column.
+**Repro:** `node --test tests/front.test.mjs`
+**Mechanization:** mechanized: `tests/front.test.mjs` checks penetration, cost and close-range pursuit.
 
 ### EXP-0006 · 2026-12-28 · ❌→✅ · #combat #boosts
 class: enemy-contact

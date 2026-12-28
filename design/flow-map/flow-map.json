@@ -2,7 +2,7 @@
  "project": "Krinik-O-Virus",
  "title": "Первая партия",
  "lang": "ru",
- "description": "Партия до четырёх колоний. Люди, гости и ИИ. Состав команд, игровое поле, плеер и настройки.",
+ "description": "Партия до четырёх колоний. Люди, гости и ИИ. Состав команд, поле, бусты с кольцами времени слева внизу, плеер и настройки.",
  "screen": {
   "width": 1280,
   "height": 800
@@ -88,6 +88,32 @@
    "y": 1928
   },
   {
+   "id": "author",
+   "name": "Автор",
+   "width": 844,
+   "height": 390,
+   "address": "/",
+   "steps": [
+    { "click": "#author" }
+   ],
+   "file": "design/flow-map/screens/author.webp",
+   "x": 3400,
+   "y": 1928
+  },
+  {
+   "id": "arabic",
+   "name": "Арабский интерфейс",
+   "width": 844,
+   "height": 390,
+   "address": "/?lang=ar",
+   "steps": [
+    { "click": "#settings" }
+   ],
+   "file": "design/flow-map/screens/arabic.webp",
+   "x": 3400,
+   "y": 6960
+  },
+  {
    "id": "small",
    "name": "Поле на телефоне",
    "width": 844,
@@ -149,7 +175,7 @@
   },
   {
    "id": "help",
-   "name": "Как играть",
+   "name": "Как играть · Темы и иллюстрации",
    "address": "/",
    "width": 844,
    "height": 390,
@@ -371,7 +397,7 @@
   },
   {
    "id": "boostGuide",
-   "name": "Как играть · Бусты",
+   "name": "Как играть · Прокручиваемая сетка бустов",
    "address": "/",
    "width": 844,
    "height": 390,
@@ -468,6 +494,11 @@
      "small",
      1,
      0
+    ],
+    [
+     "author",
+     2,
+     0
     ]
    ]
   },
@@ -543,6 +574,11 @@
      "boostGuide",
      1,
      0
+    ],
+    [
+     "arabic",
+     2,
+     0
     ]
    ]
   }
@@ -573,7 +609,7 @@
     "id": "switch",
     "name": "Язык",
     "layer": "Команды",
-    "selector": "#lang",
+    "selector": "#languageSetting",
     "address": "/",
     "steps": [
      {

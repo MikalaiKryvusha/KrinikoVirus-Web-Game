@@ -1,4 +1,5 @@
 import { soundtrack } from '../web/soundtrack.js'
+import { syncVersion } from './version.mjs'
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
@@ -29,6 +30,7 @@ export function serve(port=0, allowed=()=>true, fixtures=null) {
     const type=mime[extname(file)]
     if(/^\/[a-z]+\.[a-z]+$/.test(file) && type) {
       try {
+        if(file==='/version.js')syncVersion()
         const body=await readFile(new URL('../web'+file,import.meta.url))
         res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store'})
         res.end(body)

@@ -11,16 +11,16 @@
       <path d="M0-31v8M0 23v8M-31 0h8M23 0h8M-22-22l6 6M16 16l6 6M-22 22l6-6M16-16l6-6"/>
       <circle cx="7" cy="8" r="3"/>
     </g>
-    <clipPath id="button"><rect x="11" y="10" width="498" height="91" rx="33"/></clipPath>
+    <clipPath id="button"><rect x="11" y="11" width="498" height="94" rx="34"/></clipPath>
   </defs>
   <rect x="7" y="7" width="506" height="102" rx="38" fill="#042a30" stroke="#2b9889" stroke-width="2"/>
-  <rect x="11" y="10" width="498" height="91" rx="33" fill="url(#glass)" stroke="url(#line)" stroke-width="2"/>
+  <rect x="11" y="11" width="498" height="94" rx="34" fill="url(#glass)" stroke="url(#line)" stroke-width="2"/>
   <g clip-path="url(#button)" opacity=".17">
     <use href="#cell" transform="translate(30 21) rotate(17) scale(1.7)"/>
     <use href="#cell" transform="translate(92 86) rotate(28) scale(.74)"/>
     <use href="#cell" transform="translate(486 102) rotate(-8) scale(2.4)"/>
     <use href="#cell" transform="translate(413 26) scale(.68)"/>
   </g>
-  <g fill="#062c32"><path transform="translate(140 35)" d="M0 5Q0 -1 6 2L33 18Q38 21 33 24L6 40Q0 43 0 37Z"/>
+  <g fill="#062c32" transform="translate(5 2)"><path transform="translate(140 35)" d="M0 5Q0 -1 6 2L33 18Q38 21 33 24L6 40Q0 43 0 37Z"/>
   <text x="284" y="70" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-weight="900" font-size="40" letter-spacing="3">ИГРАТЬ</text></g>
 </svg>

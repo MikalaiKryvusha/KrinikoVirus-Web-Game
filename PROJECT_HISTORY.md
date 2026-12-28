@@ -77,3 +77,7 @@ Play opens a separate mode choice, then the roster. See [measurements](reports/0
 ### 28 December 2026 · Timed closure
 
 The session started 27 December in KUMM and worked on the separate game project. Timed autonomous finish 01:30:55–01:45:55 +03:00. The launch dialog and guest confirmation change are in 47facc9, the live smoke test is in 41df616. See [report 06](reports/06_confirmation.md).
+
+### 2026-12-28 12:36 +03:00 · Local handover
+
+The previous session handed over 1.0.0 (21) as uncommitted changes with 52 passing checks. Its public baseline was 09ad48c. The new session reconstructed the 42 owner messages including queued requests 474 and 485. The target changed to 1.1.0. The earlier smoke and guest checks remain in [report 06](reports/06_confirmation.md). The [candidate report](testcases/reports/2026-12-28_110.md) tracks the new checks.

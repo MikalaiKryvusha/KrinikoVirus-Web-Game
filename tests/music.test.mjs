@@ -2,6 +2,7 @@ import test from 'node:test'
 import { strict as assert } from 'node:assert'
 import { chooseTrack, menuTheme, displayTitle } from '../web/music.js'
 import { examples } from './music-fixture.mjs'
+import { soundtrack } from '../web/soundtrack.js'
 
 test('zero excludes, high stars increase frequency, a recent song rests',()=>{
   const [a,b,c]=examples
@@ -19,9 +20,9 @@ test('zero excludes, high stars increase frequency, a recent song rests',()=>{
 })
 
 test('the menu theme remains equally eligible for the first battle draw',()=>{
-  const tracks=['cold_iron_maneuver','glass_slide_skirmish','siege_at_sector_four'].map(title=>({title,id:title}))
-  assert.equal(menuTheme(tracks),tracks[1])
-  assert.equal(displayTitle(tracks[1]),'Glass Slide Skirmish')
-  const draws=Array.from({length:300},(_,i)=>chooseTrack(tracks,()=>3,null,new Set(),()=>(i+.5)/300))
-  assert.deepEqual(tracks.map(track=>draws.filter(t=>t===track).length),[100,100,100])
+  assert.deepEqual(soundtrack.map(displayTitle),['Glass Slide Skirmish','Cold Iron Maneuver','Siege at Sector Four',
+    'Vector of Conquest','Calculated Breach','Terminal Infiltration'])
+  assert.equal(displayTitle(menuTheme(soundtrack)),'Glass Slide Skirmish')
+  const draws=Array.from({length:600},(_,i)=>chooseTrack(soundtrack,()=>3,null,new Set(),()=>(i+.5)/600))
+  assert.deepEqual(soundtrack.map(track=>draws.filter(t=>t===track).length),[100,100,100,100,100,100])
 })

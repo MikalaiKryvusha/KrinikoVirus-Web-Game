@@ -56,7 +56,8 @@ export function observe(m) {
   const me=m.players[m.human]
   const boostView=b=>b && {...point(b),kind:b.kind,owner:b.owner??null,secondsLeft:+((b.until-m.ticks)*STEP).toFixed(2)}
   return { colonies,teamScores:Object.fromEntries(teamScores(m)),winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,
-    boosts:m.boosts?{item:boostView(m.boosts.item),active:boostView(m.boosts.active)}:null,
+    boosts:m.boosts?{item:boostView(m.boosts.item),active:boostView(m.boosts.active),
+      effects:m.boosts.effects.flatMap(Object.values).map(boostView)}:null,
     result:m.winner===null?'playing':m.winner===-1?'draw':!me?'finished':m.winner===me.team?'win':'loss',
     you:colonies[m.human]??null, rival:colonies.find(p=>p.team!==me?.team),
     sites:m.sites.map(p=>({...point(p),counts:m.players.map((_,team)=>

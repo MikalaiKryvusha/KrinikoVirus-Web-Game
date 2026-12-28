@@ -18,3 +18,8 @@
 [OWNER] 00:18–00:20. Investigate pull on an already moving swarm. Compare both flag orders and the same arrangement after moving a flag. Keep the stream probabilistic. Hide the whole card after its timeout. Verify longer, random site lifetimes with occasional empty fields and multiple coexisting sites. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 10183, 10233, 10267 -->
 
 [AI] Verification and tuning are in [report 04](../reports/04_public_play.md).
+
+## 1.1.0 presentation
+
+- [ ] Follow the [layer study](../researches/06_menu_layers.md). Move menu artwork at different depths while keeping controls still. Stop movement in reduced motion, other screens and match play.
+- [ ] Check the two README button outlines for equal insets and centred ink at 520, 460 and 328 pixels. Source is the owner's GitHub screenshot of 2026-12-28 13:27 +03:00.

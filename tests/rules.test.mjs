@@ -111,7 +111,8 @@ test('away from all sites half survive on average, no births or kills',()=>{
 test('first touch across grid cells kills both opponents and freezes the draw',()=>{
   const m=game()
   m.units=[m.units[0],m.units.at(-1)]
-  for(const u of m.units) Object.assign(u,{x:510+u.team*8.51,y:330})
+  // Both advance 1.25 units. Leave a 0.01 gap beyond contact after this step.
+  for(const u of m.units) Object.assign(u,{x:510+u.team*14.51,y:330})
   for(const p of m.players) {
     p.count=1
     flag(m,p.id,{x:510,y:330})
@@ -120,7 +121,8 @@ test('first touch across grid cells kills both opponents and freezes the draw',(
   step(m)
   assert.deepEqual(m.players.map(p=>p.kills),[0,0])
   assert.equal(m.units.length,2)
-  m.units[1].x=518.5
+  assert.ok(Math.abs(m.units[1].x-m.units[0].x-12.01)<1e-8)
+  m.units[1].x=m.units[0].x+12
   step(m)
   assert.equal(m.units.length,0)
   assert.deepEqual(m.effects.map(e=>e.collision),[true,true])
@@ -155,7 +157,7 @@ test('two swarms moving towards one flag leave no touching opponents alive',()=>
     const rivals=m.units.filter(u=>u.team===1)
     for(const u of m.units)if(u.team===0){
       for(const v of rivals){
-        if((u.x-v.x)**2+(u.y-v.y)**2<=8.5**2)assert.fail('surviving pair at tick '+m.ticks)
+        if((u.x-v.x)**2+(u.y-v.y)**2<=12**2)assert.fail('surviving pair at tick '+m.ticks)
       }
     }
   }
@@ -216,8 +218,11 @@ test('higher foresight avoids a site about to vanish',()=>{
 
 test('language uses explicit preference, list and fallback',()=>{
   assert.equal(language('en',['ru-RU']),'en')
-  assert.equal(language(null,['de','ru-BY']),'ru')
-  assert.equal(language('bad',['de']),'en')
+  assert.equal(language(null,['de','ru-BY']),'de')
+  assert.equal(language(null,['zz','ru-BY']),'ru')
+  assert.equal(language('bad',['zz']),'en')
+  assert.equal(language('ar-EG',['en']),'ar')
+  assert.equal(language('ZH_Hans_CN',[]),'zh')
 })
 
 test('growth sites last longer and coexist, with rare empty intervals',()=>{

@@ -2,7 +2,8 @@
 
 - GOAL.md, MASTER_PLAN.md, STATUS.md and plans/01_foundation.md track the brief and progress.
 - web/ holds the standalone playable KUIPS proposal. index.html and style.css define composition, main.js binds inputs, text.js holds copy, match.js handles rules, ai.js evaluates targets and paint.js draws the world.
-- web/boostart.js draws the animated pickup, help and countdown icons. tools/portable.mjs inlines the same artwork offline.
+- web/boostart.js draws the nine animated pickup, help and countdown icons. web/paint.js draws the seven lesson illustrations and the menu layers. tools/portable.mjs inlines the same artwork offline. tools/cover.mjs takes a still of the menu scene. tests/menu-browser.mjs and tests/readme-browser.mjs check motion and bilingual button geometry.
+- web/text.js registers the language names, browser priority and translations from web/east.js and web/world.js. tools/version.mjs maintains web/version.js from package.json and the game sources.
 - design/flow-map/ holds the KUIPS manifest, images and library. design/flow-map.html is the generated sheet. README.md uses the game's artwork.
 - tools/serve.mjs serves web/ only. tools/check.mjs checks the distribution and text. tools/play.mjs exposes a separate session through tools/cli.mjs and tools/mcp.mjs. tests/ covers simulation, browser and command input.
 - .kaif/ contains the deployed framework. npm run kaif:check checks it. See KAIF_FRAMEWORK.md and HOUSE_RULES.md.

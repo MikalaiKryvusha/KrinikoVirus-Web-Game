@@ -17,6 +17,8 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../
 const url=local?'http://127.0.0.1:'+server.address().port+'/':'https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/'
 const browser=await chromium.launch()
 const errors=[]
+let delayLeave=false
+let delayJoin=false
 try{
   const host=await browser.newPage({viewport:{width:844,height:390},locale:'ru-RU',hasTouch:true,isMobile:true})
   const guest=await browser.newPage({viewport:{width:1280,height:800},locale:'en-US'})
@@ -25,10 +27,18 @@ try{
     p.on('pageerror',err=>errors.push(err.name))
     if(local)await p.route('**/room',async route=>{
       const req=route.request()
+      if(delayJoin && p===guest && JSON.parse(req.postData()||'{}').op==='join'){
+        delayJoin=false
+        await new Promise(resolve=>setTimeout(resolve,1500))
+      }
+      const late=delayLeave && p===guest && JSON.parse(req.postData()||'{}').op==='leave'
+      if(late)await new Promise(resolve=>setTimeout(resolve,1500))
       const response=await worker.fetch(new Request(req.url(),{
         method:req.method(),headers:req.headers(),body:req.postData()
       }),{DB:room.db})
       const body=await response.json()
+      if(p===guest && boosts && JSON.parse(req.postData()||'{}').op==='confirm')
+        await new Promise(resolve=>setTimeout(resolve,350))
       if(legacy)delete body.supportsBoosts
       await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),json:body})
     })
@@ -47,9 +57,69 @@ try{
   await host.waitForFunction(()=>document.querySelector('#inviteLink').value.length>30)
   const link=await host.inputValue('#inviteLink')
   assert.equal(new URL(link).origin,new URL(url).origin)
-  await guest.goto(link)
+  if(local&&!legacy){
+    // Load the real client with a different stamp. It must not claim
+    // the invitation. Reloading the current game can still use the link.
+    await guest.route('**/version.js',async route=>{
+      const response=await route.fetch()
+      const body=(await response.text()).replace(/[a-f0-9]{64}/,'0'.repeat(64))
+      await route.fulfill({response,body})
+    },{times:1})
+    await guest.goto(link)
+    await guest.click('#joinMatch')
+    await guest.waitForFunction(()=>document.querySelector('#roomStatus').textContent.includes('Game versions differ'))
+    assert.equal(await host.isEnabled('#begin'),false)
+    await guest.reload()
+  }else await guest.goto(link)
+  if(local&&boosts){
+    delayJoin=true
+    // Let a newer visit arrive AND leave before an old join is processed.
+    const oldRequest=guest.waitForResponse(r=>r.url().endsWith('/room')&&JSON.parse(r.request().postData()).op==='join'&&r.status()===409,{timeout:6000})
+    const sent=guest.waitForRequest(r=>r.url().endsWith('/room')&&JSON.parse(r.postData()).op==='join')
+    await guest.click('#joinMatch')
+    await sent
+    await guest.click('#roomBack')
+    await guest.goto(link)
+    await guest.click('#joinMatch')
+    await guest.waitForFunction(()=>document.querySelector('#roomStatus').textContent.includes('Waiting'))
+    await guest.click('#roomBack')
+    await oldRequest
+    await guest.goto(link)
+  }
   await guest.click('#joinMatch')
   await host.waitForFunction(()=>document.querySelector('#invite1').textContent.includes('в игре'))
+  if(local&&boosts){
+    await guest.waitForTimeout(2600)
+    assert.ok(await guest.isVisible('#roomPanel'),'a delayed join must not displace a newer visit')
+    assert.match(await host.innerText('#invite1'),/в игре/)
+  }
+  if(!legacy){
+    await guest.click('#roomBack')
+    await host.waitForFunction(()=>!document.querySelector('#invite1').textContent.includes('в игре')&&document.querySelector('#inviteLink').value.length>30)
+    const same=await host.inputValue('#inviteLink')===link
+    // Same tab, only the fragment changes. Do not mask a stale UI by reloading.
+    if(local)await guest.click('#author')
+    await guest.goto(link)
+    if(local)await guest.click('#closeAuthor')
+    await guest.waitForSelector('#joinMatch:enabled')
+    const available=await guest.isVisible('#joinMatch')&&await guest.isEnabled('#joinMatch')
+    assert.deepEqual({same,available},{same:true,available:true})
+    await guest.click('#joinMatch')
+    await host.waitForFunction(()=>document.querySelector('#invite1').textContent.includes('в игре'))
+    if(local&&boosts){
+      delayLeave=true
+      const delivered=guest.waitForResponse(r=>r.url().endsWith('/room')&&JSON.parse(r.request().postData()).op==='leave')
+      await guest.click('#roomBack')
+      await guest.goto(link)
+      await guest.click('#joinMatch')
+      await guest.waitForFunction(()=>document.querySelector('#roomStatus').textContent.includes('Waiting'))
+      assert.equal((await delivered).status(),403)
+      delayLeave=false
+      await guest.waitForTimeout(1250)
+      assert.ok(await guest.isVisible('#roomPanel'),'late leave must not cancel re-entry')
+      assert.match(await host.innerText('#invite1'),/в игре/)
+    }
+  }
   await host.tap('#roomBack')
   if(legacy){
     await host.tap('#begin')
@@ -65,6 +135,8 @@ try{
   }
   assert.equal(await host.innerText('#heading'),'Расцвет')
   assert.equal(await guest.innerText('#heading'),'Bloom')
+  assert.ok((await guest.innerText('#modeRules')).includes(boosts?'Boosts ✓':'Boosts ×'),
+    'Guest must see the host boost setting before confirmation')
   await host.tap('#action')
   await host.waitForSelector('#readyState:not(:empty)')
   await guest.waitForTimeout(1450)
@@ -72,7 +144,17 @@ try{
     assert.equal(await p.textContent('#clock'),'2:00')
     assert.equal(await p.textContent('#mine'),'110')
   }
-  await guest.click('#action')
+  if(local&&boosts){
+    await guest.evaluate(()=>{
+      const buttons=Array.from({length:16},()=>({pressed:false}))
+      const pad={index:0,buttons,axes:[0,0]}
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]})
+      buttons[0].pressed=true
+    })
+    await guest.waitForTimeout(500)
+    await guest.evaluate(()=>navigator.getGamepads()[0].buttons[0].pressed=false)
+    assert.deepEqual(errors,[],'Game loop while the guest holds A during confirmation')
+  }else await guest.click('#action')
   for(const p of [host,guest])await p.waitForSelector('#stage[data-state=play]')
   await host.touchscreen.tap(420,220)
   await guest.mouse.click(830,490)
