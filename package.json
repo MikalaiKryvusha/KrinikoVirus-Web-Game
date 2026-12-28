@@ -1,7 +1,7 @@
 {
   "name": "krinikovirus",
-  "version": "1.7.0",
-  "releaseDate": "2026-12-28",
+  "version": "2.0.0",
+  "releaseDate": "2026-12-29",
   "scripts": {
     "kaif:version": "node .kaif/kaif-core.mjs version",
     "kaif:check": "node .kaif/kaif-core.mjs check",

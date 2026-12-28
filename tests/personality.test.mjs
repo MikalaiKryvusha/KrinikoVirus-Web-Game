@@ -128,7 +128,7 @@ test('all levels recognize every pickup, skill controls timing and tactical use'
 
 // A rival sits on the near site, a free one is further away. The better move
 // of each case was measured over 24 seconds of play, see
-// testcases/reports/2026-12-29_170.md.
+// testcases/reports/2026-12-29_200.md.
 test('strong players know what every boost does for them and for a rival',()=>{
   const near={x:700,y:360},far={x:330,y:560},start={x:480,y:300}
   const kinds=['rush','reserve','immunity','berserk','fertility','budding','phobia']

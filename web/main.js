@@ -994,7 +994,8 @@ function hud() {
       else speed.textContent=label
     }
   }
-  if(m.ticks%VEIL_TICKS===0)veilScore()
+  // A slow device or a room can skip ticks. Measure from the last look.
+  if(veilSeen.m!==m || m.ticks<veilSeen.ticks || m.ticks-veilSeen.ticks>=VEIL_TICKS){veilSeen={m,ticks:m.ticks};veilScore()}
   const sec=timed?Math.ceil(m.limitSeconds-m.ticks*STEP):Math.floor(m.ticks*STEP)
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))
 }
@@ -1002,9 +1003,14 @@ function hud() {
 // fades while viruses or flags are under any part of it.
 // [NOT-TESTED]
 const VEIL_TICKS=6
+let veilSeen={}
 function veilScore(){
-  const poles=m.players.flatMap(p=>p.flags)
-  if(m.objective?.flag)poles.push(m.objective.flag)
+  const {width,height}=fitField(m,field.clientWidth,field.clientHeight)
+  // Use the drawn place and direction. Near the top a flag stands lower.
+  const poles=[...m.players.flatMap(p=>p.flags),m.objective?.flag].filter(Boolean).map(q=>{
+    const f=flagGeometry(q,m,width,height),side=flagSide(q)??f.side
+    return {l:f.x-(side<0?34:4),r:f.x+(side<0?4:34),y:f.y}
+  })
   const blocks=[...$('hud').querySelectorAll('.hudTeam,#clock')].map(el=>[el,[el,...el.querySelectorAll('.teamMeter')]])
   if(m.boosts)for(const row of $('boostList').children)blocks.push([row,[...row.children]])
   for(const [el,parts] of blocks){
@@ -1015,7 +1021,7 @@ function veilScore(){
     })
     // A virus is about nine units wide on each side, a flag stands 40 high.
     const hidden=boxes.some(z=>
-      poles.some(f=>f.x>z.l-34 && f.x<z.r+34 && f.y>z.t && f.y-40<z.b) ||
+      poles.some(f=>f.r>z.l && f.l<z.r && f.y>z.t && f.y-40<z.b) ||
       m.units.some(u=>u.x>z.l-9 && u.x<z.r+9 && u.y>z.t-9 && u.y<z.b+9))
     el.classList.toggle('veiled',hidden)
   }
@@ -1125,7 +1131,9 @@ function position(e) {
   const [across,down]=portrait.matches?[y,1-x]:[x,y]
   const width=field.clientWidth,height=field.clientHeight
   const view=fitField(m,width,height)
-  return {x:(across*width-view.x)/view.scale,y:(down*height-view.y)/view.scale}
+  const p={x:(across*width-view.x)/view.scale,y:(down*height-view.y)/view.scale}
+  // Without visible margins the field reaches every edge of the screen.
+  return view.margins?p:{x:clamp(p.x,0,m.w),y:clamp(p.y,0,m.h)}
 }
 field.oncontextmenu=e=>e.preventDefault()
 // Mark the canvas as a click target so mobile Chromium keeps nearby

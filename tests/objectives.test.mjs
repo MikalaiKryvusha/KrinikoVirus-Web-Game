@@ -5,7 +5,7 @@ import {createMatch,step,teamScores,outcome,flag} from '../web/match.js'
 import {createSession,observe} from '../tools/play.mjs'
 import {roomFixture} from './room-fixture.mjs'
 import {exchange} from '../rooms/worker.mjs'
-import {CLAIM_TICKS,VACANT_TICKS} from '../web/objectives.js'
+import {CLAIM_TICKS} from '../web/objectives.js'
 
 const run=(m,ticks)=>{for(let i=0;i<ticks;i++)step(m)}
 const unit=(team,x,y=360)=>({team,x,y,alive:true,vx:0,vy:0,phase:0})
@@ -26,7 +26,7 @@ function place(m,id,x,y=360){
   return u
 }
 
-// A capture needs half a second alone in the zone.
+// A neutral zone needs five seconds alone, a rival's zone twice as long.
 const claim=m=>run(m,CLAIM_TICKS)
 
 test('one point pays one per second, both allies together earn two without a reset',()=>{
@@ -45,40 +45,30 @@ test('one point pays one per second, both allies together earn two without a res
   claim(m)
   assert.equal(o.rates[3],2)
   run(m,600)
-  assert.equal(teamScores(m).get(3),21)
-  assert.deepEqual(observe(m).teamScores,{1:0,3:21})
-  run(m,2354)
+  // One point, five during the second capture, then two per second.
+  assert.equal(teamScores(m).get(3),26)
+  assert.deepEqual(observe(m).teamScores,{1:0,3:26})
+  run(m,2219)
   assert.equal(m.winner,null)
   step(m)
   assert.equal(m.winner,3)
   assert.equal(o.scores[3],100)
 })
 
-test('an empty zone pays for five more seconds, then turns white and pays nobody',()=>{
+test('a zone stays with its team after the swarm leaves and keeps paying',()=>{
   const m=trial('domination'),o=m.objective,[a]=o.points
   const u=place(m,0,a.x)
   claim(m)
-  u.y=200
-  run(m,VACANT_TICKS-1)
   assert.equal(a.team,1)
-  // One visit restarts the five seconds.
-  u.y=360
-  step(m)
   u.y=200
-  run(m,VACANT_TICKS-1)
+  run(m,1800)
   assert.equal(a.team,1)
   assert.deepEqual(o.rates,{1:1,2:0})
-  step(m)
-  assert.equal(a.team,null)
-  assert.deepEqual(o.rates,{1:0,2:0})
-  const {[1]:earned}=o.scores
-  run(m,240)
-  assert.equal(o.scores[1],earned)
-  run(m,60)
-  assert.equal(o.scores[1],earned-1)
+  assert.equal(o.scores[1],30)
 })
 
-test('a rival captures an empty zone, only teams without zones drain',()=>{
+test('a rival needs five seconds to clear a zone and five more to own it',()=>{
+  assert.equal(CLAIM_TICKS,300)
   const m=trial('domination'),o=m.objective,[a,b]=o.points
   const u=place(m,0,a.x)
   claim(m)
@@ -86,18 +76,73 @@ test('a rival captures an empty zone, only teams without zones drain',()=>{
   claim(m)
   assert.deepEqual(o.rates,{1:2,2:0})
   const rival=place(m,1,a.x)
-  claim(m)
+  run(m,CLAIM_TICKS-1)
+  assert.equal(a.team,1)
+  assert.equal(o.rates[1],2)
+  step(m)
+  assert.equal(a.team,null)
+  assert.deepEqual(o.rates,{1:1,2:0})
+  run(m,CLAIM_TICKS-1)
+  assert.equal(a.team,null)
+  step(m)
+  assert.equal(a.team,2)
   assert.deepEqual(o.rates,{1:1,2:1})
+  // The last zone of a team is lost. Its score drains one point in five seconds.
   u.y=240
   rival.x=b.x
   claim(m)
-  assert.equal(b.team,2)
-  assert.deepEqual(o.rates,{1:0,2:2})
+  assert.deepEqual(o.rates,{1:0,2:1})
   const {[1]:left}=o.scores
   run(m,299)
   assert.equal(o.scores[1],left)
   step(m)
   assert.equal(o.scores[1],left-1)
+})
+
+test('progress runs back without its team, another team starts from zero, a fight holds it',()=>{
+  const m=trial('domination',[1,2,3]),[a]=m.objective.points
+  const u=place(m,0,a.x)
+  run(m,200)
+  assert.deepEqual([a.claimant,a.claim],[1,200])
+  u.y=200
+  run(m,50)
+  assert.deepEqual([a.claimant,a.claim],[1,150])
+  // Back in time, then a rival walks in without touching anybody.
+  u.y=360;u.x=a.x-20
+  run(m,30)
+  const rival=place(m,1,a.x+20)
+  run(m,120)
+  assert.deepEqual([a.claimant,a.claim,a.contested],[1,180,true])
+  // The next team takes the zone alone. It needs its own five seconds.
+  u.y=200
+  step(m)
+  assert.deepEqual([a.claimant,a.claim],[2,1])
+  run(m,CLAIM_TICKS-2)
+  assert.equal(a.team,null)
+  step(m)
+  assert.equal(a.team,2)
+  assert.deepEqual([a.claimant,a.claim],[null,0])
+  // Its owner drives a half finished capture back the same way.
+  rival.y=200
+  u.y=360
+  run(m,100)
+  u.y=200
+  rival.y=360
+  run(m,100)
+  assert.deepEqual([a.team,a.claimant,a.claim],[2,null,0])
+})
+
+test('a zone of a team that has died out turns neutral and cannot win for it',()=>{
+  const m=trial('domination',[1,2,3]),[a]=m.objective.points
+  const u=place(m,0,a.x)
+  claim(m)
+  assert.equal(a.team,1)
+  m.units=m.units.filter(v=>v.team!==0)
+  m.players[0].count=0
+  assert.ok(u)
+  step(m)
+  assert.equal(a.team,null)
+  assert.deepEqual(m.objective.rates,{1:0,2:0,3:0})
 })
 
 test('both teams fill their meters at exactly the same instant',()=>{
@@ -123,9 +168,10 @@ test('allies share a zone, a rival contests only that zone, leaving restores con
   assert.equal(a.team,1)
   assert.equal(a.contested,false)
   assert.deepEqual(o.rates,{1:1,2:1})
+  // During a fight the zone pays nobody. It still belongs to its team.
   const u=place(m,2,a.x+20)
   claim(m)
-  assert.equal(a.team,null)
+  assert.equal(a.team,1)
   assert.ok(a.contested)
   assert.equal(b.contested,false)
   assert.deepEqual(o.rates,{1:0,2:1})
@@ -133,7 +179,7 @@ test('allies share a zone, a rival contests only that zone, leaving restores con
   run(m,60)
   assert.equal(o.scores[1],kept)
   u.y=450
-  run(m,2*CLAIM_TICKS)
+  run(m,60)
   assert.equal(a.team,1)
   assert.equal(a.contested,false)
   assert.deepEqual(o.rates,{1:1,2:1})
@@ -158,19 +204,18 @@ test('brief contacts at the rim never make the colour of a zone flicker',()=>{
   // A lone passer-by cannot turn an owned zone either.
   m.units.find(u=>u.team===0&&u.y===360).y=200
   rival.y=360
-  run(m,CLAIM_TICKS-1)
+  run(m,60)
   assert.equal(a.team,1)
-  step(m)
-  assert.equal(a.team,2)
 })
 
-test('the planner sees how long an owned zone has been empty and nothing internal',()=>{
+test('the planner sees who is taking a zone and how far, and nothing internal',()=>{
   const m=trial('domination'),[a]=m.objective.points
   const u=place(m,0,a.x)
   claim(m)
   u.y=200
+  place(m,1,a.x)
   run(m,150)
-  assert.deepEqual(observe(m).objective.points[0],{name:'A',x:a.x,y:a.y,team:1,contested:false,idle:2.5})
+  assert.deepEqual(observe(m).objective.points[0],{name:'A',x:a.x,y:a.y,team:1,contested:false,claimant:2,progress:.5})
 })
 
 test('a fractional lead drains to zero and is not restored on recapture',()=>{
@@ -180,28 +225,56 @@ test('a fractional lead drains to zero and is not restored on recapture',()=>{
   unitA.y=200
   const unitB=place(m,1,o.points[0].x)
   claim(m)
-  assert.equal(o.gains[1],50)
-  run(m,600)
+  // 320 paid ticks make five points and a third.
+  assert.deepEqual([o.scores[1],o.gains[1]],[5,20])
+  run(m,1800)
   assert.equal(o.scores[1],0)
   assert.equal(o.gains[1],0)
   unitB.y=100
   unitA.y=360
-  claim(m)
+  run(m,2*CLAIM_TICKS)
+  assert.equal(o.points[0].team,1)
   run(m,59)
   assert.equal(o.scores[1],0)
   step(m)
   assert.equal(o.scores[1],1)
 })
 
-test('a remaining team still needs the target, total extinction draws',()=>{
-  for(const mode of ['ctf','domination']){
-    const m=trial(mode)
-    m.players[1].count=0
-    m.objective.scores[1]=99
-    assert.equal(outcome(m),null)
-    m.players[0].count=0
-    assert.equal(outcome(m),-1)
-  }
+test('the last team in Domination still needs the target, total extinction draws',()=>{
+  const m=trial('domination')
+  m.players[1].count=0
+  m.objective.scores[1]=99
+  assert.equal(outcome(m),null)
+  m.players[0].count=0
+  assert.equal(outcome(m),-1)
+})
+
+test('the last team on the field wins Capture the Flag on the tick its last rival dies',()=>{
+  const m=trial('ctf',[2,1,2,3]),o=m.objective
+  // Three teams remain, then two. Neither the lead nor the flag matters.
+  o.scores[1]=99
+  m.units=m.units.filter(u=>u.team!==3)
+  m.players[3].count=0
+  step(m)
+  assert.equal(m.winner,null)
+  const [rival]=m.units.filter(u=>u.team===1)
+  place(m,0,rival.x,rival.y)
+  step(m)
+  assert.equal(m.players[1].count,0)
+  assert.equal(m.winner,2)
+  assert.equal(teamScores(m).get(2),0)
+  // The match is over. Nothing moves the score any further.
+  const {ticks}=m
+  step(m)
+  assert.equal(m.ticks,ticks)
+})
+
+test('a match that loses every virus on the same tick stays a draw in Capture the Flag',()=>{
+  const m=trial('ctf')
+  m.units[1].x=m.units[0].x
+  step(m)
+  assert.deepEqual(m.players.map(p=>p.count),[0,0])
+  assert.equal(m.winner,-1)
 })
 
 test('contact pickup after combat, live carrier follows movement and drops before transfer',()=>{

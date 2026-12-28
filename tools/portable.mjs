@@ -13,9 +13,10 @@ const catalogue=inline(['east','world','text'])
 const fieldModules=['boostrules','objectives','strategy','ai','match','boostart','paint']
 const script=inline(['version',...fieldModules,'music','lobby','network','main'])
 // All modules share one scope offline. Parse the result now, so that a name
-// declared in two of them fails the build and not the player's browser.
+// declared in two of them fails the build and not the player's browser. Only
+// a strict block refuses two functions of one name.
 const AsyncFunction=(async()=>{}).constructor
-new AsyncFunction(catalogue+'\nconst catalogue={strings,language}\nconst soundtrack=[];\n'+script)
+new AsyncFunction('"use strict";try{'+catalogue+'\nconst catalogue={strings,language}\nconst soundtrack=[];\n'+script+'\n}catch{}')
 // GitHub Pages lets browsers keep each file for ten minutes. A release key on
 // every module and the stylesheet stops an update from mixing two versions.
 {

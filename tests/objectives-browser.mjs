@@ -92,20 +92,32 @@ async function zoneSignals(){
     const left=m.units.find(u=>u.team===0),right=m.units.find(u=>u.team===1)
     Object.assign(left,{x:a.x-20,y:a.y})
     Object.assign(right,{x:b.x+20,y:b.y})
-    run(CLAIM_TICKS)
+    // The ring outside the dashes fills clockwise in the colour of the team.
+    const arc=async()=>{
+      await sample()
+      const at=k=>{const t=k*2*Math.PI-Math.PI/2;return Array.from(c.getImageData(Math.round(a.x+44*Math.cos(t)),Math.round(a.y+44*Math.sin(t)),1,1).data)}
+      return [.1,.3,.45,.55,.7,.95].map(at)
+    }
+    run(CLAIM_TICKS/2)
+    const half=await arc()
+    run(CLAIM_TICKS/2)
     const owned=await sample(),turning=early
+    const full=await arc()
     right.x=a.x+20
     // Compare the warmest and the whitest moment of the slow golden cycle.
-    run(180-m.ticks)
+    run(360-m.ticks)
     const contested=await sample()
     run(90)
     const pulse=await sample()
-    return {neutral,owned,turning,contested,pulse}
+    return {neutral,owned,turning,contested,pulse,half,full}
   })
   await p.screenshot({path:'.work/contested-zone.png'})
   await p.close()
   console.log('Control point signals',samples)
-  const {neutral,owned,turning,contested,pulse}=samples
+  const {neutral,owned,turning,contested,pulse,half,full}=samples
+  const teal=([r,g,b])=>g>150&&b>130&&r<140
+  assert.deepEqual(half.map(teal),[true,true,true,false,false,false],'half of the capture ring '+JSON.stringify(half))
+  assert.ok(!full.some(teal),'the ring disappears after the capture '+JSON.stringify(full))
   // The first painted frame after a capture is still close to white.
   assert.ok(turning[0]>owned[0][0]+60,'colour eases from '+turning+' to '+owned[0])
   assert.ok(neutral[0].slice(0,3).every(n=>n>210))
@@ -171,7 +183,9 @@ async function match(mode,boosts,offline){
   assert.ok(['win','lose','tied'].includes(state))
   const scores=await meters()
   const summary=await p.innerText('#stats small')
-  if(state!=='tied')assert.equal(Math.max(...scores),100)
+  // Capture the Flag also ends when a single team is left on the field.
+  const wiped=await p.locator('#hud .count.out').count()
+  if(state!=='tied')assert.ok(Math.max(...scores)===100 || mode==='ctf'&&wiped===1,JSON.stringify({scores,wiped}))
   assert.ok(scores.every((score,i)=>summary.includes((i+1)+' · '+score)))
   await p.waitForTimeout(300)
   await shot('finish')

@@ -1,0 +1,141 @@
+// The look of moving marks: rings turn slowly, light runs along a cloth
+// without steps, halos breathe, the white flag turns like any other flag.
+// Paints controlled matches with the real module and reads the pixels.
+import {createRequire} from 'node:module'
+import assert from 'node:assert/strict'
+import {serve} from '../tools/serve.mjs'
+const require=createRequire(import.meta.url)
+const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
+const server=await serve(),browser=await chromium.launch()
+const url='http://127.0.0.1:'+server.address().port+'/?lang=en'
+const errors=[]
+async function open(options={},script){
+  const p=await browser.newPage({viewport:{width:1000,height:600},...options})
+  p.on('pageerror',e=>errors.push(e.message))
+  if(script)await p.addInitScript(script)
+  await p.goto(url)
+  await p.waitForSelector('#play')
+  await p.evaluate(async()=>{
+    const {createMatch,flag}=await import('./match.js'),P=await import('./paint.js')
+    P.prepareTexture()
+    const canvas=document.createElement('canvas')
+    canvas.width=1000;canvas.height=600
+    canvas.style.cssText='position:fixed;inset:0;width:1000px;height:600px;z-index:99'
+    document.body.append(canvas)
+    const c=canvas.getContext('2d',{willReadFrequently:true}),bg=document.createElement('canvas')
+    bg.width=1000;bg.height=600
+    const g=bg.getContext('2d');g.fillStyle='#061727';g.fillRect(0,0,1000,600)
+    const roster=[1,2].map(i=>({role:'manual',team:i,color:i,level:3,temper:3}))
+    window.stand={createMatch,flag,P,c,bg,
+      make(mode,n=0){
+        const m=createMatch(1000,600,3,mode,false,3,3,roster),own=m.units.filter(u=>u.team===0)
+        m.units=Array.from({length:n},(_,i)=>({...own[i%own.length],x:100+i*30,y:300,phase:0}))
+        m.players[0].count=n;m.players[1].count=0
+        return m
+      },
+      pixel:(x,y)=>Array.from(c.getImageData(x,y,1,1).data).slice(0,3),
+      settle:async(m,ms=1200)=>{for(const end=performance.now()+ms;performance.now()<end;await new Promise(requestAnimationFrame))P.paint(c,m,bg)}}
+  })
+  return p
+}
+try{
+  const p=await open()
+  const seen=await p.evaluate(async()=>{
+    const {make,P,c,bg,flag,settle}=stand,out={}
+    // Read the brightness around a ring at two moments and find the shift.
+    const ring=(m,x,y,r)=>{P.paint(c,m,bg);const d=c.getImageData(0,0,1000,600).data
+      return Array.from({length:720},(_,i)=>{const a=i*Math.PI/360,k=(Math.round(y+r*Math.sin(a))*1000+Math.round(x+r*Math.cos(a)))*4;return d[k]+d[k+1]+d[k+2]})}
+    const shift=(m,x,y,r)=>{
+      m.ticks=0;const a=ring(m,x,y,r);m.ticks=30;const z=ring(m,x,y,r)
+      let best=0,score=-1
+      for(let k=-15;k<=15;k++){let v=0;for(let i=0;i<720;i++)v+=a[i]*z[(i+k+720)%720];if(v>score){score=v;best=k}}
+      return best/2
+    }
+    const D=make('domination'),[A,B]=D.objective.points
+    out.left=shift(D,A.x,A.y,34);out.right=shift(D,B.x,B.y,34)
+    const F=make('ctf')
+    out.carrier=shift(F,F.objective.flag.x,F.objective.flag.y,13)
+    // The largest brightness jump between neighbouring pixels of a cloth.
+    const L=make('last',1);L.units[0].x=900;flag(L,0,{x:400,y:300},0)
+    let jump=0,low=999,high=0
+    for(let t=0;t<120;t++){
+      L.ticks+=2;P.paint(c,L,bg)
+      const row=c.getImageData(406,273,22,1).data
+      for(let i=0;i<22;i++){const v=row[i*4+1];low=Math.min(low,v);high=Math.max(high,v);if(i)jump=Math.max(jump,Math.abs(v-row[i*4-3]))}
+    }
+    out.cloth={low,high,jump}
+    const halo=async n=>{const m=make('survival',n),seen=[]
+      await settle(m)
+      for(let i=0;i<150;i++){m.ticks++;P.paint(c,m,bg);seen.push(stand.pixel(100,288)[1])}
+      return Math.max(...seen)-Math.min(...seen)}
+    out.twenty=await halo(20);out.crowd=await halo(25)
+    return out
+  })
+  console.log('Rings, cloth and halos',JSON.stringify(seen))
+  assert.ok(seen.left>0 && seen.right<0 && seen.carrier>0,'left and carrier clockwise, right the other way')
+  assert.ok(seen.cloth.jump<=8 && seen.cloth.high-seen.cloth.low>20,'light moves without steps')
+  assert.equal(seen.twenty,0)
+  assert.ok(seen.crowd>=6)
+
+  // The white flag beside a planted one looks the other way, so both stay
+  // visible. At a rim it swings round its pole over several frames.
+  const white=await p.evaluate(async()=>{
+    const {make,P,c,bg,flag,settle,pixel}=stand,m=make('ctf',1),f=m.objective.flag
+    m.units[0].x=900
+    Object.assign(f,{x:400,y:300})
+    flag(m,0,{x:400,y:300},0)
+    await settle(m,900)
+    const teal=([r,g,b])=>g>r+60&&b>r+40,pearl=([r,g,b])=>Math.min(r,g,b)>150
+    const right=pixel(418,273),left=pixel(382,273)
+    m.players[0].flags.length=0
+    await settle(m,500)
+    // Walk towards the left rim. Follow the free edge of the cloth.
+    const width=()=>{const from=Math.max(0,f.x-40),d=c.getImageData(from,273,f.x-from+41,1).data,pole=f.x-from;let l=pole,r=pole
+      for(let i=0;i<d.length/4;i++)if(Math.min(d[i*4],d[i*4+1],d[i*4+2])>165){l=Math.min(l,i);r=Math.max(r,i)}
+      return r-pole-(pole-l)}
+    f.x=44;await settle(m,700)
+    const reach=[width()]
+    f.x=33
+    for(let i=0;i<30;i++){P.paint(c,m,bg);reach.push(width());await new Promise(requestAnimationFrame)}
+    return {both:teal(right)&&pearl(left)||teal(left)&&pearl(right),right,left,reach}
+  })
+  console.log('White flag',JSON.stringify(white))
+  assert.ok(white.both,'both cloths are visible')
+  const changes=white.reach.slice(1).map((v,i)=>Math.abs(v-white.reach[i]))
+  assert.ok(Math.max(...changes)<=30 && Math.abs(white.reach.at(-1)-white.reach[0])>=30,'the cloth turns gradually')
+  await p.close()
+
+  // Without WebGL 2 the light of the flag still takes the colour of a team.
+  const plain=await open({},()=>{
+    const get=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/.test(kind)?null:get.call(this,kind,...rest)}
+  })
+  const light=await plain.evaluate(async()=>{
+    const {make,settle,pixel}=stand,out=[]
+    for(const player of [null,0]){
+      const m=make('ctf',1)
+      m.units[0].x=900
+      Object.assign(m.objective.flag,{x:400,y:300,player,team:player===null?null:1})
+      await settle(m,1500)
+      out.push(pixel(417,250))
+    }
+    return out
+  })
+  console.log('Plain light',JSON.stringify(light))
+  assert.ok(light[1][2]>light[0][2]+8,'the teal of the carrier shows in the light')
+  await plain.close()
+
+  // The Hunt lesson lights each Queen in the colour of her own colony.
+  const lesson=await open()
+  const tints=await lesson.evaluate(async()=>{
+    const own=Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype,'fillStyle'),seen=[]
+    Object.defineProperty(CanvasRenderingContext2D.prototype,'fillStyle',{get:own.get,set(v){if(this.canvas.width===160&&String(v).startsWith('rgba'))seen.push(v);own.set.call(this,v)}})
+    const canvas=document.createElement('canvas');canvas.width=960;canvas.height=264
+    stand.P.illustrate(canvas,'mode-hunt')
+    Object.defineProperty(CanvasRenderingContext2D.prototype,'fillStyle',own)
+    return seen
+  })
+  assert.deepEqual(tints,['rgba(255,80,126,1)','rgba(79,255,225,1)'])
+  await lesson.close()
+  assert.deepEqual(errors,[])
+}finally{await browser.close();server.close()}

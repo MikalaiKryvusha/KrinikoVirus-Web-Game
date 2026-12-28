@@ -1,6 +1,6 @@
 import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
-import { ZONE_RADIUS } from './objectives.js'
+import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
 // One decision per colony. Intelligence changes reaction and travel estimates.
 export const skill = [
@@ -386,7 +386,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     }
   }
   if(objective?.points){
-    // Let allies take different routes. A point stays captured when vacated.
+    // Let allies take different routes. A zone stays captured when vacated.
     const allies=m.players.filter(p=>p.team===self.team && p.count)
     for(const point of objective.points){
       const travel=eta(distance(point)-ZONE_RADIUS)
@@ -394,12 +394,16 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       const reserved=allies.some(p=>p!==self&&p.flags.some(f=>Math.hypot(f.x-point.x,f.y-point.y)<28))
       const incoming=rivals.some(r=>Math.hypot(r.aim.x-point.x,r.aim.y-point.y)<radius)
       const urgency=!owned && point.team!==null && objective.scores[point.team]>=objective.target-15
-      // An empty zone turns neutral after five seconds. Strong players keep
-      // a stream flowing to it, novices walk away and lose the income.
-      const guard=owned && m.units.some(u=>u.team===id && (u.x-point.x)**2+(u.y-point.y)**2<ZONE_RADIUS**2)
-      const value=owned?(incoming?1.35:.52+(guard?0:foresight*.75)):1.57+risk*.24+(urgency?.6:0)
+      // A zone keeps paying without its viruses. Strong players leave it for
+      // the next goal and come back when a rival starts to take it. Novices
+      // idle there and walk off a capture they have almost finished.
+      const threatened=point.contested || point.claimant!==null && point.claimant!==self.team
+      const held=(1-foresight)*.52+foresight*(threatened?1.4+.4*point.progress:incoming?.9:0)
+      const taking=point.claimant===self.team?point.progress:0
+      const value=owned?held:1.57+risk*.24+(urgency?.6:0)+foresight*.5*taking
+      const stay=owned?1:((point.team===null?1:2)-taking)*CLAIM_TICKS*secondsPerTick
       const rebuild=self.count<60&&sites.length&&!urgency?.95:0
-      consider(point,value-rebuild-(reserved?.65:0),'point',{eta:travel})
+      consider(point,value-rebuild-(reserved?.65:0),'point',{eta:travel,stay})
     }
   }
   if(objective?.flag){

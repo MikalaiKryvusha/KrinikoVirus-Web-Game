@@ -47,7 +47,19 @@ try{
     await clear()
     await p.waitForFunction(()=>+getComputedStyle(document.querySelector('.hudTeam[data-team="3"]')).opacity===1)
     // A flag under the block has the same effect.
-    await p.evaluate(()=>{match.players[0].flags.push({x:match.w*.5,y:20})})
+    // At the very top its cloth is drawn lower than the pole stands.
+    for(const y of [20,1]){
+      await p.evaluate(y=>{match.players[0].flags.push({x:match.w*.5,y})},y)
+      await p.waitForSelector('#clock.veiled')
+      await clear()
+      await p.waitForFunction(()=>!document.querySelector('.veiled'))
+    }
+    // The cloth reaches the clock from the left only while it looks right.
+    const reach=await p.evaluate(()=>{
+      const c=document.querySelector('#clock').getBoundingClientRect(),f=document.querySelector('#field').getBoundingClientRect()
+      return innerHeight>innerWidth?(c.top-f.top)/f.height:(c.left-f.left)/f.width
+    })
+    await p.evaluate(reach=>{match.players[0].flags.push({x:match.w*reach-20,y:30})},reach)
     await p.waitForSelector('#clock.veiled')
     await clear()
     await p.waitForFunction(()=>!document.querySelector('.veiled'))
@@ -128,7 +140,8 @@ try{
     m.units=[]
     let alphas=[]
     const draw=c.drawImage.bind(c)
-    c.drawImage=(...a)=>{if(a.length===5&&a[3]>80&&a[3]<100)alphas.push(c.globalAlpha);draw(...a)}
+    // Translucent flags are composed on a sheet first. Read its size on the field.
+    c.drawImage=(...a)=>{if(a.length===9&&a[7]>80&&a[7]<100)alphas.push(c.globalAlpha);draw(...a)}
     const frames=async n=>{const seen=[];for(let i=0;i<n;i++){alphas=[];m.ticks++;paint(c,m,bg);seen.push(alphas);await new Promise(requestAnimationFrame)}return seen}
     flag(m,0,{x:300,y:200},0);flag(m,1,{x:600,y:200},0)
     const alone=(await frames(30)).flat()

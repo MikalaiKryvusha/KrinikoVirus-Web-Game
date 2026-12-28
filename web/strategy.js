@@ -55,6 +55,8 @@ export function observations(m,id,origin,previous,secondsPerTick,cruise){
 export function routePlan(options,{origin,level,risk,remaining,radius,cruise,left,mode,count}){
   const depth=[1,1,1,2,2,3,3][level-1]
   const discount=[0,0,0,.09,.19,.3,.43][level-1]
+  // Seconds spent at a destination before the next leg.
+  const stop=o=>o.stay??(o.type==='site'?3:1)
   function visit(from,at,path,held){
     let best={value:0,path}
     for(const next of options){
@@ -73,7 +75,7 @@ export function routePlan(options,{origin,level,risk,remaining,radius,cruise,lef
         if(held?.berserk>time)extra+=.22
       }
       if(next.type==='site' && held?.fertility>time)extra+=.65
-      const stay=next.type==='site'?3:1
+      const stay=stop(next)
       const value=next.value+extra-(time-at)*.045
       const route=[...path,next]
       const future=route.length<depth?visit(next.point,time+stay,route,collect(held,next,time)):{value:0,path:route}
@@ -91,7 +93,7 @@ export function routePlan(options,{origin,level,risk,remaining,radius,cruise,lef
   for(const first of options){
     const path=[first]
     const future=depth>1 && first.type!=='retreat' && first.type!=='hold'
-      ? visit(first.point,first.eta+(first.type==='site'?3:1),path,collect(null,first,first.eta))
+      ? visit(first.point,first.eta+stop(first),path,collect(null,first,first.eta))
       : {value:0,path}
     const merit=first.score+future.value
     if(!best||merit>best.merit)best={merit,path:future.path}
