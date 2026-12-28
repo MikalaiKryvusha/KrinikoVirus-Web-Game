@@ -1,4 +1,4 @@
-// [TESTED: 2026-12-28 · Chromium, testcases/reports/2026-12-28_160.md]
+// [TESTED: 2026-12-28 · Chromium, testcases/reports/2026-12-28_161.md]
 // Swipe the player itself and its controls on the live stage.
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
@@ -22,12 +22,6 @@ try{
     })
     const cdp=await p.context().newCDPSession(p)
     const card=p.locator('#player')
-    let resume
-    const gate=new Promise(resolve=>{resume=resolve})
-    if(!rotated && !process.argv.includes('--public'))await p.route('**/glass_slide_skirmish.mp3',async route=>{
-      await gate
-      await route.continue()
-    },{times:1})
     async function swipe(selector,dx,dy=0,cancel=false){
       await p.waitForTimeout(540)
       const box=await p.locator(selector).boundingBox()
@@ -49,10 +43,10 @@ try{
       assert.equal(await p.evaluate(()=>window.fieldTouches),0)
     }
     await p.goto(root+'?lang=ru')
-    await p.waitForSelector('#player[data-size=small]:not([inert])')
     await p.tap('#fullscreen')
+    await p.waitForSelector('#player.playing[data-size=small]:not([inert])')
     if(!rotated && !process.argv.includes('--public')){
-      // Start on a star, let playback begin mid-swipe and release outside.
+      // Start on a star, rebuffer mid-swipe and release outside.
       await p.tap('#openPlayer')
       await p.waitForTimeout(300)
       const box=await p.locator('#cardStars button:nth-child(4)').boundingBox()
@@ -61,12 +55,44 @@ try{
       }]})
       await finger('touchStart',0,0)
       await finger('touchMove',-10,0)
-      resume()
-      await p.waitForSelector('#player.playing')
+      await p.evaluate(()=>new Promise(resolve=>{
+        recording.addEventListener('playing',()=>resolve(),{once:true})
+        recording.currentTime+=.2
+      }))
       await finger('touchMove',-130,65)
       await finger('touchEnd')
       await card.waitFor({state:'hidden',timeout:1450})
+      await p.evaluate(()=>{recording.currentTime+=.2})
+      await p.waitForTimeout(600)
+      assert.equal(await card.isVisible(),false)
       assert.equal(await p.locator('#cardStars .lit').count(),3)
+      // Recall and dismiss a pending battle track before its first byte.
+      for(const change of [null,'#skip','#cardStars button:nth-child(3)']){
+        let release
+        const hold=new Promise(resolve=>{release=resolve})
+        await p.route('**/cold_iron_maneuver.mp3',async route=>{
+          await hold
+          await route.continue()
+        },{times:1})
+        await p.reload()
+        for(const id of ['play','time','begin','action'])await p.tap('#'+id)
+        assert.equal(await card.isVisible(),false)
+        await p.keyboard.press('m')
+        await card.waitFor()
+        assert.equal(await p.innerText('#trackTitle'),'Cold Iron Maneuver')
+        if(change){
+          await p.tap('#openPlayer')
+          await p.tap(change)
+        }
+        await swipe(change?'#skip':'#openPlayer',-38)
+        await card.waitFor({state:'hidden',timeout:1450})
+        release()
+        await p.waitForFunction(()=>window.recording?.currentTime>.5)
+        assert.equal(await card.isVisible(),false,'download undid a swipe after '+change)
+      }
+      // The final case deliberately excluded the song used by the preview.
+      assert.equal(await p.evaluate(()=>localStorage.getItem('kv.stars.cold_iron_maneuver')),'0')
+      await p.evaluate(()=>localStorage.removeItem('kv.stars.cold_iron_maneuver'))
       await p.reload()
       await p.waitForSelector('#player[data-size=small]:not([inert])')
     }

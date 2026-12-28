@@ -53,9 +53,9 @@ async function settled(p,scene){
 try{
   const blocked=await open(true)
   await blocked.waitForFunction(()=>window.denied)
-  await blocked.hover('#player')
-  assert.equal(await blocked.getAttribute('#player','data-size'),'small')
-  await blocked.click('#openPlayer')
+  assert.equal(await blocked.isVisible('#player'),false)
+  await blocked.click('#fullscreen')
+  await blocked.waitForSelector('#player.playing[data-size=small]:not([inert])')
   await settled(blocked,'menu')
   await blocked.close()
   const preview=await open(false,true)

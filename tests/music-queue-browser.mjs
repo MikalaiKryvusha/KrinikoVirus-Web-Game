@@ -1,4 +1,4 @@
-// [TESTED: 2026-12-28 · Chromium, testcases/reports/2026-12-28_160.md]
+// [TESTED: 2026-12-28 · Chromium, testcases/reports/2026-12-28_161.md]
 // Observe the public album at the transfer and playback boundaries.
 // The control cases delay real MP3s. No game state is injected.
 import {createRequire} from 'node:module'
@@ -15,13 +15,26 @@ const root=live?'https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/':'http
 const browser=await chromium.launch({args:['--mute-audio']})
 const errors=[]
 const bytes=soundtrack.map(t=>statSync('web/'+t.url).size)
-async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments}={}){
+async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments,corruptTheme,stall}={}){
   const p=await browser.newPage({viewport:{width:853,height:533},locale:'en',hasTouch:true,isMobile:true})
-  p.setDefaultTimeout(live?90000:12000)
+  p.setDefaultTimeout(stall?205000:live||slow?95000:12000)
   p.on('pageerror',err=>errors.push(err.message))
   const names=[],inFlight=new Set()
   let peak=0,release
   const gate=new Promise(resolve=>{release=resolve})
+  if(corruptTheme){
+    const mp3=readFileSync('web/'+soundtrack[0].url)
+    await p.route('**/glass_slide_skirmish.mp3',async route=>{
+      corruptTheme.push(route.request().headers().range??'initial')
+      if(corruptTheme.length===1)return route.fulfill({contentType:'audio/mpeg',body:mp3.subarray(0,12345)})
+      if(corruptTheme.length===2)return route.abort('failed')
+      if(corruptTheme.length===3)return route.fulfill({status:206,contentType:'audio/mpeg',
+        headers:{'Content-Range':'bytes 12345-'+(mp3.length-1)+'/'+mp3.length},body:Buffer.alloc(mp3.length-12345)})
+      assert.equal(await p.isVisible('#boot'),true)
+      assert.equal(await p.isVisible('#play'),false)
+      await route.continue()
+    })
+  }
   if(fragments){
     const mp3=readFileSync('web/'+soundtrack[1].url)
     await p.route('**/cold_iron_maneuver.mp3',async route=>{
@@ -68,10 +81,16 @@ async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments
     if(muted)localStorage.setItem('kv.musicPaused','yes')
     for(const id of exclude)localStorage.setItem('kv.stars.'+id,'0')
     window.album=[]
+    window.transfers=[]
+    const request=window.fetch
+    window.fetch=(url,options)=>{
+      if(String(url).endsWith('.mp3'))transfers.push({url,priority:options.priority,menu:!!performance.getEntriesByName('menu-ready').length})
+      return request(url,options)
+    }
     const make=URL.createObjectURL.bind(URL)
     URL.createObjectURL=blob=>{
       const url=make(blob)
-      album.push({url,bytes:blob.size})
+      album.push({url,bytes:blob.size,at:performance.now()})
       return url
     }
     window.Audio=class extends Audio{
@@ -79,6 +98,14 @@ async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments
     }
   },{muted,exclude:exclude?[exclude].flat():[]})
   await p.goto(root+'?lang=en',{waitUntil:'domcontentloaded'})
+  if(disconnected){
+    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('.mp3')))
+    assert.ok(await p.isVisible('#boot'))
+    assert.equal(await p.isVisible('#play'),false)
+    assert.deepEqual(names,['glass_slide_skirmish.mp3'])
+    disconnected=false
+    await p.evaluate(()=>window.dispatchEvent(new Event('online')))
+  }
   await p.waitForSelector('#play')
   async function loaded(n){await p.waitForFunction(n=>album.length>=n,n)}
   async function playing(index){
@@ -90,25 +117,51 @@ async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments
     await loaded(8)
     const data=await p.evaluate(()=>({
       ready:performance.getEntriesByName('menu-ready')[0].startTime,
-      first:Math.min(...performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.mp3')).map(r=>r.startTime)),
+      first:album[0],transfers,
       sizes:album.map(t=>t.bytes)
     }))
-    assert.ok(Number.isFinite(data.first)&&data.first>=data.ready,JSON.stringify(data))
+    assert.equal(data.first.bytes,bytes[0])
+    assert.ok(data.first.at<=data.ready)
+    for(const {url,priority,menu} of data.transfers){
+      const theme=url===soundtrack[0].url
+      assert.equal(priority,theme?'high':'low')
+      assert.equal(menu,!theme,url)
+    }
     assert.deepEqual(data.sizes.sort(),[...bytes].sort())
     assert.equal(peak,1,'MP3 transfers overlapped')
     assert.equal(names.length,attempts)
-    console.log('Album',data.sizes.length,'peak',peak,'requests',names.length,'first request after menu',Math.round(data.first-data.ready),'ms')
+    console.log('Album',data.sizes.length,'peak',peak,'requests',names.length,'theme ready before menu by',Math.round(data.ready-data.first.at),'ms')
   }
-  return {p,release,names,loaded,playing,finish,reconnect:async()=>{
-    disconnected=false
-    await p.evaluate(()=>window.dispatchEvent(new Event('online')))
-  }}
+  return {p,release,names,loaded,playing,finish}
 }
 async function battle(p){
   for(const id of ['play','time','begin','action'])await p.tap('#'+id)
   await p.waitForSelector('#stage[data-state=play]')
 }
 try{
+  if(!live && process.argv.includes('--stall')){
+    const [normal]=server.listeners('request')
+    const ranges=[]
+    server.removeListener('request',normal)
+    server.on('request',(req,res)=>{
+      if(req.url==='/'+soundtrack[0].url){
+        ranges.push(req.headers.range??'initial')
+        if(ranges.length===1){
+          res.writeHead(200,{'Content-Type':'audio/mpeg'})
+          return res.write(readFileSync('web/'+soundtrack[0].url).subarray(0,8192))
+        }
+      }
+      normal(req,res)
+    })
+    const start=Date.now()
+    const {p,playing,finish}=await open({stall:true})
+    await playing(0)
+    assert.ok(Date.now()-start>=180000)
+    assert.deepEqual(ranges,['initial','bytes=8192-'])
+    console.log('Three-minute stall recovered after',Date.now()-start,'ms',ranges)
+    await finish(9)
+    await p.close()
+  }
   if(!live && process.argv.includes('--slow')){
     const {p,playing,names}=await open({slow:true})
     p.setDefaultTimeout(95000)
@@ -135,6 +188,15 @@ try{
     await p.close()
   }
   if(!live){
+    {
+      const corruptTheme=[]
+      const {p,finish,playing}=await open({corruptTheme})
+      await playing(0)
+      await finish(11)
+      assert.deepEqual(corruptTheme,['initial','bytes=12345-','bytes=12345-','initial'])
+      console.log('Menu remained closed through range retry and wrong digest',corruptTheme)
+      await p.close()
+    }
     {
       const {p,loaded,finish,playing}=await open({hold:1,exclude:soundtrack.slice(1,7).map(t=>t.id)})
       await loaded(1)
@@ -202,13 +264,14 @@ try{
       await p.close()
     }
     for(const fail of [undefined,1]){
-      const {p,playing,reconnect,names}=await open({disconnected:true,fail})
-      await p.waitForFunction(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.mp3')).length>=8)
-      assert.equal(names.length,8)
+      const {p,playing,release,loaded}=await open({disconnected:true,fail,hold:fail===1?2:1})
+      await loaded(1)
       await battle(p)
-      await reconnect()
+      assert.equal(await p.isVisible('#player'),false)
+      release()
       await playing(fail===1?2:1)
-      console.log('Recovered from a fully offline first pass during play, failed again:',fail??'none')
+      await p.waitForSelector('#player.playing:not([inert])')
+      console.log('Recovered from offline startup, battle failure:',fail??'none')
       await p.close()
     }
     {
@@ -227,6 +290,7 @@ try{
       await battle(p)
       await p.waitForFunction(()=>document.querySelector('#clock').textContent==='4:59')
       assert.ok(await p.evaluate(()=>!latest.src))
+      assert.equal(await p.isVisible('#player'),false)
       release()
       await playing(1)
       await finish()
@@ -241,6 +305,7 @@ try{
       const note=p.locator('.musicEntry > button').last()
       await note.tap()
       assert.equal(await p.textContent('#trackTitle'),'Cold Logic of War')
+      assert.equal(await p.isVisible('#player'),false)
       await note.tap()
       release()
       await finish(9)

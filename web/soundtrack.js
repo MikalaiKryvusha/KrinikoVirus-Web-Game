@@ -1,4 +1,4 @@
-// The site queues these MP3s after startup. The offline builder inlines the same files.
+// The first recording loads during startup. The offline builder inlines all eight.
 export const soundtrack = [
   ['glass_slide_skirmish',3270358,'b4d3e88d71139221246769f206033ae242d7b53632bfe7169592e06bbfddd4c1'],
   ['cold_iron_maneuver',2229640,'5a4691b0ec614a36da692120d36317a4384a60c3ebc419ec112d1cc40b3f40fc'],

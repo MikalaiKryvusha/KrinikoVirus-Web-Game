@@ -18,6 +18,7 @@ const page=playlist=>load('index.html')
   .replace(/  <link rel="modulepreload"[^>]+>\n/g,'')
   .replace('<link rel="stylesheet" href="style.css" media="print" id="skin">',()=>'<style>'+load('style.css')+'</style>')
   .replace("const catalogue=await import('./text.js')",()=>catalogue+'\nconst catalogue={strings,language}')
+  .replace("import('./music.js').then(m=>m.prepareTheme())","null")
   .replace("await import('./main.js')",()=>"const soundtrack="+JSON.stringify(playlist)+";\n"+script)
 mkdirSync('dist',{recursive:true})
 // Standalone design preview. Keep it outside web/ and the game downloads.
