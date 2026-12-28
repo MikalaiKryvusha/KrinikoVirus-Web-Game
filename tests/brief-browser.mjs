@@ -14,7 +14,7 @@ try{
     const errors=[]
     p.on('pageerror',err=>errors.push(err))
     await p.goto(url)
-    for(const mode of ['last','time','kills','growth','survival']){
+    for(const mode of ['last','time','domination','ctf','growth','survival']){
       await p.tap('#play')
       const title=await p.innerText('#'+mode+' strong')
       if(mode==='time'){
@@ -22,8 +22,8 @@ try{
         assert.equal(await p.textContent('#time small'),'5:00')
       }
       await p.tap('#'+mode)
-      assert.equal(await p.isVisible('#minutes'),mode!=='last')
-      if(mode!=='last'){
+      assert.equal(await p.isVisible('#minutes'),!['last','ctf','domination'].includes(mode))
+      if(!['last','ctf','domination'].includes(mode)){
         assert.equal(await p.inputValue('#minutes'),'5')
         assert.deepEqual(await p.locator('#minutes option').evaluateAll(a=>a.map(e=>Number(e.value))),[1,2,3,4,5,6,7,8,9,10])
       }
@@ -35,13 +35,13 @@ try{
       assert.equal(await p.locator('#overlay button:visible').count(),1)
       assert.equal(await p.textContent('#action'),locale==='ru-RU'?'НАЧАТЬ':'START')
       assert.equal(await p.locator('#hint,#foot').count(),0)
-      const time=mode==='last'?'0:00':'5:00'
+      const time=['last','ctf','domination'].includes(mode)?'0:00':'5:00'
       if(mode==='time')assert.match(await p.textContent('#controlRule'),/5:00$/)
       const count=mode==='survival'?'12':'110'
       assert.equal(await p.textContent('#clock'),time)
       assert.equal(await p.textContent('#mine'),count)
       assert.ok(await p.locator('#overlay').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-      await p.waitForTimeout(mode==='last'?3300:250)
+      await p.waitForTimeout(['last','ctf','domination'].includes(mode)?3300:250)
       assert.equal(await p.textContent('#clock'),time)
       assert.equal(await p.textContent('#mine'),count)
       await p.tap('#action')
@@ -51,7 +51,7 @@ try{
       await p.tap('#back')
     }
     assert.deepEqual(errors,[])
-    console.log('Five rules, paused opening and confirmation',width,height,locale)
+    console.log('Six rules, paused opening and confirmation',width,height,locale)
     await p.close()
   }
 }finally{

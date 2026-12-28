@@ -76,21 +76,21 @@ try{
     assert.equal(await grid.evaluate(el=>el.scrollTop),0)
     await p.tap('#action')
     const toggle=p.getByRole('switch',{name:locale==='ru-RU'?'Бусты':'Boosts'})
-    for(const [mode,enabled] of [['kills',true],['growth',true],['survival',true],['time',true],['last',true],['kills',false]]){
+    for(const [mode,enabled] of [['domination',true],['ctf',true],['growth',true],['survival',true],['time',true],['last',true],['domination',false]]){
       await p.tap('#play')
       await p.tap('#'+mode)
-      if(mode==='kills'){
+      if(mode==='domination'){
         assert.equal(await toggle.isChecked(),!enabled)
         await toggle.tap()
       }
       assert.equal(await toggle.isChecked(),enabled)
       assert.ok(await p.locator('#home').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-      if(enabled&&mode==='kills')await capture(p,'setup'+width)
+      if(enabled&&mode==='domination')await capture(p,'setup'+width)
       await p.tap('#begin')
       assert.equal(await p.isVisible('#boostRules'),false)
       assert.equal(await p.getAttribute('#hud','data-boosts'),String(enabled))
       assert.ok(await p.locator('#overlay').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
-      if(enabled&&mode==='kills')await capture(p,'brief'+width)
+      if(enabled&&mode==='domination')await capture(p,'brief'+width)
       await p.tap('#action')
       await p.waitForSelector('#stage[data-state=play]')
       await p.tap('#pause')

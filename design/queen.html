@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Королева · Krinik-O-Virus</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#030d19;color:#e3f5ff;font:600 16px system-ui}
+canvas{display:block;width:100vw;height:100dvh;object-fit:contain}
+header,footer{position:absolute;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:12px}
+header{top:4%;font-size:clamp(18px,4vw,36px);color:#ffe997;text-shadow:0 2px 6px #07111c}
+footer{bottom:4%;flex-wrap:wrap;gap:8px}button{border:1px solid #618799;color:inherit;background:#051827ef;
+font:inherit;font-size:clamp(11px,2.1vw,16px);border-radius:16px;padding:10px 14px;cursor:pointer}
+button[aria-pressed=true]{color:#87fff3;border-color:currentColor}
+</style>
+<canvas id="scene" width="1280" height="720"></canvas>
+<header>Королева</header>
+<footer>
+  <button id="colour">Цвет колонии</button>
+  <button id="dense" aria-pressed="true">720 вирусов</button>
+  <button id="shield" aria-pressed="false">Иммунитет</button>
+</footer>
+<script type="module">
+import {createMatch,step,flag,randomSource,CAP} from './match.js'
+import {paint,backdrop} from './paint.js'
+const el=id=>document.getElementById(id)
+const c=el('scene').getContext('2d')
+const bg=backdrop(1280,720,false),blank=document.createElement('canvas')
+const random=randomSource(8423)
+const m=createMatch(1280,720,101,'growth',false,4,3,null,true,10)
+m.boosts.next=m.nextSite=Infinity
+m.units=[]
+for(const p of m.players)p.count=0
+function populate(team,count,x,y){
+  for(let i=0;i<count;i++){
+    const a=2*Math.PI*random(),r=Math.sqrt(random())*124
+    m.units.push({team,x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,vx:0,vy:0,alive:true,phase:a})
+    m.players[team].count++
+  }
+  flag(m,team,{x,y})
+}
+populate(0,CAP,640,360)
+populate(1,1,1180,660)
+// Keep the preview population stable. Only the positions and the selector
+// stand in for the future mode. Motion uses the same engine as the game.
+for(const effects of m.boosts.effects)effects.reserve={until:Infinity,from:-100}
+let queen=m.units[Math.floor(random()*CAP)]
+let dense=true,protectedQueen=false
+function toggle(id,on){el(id).setAttribute('aria-pressed',String(on))}
+el('colour').onclick=()=>m.players[0].color=m.players[0].color%8+1
+el('dense').onclick=()=>{dense=!dense;toggle('dense',dense)}
+el('shield').onclick=()=>{
+  protectedQueen=!protectedQueen
+  toggle('shield',protectedQueen)
+  if(protectedQueen)m.boosts.effects[0].immunity={from:-100,until:Infinity}
+  else delete m.boosts.effects[0].immunity
+}
+const queenUnit={team:0,x:0,y:0,phase:0}
+const camera={...m,players:m.players.map(p=>({...p,flags:[]}))}
+function frame(){
+  step(m)
+  if(!queen.alive)queen=m.units.find(u=>u.team===0)
+  camera.ticks=m.ticks
+  camera.units=m.units.filter((u,i)=>u.team===0&&u!==queen&&(dense||i<110))
+  c.setTransform(1,0,0,1,0,0)
+  c.drawImage(bg,0,0)
+  c.save()
+  c.translate(640,360);c.scale(1.7,1.7);c.translate(-640,-360)
+  paint(c,camera,blank)
+  c.translate(queen.x,queen.y)
+  const pulse=Math.sin(m.ticks/30)
+  const light=c.createRadialGradient(0,0,9,0,0,60+4*pulse)
+  for(const [at,col] of [[0,'#fff6a8'],[.27,'#ffde5ee0'],[.51,'#ffb10098'],[1,'#ffab0300']])light.addColorStop(at,col)
+  c.fillStyle=light;c.fillRect(-65,-65,130,130)
+  c.strokeStyle='#ffeb98';c.lineWidth=1.6;c.shadowBlur=14;c.shadowColor='#ffbc00'
+  c.beginPath();c.arc(0,0,23+pulse,0,Math.PI*2);c.stroke()
+  c.shadowBlur=0
+  for(let j=0;j<12;j++){
+    const a=j*2.4+m.ticks/140,r=29+8*Math.sin(a*3+m.ticks/50)
+    c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,1+.6*Math.sin(a*3),0,2*Math.PI)
+    c.fillStyle='#ffeb9d';c.fill()
+  }
+  c.scale(3.2,3.2)
+  paint(c,{...camera,units:[queenUnit]},blank)
+  c.restore()
+  requestAnimationFrame(frame)
+}
+frame()
+</script>
+</html>

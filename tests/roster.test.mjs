@@ -130,23 +130,26 @@ test('a lone survivor and a pair reproduce by two seconds, even after a dry spel
   }
 })
 
-test('hunt counts confirmed kills, bloom counts survivors and hunt ties use living units',()=>{
-  const m=game(roster([1,1,2,3]),'kills',2)
+test('Domination ranks teams once and ignores kill and population advantages',()=>{
+  const m=game(roster([1,1,2,3]),'domination')
   m.players[0].kills=7
   m.players[1].kills=5
   m.players[2].kills=14
   m.players[3].kills=10
+  m.objective.scores[1]=1
+  m.objective.scores[2]=99
   m.ticks=7199
   assert.equal(outcome(m),null)
-  m.ticks++
+  m.objective.scores[2]=100
   assert.equal(outcome(m),2)
-  m.players[2].kills=12
-  assert.equal(outcome(m),1)
+  m.objective.scores[1]=100
+  assert.equal(outcome(m),-1)
   m.players[2].count=220
   assert.equal(outcome(m),-1)
-  m.mode='growth'
-  m.players[3].count=221
-  assert.equal(outcome(m),3)
+  const bloom=game(roster([1,1,2,3]),'growth',2)
+  bloom.ticks=7200
+  bloom.players[3].count=221
+  assert.equal(outcome(bloom),3)
 })
 
 test('survival keeps the best uninterrupted stretch at both thresholds',()=>{
@@ -171,7 +174,7 @@ test('survival keeps the best uninterrupted stretch at both thresholds',()=>{
 
 test('all timed modes start at five minutes and accept 1 through 10 whole minutes',()=>{
   const api=createSession()
-  for(const mode of ['time','kills','growth','survival']){
+  for(const mode of ['time','growth','survival']){
     assert.equal(api('start',{mode}).limitSeconds,300)
     for(let minutes=1;minutes<=10;minutes++){
       const m=game(roster([1,2]),mode,minutes)
@@ -191,7 +194,7 @@ test('all timed modes start at five minutes and accept 1 through 10 whole minute
 })
 
 test('each mode runs from a fresh API session against three bots and resolves',()=>{
-  for(const mode of ['last','time','kills','growth','survival']){
+  for(const mode of Object.keys(modeSeconds)){
     const api=createSession()
     const seats=roster([1,2,1,2])
     let view=api('start',{roster:seats,seed:320,mode})
@@ -199,7 +202,7 @@ test('each mode runs from a fresh API session against three bots and resolves',(
     for(let i=0;i<10&&view.result==='playing';i++)view=api('advance',{seconds:90})
     assert.notEqual(view.result,'playing',mode)
     assert.ok(view.seconds>0)
-    if(mode!=='last')assert.ok(view.seconds<=modeSeconds[mode])
+    if(modeSeconds[mode])assert.ok(view.seconds<=modeSeconds[mode])
     console.log(mode,view.seconds,view.winnerTeam)
   }
 })

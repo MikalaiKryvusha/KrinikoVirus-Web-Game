@@ -58,6 +58,30 @@ try{
   const p=await browser.newPage({viewport:{width:1280,height:720}})
   await p.goto(url)
   await p.waitForSelector('#play')
+  // Measure the actual death ink on a transparent field. Repeated hits
+  // may overlap, but must never increase the radius of a single ring.
+  const deaths=await p.evaluate(async()=>{
+    const {paint}=await import('./paint.js')
+    const canvas=document.createElement('canvas'),bg=canvas.cloneNode()
+    const c=canvas.getContext('2d')
+    function sample(age,collision,count){
+      c.clearRect(0,0,100,100)
+      const effect={x:50,y:50,team:0,age,collision}
+      paint(c,{ticks:0,w:100,h:100,players:[{color:1,flags:[]}],units:[],sites:[],effects:Array(count).fill(effect)},bg)
+      const data=c.getImageData(0,0,100,100).data
+      let peak=0,radius=0
+      for(let i=0;i<10000;i++){
+        const a=data[4*i+3]
+        peak=Math.max(peak,a)
+        if(a)radius=Math.max(radius,Math.hypot(i%100-49.5,Math.floor(i/100)-49.5))
+      }
+      return {peak,radius}
+    }
+    return [sample(0,true,1),sample(.12,true,1),sample(.2,false,1),sample(.21,true,72),sample(.25,true,1)]
+  })
+  console.log('Death ink',deaths)
+  assert.ok(deaths[0].peak<=140&&deaths[0].peak>deaths[1].peak&&deaths[1].peak>deaths[2].peak)
+  assert.ok(deaths[2].peak>0&&deaths[3].radius<=11&&deaths[4].peak===0)
   await p.click('#settings')
   // Render the same frame at five adjacent deadlines. Detect actual
   // drawing changes, including the steady reduced-motion outline.

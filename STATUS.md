@@ -1,6 +1,8 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-28 18:07 +03:00. ❓ Awaiting owner review. [Domination](ideas/03_domination.md) and [Hunt scoring](interviews/interview_007_hunt.md) are local proposals only. The owner asked to explore other mechanics and identify the Unreal Tournament mode. No replacement selected.
+[AI] 2026-12-28 18:56 +03:00. Local **1.4.0 (92)** has six modes. [Domination and Capture the Flag](testcases/reports/2026-12-28_objectives.md) use the team meters. The former kill contest is gone. [Queen](ideas/04_mutant.md) is a separate visual study, awaiting future Hunt rules. Open dist/Krinik-O-Virus.html or dist/Queen.html after the build. Live service and downloads remain on 78. When authorized, update rooms/worker.mjs before the new client. Existing public rooms do not advertise supportsObjectives.
+
+The [owner's scoring and appearance decisions](GOAL.md) supersede earlier drafts. Review decay and time spent playing after the last rival dies. Keep any respawn change for discussion. The local room probes are `node tests/online-browser.mjs --local --boosts --domination` and `node tests/online-browser.mjs --local --ctf`. Historical Hunt probes need the v1.4.0 tag. GitHub Topics are set. Use gh for GitHub operations.
 
 [AI] 2026-12-28 18:04 +03:00. [Play 1.4.0 (78)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Release and downloads](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.4.0) · [Verification](testcases/reports/2026-12-28_140.md) · [Copy review](homeworks/03_release_140_copy.md).
 
@@ -20,7 +22,7 @@ The tag points to fe0b06f. GitHub Pages serves the exact web/ tree at 3d1dea3. T
 
 [AI] The [epic](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/1) and [milestone](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) are closed. All 16 issues have results. Game source bca6ba3, tag v1.2.0 at d789183, Pages 62f0943, public room service version 5, verification a598d11. [History](PROJECT_HISTORY.md) contains the delivery instructions. No active bug files or pending deployment.
 
-## Current game
+## Public game at build 78
 
 - [Build and controls](tools/README.md) · [Goal](GOAL.md) · [File map](PROJECT_STRUCTURE_EXTERNAL_MAP.md) · [Rules](HOUSE_RULES.md).
 - Timed modes allow 1–10 minutes, default 5. The host chooses. Room state, replay, CLI, MCP and JS share the limit. Last standing has no deadline.
@@ -28,7 +30,7 @@ The tag points to fe0b06f. GitHub Pages serves the exact web/ tree at 3d1dea3. T
 - Seven AI levels, five temperaments. Strong bots can anticipate movements, remember observed appearances, plan three destinations ahead and split a colony with two flags. No access to hidden site lifetimes or future spawns. See [the updated control requirements](plans/04_roster.md).
 - Eight selected recordings. Separate menu and results themes, six battle tracks. Never include the private library. The public website consists of web/ alone. Service code is in rooms/worker.mjs.
 
-## Where to continue
+## Prior balance baseline at build 71
 
 [OWNER] 2026-12-28 15:24 +03:00 · «Погоняй плейтесты, поищи имбаланс». «Обсудим».
 

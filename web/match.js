@@ -1,14 +1,15 @@
 import { decide, skill } from './ai.js'
 import { rememberArrival } from './strategy.js'
 import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
-export const STEP = 1 / 60
+import { createObjective, updateObjective, objectiveView, OBJECTIVE_TARGET, TICKS_PER_SECOND } from './objectives.js'
+export const STEP = 1 / TICKS_PER_SECOND
 export const MAX_FLAGS = 10
 export const CRUISE = 30
 export const CAP = 720
 export const DEFAULT_MINUTES=5
 export const MAX_MINUTES=10
 const standardTime=DEFAULT_MINUTES*60
-export const modeSeconds={last:0,time:standardTime,kills:standardTime,growth:standardTime,survival:standardTime}
+export const modeSeconds={last:0,time:standardTime,domination:0,ctf:0,growth:standardTime,survival:standardTime}
 export const SMALL_LIMIT=20
 export const INITIAL = 110
 export const FIRST_SITE = 180
@@ -19,6 +20,7 @@ const spawnChance = [6,26,46,68].map(mean=>1-Math.exp(-STEP/mean))
 export const RADIUS = 82
 export const GROWTH_WAIT = 2
 export const HALF_LIFE = 38
+export const DEATH_SECONDS = .24
 const CONTACT_DISTANCE = 12
 const PHOBIA_RANGE = 44
 const PHOBIA_SPEED = 75
@@ -117,7 +119,7 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
   }))
   const m={w,h,capacity:CAP,mode,limitSeconds,players,human:players.findIndex(p=>p.role==='human'),
     random:randomSource(seed),units:[],sites:[],ticks:0,nextSite:FIRST_SITE,boosts:null,
-    sightings:{sites:[],items:[]},
+    sightings:{sites:[],items:[]},objective:createObjective(mode,players,w,h),
     siteRandom:randomSource(Math.imul(seed,2654435761)),spawned:0,winner:null,effects:[],
     grid:new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
     chain:new Int32Array(CAP*players.length)}
@@ -142,7 +144,8 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
 
 export function metric(m,p) {
   switch(m.mode){
-    case 'kills':return p.kills
+    case 'domination':
+    case 'ctf':return m.objective.scores[p.team]
     case 'growth':return p.count
     case 'survival':return p.longest
     default:return score(p)
@@ -150,6 +153,7 @@ export function metric(m,p) {
 }
 
 export function teamScores(m) {
+  if(m.objective)return new Map(m.players.map(p=>[p.team,metric(m,p)]))
   const values=new Map()
   for(const p of m.players){
     const value=metric(m,p),prev=values.get(p.team)??0
@@ -164,14 +168,22 @@ export function outcome(m) {
     if(team!==null && team!==p.team) contested=true
     team=p.team
   }
+  if(m.objective){
+    let winner=null
+    for(const id in m.objective.scores)if(m.objective.scores[id]>=OBJECTIVE_TARGET){
+      if(winner!==null)return -1
+      winner=Number(id)
+    }
+    // Both new modes end at the score target. A surviving team still
+    // needs to secure the objective. Total extinction leaves a draw.
+    return winner??(team===null?-1:null)
+  }
   if(contested && (!m.limitSeconds||m.ticks<m.limitSeconds/STEP))return null
   if(m.mode==='last')return team??-1
-  let best=-1,extra=-1,result=-1
+  let best=-1,result=-1
   for(const [id,value] of teamScores(m)){
-    // Mutual kills can leave two opposing teams exactly level.
-    const living=m.mode==='kills'?m.players.reduce((n,p)=>p.team===id?n+p.count:n,0):0
-    if(value>best || (value===best && living>extra)){best=value;extra=living;result=id}
-    else if(value===best && living===extra)result=-1
+    if(value>best){best=value;result=id}
+    else if(value===best)result=-1
   }
   return result
 }
@@ -215,7 +227,7 @@ function botTurn(m,player) {
   const sites=m.sites.map(({x,y})=>({x,y}))
   const boosts=m.boosts && {effects:m.boosts.effects,item:m.boosts.item}
   const plan={}
-  const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings},
+  const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings,objective:objectiveView(m)},
     RADIUS,CRUISE,player.id,STEP,plan)
   player.plan=plan
   if(target){
@@ -534,7 +546,7 @@ export function step(m) {
   if (m.winner !== null) return
   m.ticks++
   for (const e of m.effects) e.age += STEP
-  m.effects = m.effects.filter(e => e.age < .42)
+  m.effects = m.effects.filter(e => e.age < DEATH_SECONDS)
   updateSites(m)
   for(const p of m.players)if(p.role==='ai' && p.count && m.ticks>=p.nextBot)botTurn(m,p)
   const n = m.units.length, weights = []
@@ -575,6 +587,7 @@ export function step(m) {
   collide(m)
   if(m.boosts)resolveBoost(m)
   if(m.units.length!==m.players.reduce((n,p)=>n+p.count,0))m.units=m.units.filter(u=>u.alive)
+  if(m.objective)updateObjective(m)
   if(m.mode==='survival')for(const p of m.players){
     p.streak=p.count>0 && p.count<=SMALL_LIMIT ? p.streak+1 : 0
     p.longest=Math.max(p.longest,p.streak)

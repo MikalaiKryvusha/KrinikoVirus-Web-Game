@@ -10,6 +10,11 @@ export function serve(port=0, allowed=()=>true, fixtures=null) {
   const server=createServer(async (req,res)=>{
     if (!allowed(req)) return res.writeHead(403).end()
     const path=req.url.split('?')[0]
+    if(fixtures && path==='/queen.html'){
+      const body=await readFile(new URL('../design/queen.html',import.meta.url))
+      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
+      return res.end(body)
+    }
     if(fixtures && path==='/tracks'){
       res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(fixtures.examples))
       return

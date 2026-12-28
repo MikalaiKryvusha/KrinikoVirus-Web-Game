@@ -27,7 +27,7 @@ async function setup(p){
   await p.goto(url)
   await p.click('#play')
   await p.waitForSelector('#choose')
-  assert.equal(await p.locator('#modes button').count(),5)
+  assert.equal(await p.locator('#modes button').count(),6)
   assert.equal(await p.locator('#roster').isVisible(),false)
   assert.ok(await p.locator('#home').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
   await p.click('#last')

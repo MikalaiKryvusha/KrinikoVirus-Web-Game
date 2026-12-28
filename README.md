@@ -28,7 +28,7 @@
 |---|---|
 | **Living swarms** · Each virus moves on its own. | **AI opponents** · Set intelligence and personality separately. |
 | **Attraction flags** · Divide a swarm between two growth sites. | **Multiplayer** · Share a screen or invite friends by link. |
-| **Nine optional boosts** · Race to collect them before they disappear. | **Five modes** · Play alone or in teams under different victory rules. |
+| **Nine optional boosts** · Race to collect them before they disappear. | **Six modes** · Play alone or in teams under different victory rules. |
 
 ### In play
 
@@ -52,11 +52,12 @@ Viruses multiply near golden growth sites. You can see the flags and the golden 
 
 - **Last standing.** Keep at least one allied colony alive and eliminate every rival team.
 - **Harvest.** Score the most points before time runs out. Each birth and enemy kill earns one point.
-- **Hunt.** Get the most kills. More survivors break a tie. In a duel without boosts, every kill is mutual, so survivors decide the result.
+- **Domination.** Touch A or B with a virus to capture it. Each point stays yours until a rival takes it. Earn one point per second for each location you hold. With neither, your team loses one point every five seconds. First to 100 wins.
+- **Capture the Flag.** A virus picks up the white flag on contact. Its team earns one point per second. The flag drops when the carrier dies. Teams without it lose one point every five seconds. First to 100 wins.
 - **Bloom.** Finish with the largest combined population.
 - **Survival.** Start with 12 viruses. Set the longest uninterrupted run with 1–20 living viruses in a single colony.
 
-Last standing has no time limit. For each other mode, choose 1 to 10 minutes in Match setup. The game remembers each choice separately. The default is 5 minutes. In online matches, the host sets the time.
+For Harvest, Bloom and Survival, choose 1 to 10 minutes in Match setup. The game remembers each choice separately. The default is 5 minutes. In online matches, the host sets the time. The other three modes have no time limit.
 
 Timed matches end early when only one team remains. The selected scoring rule determines the winner.
 
@@ -146,7 +147,7 @@ The record appears at the top left when a track starts. Tap it to open the playe
 |---|---|
 | **Живые рои** · Каждый вирус движется самостоятельно. | **Соперники с ИИ** · Интеллект и характер настраиваются отдельно. |
 | **Флаги притяжения** · Разделите рой между двумя точками роста. | **Игра с друзьями** · Играйте за одним экраном или отправьте другу ссылку. |
-| **Девять бустов** · Успейте подобрать их, пока они не исчезли. | **Пять режимов** · Играйте каждый за себя или командами. |
+| **Девять бустов** · Успейте подобрать их, пока они не исчезли. | **Шесть режимов** · Играйте каждый за себя или командами. |
 
 ### Как выглядит игра
 
@@ -170,11 +171,12 @@ The record appears at the top left when a track starts. Tap it to open the playe
 
 - **До победы.** Уничтожьте все вражеские колонии. Команда побеждает, если у неё осталась хотя бы одна живая колония.
 - **Жатва.** Наберите больше очков, чем соперники. Команда получает по очку за каждого выращенного вируса и каждого убитого врага.
-- **Охота.** Убейте больше врагов. При равном счёте побеждает команда, у которой осталось больше вирусов. В дуэли без бустов число убийств у соперников всегда одинаково.
+- **Доминирование.** Вирус захватывает точку A или B касанием. Точка остаётся у команды, пока соперник её не отобьёт. За одну точку команда получает одно очко в секунду, за две — два. Без точек теряет одно очко каждые пять секунд. Побеждает первая команда, набравшая 100 очков.
+- **Захват флага.** Вирус поднимает белый флаг при касании. Пока он несёт флаг, его команда получает по очку в секунду. При гибели носителя флаг падает. Команды без флага теряют по очку каждые пять секунд. Побеждает первая команда, набравшая 100 очков.
 - **Расцвет.** К концу партии у вашей команды должно остаться больше вирусов, чем у соперников.
 - **Выживание.** На старте у каждой колонии 12 вирусов. Задача — дольше всех удерживать численность от 1 до 20. Команде засчитывается лучший непрерывный отрезок одной из её колоний.
 
-В режиме «До победы» время не ограничено. В остальных режимах на экране «Состав партии» выберите от 1 до 10 минут. По умолчанию партия длится 5 минут. Игра запомнит время для каждого режима отдельно. В сетевой игре время выбирает организатор.
+В «Жатве», «Расцвете» и «Выживании» на экране «Состав партии» выберите от 1 до 10 минут. По умолчанию партия длится 5 минут. Игра запомнит время для каждого режима отдельно. В сетевой игре время выбирает организатор. В остальных трёх режимах время не ограничено.
 
 Если в игре осталась одна команда, партия на время заканчивается досрочно. Победителя определяют по правилам выбранного режима.
 

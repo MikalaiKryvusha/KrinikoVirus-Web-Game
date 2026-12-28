@@ -1,4 +1,5 @@
 import { modeSeconds, metric, teamScores, createMatch, step, flag, moveFlag, score, STEP, dist2, RADIUS, MAX_FLAGS, MAX_MINUTES } from '../web/match.js'
+import { objectiveView } from '../web/objectives.js'
 
 const point = p => ({ x:Math.round(p.x), y:Math.round(p.y) })
 const integer = (minimum,maximum) => ({type:'integer',minimum,maximum})
@@ -55,7 +56,10 @@ export function observe(m) {
   const colonies=m.players.map(colony)
   const me=m.players[m.human]
   const boostView=b=>b && {...point(b),kind:b.kind,owner:b.owner??null,secondsLeft:+((b.until-m.ticks)*STEP).toFixed(2)}
-  return { colonies,teamScores:Object.fromEntries(teamScores(m)),winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,limitSeconds:m.limitSeconds,
+  const objective=objectiveView(m)
+  if(objective?.flag)Object.assign(objective.flag,point(objective.flag))
+  for(const p of objective?.points??[])Object.assign(p,point(p))
+  return { colonies,teamScores:Object.fromEntries(teamScores(m)),objective,winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':m.objective?'points':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,limitSeconds:m.limitSeconds,
     boosts:m.boosts?{item:boostView(m.boosts.item),active:boostView(m.boosts.active),
       effects:m.boosts.effects.flatMap(Object.values).map(boostView)}:null,
     result:m.winner===null?'playing':m.winner===-1?'draw':!me?'finished':m.winner===me.team?'win':'loss',

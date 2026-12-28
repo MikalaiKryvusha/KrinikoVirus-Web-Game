@@ -1,5 +1,9 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 · Repository topics and local objective modes
+
+[AI] At 18:24 +03:00, applied the [eight proposed Topics](testcases/reports/2026-12-28_readme.md) using gh repo edit. Verified the full set via gh api and gh repo view. The [new local build](testcases/reports/2026-12-28_objectives.md) has not replaced the public 1.4.0 release.
+
 ### 2026-12-28 · 1.4.0
 
 [OWNER] 17:52 +03:00. «1.4.0 с локальными правками релизим». <!-- attribution-ok: current chat, 2026-12-28 17:52 +03:00 -->

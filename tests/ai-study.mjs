@@ -5,10 +5,10 @@ import assert from 'node:assert/strict'
 import {createMatch,step,flag,dist2,STEP,RADIUS} from '../web/match.js'
 import {decide} from '../web/ai.js'
 const seeds=Number(process.argv[2]??10)
-const modes=['last','time','kills','growth','survival']
-console.log('boost level temper turns attacks retreats sites holds items switches losses kills splits deep staging')
+const modes=['last','time','domination','ctf','growth','survival']
+console.log('boost level temper turns attacks retreats sites holds items switches losses kills splits deep staging points flags escorts')
 for(const boosts of [false,true])for(let level=1;level<=7;level++)for(let temper=1;temper<=5;temper++){
-  const stats={turns:0,attack:0,retreat:0,site:0,hold:0,item:0,changes:0,lost:0,kills:0,splits:0,deep:0,stage:0}
+  const stats={turns:0,attack:0,retreat:0,site:0,hold:0,item:0,changes:0,lost:0,kills:0,splits:0,deep:0,stage:0,point:0,flag:0,escort:0}
   for(let seed=1;seed<=seeds;seed++){
     const m=createMatch(1280,720,seed,modes[(seed-1)%modes.length],true,level,temper,null,boosts)
     const ai=m.players[1],initial=ai.count

@@ -1,5 +1,7 @@
 # Working agreements
 
+[OWNER] 2026-12-28 18:24 +03:00. «Через gh cli работаем!» Use GitHub CLI (`gh`) for GitHub operations in this project. <!-- attribution-ok: current chat, 2026-12-28 18:24 +03:00 -->
+
 [OWNER] 28 December 2026. The game is Krinik-O-Virus. Keep the existing repository slug and local folder. The project lives in its own folder and RemoteLLM entry. Use Russian in chat. Write internal technical documents and code comments in English. Keep player text in both languages and extend through the catalogue. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 9328, 346, 451 -->
 
 - Read GOAL.md and the current plan. Consult the KUIPS sheet and its library before UI work. Keep proposals separate from approved designs. Confirm decisions with the owner. Search for new development tools and get agreement before installing anything.
@@ -8,7 +10,9 @@
 - Protect frame time. Test changed features through real input, with boundaries, failed actions and retries. Record the device and workload. Never infer hardware results from emulation.
 - Use the public KAIF writing portrait locally as AUTHOR_STYLOMETRY.md. Keep it ignored. Check public copy with npm run build.
 
-[OWNER] 2026-12-28 15:58 +03:00. Keep the two matching README headers, approved English and Russian slogans and short descriptions, language anchors, launch URLs, soundtrack attribution and project links. Use actual play for gallery images and motion. The compact game tags describe the game. Repository Topics are a separate proposal. Leave open-source claims out while the game licence is undecided. See the [common task rules](AGENT_GUIDE.md#before-every-task--checklist). <!-- attribution-ok: current chat, approval and clarifications 1–7 -->
+[OWNER] 2026-12-28 15:58 +03:00. Keep the two matching README headers, approved English and Russian slogans and short descriptions, language anchors, launch URLs, soundtrack attribution and project links. Use actual play for gallery images and motion. The compact game tags describe the game. Leave open-source claims out while the game licence is undecided. See the [common task rules](AGENT_GUIDE.md#before-every-task--checklist). <!-- attribution-ok: current chat, approval and clarifications 1–7 -->
+
+[OWNER] 2026-12-28 18:23 +03:00. «Облако тегов ты так и не сделал в репозиторий проекта. А я просил сделать.» [AI] Maintain the GitHub Topics in the repository About section in addition to the compact README tags. <!-- attribution-ok: current chat, 2026-12-28 18:23 +03:00 -->
 
 ## Stands, environments and devices
 

@@ -10,7 +10,8 @@ const inline=names=>names.map(name=>
   load(name+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')
 ).join('\n\n')
 const catalogue=inline(['east','world','text'])
-const script=inline(['version','boostrules','strategy','ai','match','boostart','paint','music','lobby','network','main'])
+const fieldModules=['boostrules','objectives','strategy','ai','match','boostart','paint']
+const script=inline(['version',...fieldModules,'music','lobby','network','main'])
 const page=playlist=>load('index.html')
   .replace('src="icon.svg"','src="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
   .replace('href="icon.svg"','href="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
@@ -19,6 +20,9 @@ const page=playlist=>load('index.html')
   .replace("const catalogue=await import('./text.js')",()=>catalogue+'\nconst catalogue={strings,language}')
   .replace("await import('./main.js')",()=>"const soundtrack="+JSON.stringify(playlist)+";\n"+script)
 mkdirSync('dist',{recursive:true})
+// Standalone design preview. Keep it outside web/ and the game downloads.
+const queen=readFileSync('design/queen.html','utf8').replace(/^import .*$/gm,'')
+writeFileSync('dist/Queen.html',queen.replace('<script type="module">',()=>'<script type="module">\n'+inline(fieldModules)))
 writeFileSync('dist/room.html',page([]))
 const offline=soundtrack.map(track=>({
   ...track,url:'data:audio/mpeg;base64,'+readFileSync('web/'+track.url).toString('base64')

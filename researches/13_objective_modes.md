@@ -1,5 +1,7 @@
 # Control points and one neutral flag · 2026-12-28
 
+[AI] **Updated after [the owner's correction](../GOAL.md).** Use cumulative scores on two control points. The optional [Multiwinia Domination scoring](https://strategywiki.org/wiki/Multiwinia/Domination) awards one point each second per controlled spawn location. [Battlefield 1942 Conquest](https://archive.arstechnica.com/reviews/02q3/battlefield1942/battlefield-2.html) depletes a team's ticket supply when control falls below half. It is an analogy for loss of points. These examples do not establish the rate of decay for this game. The ten-second Double Domination mechanic below is historical research only.
+
 [OWNER] 18:08 +03:00. «И давай сделаем режим Capture The Flag - на карте появляется флаг белый с золотым свечением. Вирус который его касается - поднимет флаг и несёт. Пока флаг у команды, команда зарабатывает очки по очку за секунду. Заработав 100 очков - команда побеждает.
 Если вируса убивают - он падает на землю. Очки команды без флага медленно тают, если вражеская команда захватила флаг, то очки команды другой начинают расти. Точную механику режима гугли по Unreal Tournament 2004». «Делаем режим Доминирование». 18:09. «В доминировании в UT2004 же две точки? Разве нет?» «Охоту убираем, делаем доминирование». <!-- attribution-ok: current chat, 2026-12-28 18:08–18:09 +03:00 -->
 
@@ -8,3 +10,5 @@
 Current [match](../web/match.js) uses fixed 60 Hz simulation. Units have a colony index and players have an alliance number. Reuse that separation. Count team scores once even with two allies. Only surviving units can pick up items after contact and blasts (EXP-0006, EXP-0008). The flag must follow one unit, independent of array compaction. Movement stays flag-driven and nearby enemies exert no pull (EXP-0013). Retain separate random streams and keep growth-site life out of the planner and public observation.
 
 The [room relay](../rooms/worker.mjs) validates modes and times. The clients replay from a common seed. Include ownership, score and counters in the pause witness. The [public pilot](../tools/play.mjs) drives CLI and MCP. Show visible objectives there. The owner has retired Hunt. Document the selected point rule, decay speed and emergency end condition before shipping. No deployment requested.
+
+[OWNER] 28 декабря 2026 года, 18:27 +03:00. «Контроль двух точек от каждой точки даёт по очку за секунду, поэтому так важно две точки контролировать». <!-- attribution-ok: current chat, 2026-12-28 18:27 +03:00 -->

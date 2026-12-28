@@ -5,6 +5,7 @@ import { createMusic } from './music.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, flagGeometry, prepareTexture, illustrate } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
+import { OBJECTIVE_TARGET, TICKS_PER_SECOND, DECAY_SECONDS } from './objectives.js'
 import { gameBuild } from './version.js'
 
 const $ = id => document.getElementById(id)
@@ -22,6 +23,8 @@ const icons = {
     'M14.4 20.4l6-6 M17.4 17.4l3.6 3.6 M20.3 21.7l1.4-1.4 '+
     'M3.6 14.4l6 6 M6.6 17.4L3 21 M2.3 20.3l1.4 1.4',
   growth:'M12 21v-9 Q12 2 22 3 Q21 13 12 13 M12 17 Q2 17 2 8 Q12 8 12 17',
+  domination:'M3 8a4 4 0 1 1 8 0 4 4 0 1 1-8 0 M13 16a4 4 0 1 1 8 0 4 4 0 1 1-8 0 M6 16v3h3 M18 8V5h-3',
+  ctf:'M5 22V3 M5 4c5-5 9 5 16 0v10c-7 5-11-5-16 0',
   survival:'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M6 12h3l2-4 3 8 1-4h3',
   expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
   shrink:'M4 9h5V4 M20 9h-5V4 M9 20v-5H4 M15 20v-5h5',
@@ -57,8 +60,9 @@ $('minutes').onchange=()=>{
   save('minutes.'+mode,$('minutes').value)
   $(mode).querySelector('small').textContent=matchMinutes[mode]+':00'
 }
-const modeText={last:'last',time:'time',kills:'hunt',growth:'growthMode',survival:'survival'}
-let t=strings[locale], mode=modes.includes(read('mode'))?read('mode'):'last'
+const modeText={last:'last',time:'time',domination:'domination',ctf:'ctf',growth:'growthMode',survival:'survival'}
+const savedMode=read('mode')
+let t=strings[locale], mode=savedMode==='kills'?'domination':modes.includes(savedMode)?savedMode:'last'
 // The topic list and the card grid share the dialog's focus loop.
 const lessons={growth:'rule1',hunger:'hungerInfo',self:'rule2',pull:'pullInfo',combat:'rule3',team:'teamInfo',padName:'controls'}
 let selectedTopic='growth'
@@ -373,8 +377,8 @@ function labels() {
   for(const id of modes){
     $(id).setAttribute('aria-pressed',String(id===mode))
     $(id).querySelector('strong').textContent=t[modeText[id]]
-    $(id).querySelector('span').textContent=t[id+'Info']
-    $(id).querySelector('small').textContent=matchMinutes[id]?matchMinutes[id]+':00':'∞'
+    $(id).querySelector('span').textContent=t[id+'Hint']
+    $(id).querySelector('small').textContent=matchMinutes[id]?matchMinutes[id]+':00':id==='last'?'∞':'★'+OBJECTIVE_TARGET
   }
   $('ruleName').textContent=t[modeText[mode]]
   $('modeSymbol').innerHTML=icon(mode)
@@ -621,7 +625,8 @@ async function refreshSnapshot(){
   const panel=$('stats')
   const tick=m.ticks
   delete panel.dataset.check
-  const data=JSON.stringify([tick,m.mode,m.limitSeconds,m.sites,m.boosts,m.sightings,
+  const data=JSON.stringify([tick,m.mode,m.limitSeconds,m.sites,m.boosts,m.sightings,m.objective,
+    m.objective?.carrier?m.units.indexOf(m.objective.carrier):null,
     m.players.map(p=>[p.count,p.born,p.kills,p.flags,p.level,p.temper,p.nextBot,p.turns,p.plan,p.streak,p.longest]),
     m.units.map(u=>[u.team,u.x,u.y,u.vx,u.vy,u.noiseX,u.noiseY,u.spentAt])])
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
@@ -643,15 +648,28 @@ function scoreboard(){
   }
   const format=value=>m.mode==='survival'?(value*STEP).toFixed(1)+t.seconds:value
   line([t.player,t.team,t.total,t.kills,m.mode==='survival'?t.bestRun:t.points])
-  for(const p of m.players)line([personName(p),p.team,p.count,p.kills,m.mode==='survival'?format(p.longest):score(p)],palette[p.color-1])
+  for(const p of m.players){
+    const points=m.objective?metric(m,p):m.mode==='survival'?format(p.longest):score(p)
+    line([personName(p),p.team,p.count,p.kills,points],palette[p.color-1])
+  }
   const totals=[...teamScores(m)].map(([side,n])=>side+' · '+format(n))
   const el=document.createElement('small')
   el.textContent=t.teamResult+'   '+totals.join('     /     ')
   el.style.gridColumn='1/-1'
   stats.append(el)
 }
+// Fixed ink shapes keep the team digits centred in a 16-unit circle
+// independently of the fallback font and its baseline.
+const teamDigits=[
+  'M5.8 5.1 8.3 3.1V11.5 M5.9 11.5H10.7',
+  'M5.05 5.7C5.55 2.5 10.65 2.6 10.65 5.6C10.65 7.5 7.05 9.6 5.05 12H10.75',
+  'M4.9 4.75C6.6 3.05 10.1 3.35 10.1 5.65Q10.1 7.75 7.1 7.75C11.6 7.75 11.2 12.25 7.6 12.25Q5.9 12.25 4.7 11.05',
+  'M9.35 12.3V3.9H8.15L4.35 9.6H11.15'
+]
+const scoreMeters=new Map()
 function setupHud(){
   $('hud').replaceChildren()
+  scoreMeters.clear()
   $('boostList').replaceChildren()
   if(m.boosts)for(const player of m.players){
     const row=document.createElement('ul')
@@ -661,11 +679,14 @@ function setupHud(){
   }
   $('hud').dataset.boosts=String(!!m.boosts)
   $('hud').dataset.seats=m.players.length
+  const teams=new Map()
   for(const [i,p] of m.players.entries()){
-    if(i===Math.ceil(m.players.length/2)){
-      const clock=document.createElement('div')
-      clock.id='clock'
-      $('hud').append(clock)
+    if(!teams.has(p.team)){
+      const group=document.createElement('div')
+      group.className='hudTeam'
+      group.dataset.team=p.team
+      group.style.setProperty('--unit',palette[p.color-1])
+      teams.set(p.team,group)
     }
     const el=document.createElement('div')
     el.className='count'+(p.control?' local':'')
@@ -673,7 +694,7 @@ function setupHud(){
     el.title=personName(p)+' · '+t.team+' '+p.team
     const number=document.createElement('span')
     number.className='sideNumber'
-    number.textContent=p.team
+    number.innerHTML='<svg viewBox="0 0 16 16" role="img"><title>'+p.team+'</title><path d="'+teamDigits[p.team-1]+'"/></svg>'
     const tag=document.createElement('span')
     tag.className='seatName'
     tag.textContent=m.players.length<=2?personName(p):''
@@ -698,7 +719,31 @@ function setupHud(){
       losses.append(points)
     }
     el.append(number,count,losses)
-    $('hud').append(el)
+    teams.get(p.team).append(el)
+  }
+  const left=document.createElement('div'),right=document.createElement('div')
+  left.className=right.className='hudSide'
+  const clock=document.createElement('div')
+  clock.id='clock'
+  $('hud').dataset.teams=teams.size
+  $('hud').append(left,clock,right)
+  // Keep allied seats together. With three teams, put the pair of
+  // allies on its own side instead of grouping three seats on one side.
+  for(const [id,group] of teams){
+    const firstSide=teams.size===3 && m.players.length===4
+      ?group.childElementCount===2:left.childElementCount<Math.ceil(teams.size/2)
+    ;(firstSide?left:right).append(group)
+    if(m.objective){
+      const meter=document.createElement('div')
+      meter.className='teamMeter'
+      meter.innerHTML='<i><em></em></i><strong></strong><small></small>'
+      meter.setAttribute('role','progressbar')
+      meter.setAttribute('aria-label',t.team+' '+id+' · '+t.points)
+      meter.setAttribute('aria-valuemax',OBJECTIVE_TARGET)
+      meter.dataset.team=id
+      scoreMeters.set(id,meter)
+      group.append(meter)
+    }
   }
 }
 function beginMatch(roster,seed,w,h,rule,withBoosts,minutes){
@@ -725,7 +770,7 @@ function start() {
     $('boosts').disabled=$('minutes').disabled=true
     net.start(roster,w,h,mode,boosts,matchMinutes[mode]).catch(error=>{
       lobby.render()
-      netNotice(['boostsUnavailable','defaultTimeOnly'].includes(error.code)?error.code:'networkError')
+      netNotice(['boostsUnavailable','defaultTimeOnly','objectivesUnavailable'].includes(error.code)?error.code:'networkError')
     }).finally(()=>{$('boosts').disabled=$('minutes').disabled=false})
   }else beginMatch(roster,Date.now(),w,h,mode,boosts,matchMinutes[mode])
 }
@@ -830,6 +875,19 @@ function hud() {
     if(m.mode==='time')set('points'+p.id,'★'+score(p))
     if(m.mode==='survival')set('points'+p.id,Math.floor(p.longest*STEP)+t.seconds)
     $(id).closest('.count').classList.toggle('out',!p.count)
+  }
+  for(const [id,meter] of scoreMeters){
+    const {scores,rates,gains,losses}=m.objective
+    const value=scores[id],rate=rates[id]
+    const amount=value+(gains[id]-losses[id]/DECAY_SECONDS)/TICKS_PER_SECOND
+    meter.firstChild.firstChild.style.transform='scaleX('+clamp(amount/OBJECTIVE_TARGET,0,1)+')'
+    const number=meter.children[1],speed=meter.children[2]
+    if(number.textContent!==String(value)){
+      number.textContent=value
+      meter.setAttribute('aria-valuenow',value)
+    }
+    const label=rate?'+'+rate:value?'−':''
+    if(speed.textContent!==label)speed.textContent=label
   }
   const sec=timed?Math.ceil(m.limitSeconds-m.ticks*STEP):Math.floor(m.ticks*STEP)
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))

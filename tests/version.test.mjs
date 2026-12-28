@@ -57,7 +57,8 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
   assert.deepEqual([strings.ru.rush,strings.ru.wave,strings.en.rush,strings.en.wave],['Кофеин','Толчок','Caffeine','Push'])
   assert.deepEqual([strings.ru.reserve,strings.en.reserve],['Аутофагия','Autophagy'])
   const expected={boostHelp:[18],rushInfo:[20,25],reserveInfo:[20],immunityInfo:[20],berserkInfo:[20],fertilityInfo:[20,25],
-    buddingInfo:[20],phobiaInfo:[20],survivalInfo:[1,12,20],limit:[10]}
+    buddingInfo:[20],phobiaInfo:[20],survivalInfo:[1,12,20],limit:[10],
+    dominationInfo:[1,2,5,100],ctfInfo:[1,5,100]}
   for(const [code,t] of Object.entries(strings)){
     assert.match(t.berserkInfo,/20\s*[%٪]/,code+' survival chance')
     assert.equal(t.berserkInfo.match(/20/g).length,2,code+' duration and chance')
@@ -65,7 +66,10 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
     for(const [key,value] of Object.entries(t)){
       if(Array.isArray(value))assert.equal(value.length,strings.en[key].length,code+'.'+key)
       else if(expected[key]){
-        const values=[...new Set(value.match(/\d+/g)?.map(Number))].sort((a,b)=>a-b)
+        // Arabic uses the singular and dual forms of "point" for these rates.
+        const numeric=code==='ar' && ['dominationInfo','ctfInfo'].includes(key)
+          ?value.replace('نقطة كل ثانية','1').replace('ونقطتين مقابل الموقعين',' 2 '):value
+        const values=[...new Set(numeric.match(/\d+/g)?.map(Number))].sort((a,b)=>a-b)
         if(key==='limit'&&values[0]===1)values.shift()
         assert.deepEqual(values,expected[key],code+'.'+key)
       }

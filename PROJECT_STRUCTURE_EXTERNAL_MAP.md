@@ -1,5 +1,7 @@
 # Krinik-O-Virus — File map
 
+- web/objectives.js tracks the two control points, the neutral flag carrier and each team's score. web/match.js resolves these after movement, contact and pickups. web/main.js draws one meter per alliance and includes objective state in the pause digest. web/paint.js places the gold light at the centre of the moving fabric. tests/objectives.test.mjs and tests/objectives-browser.mjs exercise the two score races.
+
 - web/paint.js draws growth markers and flags over the swarm. web/boostart.js shares the five-second warning between growth sites and pickups. Only rendering reads site lifetime for this cue. tests/browser.mjs and tests/effects-browser.mjs check layering and independent warning phases.
 
 - web/strategy.js estimates public event intervals, forecasts opposing movement and compares routes. web/ai.js scores visible destinations. web/match.js applies at most two AI flags through the same controls as local players. tests/strategy.test.mjs, tests/ai-study.mjs and tests/duels-120.mjs cover the seven levels, five temperaments and paired games.

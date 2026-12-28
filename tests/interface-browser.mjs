@@ -53,8 +53,8 @@ try{
     assert.equal(await p.getAttribute('#ruleIcon svg path','d'),await p.getAttribute('#time svg path','d'))
     await p.tap('#action')
     // Exercise number widths within one frame, without changing simulation.
-    const blade=await p.getAttribute('#kills svg path','d')
-    assert.ok(blade)
+    const blade=await p.getAttribute('#hud .count:first-child .casualties svg path','d')
+    assert.match(blade,/^M15\.9 18\.9L3\.5 6\.5/)
     assert.deepEqual(await p.locator('#hud .casualties svg path').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('d'))),
       Array(seats).fill(blade))
     const result=await p.evaluate(()=>{

@@ -1,6 +1,7 @@
-import { randomSource, RADIUS, palette, STEP } from './match.js'
+import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS } from './match.js'
 import { WAVE_RADIUS } from './boostrules.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
+import { ZONE_RADIUS } from './objectives.js'
 
 const colors = palette
 function paintBoost(c,m,time){
@@ -240,10 +241,22 @@ export function paintMenu(c,scene,time){
   c.restore()
 }
 
+const objectiveScale=(m,width)=>Math.max(1,m.w/Math.max(1,width)*.64)
+const quietObjectives=matchMedia('(prefers-reduced-motion: reduce)')
+
 export function flagGeometry(p,m,width,height) {
   const underControls=p.x>m.w-110*m.w/width
   const minY=43+(underControls?56*m.h/height:0)
-  return {x:p.x,y:Math.max(p.y,minY),side:p.x>m.w-36?-1:1}
+  let y=p.y
+  // Mount a command flag on the rim so that the control point cannot
+  // hide its cloth. Hit testing uses this same geometry and the real base.
+  if(m.objective?.points){
+    const r=34*objectiveScale(m,width)
+    for(const point of m.objective.points){
+      if(Math.hypot(p.x-point.x,p.y-point.y)<r+15)y=Math.min(y,point.y-r+4)
+    }
+  }
+  return {x:p.x,y:Math.max(y,minY),side:p.x>m.w-36?-1:1}
 }
 
 function marker(c,q,t,clock) {
@@ -299,6 +312,88 @@ function growthMarker(c,{x,y,life},time){
     c.strokeRect(-half,-half,2*half,2*half)
   }
   disk(c,0,0,5,'#fffada')
+  c.restore()
+}
+
+// The two control points stay marked when a swarm leaves.
+function paintObjective(c,m,time){
+  const o=m.objective
+  const scale=objectiveScale(m,c.canvas.clientWidth)
+  c.save()
+  c.textAlign='center'
+  c.textBaseline='middle'
+  c.lineCap=c.lineJoin='round'
+  if(o.points){
+    for(const p of o.points){
+      c.save()
+      c.translate(p.x,p.y)
+      c.scale(scale,scale)
+      const owner=m.players.find(q=>q.team===p.team)
+      const col=owner?colors[owner.color-1]:'#ffffff'
+      if(p.contested){
+        // Keep the face and its white edge steady. Only the light outside
+        // the point shifts between pearl white and pale gold.
+        const warmth=quietObjectives.matches?.6:.5+.5*Math.cos(time*Math.PI/1.5)
+        const halo=c.createRadialGradient(0,0,28,0,0,63+4*warmth)
+        const light='255,'+Math.round(255-41*warmth)+','+Math.round(255-130*warmth)
+        halo.addColorStop(0,'rgba('+light+',.62)')
+        halo.addColorStop(.24,'rgba('+light+',.37)')
+        halo.addColorStop(.60,'rgba('+light+',.11)')
+        halo.addColorStop(1,'rgba('+light+',0)')
+        disk(c,0,0,68,halo)
+      }else if(owner)glow(c,0,0,59,col+'55')
+      disk(c,0,0,ZONE_RADIUS+1,p.contested?'#021324':'#021324dc','#021324',4)
+      disk(c,0,0,ZONE_RADIUS,col+(owner?'50':'19'),col,2)
+      c.save()
+      c.setLineDash([3,5.9])
+      disk(c,0,0,34,null,col+'c9',2)
+      c.restore()
+      c.fillStyle=col
+      c.font='bold 25px system-ui'
+      c.fillText(p.name,0,0)
+      if(p.team){
+        c.fillStyle='#061425'
+        c.beginPath()
+        c.roundRect(-23,19,46,22,10)
+        c.fill();c.strokeStyle=col;c.lineWidth=1.5;c.stroke()
+        c.fillStyle=col;c.font='bold 15px system-ui'
+        c.fillText('◆ '+p.team,0,30)
+      }
+      c.restore()
+    }
+  }else{
+    const f=o.flag
+    const col=f.player===null?'#ffe9a8':colors[m.players[f.player].color-1]
+    c.translate(f.x,f.y)
+    c.scale(scale,scale)
+    // Keep the cloth inside the field, including along the top edge.
+    const up=f.y<70*scale?1:-1,side=f.x>m.w-54*scale?-1:1
+    const wave=4*Math.sin(time*3)
+    // Both fabric curves move by wave/8 at their midpoint.
+    glow(c,side*22,up*(43-wave/8),57,'#ffb317bc')
+    disk(c,0,0,13,null,'#251703',5)
+    disk(c,0,0,13,null,col,3)
+    if(f.player===null)disk(c,0,0,5,'#fff8cd')
+    c.scale(side,-up)
+    c.strokeStyle='#43250b';c.lineWidth=6
+    c.beginPath();c.moveTo(0,-13);c.lineTo(0,-60);c.stroke()
+    c.strokeStyle='#ffdc78';c.lineWidth=3;c.stroke()
+    disk(c,0,-61,3.8,'#fffacd','#ae6904')
+    c.beginPath();c.moveTo(1,-56)
+    c.bezierCurveTo(16,-65,28,-47,44,-56+wave)
+    c.lineTo(44,-29+wave)
+    c.bezierCurveTo(25,-21,18,-39,1,-29)
+    c.closePath()
+    c.shadowColor='#ffb416';c.shadowBlur=15
+    c.fillStyle='#fff';c.fill()
+    c.shadowBlur=0
+    c.lineWidth=2;c.strokeStyle='#ffcd4e';c.stroke()
+    if(f.team){
+      c.scale(side,-up)
+      c.fillStyle='#102236';c.font='bold 16px system-ui'
+      c.fillText(f.team,side*21,up*42)
+    }
+  }
   c.restore()
 }
 
@@ -471,15 +566,18 @@ export function paint(c, m, bg, cursors, previews) {
     c.lineWidth=2.5;c.strokeStyle='#ffae68';c.stroke()
   }
   for(const e of m.effects) {
-    c.globalAlpha=Math.max(0,1-e.age/.42)
-    disk(c,e.x,e.y,6+e.age*55,null,e.collision?'white':colors[m.players[e.team].color-1],2)
+    const phase=e.age/DEATH_SECONDS
+    c.globalAlpha=.5*Math.max(0,1-phase)
+    disk(c,e.x,e.y,3+6*phase,null,e.collision?'white':colors[m.players[e.team].color-1],1.25)
   }
   c.globalAlpha=1
   // Keep the site and any flag planted on it above the swarm and its effects.
   for(const p of m.sites)growthMarker(c,p,time)
   if(m.boosts)paintBoost(c,m,time)
+  if(m.objective?.points)paintObjective(c,m,time)
   for(const p of m.players) for(const q of p.flags)
     marker(c,flagGeometry(q,m,c.canvas.clientWidth,c.canvas.clientHeight),p.color-1,time)
+  if(m.objective?.flag)paintObjective(c,m,time)
   if(previews)for(const preview of previews) {
     c.save()
     c.globalAlpha=.72

@@ -1,5 +1,7 @@
 # Objective modes
 
+[AI] Local phases complete, [verification and play](../testcases/reports/2026-12-28_objectives.md). The [owner's corrections](../GOAL.md) replace the UT countdown with continuous income. Trial settings are 100 points for Domination, five seconds per point lost in both modes and a draw on total extinction. Contesting a zone suspends its income. No respawn or public release.
+
 [AI] Replace a two-team kill tie with an objective the player can influence by dividing or moving the swarm. Add the owner's single carried flag. [Source and comparisons](../researches/13_objective_modes.md) · [vision](../GOAL.md).
 
 1. **Resolve team objectives on simulation ticks.** Verify touch, contested pickup, transfer, interruption, allied scoring, score limits and decay. Exercise browser-independent command sessions and replay. No unapproved change to movement or existing scores.
