@@ -4,6 +4,8 @@
 import assert from 'node:assert/strict'
 import {createMatch,step,flag,dist2,STEP,RADIUS} from '../web/match.js'
 import {decide} from '../web/ai.js'
+// A pole may stand a few units beside its goal when the place is taken.
+const NEAR=22
 const seeds=Number(process.argv[2]??10)
 const modes=['last','time','domination','ctf','growth','survival','hunt']
 console.log('boost level temper turns attacks retreats sites holds items switches losses kills splits deep staging points flags escorts')
@@ -20,8 +22,8 @@ for(const boosts of [false,true])for(let level=1;level<=7;level++)for(let temper
       step(m)
       const point=ai.plan?.path[0]
       if(!point||!ai.count)continue
-      assert.ok(ai.flags.some(q=>dist2(q,point)<1e-8))
-      for(const goal of ai.plan.extra)assert.ok(ai.flags.some(q=>dist2(q,goal)<1e-8))
+      assert.ok(ai.flags.some(q=>dist2(q,point)<=NEAR**2))
+      for(const goal of ai.plan.extra)assert.ok(ai.flags.some(q=>dist2(q,goal)<=NEAR**2))
       const kind=point.type
       if(ai.flags.length>1)stats.splits++
       if(ai.plan.path.length===3)stats.deep++

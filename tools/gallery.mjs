@@ -1,0 +1,55 @@
+// Takes the README pictures from real matches between computer players, so
+// they always show the current game. Run `node tools/gallery.mjs [name...]`
+// after a change of the look and check every picture by eye.
+import { createRequire } from 'node:module'
+import { writeFile } from 'node:fs/promises'
+import { serve } from './serve.mjs'
+
+const require=createRequire(import.meta.url)
+const { chromium }=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
+const wanted=process.argv.slice(2)
+const both=['en','ru']
+// `until` picks the moment that tells the story of the mode.
+const pictures={
+  domination:{mode:'domination',langs:both,seed:7,until:m=>m.ticks>900&&m.objective.points.some(p=>p.claim>170&&!p.contested)&&m.objective.points.some(p=>p.team)},
+  ctf:{mode:'ctf',langs:both,seed:7,until:m=>m.ticks>900&&m.objective.flag.team&&m.players.every(p=>p.count>60)},
+  'hunt-before':{mode:'hunt',langs:both,seed:11,start:m=>{m.first=m.hunt.queen.team},until:m=>m.ticks>300&&m.players.every(p=>p.kills>6)},
+  'hunt-after':{mode:'hunt',langs:both,seed:11,start:m=>{m.first=m.hunt.queen.team},until:m=>m.hunt.queen&&m.hunt.queen.team!==m.first&&m.players[m.hunt.queen.team].huntScore>4}
+}
+const server=await serve(),browser=await chromium.launch()
+try{
+  for(const [name,{mode,langs,seed,start,until}] of Object.entries(pictures)){
+    if(wanted.length&&!wanted.includes(name))continue
+    for(const lang of langs){
+      const p=await browser.newPage({viewport:{width:960,height:540},deviceScaleFactor:1.5,locale:lang==='ru'?'ru-RU':'en-US'})
+      await p.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
+      await p.route('**/match.js*',async route=>{
+        const source=await (await route.fetch()).text()
+        await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+      })
+      await p.goto('http://127.0.0.1:'+server.address().port+'/?lang='+lang)
+      await p.click('#play');await p.click('#'+mode)
+      for(const i of [0,1])await p.selectOption('#slot'+i,'ai')
+      await p.evaluate(seed=>{window.realNow=Date.now;Date.now=()=>seed},seed)
+      await p.click('#begin');await p.evaluate(()=>{Date.now=window.realNow})
+      await p.click('#action')
+      const second=await p.evaluate(async([start,until])=>{
+        const {step,STEP}=await import('./match.js'),done=new Function('return '+until)()
+        if(start)new Function('return '+start)()(match)
+        while(match.winner===null&&match.ticks<120/STEP&&!done(match))step(match)
+        return match.winner===null?match.ticks*STEP:null
+      },[start?.toString(),until.toString()])
+      await p.waitForTimeout(900)
+      const png=(await p.screenshot()).toString('base64')
+      const webp=await p.evaluate(async png=>{
+        const image=new Image();image.src='data:image/png;base64,'+png;await image.decode()
+        const c=document.createElement('canvas');c.width=image.width;c.height=image.height
+        c.getContext('2d').drawImage(image,0,0)
+        return c.toDataURL('image/webp',.88).split(',')[1]
+      },png)
+      await writeFile('design/gallery/'+name+'-'+lang+'.webp',Buffer.from(webp,'base64'))
+      console.log(name,lang,'second',second)
+      await p.close()
+    }
+  }
+}finally{await browser.close();server.close()}

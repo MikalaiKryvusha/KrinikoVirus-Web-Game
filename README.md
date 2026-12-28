@@ -104,7 +104,7 @@ Each player reads the rules and presses **START**. The match begins when every d
 
 Give every occupied seat to the AI to watch a match. If your colony dies, you can still win with an ally, or leave through the pause screen.
 
-Choose one of seven intelligence levels and five personalities for each AI. A Goofball takes a long time to react. A Grandmaster plans up to three moves ahead and leads its colony with up to four flags. One group holds a growth site while others go for a boost, close in on a rival or lure a pursuer away. Trapped against a wall, it presses the swarm flat and slides out along the edge. It remembers when sites and boosts appeared and watches your flags. It cannot see when a growth site will disappear. Personality affects how much the AI will risk.
+Choose one of seven intelligence levels and five personalities for each AI. A Goofball takes a long time to react. A Grandmaster plays its options twenty seconds ahead in its head, counts births, hunger, losses and boosts, and picks the best outcome. It leads the colony with up to four flags. The swarm stays on a growth site while a thin stream fetches a boost, and a weaker rival is caught from two sides. Trapped against a wall, it presses the swarm flat and slides out along the edge. It remembers when sites and boosts appeared and watches your flags. It cannot see when a growth site will disappear. Personality affects how much the AI will risk. Losses frighten a cautious colony and enrage a bold one. With three or four colonies on the field, the AI remembers who hurt it and strikes back.
 
 ### Controls and compatibility
 
@@ -240,7 +240,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Можно отдать все занятые места ИИ и посмотреть бой. Если ваша колония погибла, можно дождаться победы союзника или выйти через паузу.
 
-У каждого ИИ семь уровней интеллекта и пять характеров. Глупышка долго раздумывает и часто упускает удачный момент. Гроссмейстер планирует до трёх ходов вперёд и ведёт колонию четырьмя флагами. Одна группа держит точку роста, другая идёт за бустом, окружает соперника или отвлекает погоню. Если рой прижали к стене, Гроссмейстер расплющивает рой о край поля и выскальзывает вдоль стены. Он следит за вашими флагами и запоминает, когда появлялись точки роста и бусты. Когда точка погаснет, он не знает. От характера зависит, насколько охотно ИИ рискует.
+У каждого ИИ семь уровней интеллекта и пять характеров. Глупышка долго раздумывает и часто упускает удачный момент. Гроссмейстер мысленно проигрывает свои варианты на двадцать секунд вперёд, считает рождения, голод, потери и действие бустов и выбирает лучший исход. Колонию он ведёт несколькими флагами, до четырёх сразу. Рой держит точку роста, за бустом идёт тонкая струйка, слабого соперника Гроссмейстер берёт с двух сторон. Если рой прижали к стене, Гроссмейстер расплющивает рой о край поля и выскальзывает вдоль стены. Он следит за вашими флагами и запоминает, когда появлялись точки роста и бусты. Когда точка погаснет, он не знает. От характера зависит, насколько охотно ИИ рискует. Потери пугают осторожную колонию и злят смелую. В партии на троих и четверых ИИ помнит обидчика и мстит.
 
 ### Управление и устройства
 
