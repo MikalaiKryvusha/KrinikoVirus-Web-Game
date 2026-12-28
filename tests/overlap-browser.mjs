@@ -120,7 +120,7 @@ try{
       await p.evaluate(()=>{const u=match.units.find(u=>u.team===1),f=match.objective.flag;u.x=f.x;u.y=f.y})
       await p.waitForSelector('.teamMeter small[data-shown=flag]')
       assert.deepEqual((await rates())[1],['flag',1,''],'the carrier shows the flag and no +1')
-      assert.equal(await p.locator('.teamMeter strong').first().evaluate(e=>getComputedStyle(e).color),'rgb(255, 213, 118)')
+      assert.equal(await p.locator('.teamMeter strong').first().evaluate(e=>getComputedStyle(e).color),'rgb(255, 221, 143)')
     }
     console.log(mode,'signals in the score passed')
     await p.close()

@@ -1,0 +1,93 @@
+{
+ "id": "/KrinikoVirus-Web-Game/",
+ "name": "Krinik-O-Virus",
+ "short_name": "O-Virus",
+ "description": "2～4つのウイルスのコロニーが生存と成長をかけて競う、ブラウザで遊べるリアルタイム戦略ゲームです。引き寄せの旗で、自ら動く群れを導きましょう。",
+ "lang": "ja",
+ "dir": "ltr",
+ "start_url": "../",
+ "scope": "../",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#040b17",
+ "theme_color": "#04111e",
+ "categories": [
+  "games",
+  "strategy",
+  "entertainment"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "../icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "shot-harvest.jpg",
+   "sizes": "1920x1080",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Krinik-O-Virus · 収穫"
+  },
+  {
+   "src": "shot-domination.jpg",
+   "sizes": "1920x1080",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Krinik-O-Virus · 拠点制圧"
+  },
+  {
+   "src": "shot-hunt.jpg",
+   "sizes": "1688x780",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Krinik-O-Virus · 狩り"
+  },
+  {
+   "src": "shot-flag.jpg",
+   "sizes": "1688x780",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Krinik-O-Virus · フラッグ争奪戦"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "プレイ",
+   "url": "../",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  }
+ ]
+}

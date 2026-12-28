@@ -10,7 +10,7 @@ const inline=names=>names.map(name=>
   load(name+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')
 ).join('\n\n')
 const catalogue=inline(['east','world','text'])
-const fieldModules=['boostrules','objectives','strategy','ai','match','boostart','paint']
+const fieldModules=['boostrules','objectives','strategy','mind','ai','match','boostart','paint']
 const script=inline(['version',...fieldModules,'music','lobby','network','main'])
 // All modules share one scope offline. Parse the result now, so that a name
 // declared in two of them fails the build and not the player's browser. Only
@@ -28,7 +28,9 @@ new AsyncFunction('"use strict";try{'+catalogue+'\nconst catalogue={strings,lang
   }
   if(!entry.includes('href="style.css'+key+'"'))throw Error('web/index.html: style.css needs '+key)
 }
+// Tags for browsers and social networks need a public address.
 const page=playlist=>load('index.html')
+  .replace(/  <!-- site:begin[\s\S]*?<!-- site:end -->\r?\n/,'')
   .replace('src="icon.svg"','src="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
   .replace('href="icon.svg"','href="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
   .replace(/  <script type="importmap">[\s\S]*?<\/script>\r?\n/,'')

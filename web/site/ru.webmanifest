@@ -1,0 +1,93 @@
+{
+ "id": "/KrinikoVirus-Web-Game/",
+ "name": "Krinik-O-Virus",
+ "short_name": "O-Virus",
+ "description": "Браузерная стратегия в реальном времени, в которой от двух до четырёх колоний вирусов борются за выживание и развитие. Направляйте автономный рой флагами притяжения.",
+ "lang": "ru",
+ "dir": "ltr",
+ "start_url": "../",
+ "scope": "../",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#040b17",
+ "theme_color": "#04111e",
+ "categories": [
+  "games",
+  "strategy",
+  "entertainment"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "../icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "shot-harvest.jpg",
+   "sizes": "1920x1080",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Krinik-O-Virus · Жатва"
+  },
+  {
+   "src": "shot-domination.jpg",
+   "sizes": "1920x1080",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Krinik-O-Virus · Доминирование"
+  },
+  {
+   "src": "shot-hunt.jpg",
+   "sizes": "1688x780",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Krinik-O-Virus · Охота"
+  },
+  {
+   "src": "shot-flag.jpg",
+   "sizes": "1688x780",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Krinik-O-Virus · Захват флага"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Играть",
+   "url": "../",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  }
+ ]
+}

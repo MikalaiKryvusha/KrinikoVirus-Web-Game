@@ -119,7 +119,7 @@ try{
   await a.waitForTimeout(3500)
   assert.equal(await a.locator('#hint').count(),0)
   await a.tap('#pause')
-  assert.equal(await a.locator('#stats .statName').count(),4)
+  assert.equal(await a.locator('#stats .statTeam .statName').count(),4)
   await a.tap('#back')
   await a.close()
   console.log('All AI, disabled invalid rosters, touch and separate skills passed')

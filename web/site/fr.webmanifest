@@ -1,0 +1,93 @@
+{
+ "id": "/KrinikoVirus-Web-Game/",
+ "name": "Krinik-O-Virus",
+ "short_name": "O-Virus",
+ "description": "Un jeu de stratégie en temps réel dans le navigateur où 2 à 4 colonies de virus luttent pour survivre et grandir. Guidez votre essaim autonome avec des drapeaux d’attraction.",
+ "lang": "fr",
+ "dir": "ltr",
+ "start_url": "../",
+ "scope": "../",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#040b17",
+ "theme_color": "#04111e",
+ "categories": [
+  "games",
+  "strategy",
+  "entertainment"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "../icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "shot-harvest.jpg",
+   "sizes": "1920x1080",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Krinik-O-Virus · Récolte"
+  },
+  {
+   "src": "shot-domination.jpg",
+   "sizes": "1920x1080",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Krinik-O-Virus · Domination"
+  },
+  {
+   "src": "shot-hunt.jpg",
+   "sizes": "1688x780",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Krinik-O-Virus · Chasse"
+  },
+  {
+   "src": "shot-flag.jpg",
+   "sizes": "1688x780",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Krinik-O-Virus · Capture du drapeau"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Jouer",
+   "url": "../",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  }
+ ]
+}

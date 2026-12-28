@@ -17,16 +17,21 @@ function duel(level,temper,ours=200,theirs=200){
 const choose=m=>decide(m,RADIUS,CRUISE)
 
 test('all 35 combinations have distinct attack thresholds and reaction times',()=>{
+  let calmest
   for(let level=1;level<=7;level++){
-    const attacks=[]
+    // How large a rival does each temperament attack, beside a free growth
+    // site and in open water with nothing to gain elsewhere?
+    const attacks=[],hunts=[]
     for(let temper=1;temper<=5;temper++){
-      let n=0
-      for(let rivals=20;rivals<=540;rivals+=20){
-        const m=duel(level,temper,230,rivals)
-        m.sites=[{x:970,y:360,life:50}]
-        if(choose(m).team===0)n++
+      for(const [sites,found] of [[[{x:970,y:360,life:50}],attacks],[[],hunts]]){
+        let n=0
+        for(let rivals=20;rivals<=540;rivals+=20){
+          const m=duel(level,temper,230,rivals)
+          m.sites=sites
+          if(choose(m).team===0)n++
+        }
+        found.push(n)
       }
-      attacks.push(n)
       const m=createMatch(1280,720,5,'last',true,level,temper)
       const delay=skill[level-1].ticks
       for(let tick=1;tick<delay;tick++)step(m)
@@ -35,8 +40,15 @@ test('all 35 combinations have distinct attack thresholds and reaction times',()
       assert.equal(m.players[1].flags.length,1)
       if(level>1)assert.ok(delay<skill[level-2].ticks)
     }
-    console.log('attack thresholds',level,attacks)
-    for(let i=1;i<5;i++)assert.ok(attacks[i]>=attacks[i-1]+2)
+    console.log('attack thresholds',level,attacks,hunts)
+    // Strong players keep growing instead of chasing a small rival, so only
+    // the bold ones still leave a free site. In open water all five differ.
+    for(let i=1;i<5;i++)assert.ok(attacks[i]>=attacks[i-1]+(level<=3?2:0))
+    assert.ok(attacks[4]>=attacks[3]+4 && attacks[3]>=attacks[2]+2,'boldness by temperament '+attacks)
+    assert.ok(hunts[1]>=hunts[0]+3 && hunts[2]>=hunts[1]+10,'caution by temperament '+hunts)
+    assert.equal(new Set(attacks.map((n,i)=>n+','+hunts[i])).size,5)
+    if(level>4)assert.ok(attacks[2]<=calmest,'level '+level+' leaves a site less often')
+    calmest=attacks[2]
   }
 })
 
@@ -127,33 +139,50 @@ test('all levels recognize every pickup, skill controls timing and tactical use'
 })
 
 // A rival sits on the near site, a free one is further away. The better move
-// of each case was measured over 24 seconds of play, see
+// of each case was measured over 26 seconds of play, see
 // testcases/reports/2026-12-29_200.md.
 test('strong players know what every boost does for them and for a rival',()=>{
   const near={x:700,y:360},far={x:330,y:560},start={x:480,y:300}
   const kinds=['rush','reserve','immunity','berserk','fertility','budding','phobia']
-  const goes=(level,mine,theirs,owner,kind)=>{
+  // Boosts are lists of [kind, seconds left].
+  const goes=(level,mine,theirs,own=[],rival=[])=>{
     const m=createMatch(1280,720,1,'last',true,level,3,null,true),size=[theirs,mine]
     m.units=[near,start].flatMap((c,team)=>m.units.filter(u=>u.team===team).slice(0,size[team])
       .map((u,i)=>Object.assign(u,{x:c.x+5.5*Math.sqrt(i)*Math.cos(i*2.4),y:c.y+5.5*Math.sqrt(i)*Math.sin(i*2.4)})))
     m.players.forEach((p,i)=>{p.count=size[i]})
     flag(m,0,near)
-    if(kind)m.boosts.effects[owner][kind]={kind,owner,start:0,from:0,until:20/STEP}
+    for(const [owner,list] of [[1,own],[0,rival]])for(const [kind,seconds=20] of list)
+      m.boosts.effects[owner][kind]={kind,owner,start:0,from:0,until:seconds/STEP}
     m.sites=[{...near},{...far}]
     const goal=choose(m)
     return goal===m.sites[0]?'take':goal===m.sites[1]?'free':'other'
   }
-  for(const level of [6,7])for(const [mine,theirs] of [[90,90],[60,110]]){
-    const where=[level,mine,theirs].join()
-    assert.equal(goes(level,mine,theirs),'free',where)
-    for(const kind of kinds){
-      const taking=kind==='phobia'||kind==='immunity'
-      assert.equal(goes(level,mine,theirs,1,kind),taking?'take':'free','own '+kind+' '+where)
-      assert.equal(goes(level,mine,theirs,0,kind),'free','rival '+kind+' '+where)
+  const phobia=['phobia'],shield=['immunity']
+  for(const level of [6,7]){
+    for(const [mine,theirs] of [[90,90],[60,110]]){
+      const where=[level,mine,theirs].join()
+      assert.equal(goes(level,mine,theirs),'free',where)
+      for(const kind of kinds){
+        const taking=kind==='immunity'||kind==='phobia'
+        assert.equal(goes(level,mine,theirs,[[kind]]),taking?'take':'free','own '+kind+' '+where)
+        assert.equal(goes(level,mine,theirs,[],[[kind]]),'free','rival '+kind+' '+where)
+      }
+      // Biophobia of the rival stops both. Two shields cancel out.
+      for(const own of [phobia,shield])assert.equal(goes(level,mine,theirs,[own],[phobia]),'free',own+' against phobia '+where)
+      assert.equal(goes(level,mine,theirs,[shield],[shield]),'free','two shields '+where)
+      assert.equal(goes(level,mine,theirs,[phobia,shield],[phobia]),'free','both against phobia '+where)
     }
+    // An advantage in numbers shortens the push, little time left forbids it.
+    assert.equal(goes(level,110,60,[phobia]),'take')
+    assert.equal(goes(level,90,90,[phobia],[['berserk']]),'take')
+    assert.equal(goes(level,90,90,[phobia],[shield]),'take')
+    assert.equal(goes(level,90,90,[['phobia',8]]),'free')
+    assert.equal(goes(level,60,110,[['phobia',14]]),'free')
+    assert.equal(goes(level,90,90,[['immunity',10]]),'take')
+    assert.equal(goes(level,90,90,[['immunity',6]]),'free')
   }
-  // A shield on both sides cancels out. Weak players miss the chance.
-  const correct=level=>['phobia','immunity'].filter(kind=>goes(level,60,110,1,kind)==='take').length
+  // Weak players miss the chance.
+  const correct=level=>[phobia,shield].filter(own=>goes(level,60,110,[own])==='take').length
   assert.equal(correct(7),2)
   assert.equal(correct(1),0)
 })

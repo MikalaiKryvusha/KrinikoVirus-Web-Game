@@ -57,8 +57,16 @@ async function finish(outcome,width,height){
   assert.equal(await page.isVisible('#player'),false)
   await page.tap('#action')
   await page.waitForSelector('#stage[data-state='+outcome+']')
-  await page.waitForTimeout(360)
-  assert.equal(await page.innerText('#trackTitle'),'Cold Logic of War')
+  await page.waitForFunction(()=>document.querySelector('#trackTitle').textContent==='Cold Logic of War')
+  // The winner stands first under a crown. A draw has none.
+  const table=await page.locator('.statTeam').evaluateAll(rows=>rows.map(r=>({team:r.dataset.team,crown:r.querySelectorAll('.statCrown svg').length,
+    gold:getComputedStyle(r,'::before').backgroundImage.includes('gradient'),names:r.querySelectorAll('.statName').length,
+    result:Number(r.querySelector('.statResult').textContent)})))
+  const winners=table.filter(r=>r.crown)
+  assert.deepEqual(winners.map(r=>r.team),outcome==='tied'?[]:[outcome==='lose'?'2':'1'],JSON.stringify(table))
+  assert.ok(table.every((r,i)=>r.gold===!!r.crown && (!r.crown||i===0) && r.names===1),JSON.stringify(table))
+  assert.ok(table.every((r,i)=>i<2||r.result<=table[i-1].result),'ordered by result')
+  assert.equal(await page.locator('#stats small').count(),0,'the line of team totals is gone')
   async function check(size){
     await page.waitForSelector(size==='gone'?'#player[inert]':'#player:not([inert])[data-size='+size+']',{state:'attached'})
     await page.waitForTimeout(300)

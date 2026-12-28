@@ -1,7 +1,7 @@
 :root {
   color-scheme: dark;
   --sea:#071725; --deep:#040b17; --glass:#0b2233e6; --edge:#9bc6e633;
-  --text:#f0f9ff; --soft:#b6cadd; --mint:#68ffe0; --coral:#ff7595; --gold:#ffd576;
+  --text:#f0f9ff; --soft:#b6cadd; --mint:#68ffe0; --coral:#ff7595; --gold:#ffd576; --points:#ffdd8f;
   --ink:#02231f; --radius:18px; --font:"Segoe UI",system-ui,sans-serif;
   --top:max(12px,env(safe-area-inset-top)); --bottom:max(12px,env(safe-area-inset-bottom));
 }
@@ -237,10 +237,6 @@ small { color:var(--soft) }
   content:"";position:absolute;inset:1px;border-radius:50%;border:1px solid #ffffff20;background:#05172966
 }
 #stage[data-state=play] :is(#pause,#fullscreen) svg {transform:scale(.86)}
-#stats { display:grid; grid-template-columns:1.2fr 1fr 1fr; margin-bottom:24px; gap:10px; font-variant-numeric:tabular-nums }
-#stats :nth-child(3n+1) { text-align:left }
-#stats :nth-child(3n+2) { color:var(--mint) }
-#stats :nth-child(3n) { color:var(--coral) }
 @container (max-width:680px) {
   #home { background:radial-gradient(ellipse 72% 45%,#03101ef7,#040d1bd9 56%,transparent) }
   #intro { padding-top:80px }
@@ -295,7 +291,6 @@ nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
   #rules p { margin:8px auto }
   .panel button { min-height:44px }
   #back { margin:3px auto }
-  #stats { gap:6px; margin-bottom:10px }
 }
 
 @media (prefers-reduced-motion:no-preference) {
@@ -316,7 +311,6 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #joinMatch {margin-top:14px}
 #roomStatus {margin:10px auto}
 #netStatus {position:absolute;bottom:15px;left:15px;z-index:6;border-radius:12px;padding:10px;background:var(--glass);color:var(--gold);pointer-events:none}
-#stats span.statName {color:var(--unit);text-align:left}
 #setup { width:min(940px,94cqw); padding:22px 26px; background:#051524ee; text-align:left }
 .gameHeader,.setupFooter { display:flex; align-items:center; justify-content:space-between; gap:14px }
 .gameHeader h2 { font-size:clamp(20px,3cqw,30px); margin:0 }
@@ -368,10 +362,6 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #ruleName { margin:0; font-size:17px; line-height:1.35 }
 #setup #description { display:block; min-height:0; padding:0; font-size:14px; text-wrap:pretty }
 #setup #description.issue,#reconnect { color:var(--gold) }
-#stats { grid-template-columns:1.1fr repeat(4,1fr); align-items:center; font-size:14px }
-#stats span:nth-child(n) { color:var(--soft); text-align:center }
-#stats span:first-child { text-align:left }
-#stats .statName { color:var(--unit); text-align:left; white-space:nowrap }
 #hud { gap:12px; pointer-events:none; padding:6px 12px }
 #hud .count { color:var(--unit); display:flex; flex-direction:row; gap:5px; align-items:center; font-size:14px; white-space:nowrap }
 #hud .count.out { opacity:.45 }
@@ -413,14 +403,11 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
   #hud .count .seatName {display:none}
 }
 
-#stats span.statName {color:var(--unit);text-align:left}
-#stats small {color:var(--mint);white-space:pre-wrap}
 /* Fit the table and both actions on short screens, centred on both axes. */
 @container (max-height:440px) {
   #player[data-results][data-size=large] {--zoom:.8}
   #overlay:has(#stats:not([hidden])) .panel {padding-block:6px}
   #overlay:has(#stats:not([hidden])) h2 {margin-bottom:4px;font-size:21px}
-  #stats {row-gap:2px;margin-bottom:4px}
   #stats:not([hidden]) ~ #back {margin:0 auto}
 }
 @container (max-height:365px) {
@@ -436,7 +423,9 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #hud .count b span { font-size:inherit }
 #hud .count .casualties { display:flex; align-items:center; gap:3px; font-size:11px; line-height:1; color:#e4ecf8 }
 #hud .count svg { width:11px; height:11px; stroke:currentColor; stroke-width:1.75; fill:none; stroke-linecap:round; stroke-linejoin:round }
-#hud .tallyPoints { display:inline; font-size:10px; color:var(--gold) }
+/* Earned points are golden in every mode. */
+#hud .tallyPoints { display:inline; white-space:nowrap; font-size:10px; color:var(--points) }
+#hud .tallyPoints svg {display:inline-block;width:11px;height:9.2px;margin-right:2px;fill:#ffd676;stroke:none;vertical-align:-.7px;filter:drop-shadow(0 0 3px #ffb93a8c)}
 #hud { border-radius:14px; gap:8px; padding:4px 9px; top:max(6px,env(safe-area-inset-top)) }
 #hud #clock {font-size:14px}
 #stage[data-state=play] #player {top:max(6px,env(safe-area-inset-top))}
@@ -554,9 +543,9 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 }
 .teamMeter i,.teamMeter em {display:block;width:100%;border-radius:4px;height:4px;background:#ffffff32;overflow:hidden}
 .teamMeter em {transform-origin:left;background:var(--unit)}
-.teamMeter strong {color:#eefaff;text-align:right}
-.teamMeter small {font-size:10px;text-align:center;color:#ffdd8f}
-#hud[data-mode=ctf] .teamMeter strong {color:var(--gold)}
+.teamMeter strong {color:var(--points);text-align:right}
+.teamMeter small {font-size:10px;text-align:center;color:var(--points)}
+#hud[data-mode=domination] .teamMeter small {color:var(--unit);font-weight:800;letter-spacing:.3px}
 .teamMeter small svg {display:block;width:10px;height:12px;margin:auto;fill:#fff;stroke:#fff;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 @container(max-width:1160px) {
   #hud:is([data-seats="3"],[data-seats="4"]) .casualties {display:grid;grid-template-columns:10px 5.2ch;gap:1px 3px}
@@ -750,7 +739,7 @@ html[dir=rtl] #stage {direction:ltr}
 html[dir=rtl] #stage[data-state=help] #heading {padding-right:36px}
 html[dir=rtl] .guideNav {margin-right:0}
 html[dir=rtl] :is(#home,#overlay,#roomPanel) {direction:rtl}
-html[dir=rtl] :is(#setup,#choose #modes button,#stage[data-state=author] .panel,#stage[data-state=author] #heading,#stage[data-state=help] #heading,#rules,#stats span:first-child,#stats .statName) {text-align:right}
+html[dir=rtl] :is(#setup,#choose #modes button,#stage[data-state=author] .panel,#stage[data-state=author] #heading,#stage[data-state=help] #heading,#rules,#stats .statName) {text-align:right}
 html[dir=rtl] #stage[data-state=author] #heading {margin:0 0 2px 44px}
 html[dir=rtl] #closeAuthor {left:13px;right:auto}
 html[dir=rtl] #boosts {margin-left:0;margin-right:auto}
@@ -805,4 +794,49 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
   #home>section:not([hidden]),#overlay:not([hidden])>.panel,#roomPanel:not([hidden])>.panel {animation:panelIn .2s ease-out}
   #modes button,#basics,#boostRules,.boostStatus canvas,.slotRow:not(.inactive) {animation:choiceIn .18s ease-out}
   .guideNav button,select {transition:background .16s,border-color .16s,color .16s}
+}
+
+/* Results and pause. One block per team, the deciding value on the right. */
+#stats {display:grid;gap:4px;margin-bottom:16px;font-size:15px;font-variant-numeric:tabular-nums}
+.statHead,.statTeam {
+  display:grid;align-items:center;column-gap:8px;padding:0 14px 0 8px;
+  grid-template-columns:22px 22px minmax(0,1.7fr) repeat(var(--columns),minmax(0,1fr)) minmax(0,1.1fr);
+}
+.statHead {font-size:12px;color:var(--soft);opacity:.8}
+.statHead span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.statTeam {position:relative;min-height:38px;row-gap:2px;padding-block:5px;color:var(--soft)}
+.statTeam>* {position:relative}
+.statTeam .statName {color:var(--unit);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.statTeam .fallen {opacity:.62}
+#stats .statName {text-align:start;grid-column:3}
+#stats .statResult {grid-column:-2;text-align:end}
+.statTeam .statResult {grid-row:1/span var(--rows);color:var(--points);font-size:22px;font-weight:800;line-height:1}
+.statCrown,.statTeam .sideNumber {grid-row:1/span var(--rows)}
+.statCrown {grid-column:1;display:grid}
+.statCrown svg {display:block;width:22px;height:18.33px;fill:#ffd676;filter:drop-shadow(0 0 5px #ffb93a8c)}
+.statTeam .sideNumber {grid-column:2;display:grid;width:20px;height:20px;border-radius:50%;background:var(--unit)}
+.statTeam .sideNumber svg {display:block;width:100%;height:100%}
+.statTeam .sideNumber path {fill:none;stroke:#030d1a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* Light without an outline. It melts into the panel on every side. */
+.statTeam.winner::before {
+  content:"";position:absolute;inset:-6px -14px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#ffd06b38 16%,#ffc95a30 50%,#ffd06b38 84%,transparent);
+  -webkit-mask:linear-gradient(transparent,#000 42%,#000 58%,transparent);mask:linear-gradient(transparent,#000 42%,#000 58%,transparent);
+}
+.statTeam.winner .statResult {color:#ffdf94;text-shadow:0 0 14px #ffb93a73}
+@media (prefers-reduced-motion:no-preference) {
+  .statTeam.winner::before {animation:winnerLight 5s ease-in-out infinite alternate}
+  @keyframes winnerLight {from {opacity:.72} to {opacity:1}}
+}
+@container (max-width:680px) {
+  #stats {font-size:14px;margin-bottom:10px}
+}
+@container (max-height:440px) {
+  #stats {gap:1px;font-size:13px;margin-bottom:4px}
+  .statHead {font-size:11px}
+  .statTeam {min-height:28px;padding-block:2px;row-gap:0}
+  .statTeam .statResult {font-size:18px}
+}
+@container (max-height:365px) {
+  .statTeam {min-height:24px}
 }

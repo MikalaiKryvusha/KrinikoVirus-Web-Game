@@ -32,9 +32,12 @@ function grow(m,id,size){
 test('seven levels increase route depth and send only the surplus to further poles',()=>{
   const results=skill.map((_,i)=>plan(trial(i+1)))
   assert.deepEqual(results.map(p=>p.path.length),[1,1,1,2,2,3,3])
-  // One site feeds about 170 viruses. A strong player keeps them together.
-  assert.equal(plan(trial(7,190)).extra.length,0)
-  assert.equal(results.at(-1).extra.length,1)
+  // One site feeds about 170 viruses. A strong player keeps them there and
+  // sends a thin stream for the pickup, never a part of the swarm to feed
+  // elsewhere. A weak one leaves the site as a whole.
+  const lean=skill.map((_,i)=>plan(trial(i+1,190)))
+  assert.deepEqual(lean.map(p=>p.path[0].type),['item','item','item','item','item','site','site'])
+  for(const p of lean.slice(5))assert.deepEqual(p.extra.map(({x,y})=>[x,y]),[[650,345]])
   const crowded=skill.map((_,i)=>plan(grow(trial(i+1),1,600)).extra.length)
   assert.deepEqual(crowded.slice(0,2),[0,0])
   assert.ok(crowded.every((n,i)=>!i||n>=crowded[i-1]),'poles by level '+crowded)
@@ -43,9 +46,12 @@ test('seven levels increase route depth and send only the surplus to further pol
   const novice=trial(1)
   const slips=Array.from({length:14},(_,turns)=>{novice.players[1].turns=turns;return plan(novice).extra.length})
   assert.equal(slips.filter(Boolean).length,2)
-  // Three different kinds of goals in one plan, starting with the pickup.
-  assert.equal(results.at(-1).path[0].type,'item')
-  assert.deepEqual(results.at(-1).path.map(p=>p.type).sort(),['attack','item','site'])
+  // The plan reaches beyond the current site, to the pickup and onwards.
+  assert.deepEqual(results.at(-1).path.map(p=>p.type),['site','item','site'])
+  const [here,,next]=results.at(-1).path
+  assert.notDeepEqual([here.x,here.y],[next.x,next.y])
+  // A crowd goes for the kill as well.
+  assert.ok(plan(grow(trial(),1,600)).path.some(p=>p.type==='attack'))
   // The simulation plants exactly the planned poles and releases old ones.
   const m=grow(trial(),1,600)
   m.players[1].nextBot=1

@@ -27,6 +27,12 @@ const HEADINGS=24
 // One growth site feeds about this many viruses. The rest go hungry.
 const SITE_FEEDS=170
 const FIGHT_SECONDS=4
+const SITE_PULL=.8
+const DETOUR_SECONDS=20
+// Measured on a held site. Biophobia clears an equal swarm in about seven
+// seconds, a shield needs three. See testcases/reports/2026-12-29_200.md.
+const EVICT_SECONDS=7
+const SHIELD_SECONDS=3
 // Count the open water a swarm would reach before any rival, starting from
 // a given place. Walls, corners and a nearby enemy all shrink it, so one
 // measure covers the options a position keeps. Nearer water counts more.
@@ -154,7 +160,8 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
   }
   if(first.type==='attack' && level>=6 && crew>=SITE_FEEDS+40 && first.value>.3){
     // Close the open side of a weaker swarm, then its other flank.
-    const r=rivals.find(r=>r.id===first.point.team)??rivals.find(r=>Math.hypot(r.x-first.point.x,r.y-first.point.y)<2*radius)
+    // The point is a virus of the rival, or its Queen with a player and a team.
+    const r=rivals.find(r=>r.id===(first.point.player??first.point.team))??rivals.find(r=>Math.hypot(r.x-first.point.x,r.y-first.point.y)<2*radius)
     if(r){
       const a=Math.atan2(r.y-origin.y,r.x-origin.x)
       for(const k of level===7&&crew>=220?[1,-1]:[(m.h/2-r.y)*Math.cos(a)-(m.w/2-r.x)*Math.sin(a)>0?1:-1]){
@@ -195,6 +202,9 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const active=m.boosts?.effects
   // Everyone sees the same timers. Early levels give them less weight.
   const awareness=.15+.85*foresight
+  // Every second away from a site costs a tenth of the swarm. Strong players
+  // know it, so only a real gain pulls them off. The bold need less.
+  const pull=m.mode==='survival'?0:SITE_PULL*foresight*(1-.6*risk)
   const left=(team,kind)=>Math.max(0,((active?.[team]?.[kind]?.until??0)-m.ticks)*secondsPerTick)
   const at=(team,kind,travel)=>left(team,kind)>travel
   const eta=d=>{
@@ -220,12 +230,14 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   }
   function edge(other,travel){
     if(!active)return 0
-    const shield=at(id,'immunity',travel)
+    const shield=left(id,'immunity')-travel>SHIELD_SECONDS
     const protectedEnemy=at(other,'immunity',travel)
     const threat=protectedEnemy?3.7-risk:0
-    const advantage=shield?1.55+1.1*risk:at(id,'berserk',travel)?.34+.23*risk:0
+    // A shield kills on contact. A swarm with Biophobia never lets it touch.
+    const repelled=at(other,'phobia',travel)
+    const advantage=shield&&!repelled?1.55+1.1*risk:at(id,'berserk',travel)?.34+.23*risk:0
     const resistance=at(other,'berserk',travel)?.38-.27*risk:0
-    const separation=at(other,'phobia',travel)?.9-.44*risk:0
+    const separation=repelled?.9-.44*risk:0
     const reinforcements=at(other,'budding',travel)?.23-.16*risk:0
     return awareness*(advantage-threat-resistance-separation-reinforcements)
   }
@@ -315,10 +327,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
         nearby++
         if(!at(u.team,'immunity',travel))exposed++
       }
-      const hasSite=sites.some(s=>{
-        const onward=eta(Math.hypot(s.x-item.x,s.y-item.y)-radius)
-        return onward<BOOST_SECONDS && travel+onward<remaining
-      })
+      const onward=Math.min(...sites.map(s=>eta(Math.hypot(s.x-item.x,s.y-item.y)-radius)))
+      const hasSite=onward<BOOST_SECONDS && travel+onward<remaining
       const payoff=pickupValue(item.kind,m.mode,risk,hunger,nearby,exposed,hasSite)
       const stacked=left(id,item.kind)>travel
       const wasted=stacked&&left(id,item.kind)>=remaining
@@ -329,15 +339,17 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
         ? foresight*Math.min(1,travel/10)*((m.mode==='growth'||m.mode==='time'?.55:.32)-risk*.18) : 0
       const danger=nearby>exposed && !at(id,'immunity',travel) ? foresight*(1-risk*.4) : 0
       const value=1.05+awareness*(payoff-1.05+(nearby?risk*.26:0)-(stacked?.24:0))-lostGrowth-danger
+      // A useful pickup on the way to a site keeps most of its growth.
+      const detour=payoff>1&&hasSite?pull*Math.max(0,1-(travel+onward)/DETOUR_SECONDS):0
       const race=predicted(item).some(r=>Math.hypot(r.x-item.x,r.y-item.y)<distance(item))
       if((payoff>0||foresight<.5) && (!wasted||foresight<.75))
-        consider(item,value-(race?foresight*(.52-.38*risk):0),'item',
+        consider(item,value+detour-(race?foresight*(.52-.38*risk):0),'item',
           {eta:travel,deadline:budget,contested:nearby>0||race})
     }
   }
   for(const site of sites){
     const travel=eta(distance(site)-radius)
-    let opponents=0,enemySize=0,seen=0,opposition=0,residents=0,danger=0
+    let opponents=0,enemySize=0,seen=0,opposition=0,residents=0,danger=0,repelled=false,defenders=0
     for(const u of m.units)if((u.x-site.x)**2+(u.y-site.y)**2<radius**2){
       if(u.team===id)residents++
       if(!enemy(u))continue
@@ -345,6 +357,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       danger=Math.max(danger,left(u.team,'immunity'))
       if(!(seen & (1<<u.team))){
         enemySize+=onArrival(u.team,travel)
+        repelled||=at(u.team,'phobia',travel)
+        defenders+=m.players[u.team].count
         opposition=Math.min(opposition,edge(u.team,travel))
         if(at(u.team,'fertility',travel))opposition+=risk*awareness*.4
       }
@@ -352,19 +366,23 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     }
     const afterTravel=remaining-travel
     const useful=1-foresight*(1-Math.max(0,Math.min(1,afterTravel/7)))
-    const growth=(.16+hunger)*useful
+    const growth=(.16+hunger+pull)*useful
     const contest=Math.min(1,opponents/Math.max(1,enemySize*.2))
     // Long trips expose the colony to hunger before the first birth.
     const cost=foresight*Math.max(0,travel-left(id,'reserve'))*.022
     const farm=at(id,'fertility',travel)&&m.mode!=='survival'?.68-.35*risk:0
-    const defend=at(id,'phobia',travel)?.56-.4*risk:0
-    const shelter=at(id,'immunity',travel)?Math.max(0,-risk):0
     const incoming=predicted(site).length?foresight*(.42*risk-.17):0
     const flexibility=(itemDue+growthDue)*foresight*Math.min(1,travel/18)*.12
     // With Biophobia even a small swarm walks in and the defenders bounce off.
-    // Immunity clears the site as well, unless a defender shares it. Taking
-    // the birthplace of a rival is worth more than a free one.
-    const evict=opponents>0 && (at(id,'phobia',travel+1) || at(id,'immunity',travel+1) && danger<=travel)
+    // Immunity clears the site as well, unless a defender shares it. Neither
+    // works against Biophobia, and both need time left after the arrival.
+    // Taking the birthplace of a rival is worth more than a free one.
+    const evict=opponents>0 && !repelled && (
+      left(id,'phobia')-travel>EVICT_SECONDS*defenders/self.count ||
+      left(id,'immunity')-travel>SHIELD_SECONDS && danger<=travel)
+    const ours=evict||!opponents
+    const defend=ours && at(id,'phobia',travel)?.56-.4*risk:0
+    const shelter=ours && at(id,'immunity',travel)?Math.max(0,-risk):0
     const dispute=evict ? awareness*1.35+(1-awareness)*(pressure(enemySize)-.44)
       : contest*(pressure(enemySize,onArrival(id,travel))-.44+opposition)
     const value=growth-cost+awareness*(farm+defend+shelter)+dispute

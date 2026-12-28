@@ -1,0 +1,93 @@
+{
+ "id": "/KrinikoVirus-Web-Game/",
+ "name": "Krinik-O-Virus",
+ "short_name": "O-Virus",
+ "description": "Ein Echtzeit-Strategiespiel im Browser, in dem 2–4 Virenkolonien um Überleben und Wachstum kämpfen. Lenke deinen eigenständigen Schwarm mit Lockflaggen.",
+ "lang": "de",
+ "dir": "ltr",
+ "start_url": "../",
+ "scope": "../",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#040b17",
+ "theme_color": "#04111e",
+ "categories": [
+  "games",
+  "strategy",
+  "entertainment"
+ ],
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "../icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "shot-harvest.jpg",
+   "sizes": "1920x1080",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Krinik-O-Virus · Ernte"
+  },
+  {
+   "src": "shot-domination.jpg",
+   "sizes": "1920x1080",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Krinik-O-Virus · Herrschaft"
+  },
+  {
+   "src": "shot-hunt.jpg",
+   "sizes": "1688x780",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Krinik-O-Virus · Jagd"
+  },
+  {
+   "src": "shot-flag.jpg",
+   "sizes": "1688x780",
+   "type": "image/jpeg",
+   "form_factor": "narrow",
+   "label": "Krinik-O-Virus · Flagge erobern"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Spielen",
+   "url": "../",
+   "icons": [
+    {
+     "src": "icon-192.png",
+     "sizes": "192x192",
+     "type": "image/png",
+     "purpose": "any"
+    }
+   ]
+  }
+ ]
+}

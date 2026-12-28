@@ -4,7 +4,7 @@ import { deepEqual } from 'node:assert/strict'
 import { strings, languageNames } from '../web/text.js'
 import { checkReadme } from './check-readme.mjs'
 
-for (const name of ['index.html', 'style.css', 'match.js', 'objectives.js', 'ai.js', 'strategy.js', 'boostrules.js', 'soundtrack.js', 'music.js', 'lobby.js', 'network.js', 'boostart.js', 'paint.js', 'main.js', 'version.js', 'world.js', 'east.js', 'text.js']) {
+for (const name of ['index.html', 'style.css', 'match.js', 'objectives.js', 'ai.js', 'strategy.js', 'mind.js', 'boostrules.js', 'soundtrack.js', 'music.js', 'lobby.js', 'network.js', 'boostart.js', 'paint.js', 'main.js', 'version.js', 'world.js', 'east.js', 'text.js']) {
   accessSync('web/' + name)
   if (name.endsWith('.js')) execFileSync(process.execPath, ['--check', 'web/' + name])
 }

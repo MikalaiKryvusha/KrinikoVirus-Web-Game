@@ -5,7 +5,8 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.html':'text/html' }
+const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.html':'text/html', '.xml':'application/xml',
+  '.webmanifest':'application/manifest+json', '.png':'image/png', '.jpg':'image/jpeg' }
 export function serve(port=0, allowed=()=>true, fixtures=null) {
   const server=createServer(async (req,res)=>{
     if (!allowed(req)) return res.writeHead(403).end()
@@ -33,11 +34,11 @@ export function serve(port=0, allowed=()=>true, fixtures=null) {
     }
     const file=(fixtures && path==='/game')||path==='/'?'/index.html':path
     const type=mime[extname(file)]
-    if(/^\/[a-z]+\.[a-z]+$/.test(file) && type) {
+    if(/^\/(?:site\/)?[a-z0-9-]+\.[a-z]+$/.test(file) && type) {
       try {
         if(file==='/version.js')syncVersion()
         const body=await readFile(new URL('../web'+file,import.meta.url))
-        res.writeHead(200,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store'})
+        res.writeHead(200,{'Content-Type':type.startsWith('image/')&&type!=='image/svg+xml'?type:type+'; charset=utf-8','Cache-Control':'no-store'})
         res.end(body)
         return
       } catch { /* Missing asset. */ }
