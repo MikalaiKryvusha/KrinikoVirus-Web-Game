@@ -12,13 +12,12 @@
 
 ## Where to continue
 
-[OWNER] 2026-12-28 13:19 +03:00. «Запускай режис строгого ревью в этом чате,  как кода игры, так и механик, дизайна, локализации, понятности и красивости текстов, инфраструктуры, оформления сопроводительного README в гитхаб - всего». This thread only.
+[OWNER] 2026-12-28 14:31 +03:00 · «по фичам заводи issues в гитхаб на версию 1.2.0, и в новом чате реализуем и тестируем это всё, и "полируем" плейтестами твоими для версии 1.2.0». The prior review order covered this thread. The transfer to the new Full Auto chat was explicitly requested.
 
-[OWNER] 2026-12-28 12:39 +03:00. «Включай режим строгого ревью. Суди код на качество и завершённость задуманного и доделывай игру до 1.1.0». Strict review applies to this chat. [Acceptance checklist](plans/05_boosts.md#110).
+1. Read [epic #1](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/1), [all 15 tasks](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1), [the local plan](plans/07_EPIC_120.md) and [phase A](plans/08_epic07_baseline.md). The new RemoteLLM chat “Krinik-O-Virus 1.2.0 — реализация и плейтесты” started work on 2026-12-28 14:36 +03:00.
+2. Keep the uncommitted prototype in this working tree. Start with `git status --short`, `git diff --stat` and the untracked files. On handoff this included web/boostrules.js, tests/ai-study.mjs, tests/personality.test.mjs, researches/07_music_fades.md, researches/08_immunity.md and two user-supplied MP3s. The edited README and GOAL are drafts. No code for 1.2.0 was pushed by this session.
+3. Build 45 predates the last AI edits. The old working set passed 74 checks, browser trials for 1 and 10 minute rooms, all 15 locales and the boost walkthrough. The final AI change only received a focused Node run. Rebuild and recheck all paths including offline inlining, effects, practice matches, UI layout and network replay. Do not treat the prototype as a release candidate yet.
+4. The 25-pair study used 10 seeds each, 30 seconds per game without boosts. Run it again with and without boosts, including forced situations for a free item, an active friendly effect and an enemy effect. Observe real battles. Test actual gain ramps on the menu, all results, rematch and return, not just track titles. Check the three scroll gutters against the owner screenshots. Regenerate KUIPS, align all docs and repeat strict independent review before a code commit.
+5. The 14:31 KAIF test hook listed 22 files, including inherited module entries. See the [phase checklist](plans/08_epic07_baseline.md). Full build, browser acceptance, final review and publishing of 1.2.0 were deliberately deferred to the next chat. Existing balance interviews 004 and 006 remain open. No tag or GitHub Release requested.
 
-1. Follow up on play feedback. Both README links opened the published build. After switching builds, start a fresh invitation on matching clients.
-2. Balance remains provisional in [Survival](interviews/interview_004_survival.md) and [boost scope](interviews/interview_006_boosts.md). Review pacing after the combat changes. The perk proposal was declined.
-3. Check physical phones, physical controllers, cross-engine sync and real remote latency. Browser emulation and local controllers are separate observations. Native-speaker review remains open.
-4. Repeat high population performance checks on target hardware. The baseline synthetic four-colony case reached about 30 fps in headless Chromium.
-
-KNOWLEDGE: Build numbers follow code snapshots. [Tests and workflow](tools/README.md). Live room checks use separate browser profiles on one computer.
+KNOWLEDGE: [Planning evidence](researches/09_release_120.md) separates experiments from decisions. The live game and compatible relay are still 1.1.0 at handoff. The local private room reads dist/room.html, which may contain a newer draft.

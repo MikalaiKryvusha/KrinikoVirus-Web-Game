@@ -1,5 +1,13 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 14:36 +03:00 · Planning handoff
+
+The public baseline is 1.1.0 (42). The owner moved 1.2.0 development, testing and playtests to a new RemoteLLM chat. [Epic 07](plans/07_EPIC_120.md) and [GitHub milestone 1.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) track the work. The unfinished prototype remains in the same working tree.
+
+[OWNER] 2026-12-28 13:19 +03:00. «Запускай режис строгого ревью в этом чате,  как кода игры, так и механик, дизайна, локализации, понятности и красивости текстов, инфраструктуры, оформления сопроводительного README в гитхаб - всего». This thread only.
+
+[OWNER] 2026-12-28 12:39 +03:00. «Включай режим строгого ревью. Суди код на качество и завершённость задуманного и доделывай игру до 1.1.0». Strict review applies to this chat. [Acceptance checklist](plans/05_boosts.md#110).
+
 > The APPEND-ONLY chronicle of how this project lived and grew: closed sessions, shipped phases,
 > releases, big decisions in the order they happened. This is where `STATUS.md` sheds its past —
 > STATUS stays a short live summary of NOW; everything finished moves HERE (the "bonsai trim" step
