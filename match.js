@@ -234,14 +234,18 @@ export function flag(m, team, p, reach = 25) {
   return 'add'
 }
 
-// The existing flag keeps its influence throughout a drag. A valid release
-// changes one position atomically, even with all ten slots in use.
+// Check each sample before queuing it online and again during replay.
+export function validFlagMove(m,flags,source,end){
+  return end && Number.isFinite(end.x) && Number.isFinite(end.y) &&
+    end.x>=0 && end.y>=0 && end.x<=m.w && end.y<=m.h &&
+    !flags.some(q=>q!==source && dist2(q,end)<=25**2)
+}
+
+// Each valid sample moves the existing attractor, even at the ten-flag limit.
 export function moveFlag(m,team,source,end) {
   const flags=m.players[team]?.flags
   if(m.winner!==null || !m.players[team]?.count || !flags?.includes(source) || !end ||
-    !Number.isFinite(end.x) || !Number.isFinite(end.y) ||
-    end.x<0 || end.y<0 || end.x>m.w || end.y>m.h ||
-    flags.some(q=>q!==source && dist2(q,end)<=25**2))return false
+    !validFlagMove(m,flags,source,end))return false
   source.x=end.x
   source.y=end.y
   flags.sort(spatialOrder)

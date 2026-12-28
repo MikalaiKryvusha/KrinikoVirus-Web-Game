@@ -149,6 +149,16 @@
       </section>
       <section id="library" hidden>
         <h2 data-t="music"></h2>
+        <button id="musicInfo" class="icon" data-label="musicGuide" aria-expanded="false" aria-describedby="musicHelp" aria-controls="musicHelp">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 11v6M12 7v.25"/>
+          </svg>
+        </button>
+        <aside id="musicHelp" role="tooltip">
+          <p data-t="musicFrequency"></p>
+          <p data-t="musicDisable"></p>
+          <p data-t="musicListen"></p>
+        </aside>
         <div class="level">
           <label for="musicVolume" data-t="volume"></label>
           <output id="musicPercent" for="musicVolume"></output>
@@ -175,7 +185,9 @@
           <div class="needleLine"><span>◆</span></div>
           <div class="playerRow">
             <div class="starGroup" id="cardStars"></div>
-            <button id="skip"><span data-t="next"></span><span aria-hidden="true">»</span></button>
+            <button id="skip"><span data-t="next"></span><svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 3.5 6.5 8 2 12.5 M9 3.5 13.5 8 9 12.5" stroke="currentColor" stroke-width="2.5" fill="none"/>
+            </svg></button>
           </div>
         </div>
       </div>

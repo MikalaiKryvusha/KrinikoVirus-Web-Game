@@ -42,7 +42,7 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 #discMark .musicNote { width:82%; height:82% }
 .musicEntry button[aria-pressed=true]:first-child { color:var(--ink); background:var(--mint) }
 .trackText { flex:1; min-width:0 }
-#trackTitle { color:#f0fffc; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:20px; font-weight:550; line-height:1.35; letter-spacing:.002em }
+#trackTitle { text-align:center; color:#f0fffc; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:20px; font-weight:550; line-height:1.35; letter-spacing:.002em }
 .needleLine { display:flex; align-items:center; gap:6px; height:14px; font-size:9px; color:var(--mint) }
 .needleLine::before,.needleLine::after { content:''; flex:1; height:1px; background:linear-gradient(90deg,transparent,#64ffda9e) }
 .needleLine::after { transform:rotate(180deg) }
@@ -50,18 +50,54 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 #musicCard #skip { font-weight:520 }
 #musicCard .record { opacity:.76; box-shadow:0 2px 6px #0003 }
 #musicCard .starGroup button:not(.lit) { color:#c2dbe380 }
-#musicCard .starGroup button.lit { color:#ffe19c; text-shadow:0 1px 4px #151c26 }
+#musicCard .starGroup button.lit { color:#ffe19c }
 #musicCard .needleLine { opacity:.72 }
 .playerRow,.starGroup,.musicActions { display:flex; align-items:center; gap:8px }
 .starGroup,#skip { background:#01111c75; box-shadow:inset 0 1px 5px #0008; border:1px solid #8febd93d; border-radius:28px; gap:0 }
-.starGroup button { min-height:44px; width:35px; padding:0; font-size:23px; color:#99b2b970 }
-.starGroup button.lit { color:var(--gold); text-shadow:0 1px 9px #fbc66f4a }
-#skip { flex:1; min-height:46px; padding:0 7px; color:var(--mint); gap:5px; font-size:15px }
-#skip span:last-child { font-size:22px; line-height:1 }
+.starGroup button { min-height:44px; width:35px; padding:0; color:#99b2b970 }
+.starGroup button.lit { color:var(--gold) }
+.starGroup svg { width:24px; height:24px; pointer-events:none }
+.starGroup .lit svg { filter:drop-shadow(0 0 4px #fbc66f4a) }
+#skip { flex:1; min-height:46px; padding:0 5px; color:var(--mint); gap:4px; font-size:15px }
+#skip span { line-height:1; text-box:trim-both cap alphabetic; transform:translateY(-.09em) }
+#skip svg { width:14px; height:14px }
 #skip:disabled { opacity:.45 }
-#library { width:min(580px,85cqw); max-height:94cqh; overflow:auto; background:var(--glass); border:1px solid var(--edge); padding:22px; border-radius:24px; text-align:left }
+#library { position:relative; width:min(580px,85cqw); max-height:94cqh; overflow:auto; background:var(--glass); border:1px solid var(--edge); padding:22px; border-radius:24px; text-align:left }
 #uploadLink { display:grid; place-items:center; flex:1; min-height:46px; color:var(--mint); font-weight:650; font-size:15px; line-height:1.15 }
 #library h2 { font-size:25px; margin-bottom:12px; text-align:center }
+#library { --info-top:10px; --info-right:12px }
+#musicInfo { position:absolute; top:var(--info-top); right:var(--info-right); width:44px; min-height:44px; color:var(--mint) }
+#musicInfo svg { width:26px; height:26px }
+#musicInfo:hover,#musicInfo[aria-expanded=true] { background:#68ffe016 }
+/* The tip follows the button inside the rotated library. No backdrop or focus trap. */
+#musicHelp {
+  position:absolute; z-index:2; top:calc(var(--info-top) + 48px); right:var(--info-right);
+  width:min(336px,92%); max-height:calc(100% - var(--info-top) - 56px); overflow:auto;
+  padding:12px 15px; border:1px solid #68ffe080; border-radius:14px;
+  background:#103345; box-shadow:0 6px 24px #0007;
+  text-align:start; font-size:14px; line-height:1.32;
+  visibility:hidden; pointer-events:none; opacity:0; transform:translateY(-5px) scale(.96);
+  transform-origin:calc(100% - 22px) top
+}
+#musicInfo::after {
+  content:""; position:absolute; z-index:3; top:41px; width:12px; height:12px;
+  transform:rotate(45deg); background:#103345; border:solid #68ffe080; border-width:1px 0 0 1px;
+  pointer-events:none; opacity:0
+}
+#musicInfo[aria-expanded=true]::after { opacity:1 }
+#musicInfo[aria-expanded=true] + #musicHelp { visibility:visible; pointer-events:auto; opacity:1; transform:none }
+#musicHelp p { margin:0; color:var(--text) }
+#musicHelp p+p { margin-top:7px }
+#musicHelp p:first-child { color:var(--mint); font-weight:650 }
+@media(prefers-reduced-motion:no-preference) {
+  #musicHelp { transition:opacity .16s,transform .16s ease-out,visibility .16s }
+  #musicInfo::after { transition:opacity .16s }
+}
+/* Player size never changes the geometry of the screen underneath. */
+#stage[data-state=library] #musicCard { background:#082334ee; border-radius:18px }
+@container (max-height:620px) {
+  #stage[data-state=library] #player[data-size=large] { top:6px; transform:scale(.78) }
+}
 #musicPercent { color:var(--mint); text-align:right }
 #musicList { overflow:auto; max-height:37cqh; overscroll-behavior:contain }
 #musicNotice { font-size:14px; color:var(--soft) }
@@ -75,6 +111,7 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
   #preferences { padding:12px 22px }
   #preferences button:not(.primary),#preferences .primary { margin:7px auto; min-height:43px }
   #library { padding:12px 20px }
+  #library { --info-top:2px; --info-right:9px }
   #library h2 { margin:0 0 6px; font-size:20px }
   #library .level { grid-template-columns:1fr 1fr; margin:0 }
   #musicList { max-height:calc(94cqh - 193px) }
@@ -171,15 +208,16 @@ small { color:var(--soft) }
 #fullscreen[aria-pressed=true] { opacity:.78 }
 #fullscreen[aria-pressed=true]:focus-visible { opacity:1 }
 #quickLanguage {
-  position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 52px);top:max(4px,env(safe-area-inset-top));
-  display:flex;align-items:center;justify-content:center;gap:9px;width:72px;height:44px;
-  background:#051729c9;border:1px solid var(--edge);border-radius:24px;color:var(--text);font-size:15px;font-weight:700;
+  position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 32px);top:max(4px,env(safe-area-inset-top));
+  display:flex;align-items:center;justify-content:center;gap:6px;width:52px;height:28px;overflow:clip;
+  background:#051729c9;border:1px solid var(--edge);border-radius:24px;color:var(--text);font-size:12px;font-weight:700;
 }
 #quickLang,#lang {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font:600 16px var(--font)}
 #languageSetting {position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;min-height:clamp(44px,7cqh,58px);background:linear-gradient(110deg,#18364edd,#0b2031ed);border:1px solid #87cbd34d;border-radius:var(--radius);font-weight:650;font-size:clamp(15px,2.3cqh,18px)}
 #languageSetting:has(:focus-visible),#languageSetting:has(.pad){outline:2px solid var(--gold);outline-offset:2px}
 #locale {margin-inline-start:auto}
 #quickLanguage::after,#languageSetting::after {content:"";width:7px;height:7px;transform:rotate(45deg);border:solid var(--mint);border-width:0 2px 2px 0;margin-top:-3px}
+#quickLanguage::after {width:5px;height:5px}
 #quickLanguage:has(:focus-visible),#quickLanguage:has(.pad) {outline:2px solid var(--gold);outline-offset:2px}
 #quickLanguage:has(:open)::after,#languageSetting:has(:open)::after {transform:rotate(225deg);margin-top:4px}
 :is(#quickLang,#lang)::picker(select) {min-width:150px;overflow:auto}
@@ -259,7 +297,7 @@ nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
   @keyframes float { from { transform:scale(1.015) } to { transform:scale(1.064) translate(1%,.7%) } }
 }
 
-nav { width:min(84cqw,430px); grid-template-columns:1.13fr 1.15fr .86fr; gap:12px }
+nav { width:min(92cqw,clamp(444px,62cqh,510px)); grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
 nav #play { grid-column:1/-1 }
 nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-size:clamp(14px,2.2cqh,17px) }
 #modes { border:1px solid var(--edge); background:var(--glass) }
@@ -371,21 +409,17 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 
 #stats span.statName {color:var(--unit);text-align:left}
 #stats small {color:var(--mint);white-space:pre-wrap}
-/* Reserve space for the expanded player without moving the scoreboard on hover. */
-@container (max-height:610px) {
-  #player[data-results] ~ #overlay {padding-block:calc(var(--top) + 114px) 8px}
-}
+/* Fit the table and both actions on short screens, centred on both axes. */
 @container (max-height:440px) {
   #player[data-results][data-size=large] {transform:scale(.8)}
-  #player[data-results] ~ #overlay {padding-block:calc(var(--top) + 90px) 4px}
-  #player[data-results] ~ #overlay .panel {padding-block:6px}
-  #player[data-results] ~ #overlay h2 {margin-bottom:4px;font-size:21px}
-  #player[data-results] ~ #overlay #stats {row-gap:2px;margin-bottom:4px}
-  #player[data-results] ~ #overlay #back {margin:0 auto}
+  #overlay:has(#stats:not([hidden])) .panel {padding-block:6px}
+  #overlay:has(#stats:not([hidden])) h2 {margin-bottom:4px;font-size:21px}
+  #stats {row-gap:2px;margin-bottom:4px}
+  #stats:not([hidden]) ~ #back {margin:0 auto}
 }
 @container (max-height:365px) {
-  #player[data-results] ~ #overlay .panel {display:grid;grid-template-columns:1fr auto;column-gap:8px}
-  #player[data-results] ~ #overlay :is(#heading,#stats,#action[hidden] ~ #back) {grid-column:1/-1}
+  #overlay:has(#stats:not([hidden])) .panel {display:grid;grid-template-columns:1fr auto;column-gap:8px}
+  #overlay:has(#stats:not([hidden])) :is(#heading,#stats,#action[hidden] ~ #back) {grid-column:1/-1}
 }
 
 #hud .count { display:grid; grid-template-columns:auto auto; grid-template-rows:auto auto; column-gap:5px; row-gap:1px }

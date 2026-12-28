@@ -170,7 +170,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
   function order(user,kind,point,end){
     const s=session
     const data={seat:user.seat,kind,point:{x:point.x,y:point.y},end,key:crypto.randomUUID()}
-    request(s,'order',data).catch(async e=>{
+    return request(s,'order',data).catch(async e=>{
       if(!e.status && s===session){
         try{await request(s,'order',data);return}catch(err){e=err}
       }

@@ -11,6 +11,10 @@ export const languageNames={
 export const strings = {
   ...world,...east,
   ru: {
+    musicGuide:'Настройки музыки',
+    musicFrequency:'Чем больше звёзд у композиции, тем чаще она звучит.',
+    musicDisable:'Ещё раз коснитесь последней горящей звезды. Все звёзды погаснут, и композиция отключится. Поставьте оценку, чтобы вернуть её.',
+    musicListen:'Нота включает музыку и ставит её на паузу. Ползунок меняет громкость.',
     loading:'Загрузка…',loadError:'Не удалось загрузить игру',
     author:'Автор', authorName:'Николай Кривуша', authorAlias:'aka Кот Криник',
     authorProfile:'GitHub автора', gameRepo:'Репозиторий игры', versionLabel:'Версия игры', close:'Закрыть',
@@ -84,7 +88,7 @@ export const strings = {
     hunger:'Голод',pull:'Притяжение',
     rule1:'Пока золотая точка светится, рядом с ней размножаются вирусы. Даже один вирус может дать начало новой группе.',
     hungerInfo:'Вдали от точек роста вирусы один за другим гибнут от голода. Рой постепенно редеет.',
-    rule2:'Коснитесь поля, чтобы поставить флаг. Коснитесь флага ещё раз, чтобы снять. Для переноса удерживайте его, перетащите и отпустите.',
+    rule2:'Коснитесь поля, чтобы поставить флаг. Коснитесь флага ещё раз, чтобы снять. Тяните флаг сразу. Вирусы потянутся за ним ещё до того, как вы отпустите его.',
     pullInfo:'Все флаги притягивают вирусы одновременно. Ближний флаг тянет сильнее. К далёкому может отправиться лишь часть роя.',
     rule3:'Вирусы движутся хаотично. Флаги тянут их к себе. При столкновении двух вражеских вирусов без защиты погибают оба.',
     teamInfo:'Колонии с одинаковым номером команды — союзники. Они не атакуют друг друга. Победа общая для всей команды.',
@@ -92,6 +96,10 @@ export const strings = {
     ok: 'Понятно', empty: 'Поле битвы', pad: 'Стик · курсор     A · флаг     Start · пауза'
   },
   en: {
+    musicGuide:'Music settings',
+    musicFrequency:'Tracks with more stars play more often.',
+    musicDisable:'Tap the last lit star again to clear all stars and turn the track off. Give it a new rating to turn it back on.',
+    musicListen:'Tap a note to play or pause a track. Drag the slider to adjust the music volume.',
     loading:'Loading…',loadError:'Could not load the game',
     author:'Author', authorName:'Mikalai Kryvusha', authorAlias:'aka Kot Krinik',
     authorProfile:"Author’s GitHub", gameRepo:'Game repository', versionLabel:'Game version', close:'Close',
@@ -165,7 +173,7 @@ export const strings = {
     hunger:'Hunger',pull:'Attraction',
     rule1:'Viruses multiply near a golden growth site for as long as it glows.',
     hungerInfo:'Away from growth sites, viruses gradually starve. Each survives for a different length of time.',
-    rule2:'Tap the field to plant a flag. Tap it again to remove it. Hold and drag a flag to move it.',
+    rule2:'Tap the field to plant a flag. Tap it again to remove it. Start dragging right away. The flag attracts viruses as you move it.',
     pullInfo:'All your flags pull at once. Closer flags pull harder. Only a few viruses may head for a distant flag.',
     rule3:'Viruses drift randomly and are drawn to their flags. When two unprotected enemies collide, both die.',
     teamInfo:'Colonies with the same team number are allies. They never attack each other and share a victory.',

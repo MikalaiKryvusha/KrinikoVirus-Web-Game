@@ -652,12 +652,13 @@ export function paint(c, m, bg, cursors, previews) {
   for(const p of m.sites)growthMarker(c,p,time)
   if(m.boosts)paintBoost(c,m,time)
   if(m.objective?.points)paintObjective(c,m,time)
-  for(const p of m.players) for(const q of p.flags)
+  for(const p of m.players) for(const q of p.flags){
+    if(previews?.some(view=>view.source===q))continue
     marker(c,flagGeometry(q,m,c.canvas.clientWidth,c.canvas.clientHeight),p.color-1,time)
+  }
   if(m.objective?.flag)paintObjective(c,m,time)
   if(previews)for(const preview of previews) {
     c.save()
-    c.globalAlpha=.72
     const q=flagGeometry(preview,m,c.canvas.clientWidth,c.canvas.clientHeight)
     c.translate(q.x,q.y)
     c.scale(1.55,1.55)
