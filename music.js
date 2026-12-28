@@ -184,8 +184,11 @@ export function createMusic({get,read,save,words}) {
       else { current=pool()[0]??null;render();expand() }
     }else expand()
   }
+  // On touch-only screens a resize of the card can synthesize mouse
+  // entry at an old pointer position. It must not pin the player open.
+  const canHover=matchMedia('(any-hover: hover)')
   player.onpointerenter=e=>{
-    if(e.pointerType==='mouse' && current){hover=true;expand()}
+    if(canHover.matches && e.pointerType==='mouse' && current){hover=true;expand()}
   }
   player.onpointerleave=e=>{
     if(e.pointerType==='mouse'){hover=false;arm(1000)}

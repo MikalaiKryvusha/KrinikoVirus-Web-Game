@@ -1,5 +1,6 @@
 import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
+import { ZONE_RADIUS } from './objectives.js'
 
 // One decision per colony. Intelligence changes reaction and travel estimates.
 export const skill = [
@@ -23,7 +24,7 @@ function pickupValue(kind,mode,risk,hunger,nearby,exposed,hasSite){
     case 'wave':return nearby?1.27-.47*risk:0
     case 'biobomb':return exposed?1.45+.4*risk:nearby?.8:0
     case 'immunity':return 1.65+.24*risk
-    case 'berserk':return (mode==='kills'?1.32:.93)+.68*risk
+    case 'berserk':return (mode==='ctf'?1.32:.93)+.68*risk
     case 'fertility':return surplus?0:hasSite?1.4-.36*risk:.36
     case 'budding':return surplus?0:1.28+.28*hunger-.35*risk
     case 'phobia':return (surplus?1.55:1.2)-.58*risk
@@ -41,7 +42,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   x/=self.count; y/=self.count
   const distance=p=>Math.hypot(p.x-x,p.y-y)
   const enemy=u=>m.players[u.team].team!==self.team
-  const intent={last:.25,time:.05,kills:.6,growth:-.5,survival:-1.3}[m.mode]
+  const intent={last:.25,time:.05,domination:-.15,ctf:-.25,growth:-.5,survival:-1.3}[m.mode]
   const pressure=count=>1.8*(self.count-count)/(self.count+count)+risk*1.25+(1-hunger)*.9+intent
   const active=m.boosts?.effects
   // Everyone sees the same timers. Early levels give them less weight.
@@ -177,6 +178,36 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const flexibility=(itemDue+growthDue)*foresight*Math.min(1,travel/18)*.12
     const value=growth-cost+awareness*(farm+defend+shelter)+contest*(pressure(enemySize)-.44+opposition)
     consider(site,value+incoming-flexibility,'site',{residents,danger})
+  }
+  const objective=m.objective
+  if(objective?.points){
+    // Let allies take different routes. A point stays captured when vacated.
+    const allies=m.players.filter(p=>p.team===self.team && p.count)
+    for(const point of objective.points){
+      const travel=eta(distance(point)-ZONE_RADIUS)
+      const owned=point.team===self.team
+      const reserved=allies.some(p=>p!==self&&p.flags.some(f=>Math.hypot(f.x-point.x,f.y-point.y)<28))
+      const incoming=rivals.some(r=>Math.hypot(r.aim.x-point.x,r.aim.y-point.y)<radius)
+      const urgency=!owned && point.team!==null && objective.scores[point.team]>=objective.target-15
+      const value=owned?(incoming?1.35:.52):1.57+risk*.24+(urgency?.6:0)
+      const rebuild=self.count<60&&sites.length&&!urgency?.95:0
+      consider(point,value-rebuild-(reserved?.65:0),'point',{eta:travel})
+    }
+  }
+  if(objective?.flag){
+    const f=objective.flag,ours=f.team===self.team
+    if(!ours){
+      const threat=f.player===null?0:left(f.player,'immunity')
+      const rebuild=self.count<65 && sites.length && (!f.team||objective.scores[f.team]<objective.target-15)
+      const value=1.7+risk*.2+(f.team?objective.scores[f.team]/objective.target:0)
+      consider(f,value-(rebuild?1:0)-(threat>eta(distance(f))?foresight:0),'flag')
+    }else if(f.player!==id){
+      consider(f,1.3+.25*risk,'escort')
+    }else{
+      // Protect the carrier with the swarm. Prefer a reachable food source.
+      for(const option of options)if(option.type==='site')option.score+=.82
+      consider(f,1.16,'escort')
+    }
   }
   const route=routePlan(options,{origin,level,risk,remaining,radius,cruise,left:kind=>left(id,kind),mode:m.mode,count:self.count})
   if(trace)Object.assign(trace,{tick:m.ticks,rivals,growthDue,itemDue,
