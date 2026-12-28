@@ -13,6 +13,8 @@
 
 ## Where to continue
 
+❓ Awaiting review: [colony perk concept](ideas/01_colony_perks.md) and [experience options](interviews/interview_005_perks.md). Discussion only. The game has no perk system yet.
+
 1. Review combat pacing after the rule change. Three of ten pilot matches ended in under 30 seconds. The RemoteLLM registration check from the previous handover passed. The live project list matched the checkout on 2026-12-28 10:11 +03:00.
 2. Resolve [interview 004](interviews/interview_004_survival.md) before treating survival balance as final. Trial: 12 starting viruses, best uninterrupted run of 1–20 in one colony. The other provisional choices are in [plan 04](plans/04_roster.md).
 3. Recheck a real remote friend match and latency. Run npm test, npm run build, npm run browser, node tests/brief-browser.mjs and node tests/roster-browser.mjs. For a live room use node tests/online-browser.mjs --public. For publication follow [the developer guide](tools/README.md).
