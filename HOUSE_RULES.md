@@ -1,5 +1,15 @@
 # Working agreements
 
+## Opening a new project chat
+
+[OWNER] 2026-12-28 22:25 +03:00. «ТОЛЬКО В РЕЖИМЕ АВТО ПОЛНОМ, С ОЧЕНЬ СИЛЬНЫМИ УСИЛИЯМИ, НИКАКИЕ ДРУГИЕ РЕЖИМЫ НЕ ДОПУСКАЮТСЯ». <!-- attribution-ok: current chat, 2026-12-28 22:25 +03:00 -->
+
+[OWNER] 2026-12-28 22:26 +03:00. «АВТО, И никогда Авто в проекте!!!!» «Всегда и только ВСЕГДА "АВТО"» <!-- attribution-ok: current chat, 2026-12-28 22:26 +03:00 -->
+
+Every agent opening a new Krinik-O-Virus chat, including a handover, must always select **«АВТО»** (full access) and **«Очень высокие»** reasoning effort (`xhigh`). **«Авто в проекте» is forbidden.** Check both settings before creating the chat. No other combination is allowed. If either setting cannot be selected or verified, do not create the chat. Report the blocker to Nikolai. Creating a chat in another mode is a serious violation of the owner's instructions.
+
+## Project conventions
+
 [OWNER] 2026-12-28 18:24 +03:00. «Через gh cli работаем!» Use GitHub CLI (`gh`) for GitHub operations in this project. <!-- attribution-ok: current chat, 2026-12-28 18:24 +03:00 -->
 
 [OWNER] 28 December 2026. The game is Krinik-O-Virus. Keep the existing repository slug and local folder. The project lives in its own folder and RemoteLLM entry. Use Russian in chat. Write internal technical documents and code comments in English. Keep player text in both languages and extend through the catalogue. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 9328, 346, 451 -->
