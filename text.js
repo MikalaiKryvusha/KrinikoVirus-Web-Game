@@ -1,5 +1,11 @@
 export const strings = {
   ru: {
+    boosts:'Бусты', boostHelp:'Направьте рой к значку, чтобы взять буст',
+    rush:'Рывок', reserve:'Запас', wave:'Волна',
+    rushInfo:'Рывок · на 50 % быстрее к флагам на 6 с',
+    reserveInfo:'Запас · 10 с без потерь от голода',
+    waveInfo:'Волна · отбрасывает врагов рядом',
+    boostsUnavailable:'В этой комнате бусты недоступны. Выключите их для старта.',
     againRoom:'Повторить',
     confirm:'ОК',limitTime:'Время партии',waitConfirm:'Ожидаем подтверждения от игроков ·',
     chooseMode:'Режим игры', changeMode:'К режимам', hunt:'Охота', growthMode:'Расцвет', survival:'Выживание',
@@ -43,6 +49,12 @@ export const strings = {
     ok: 'Понятно', empty: 'Поле битвы', pad: 'Стик · курсор     A · флаг     Start · пауза'
   },
   en: {
+    boosts:'Boosts', boostHelp:'Guide your swarm to an icon to collect a boost',
+    rush:'Rush', reserve:'Reserve', wave:'Wave',
+    rushInfo:'Rush · move 50% faster towards flags for 6 s',
+    reserveInfo:'Reserve · no losses to hunger for 10 s',
+    waveInfo:'Wave · push nearby enemies away',
+    boostsUnavailable:'Boosts are unavailable in this room. Turn them off to start.',
     againRoom:'Retry',
     confirm:'OK',limitTime:'Time limit',waitConfirm:'Waiting for players ·',
     chooseMode:'Game mode', changeMode:'Modes', hunt:'Hunt', growthMode:'Bloom', survival:'Survival',

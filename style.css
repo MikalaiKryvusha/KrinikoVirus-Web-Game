@@ -324,6 +324,21 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 #choose #time svg { color:var(--gold) }
 #choose small { text-align:right; color:var(--mint);font-size:15px }
 #ruleName { color:var(--mint); font-weight:bold }
+#boosts { margin-left:auto; min-height:40px; padding:0 6px; gap:9px; font-size:15px }
+.boostTrack { width:40px; height:22px; border-radius:20px; background:#345065; display:flex; align-items:center; padding:3px }
+.boostTrack::after { content:""; width:16px; height:16px; border-radius:50%; background:var(--text) }
+#boosts[aria-checked=true] .boostTrack { background:var(--mint) }
+#boosts[aria-checked=true] .boostTrack::after { transform:translateX(18px); background:var(--ink) }
+@media(prefers-reduced-motion:no-preference) { .boostTrack::after {transition:transform .15s} }
+@container(max-height:360px) {
+  .gameHeader {gap:8px}
+  .gameHeader h2 {font-size:18px}
+  #boosts {min-height:34px;font-size:14px}
+}
+#hud .count {position:relative}
+.boostStatus {position:absolute; top:calc(100% + 9px); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:4px;
+  padding:3px 6px; border-radius:12px; color:var(--unit); background:#041420e6; border:1px solid currentColor}
+#hud .boostStatus svg {width:15px;height:15px;stroke-width:2}
 #modeBack {margin:10px auto 0}
 @container(max-height:610px){
  #choose{width:min(86cqw,740px);padding:10px 15px 3px}
@@ -356,9 +371,23 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 #winRule { font-size:17px; line-height:1.45; margin:14px auto; text-wrap:balance }
 #controlRule,#readyState { color:var(--soft); margin:12px auto }
 #controlRule:empty,#readyState:empty {display:none}
+#boostRules { font-size:14px; line-height:1.35; text-align:left; border-top:1px solid var(--edge); padding-top:10px }
+#boostRules strong {display:block; text-align:center; margin-bottom:6px}
+#boostRules div {display:flex; align-items:center; gap:8px; color:var(--soft); margin-top:3px}
+#boostRules svg {width:18px; height:18px}
 #stage[data-state=brief] #action {width:min(230px,100%);margin:18px auto 0;min-height:48px}
 @container(max-height:360px) {
   #stage[data-state=brief] .panel {padding:12px 20px}
   #winRule {margin:8px auto;font-size:15px}
   #stage[data-state=brief] #action {margin-top:8px}
+}
+@container(max-height:460px) {
+  #stage[data-state=brief]:has(#boostRules:not([hidden])) #overlay {padding:6px}
+  #stage[data-state=brief] .panel:has(#boostRules:not([hidden])) {padding:10px 18px;position:relative}
+  .panel:has(#boostRules:not([hidden])) #ruleIcon {position:absolute;top:11px;left:20px}
+  .panel:has(#boostRules:not([hidden])) #ruleIcon svg {width:23px;height:23px}
+  .panel:has(#boostRules:not([hidden])) #heading {font-size:21px; margin-bottom:3px}
+  .panel:has(#boostRules:not([hidden])) :is(#controlRule,#winRule,#readyState) {margin:5px 0;font-size:14px}
+  #boostRules {padding-top:6px;font-size:13px}
+  #boostRules strong {margin-bottom:3px}
 }

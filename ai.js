@@ -8,7 +8,7 @@ export const skill = [
 ]
 export const appetite = [-.67,-.32,0,.32,.67]
 
-export function decide(m, radius, cruise, id=1) {
+export function decide(m, radius, cruise, id=1, secondsPerTick=1/60) {
   const self=m.players[id]
   if(!self?.count)return
   const { foresight }=skill[self.level-1]
@@ -36,6 +36,14 @@ export function decide(m, radius, cruise, id=1) {
   }
   if(m.mode==='survival' && self.count>=10)consider({x,y},.85)
   for(const u of closest)if(u)consider(u,pressure(m.players[u.team].count))
+  // Pursue reachable items with ordinary flags. A wave needs nearby enemies.
+  const item=m.boosts?.item
+  if(item && distance(item)/cruise<(item.until-m.ticks)*secondsPerTick){
+    const contested=closest.some(u=>u && Math.hypot(u.x-item.x,u.y-item.y)<2*radius)
+    if(item.kind!=='wave'||contested){
+      consider(item,(item.kind==='reserve' ? .9+hunger*.3 : 1.15)+risk*.2)
+    }
+  }
   for(const site of m.sites){
     let rivals=0,enemySize=0,seen=0
     for(const u of m.units)if(enemy(u) && (u.x-site.x)**2+(u.y-site.y)**2<radius**2){
