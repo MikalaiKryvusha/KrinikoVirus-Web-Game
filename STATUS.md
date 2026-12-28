@@ -1,5 +1,7 @@
 # Krinik-O-Virus — Current status
 
+[AI] 2026-12-28 18:07 +03:00. ❓ Awaiting owner review. [Domination](ideas/03_domination.md) and [Hunt scoring](interviews/interview_007_hunt.md) are local proposals only. The owner asked to explore other mechanics and identify the Unreal Tournament mode. No replacement selected.
+
 [AI] 2026-12-28 18:04 +03:00. [Play 1.4.0 (78)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Release and downloads](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.4.0) · [Verification](testcases/reports/2026-12-28_140.md) · [Copy review](homeworks/03_release_140_copy.md).
 
 Public tag 9c6c9e2, Pages 38633db, room service unchanged. The music widget stays on the results screen. The corner controls are 28 pixels across in both fullscreen states. [Gamepad rating removal](bugs/28_DONE_results_rating.md) was fixed before publication.
