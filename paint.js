@@ -1,5 +1,6 @@
-import { randomSource, RADIUS, palette, WAVE_RADIUS, STEP } from './match.js'
-import { drawBoost, shieldGlyph } from './boostart.js'
+import { randomSource, RADIUS, palette, STEP } from './match.js'
+import { WAVE_RADIUS } from './boostrules.js'
+import { drawBoost, sphereGlyph } from './boostart.js'
 
 const colors = palette
 function paintBoost(c,m,time){
@@ -22,7 +23,7 @@ function paintBoost(c,m,time){
   }
   if(!item)return
   const size=Math.max(46,24*m.w/c.canvas.clientWidth)
-  drawBoost(c,item.kind,item.x,item.y,size,time,true,(item.until-m.ticks)*STEP<3)
+  drawBoost(c,item.kind,item.x,item.y,size,time,true,(item.until-m.ticks)*STEP)
 }
 const shades = ['#006b82','#922049','#2448ab','#af4f14','#8031b3','#3d843a','#736344','#8e266b']
 function disk(c,x,y,r,fill,line,width=1) {
@@ -144,17 +145,17 @@ function cell(team) {
 }
 const art=[cell(0),cell(1)]
 const tiny=[]
-// Rasterize once, even when the shield covers hundreds of individual viruses.
-let crest
-function shieldSprite(){
-  if(crest)return crest
-  crest=layer(72)
-  const c=crest.getContext('2d')
+// Rasterize once for all protected cells. Keep the centre transparent.
+let bubble
+function sphereSprite(){
+  if(bubble)return bubble
+  bubble=layer(72)
+  const c=bubble.getContext('2d')
   c.translate(36,36)
   c.scale(2,2)
   c.lineJoin='round'
-  shieldGlyph(c,0,true)
-  return crest
+  sphereGlyph(c,0,true)
+  return bubble
 }
 function sprite(t){
   if(tiny[t])return tiny[t]
@@ -357,7 +358,8 @@ export function illustrate(canvas,topic){
       glow(c,240+sign*125,66,140,colors[id]+'28')
       for(let i=0;i<5;i++)for(let j=0;j<3;j++)
         virus(id,240+sign*(46+i*31+rand()*14),31+j*31+rand()*9)
-      arrow(240+sign*35,66,-sign)
+      // Show actual contact, with no suggestion of automatic pursuit.
+      for(const y of [34,66,98])virus(id,240+sign*13,y,26)
     }
     for(const y of [34,66,98]){
       glow(c,240,y,26,'#ffb05699')
@@ -450,9 +452,9 @@ export function paint(c, m, bg, cursors, previews) {
   }
   const effects=m.boosts?.effects
   if(effects?.some(e=>e.immunity)){
-    const shield=shieldSprite()
+    const sphere=sphereSprite()
     for(const u of m.units)if(effects[u.team].immunity){
-      c.drawImage(shield,u.x-7,Math.max(0,u.y-12),14,14)
+      c.drawImage(sphere,u.x-8,u.y-8,16,16)
     }
   }
   if(effects?.some(e=>e.berserk)){

@@ -9,8 +9,95 @@ export function chooseTrack(items, rating, previous, failed, random=Math.random)
   return pool.find(item=>(pick-=weight(item))<0)??pool.at(-1)
 }
 
-export function menuTheme(items) {
-  return items.find(item=>item.title.trim().toLowerCase().replaceAll(' ','_')==='glass_slide_skirmish')
+// The private library uses content IDs, while the public edition uses slugs.
+// Route by the shared recording title, including local previews with spaces.
+export function sceneTracks(items,scene) {
+  if(scene==='library')return items
+  return items.filter(item=>{
+    const name=item.title.trim().toLowerCase().replace(/\s+/g,'_')
+    if(name==='glass_slide_skirmish')return scene==='menu'
+    if(name==='cold_logic_of_war')return scene==='results'
+    return scene==='battle'
+  })
+}
+
+const FADE_MS=1000
+
+// Keep gain independent of the volume slider. A retired stream cannot
+// advance the playlist or report errors while its tail is fading out.
+function musicMixer(){
+  const tails=new Set()
+  let context=null,master=1
+  function apply(channel){
+    const value=channel.level*master
+    if(channel.gain)channel.gain.gain.value=value
+    else channel.audio.volume=value
+  }
+  function channel(){
+    const audio=new Audio()
+    audio.preload='none'
+    const voice={audio,level:0,timer:null}
+    // Some mobile browsers leave media volume fixed at one. Use the
+    // Web Audio gain stage there, keeping playback on the media element.
+    audio.volume=0
+    if(audio.volume!==0 && window.AudioContext){
+      try{
+        context??=new AudioContext()
+        voice.gain=context.createGain()
+        voice.source=context.createMediaElementSource(audio)
+        voice.source.connect(voice.gain).connect(context.destination)
+      }catch{voice.gain=null}
+    }
+    apply(voice)
+    return voice
+  }
+  function stop(voice){
+    clearInterval(voice.timer)
+    voice.audio.pause()
+    voice.source?.disconnect()
+    voice.gain?.disconnect()
+    tails.delete(voice)
+  }
+  function fade(voice,target,ms=FADE_MS){
+    clearInterval(voice.timer)
+    const from=voice.level, start=performance.now()
+    const tick=()=>{
+      const progress=Math.min(1,(performance.now()-start)/ms)
+      voice.level=from+(target-from)*progress
+      apply(voice)
+      if(progress>=1){
+        clearInterval(voice.timer)
+        if(!target)stop(voice)
+      }
+    }
+    voice.timer=setInterval(tick,20)
+  }
+  function retire(voice){
+    const a=voice.audio
+    a.onpause=a.onplaying=a.onerror=a.onended=a.ontimeupdate=null
+    if(a.paused||!voice.level)return stop(voice)
+    tails.add(voice)
+    const left=(a.duration-a.currentTime)*1000
+    fade(voice,0,left>0?Math.min(left,FADE_MS):FADE_MS)
+  }
+  return {
+    channel,retire,
+    unlock(){if(context?.state==='suspended')context.resume().catch(()=>{})},
+    start(voice){fade(voice,1)},
+    pause(voice){
+      for(const tail of tails)stop(tail)
+      clearInterval(voice.timer)
+      voice.audio.pause()
+      voice.level=0
+      apply(voice)
+    },
+    volume(voice,value){
+      master=value
+      for(const tail of tails)apply(tail)
+      if(!voice.audio.src)voice.level=1
+      apply(voice)
+    }
+  }
 }
 export function displayTitle(item){
   return item.title.replaceAll('_',' ').replace(/(^| )([a-z])/g,(_,space,letter)=>space+letter.toUpperCase())
@@ -25,13 +112,14 @@ export function createMusic({get,read,save,words}) {
   const list=get('musicList'), volume=get('musicVolume'), files=get('audioFiles')
   const hosted=location.protocol!=='file:' && location.pathname==='/game'
   get('uploadLink').hidden=!hosted
-  const audio=new Audio()
-  audio.preload='none'
+  const mixer=musicMixer()
+  let voice=mixer.channel(),audio=voice.audio
   const items=[], ratings=new Map(), failed=new Set()
   let current=null, state='home',compactTimer,hideTimer,hover=false,serial=0
   let muted=read('musicPaused')==='yes',loading=false,error=''
   let blocked=false
-  const inMenu=()=>['home','choose','setup','help','author','preferences'].includes(state)
+  let scene='menu',lastBattle=null
+  const pool=()=>sceneTracks(items,scene)
   const rating=item=>ratings.get(item.id)??3
   const remember=(item,value)=>{
     ratings.set(item.id,value)
@@ -48,7 +136,7 @@ export function createMusic({get,read,save,words}) {
     save('musicPaused',value?'yes':'no')
   }
   function setVolume(){
-    audio.volume=Number(volume.value)/100
+    mixer.volume(voice,Number(volume.value)/100)
     get('musicPercent').textContent=volume.value+'%'
     volume.style.setProperty('--progress',volume.value+'%')
   }
@@ -89,10 +177,10 @@ export function createMusic({get,read,save,words}) {
   }
   open.onclick=()=>{
     if(!current){
-      const candidate=chooseTrack(items,rating,null,new Set())
+      const candidate=chooseTrack(pool(),rating,null,new Set())
       if(candidate)toggle(candidate)
       else if(!items.length)files.click()
-      else { current=items[0];render();expand() }
+      else { current=pool()[0]??null;render();expand() }
     }else expand()
   }
   player.onpointerenter=e=>{
@@ -112,8 +200,7 @@ export function createMusic({get,read,save,words}) {
     remember(item,value)
     if(value && error==='excluded')error=''
     if(!value && item===current && !audio.paused){
-      if(items.some(other=>rating(other)>0))next()
-      else {serial++;audio.pause();error='excluded'}
+      next()
     }
     render()
     arm()
@@ -136,6 +223,8 @@ export function createMusic({get,read,save,words}) {
   function library(){
     const t=words()
     const oldScroll=list.scrollTop
+    const focused=list.contains(document.activeElement)
+      ? Array.from(list.querySelectorAll('button')).indexOf(document.activeElement) : -1
     list.replaceChildren()
     for(const item of items) {
       const row=document.createElement('div')
@@ -156,6 +245,7 @@ export function createMusic({get,read,save,words}) {
       row.append(button,title,stars)
       list.append(row)
     }
+    if(focused>=0)list.querySelectorAll('button')[focused]?.focus({preventScroll:true})
     list.scrollTop=oldScroll
     get('musicNotice').textContent=error ? t[error] : items.length?'':t.noAudio
   }
@@ -173,7 +263,7 @@ export function createMusic({get,read,save,words}) {
     get('vinyl').title=playing?t.silence:t.listening
     get('vinyl').setAttribute('aria-label',playing?t.silence:t.listening)
     drawStars(get('cardStars'),current)
-    get('skip').disabled=!items.some(item=>rating(item)>0)
+    get('skip').disabled=!pool().some(item=>rating(item)>0)
     if(!current)mode('empty')
     if(state==='library')library()
   }
@@ -184,28 +274,43 @@ export function createMusic({get,read,save,words}) {
     next()
   }
   async function play(item,restart=false) {
+    const token=++serial
+    blocked=false
     if(!item){
-      serial++
-      audio.pause()
+      mixer.retire(voice)
+      voice=mixer.channel()
+      audio=voice.audio
       current=null
       error=failed.size?'retryAudio':'excluded'
       render()
       return
     }
-    const token=++serial
-    audio.onerror=()=>{if(audio.error)playbackError(token,item)}
-    blocked=false
     error=''
-    if(item!==current||restart) {
-      audio.pause()
+    if(item!==current||restart||!audio.src) {
+      mixer.retire(voice)
+      voice=mixer.channel()
+      audio=voice.audio
       current=item
       audio.src=item.url
     }
+    if(scene==='battle')lastBattle=item
+    const selected=voice
+    audio.onerror=()=>{if(selected.audio.error)playbackError(token,item)}
+    audio.onpause=render
+    audio.onplaying=()=>{if(token===serial){render();if(state==='home')announce()}}
+    audio.onended=()=>{if(token===serial&&!muted){failed.clear();next()}}
+    audio.ontimeupdate=()=>{
+      if(token!==serial||muted||audio.paused||audio.duration<=2)return
+      if(audio.duration-audio.currentTime<=FADE_MS/1000){failed.clear();next()}
+    }
     render()
     announce()
+    if(muted)return
     try {
+      mixer.unlock()
       await audio.play()
       if(serial!==token)return
+      mixer.start(selected)
       render()
     } catch(e) {
       if(serial!==token)return
@@ -218,7 +323,7 @@ export function createMusic({get,read,save,words}) {
     if(current===item&&!audio.paused){
       serial++
       setPaused(true)
-      audio.pause()
+      mixer.pause(voice)
       render()
     }else{
       failed.clear()
@@ -228,33 +333,22 @@ export function createMusic({get,read,save,words}) {
     arm()
   }
   function next(){
-    const theme=menuTheme(items)
-    if(inMenu() && theme){
-      if(rating(theme)>0&&!failed.has(theme.id))play(theme,true)
-      else play(null)
-    }else play(chooseTrack(items,rating,current,failed),true)
-  }
-  function enterMenu(){
-    const theme=menuTheme(items)
-    if(muted || !theme)return
-    if(!rating(theme)){
-      serial++
-      audio.pause()
-      current=null
-      render()
-    }else if(current!==theme || audio.paused)play(theme)
+    const choices=pool()
+    const previous=scene==='battle'?lastBattle:current
+    play(chooseTrack(choices,rating,previous,failed),true)
   }
   // With autoplay restrictions, retry within the next genuine user gesture.
-  function unlock(){
+  function unlock(event){
+    mixer.unlock()
+    // The control itself starts playback. Retrying first would make its
+    // click handler see a playing track and immediately pause it again.
+    if(event.target.closest?.('#vinyl,#skip,.musicEntry button'))return
     if(blocked && current && !muted && state!=='library')play(current)
   }
   document.addEventListener('click',unlock,true)
   document.addEventListener('keydown',unlock,true)
   get('skip').onclick=()=>{failed.clear();setPaused(false);next();arm()}
   get('vinyl').onclick=()=>toggle(current)
-  audio.onended=()=>{failed.clear();if(!muted)next()}
-  audio.onpause=render
-  audio.onplaying=()=>{render();if(state==='home')announce()}
 
   async function refresh(){
     if(!hosted||loading)return
@@ -267,14 +361,10 @@ export function createMusic({get,read,save,words}) {
         if(/^[a-f0-9]{64}$/.test(entry.id))add({id:entry.id,title:entry.title,url:'/audio/'+entry.id})
       }
       if(error==='failedList')error=''
-      if(items.length!==before && !muted){
-        if(inMenu())enterMenu()
-        else if(state==='play' && !current)next()
-      }
+      if(items.length!==before && !current && scene!=='library' && pool().length)next()
     } catch {error='failedList'}
     finally {loading=false;render()}
   }
-  get('chooseAudio').onclick=()=>files.click()
   files.onchange=()=>{
     let first
     for(const file of files.files){
@@ -298,19 +388,16 @@ export function createMusic({get,read,save,words}) {
     state=nextState
     if(state!=='play'){hover=false;mode('gone')}
     if(state==='library'||state==='setup')refresh()
-    if(state==='home')enterMenu()
-    if(state==='play' && before!=='play'){
-      // A new battle draws from the full pool, including the menu theme.
-      if(!muted && items.length && before!=='pause'){
-        failed.clear()
-        play(chooseTrack(items,rating,null,failed))
-      }else if(!muted && items.length && (!current || audio.paused)){
-        failed.clear()
-        if(current&&rating(current))play(current)
-        else next()
-      }
-      announce()
+    const target=state==='brief'?scene:state==='library'?'library':
+      ['win','lose','tied','result'].includes(state)?'results':
+      ['play','pause'].includes(state)?'battle':'menu'
+    const changed=target!==scene
+    scene=target
+    if(scene!=='library' && (changed||!current)){
+      failed.clear()
+      if(items.length && (!current || !rating(current) || !pool().includes(current)))next()
     }
+    if(state==='play' && before!=='play')announce()
     render()
   }
   if(!hosted)for(const track of soundtrack)add(track)
