@@ -10,7 +10,11 @@ const field = $('field'), ctx = field.getContext('2d',{alpha:false})
 const icons = {
   last:'M3 7l4 4 5-7 5 7 4-4-2 11H5z M6 21h12',
   time:'M9 2h6 M12 2v3 M18 7l2-2 M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8 M12 14l4-4',
-  kills:'M3 3l5 2 13 16 M21 3l-5 2L3 21 M3 14l7 7 M21 14l-7 7',
+  // Straight 45-degree blades. Leave a gap in the rear blade at the crossing.
+  kills:'M15.9 18.9L3.5 6.5 2 2l4.5 1.5 12.4 12.4 '+
+    'M14 7l3.5-3.5L22 2l-1.5 4.5L17 10 M5.1 15.9L7 14 M8.1 18.9L10 17 '+
+    'M14.4 20.4l6-6 M17.4 17.4l3.6 3.6 M20.3 21.7l1.4-1.4 '+
+    'M3.6 14.4l6 6 M6.6 17.4L3 21 M2.3 20.3l1.4 1.4',
   growth:'M12 21v-9 Q12 2 22 3 Q21 13 12 13 M12 17 Q2 17 2 8 Q12 8 12 17',
   survival:'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M6 12h3l2-4 3 8 1-4h3',
   expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
