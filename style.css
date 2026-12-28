@@ -168,9 +168,7 @@ small { color:var(--soft) }
 .count b { font-size:17px }
 .count span { font-size:12px }
 #fullscreen { right:max(8px,env(safe-area-inset-right)); z-index:3 }
-/* Shrink the actual exit target so its former footprint accepts field taps. */
-#fullscreen[aria-pressed=true] { width:22px; height:22px; min-height:22px; opacity:.78 }
-#fullscreen[aria-pressed=true] svg { width:11px; height:11px }
+#fullscreen[aria-pressed=true] { opacity:.78 }
 #fullscreen[aria-pressed=true]:focus-visible { opacity:1 }
 #quickLanguage {
   position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 52px);top:max(4px,env(safe-area-inset-top));
@@ -186,11 +184,9 @@ small { color:var(--soft) }
 #quickLanguage:has(:open)::after,#languageSetting:has(:open)::after {transform:rotate(225deg);margin-top:4px}
 :is(#quickLang,#lang)::picker(select) {min-width:150px;overflow:auto}
 #screenMessage { position:absolute; top:54px; right:12px; z-index:4; background:var(--glass); color:var(--text); border-radius:var(--radius); padding:10px 14px; max-width:80%; font-size:14px; pointer-events:none }
-#pause,#fullscreen { position:absolute; top:max(4px,env(safe-area-inset-top)); min-height:44px; width:44px; background:#05172966; border-color:#ffffff20; border-radius:50%; color:#cee7f2c9 }
-/* Keep a four-pixel gap as the neighbouring fullscreen target shrinks. */
-#pause { width:28px; height:28px; min-height:28px; right:calc(max(8px,env(safe-area-inset-right)) + 48px) }
-#pause svg {width:14px;height:14px}
-#fullscreen[aria-pressed=true] ~ #pause {right:calc(max(8px,env(safe-area-inset-right)) + 26px)}
+#pause,#fullscreen { position:absolute; top:max(4px,env(safe-area-inset-top)); width:28px; height:28px; min-height:28px; background:#05172966; border-color:#ffffff20; border-radius:50%; color:#cee7f2c9 }
+#pause { right:calc(max(8px,env(safe-area-inset-right)) + 32px) }
+#pause svg,#fullscreen svg {width:14px;height:14px}
 #stats { display:grid; grid-template-columns:1.2fr 1fr 1fr; margin-bottom:24px; gap:10px; font-variant-numeric:tabular-nums }
 #stats :nth-child(3n+1) { text-align:left }
 #stats :nth-child(3n+2) { color:var(--mint) }
@@ -369,6 +365,22 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 
 #stats span.statName {color:var(--unit);text-align:left}
 #stats small {color:var(--mint);white-space:pre-wrap}
+/* Reserve space for the expanded player without moving the scoreboard on hover. */
+@container (max-height:610px) {
+  #player[data-results] ~ #overlay {padding-block:calc(var(--top) + 114px) 8px}
+}
+@container (max-height:440px) {
+  #player[data-results][data-size=large] {transform:scale(.8)}
+  #player[data-results] ~ #overlay {padding-block:calc(var(--top) + 90px) 4px}
+  #player[data-results] ~ #overlay .panel {padding-block:6px}
+  #player[data-results] ~ #overlay h2 {margin-bottom:4px;font-size:21px}
+  #player[data-results] ~ #overlay #stats {row-gap:2px;margin-bottom:4px}
+  #player[data-results] ~ #overlay #back {margin:0 auto}
+}
+@container (max-height:365px) {
+  #player[data-results] ~ #overlay .panel {display:grid;grid-template-columns:1fr auto;column-gap:8px}
+  #player[data-results] ~ #overlay :is(#heading,#stats,#action[hidden] ~ #back) {grid-column:1/-1}
+}
 
 #hud .count { display:grid; grid-template-columns:auto auto; grid-template-rows:auto auto; column-gap:6px; row-gap:1px }
 #hud .count .sideNumber { grid-row:1/3; margin-right:1px }
@@ -448,15 +460,15 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 /* The expanded player may cover the HUD. Reserve the middle for the
    counters while the compact track card is visible. */
 @container(max-width:815px) {
-  #hud:not([hidden]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 355px),390px)}
-  #hud:not([hidden]) ~ #player[data-size=small] .playerRow {display:none}
+  #hud:not([hidden],[inert]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 355px),390px)}
+  #hud:not([hidden],[inert]) ~ #player[data-size=small] .playerRow {display:none}
 }
 @container(max-width:1100px) {
-  #hud:not([hidden]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 600px),390px)}
-  #hud:not([hidden]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] .playerRow {display:none}
+  #hud:not([hidden],[inert]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 600px),390px)}
+  #hud:not([hidden],[inert]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] .playerRow {display:none}
 }
 @container(max-width:960px) {
-  #hud:not([hidden]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 395px),390px)}
+  #hud:not([hidden],[inert]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 395px),390px)}
 }
 #modeBack {margin:10px auto 0}
 @container(max-height:610px){
