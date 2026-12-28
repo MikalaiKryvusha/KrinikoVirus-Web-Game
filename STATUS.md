@@ -1,5 +1,11 @@
 # Krinik-O-Virus — Current status
 
+[AI] 2026-12-28 17:34 +03:00. [Play 1.3.0 (74)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Release and downloads](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.3.0) · [Verification](testcases/reports/2026-12-28_130.md) · [Owner copy review](homeworks/02_release_130_copy.md).
+
+The tag points to fe0b06f. GitHub Pages serves the exact web/ tree at 3d1dea3. The existing room service is unchanged. Flags and growth sites show above dense swarms. During the final five seconds each growth site pulses or gets a white outline with reduced motion. The renderer alone uses the lifetime for this purpose. AI and command observations still hide it. All game rules match 1.2.0. Continue the balance study after publication and leave decisions to the owner.
+
+## Previous release
+
 [AI] 2026-12-28 16:55 +03:00. [Play 1.2.0 (71)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Release](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.2.0) · [Production verification](testcases/reports/2026-12-28_120_public.md) · [Local trials](testcases/reports/2026-12-28_120.md) · [AI matrix and play log](testcases/reports/2026-12-28_120_play.md) · [Balance](testcases/reports/2026-12-28_120_duels.md) · [KUIPS](design/flow-map.html).
 
 [AI] The [epic](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/1) and [milestone](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) are closed. All 16 issues have results. Game source bca6ba3, tag v1.2.0 at d789183, Pages 62f0943, public room service version 5, verification a598d11. [History](PROJECT_HISTORY.md) contains the delivery instructions. No active bug files or pending deployment.
