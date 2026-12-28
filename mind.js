@@ -1,4 +1,4 @@
-import { RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS } from './boostrules.js'
 import { CLAIM_TICKS, ZONE_RADIUS, TICKS_PER_SECOND } from './objectives.js'
 
 // The imagination of a strong player. Instead of adding up preferences it
@@ -13,11 +13,13 @@ const STEP_SECONDS=.5
 const BIRTH=.095,HUNGER=Math.LN2/38,BUDDING=.0144
 const FIGHT_RATE=.7
 const PUSH=45
+const QUIET_SECONDS=7
+const ANSWER=.5,ANSWER_COST=1.2
 const CLAIM_SECONDS=CLAIM_TICKS/TICKS_PER_SECOND
 const SITE_LASTS=50
 // Seconds a level looks ahead, and how much it trusts what it sees there.
 export const HORIZON=[0,0,0,6,10,15,20]
-export const TRUST=[0,0,0,.5,1,1.6,2.2]
+const TRUST=[0,0,0,1,2,3.2,4.4]
 
 const swarmRadius=n=>6*Math.sqrt(n)
 const span=(a,b)=>Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2)
@@ -47,7 +49,7 @@ export function groupsOf(m){
 // Play one plan forward. `route` holds the destinations of the thinking
 // colony, `reply` the assumed behaviour of the rivals.
 export function imagine(world,route,reply){
-  const {m,id,seconds,radius,cruise,left}=world
+  const {m,id,seconds,radius,cruise,left,risk}=world
   const groups=world.groups.map(g=>({...g}))
   const team=m.players[id].team,o=m.objective
   const count=m.players.map(p=>p.count),kills=m.players.map(()=>0),born=m.players.map(()=>0)
@@ -58,7 +60,10 @@ export function imagine(world,route,reply){
   let queen=m.queen?.player??null
   let leg=0,wait=0,item=m.boosts?.item??null,mine=null
   const has=(player,kind,t)=>left(player,kind)>t || player===id && mine?.kind===kind && t<mine.until
-  for(let t=0;t<seconds;t+=STEP_SECONDS){
+  // Like a quiescence search in chess. Never stop in the middle of a fight or
+  // on the last second of a shield, look on until the swarms part.
+  let contact=false
+  for(let t=0;t<seconds || contact&&t<seconds+QUIET_SECONDS;t+=STEP_SECONDS){
     const dt=STEP_SECONDS
     // The main group follows the route. Smaller ones close in behind it.
     const lead=groups.reduce((a,g)=>g.player===id&&(!a||g.n>a.n)?g:a,null)
@@ -66,7 +71,8 @@ export function imagine(world,route,reply){
     // Without a route everybody keeps to the planted flags.
     const stop=route?.[Math.min(leg,route.length-1)]
     const target=!stop||stop.follow===undefined?stop:groups.find(g=>g.player===stop.follow&&g.n>1)??stop
-    if(target && span(lead,target)<(stop.reach??18)){
+    // The edge of the swarm touches a pickup or a zone long before its centre.
+    if(target && span(lead,target)-(stop.reach?.85*swarmRadius(lead.n):0)<(stop.reach??18)){
       wait+=dt
       if(stop.kind&&!mine){mine={kind:stop.kind,until:t+BOOST_SECONDS};item=null}
       if(wait>=(stop.stay??0) && leg<route.length-1){leg++;wait=0}
@@ -103,6 +109,7 @@ export function imagine(world,route,reply){
       born[g.player]+=births
     }
     // Contact costs both sides the same, unless a shield or fear forbids it.
+    contact=false
     for(let i=0;i<groups.length;i++)for(let j=i+1;j<groups.length;j++){
       const a=groups[i],b=groups[j]
       if(a.team===b.team||a.n<.5||b.n<.5)continue
@@ -112,6 +119,7 @@ export function imagine(world,route,reply){
         // One side with Biophobia drives the other away, two hold their ground.
         const near=depth+44
         if(near<=0)continue
+        contact||=a.team===team||b.team===team
         const [mover,rock]=fearA&&fearB?(span(a,a.aim??a)>span(b,b.aim??b)?[a,b]:[b,a]):fearA?[b,a]:[a,b]
         const push=PUSH*dt*Math.min(1,near/40)
         mover.x+=(mover.x-rock.x)/Math.max(1,d)*push
@@ -119,6 +127,7 @@ export function imagine(world,route,reply){
         continue
       }
       if(depth<=0)continue
+      contact||=a.team===team||b.team===team
       const front=Math.min(1,depth/Math.min(ra,rb))
       const clash=Math.min(a.n,b.n,(FIGHT_RATE*Math.min(a.n,b.n)+3)*front*dt)
       const safeA=has(a.player,'immunity',t),safeB=has(b.player,'immunity',t)
@@ -161,11 +170,11 @@ export function imagine(world,route,reply){
       if(flag.player!==null){const side=m.players[flag.player].team;gained[side]=(gained[side]??0)+dt}
     }
   }
-  return {count,worth:value({m,team,count,kills,born,hunted,gained})}
+  return {count,worth:value({m,team,count,kills,born,hunted,gained,risk})}
 }
 
 // What the imagined end is worth, in terms of the way this mode is won.
-function value({m,team,count,kills,born,hunted,gained}){
+function value({m,team,count,kills,born,hunted,gained,risk}){
   let own=0,theirs=0,points=0,rival=0
   const side={}
   for(const p of m.players){
@@ -175,8 +184,9 @@ function value({m,team,count,kills,born,hunted,gained}){
     side[p.team]=(side[p.team]??0)+gain
   }
   for(const t in side)if(Number(t)===team)points=side[t];else rival=Math.max(rival,side[t])
-  // Growth multiplies, so compare sizes by their ratio.
-  const power=Math.log(own+6)-Math.log(theirs+6)
+  // Growth multiplies, so compare sizes by their ratio. Temperament sets what
+  // matters more, the losses of the rival or the own colony.
+  const power=(1-.45*risk)*Math.log(own+6)-(1+.75*risk)*Math.log(theirs+6)
   if(own<1)return -4
   switch(m.mode){
     case 'domination':
@@ -193,7 +203,7 @@ function value({m,team,count,kills,born,hunted,gained}){
 }
 
 // Compare the candidates by their imagined ends. The best gets zero.
-export function foresee(m,id,options,{level,radius,cruise,left}){
+export function foresee(m,id,options,{level,radius,cruise,left,risk}){
   const seconds=Math.min(HORIZON[level-1],m.limitSeconds?Math.max(1,m.limitSeconds-m.ticks/TICKS_PER_SECOND):Infinity)
   if(!HORIZON[level-1]||options.length<2)return null
   const groups=groupsOf(m)
@@ -201,7 +211,7 @@ export function foresee(m,id,options,{level,radius,cruise,left}){
     let near=420
     for(const s of m.sites){const d=span(g,s);if(d<near){near=d;g.food=s}}
   }
-  const world={m,id,seconds,radius,cruise,left,groups}
+  const world={m,id,seconds,radius,cruise,left,groups,risk}
   const food=from=>{
     let best,near=Infinity
     for(const s of m.sites){const d=span(from,s);if(d<near){near=d;best=s}}
@@ -209,16 +219,20 @@ export function foresee(m,id,options,{level,radius,cruise,left}){
   }
   const ends=options.map(o=>{
     const first={x:o.point.x,y:o.point.y,stay:o.stay??0}
-    if(o.type==='item'){first.kind=o.point.kind;first.reach=30}
-    if(o.type==='point')first.reach=40
+    if(o.type==='item'){first.kind=o.point.kind;first.reach=PICKUP_RADIUS}
+    if(o.type==='point')first.reach=ZONE_RADIUS
     if(o.type==='attack')first.follow=o.point.player??o.point.team
     const next=['item','point','attack'].includes(o.type)?food(o.point):null
     const route=next?[first,next]:[first]
-    const calm=imagine(world,route,false).worth
-    // Strong players also expect an answer.
-    return level<6?calm:.5*calm+.5*imagine(world,route,true).worth
+    const calm=imagine(world,route,false)
+    // Strong players also expect an answer. It never helps them, and they can
+    // still react to it, so it costs no more than a part of the prospects.
+    if(level<6)return calm
+    const answered=imagine(world,route,true)
+    const worst=Math.min(calm.worth,Math.max(answered.worth,calm.worth-ANSWER_COST))
+    return {worth:(1-ANSWER)*calm.worth+ANSWER*worst,count:calm.count}
   })
   // Browsers can differ in the last bit of a logarithm.
-  const best=Math.max(...ends)
-  return ends.map(v=>Math.round(TRUST[level-1]*Math.max(-2.5,v-best)*1e6)/1e6)
+  const best=Math.max(...ends.map(e=>e.worth))
+  return {seconds,count:ends.map(e=>e.count),gain:ends.map(e=>Math.round(TRUST[level-1]*Math.max(-2.5,e.worth-best)*1e6)/1e6)}
 }
