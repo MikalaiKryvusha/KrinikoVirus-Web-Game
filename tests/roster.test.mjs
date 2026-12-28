@@ -41,11 +41,8 @@ test('neighbours on the same side are harmless, real opponents get mutual credit
   for(const p of m.players)p.count=1
   m.random=()=>.5
   step(m)
-  assert.ok(m.units.slice(0,2).every(u=>u.contact===undefined))
-  assert.equal(m.units[3].contact,m.ticks)
-  let draws=0
-  m.random=()=>++draws===13?0:.5
-  step(m)
+  assert.deepEqual(m.units.map(u=>u.team),[0,1])
+  assert.deepEqual(m.players.map(p=>p.count),[1,1,0,0])
   assert.deepEqual(m.players.map(p=>p.kills),[0,0,1,1])
   assert.equal(m.winner,1)
   assert.equal(m.units.length,2)

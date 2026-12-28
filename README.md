@@ -22,7 +22,7 @@ Two to four virus colonies compete for scarce growth sites. Play with friends or
 
 Each virus moves on its own. Your flags influence the direction of its next step. A flag near the colony can draw a thin stream of viruses away from the main group. Put it too far away and the entire swarm might stay put. You can have up to ten flags in play.
 
-Viruses multiply near golden growth sites. There may be several sites at once. Occasionally the last one fades before a new one appears. The longer your colony spends in open water, the more viruses it loses. A brief brush with the enemy can pass without casualties. A prolonged battle costs both sides.
+Viruses multiply near golden growth sites. There may be several sites at once. Occasionally the last one fades before a new one appears. The longer your colony spends in open water, the more viruses it loses. When two viruses from opposing teams collide, both die immediately. The two colonies score one kill each.
 
 ![Two rival colonies on the playing field](design/flow-map/screens/small.webp)
 
@@ -80,7 +80,7 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 
 Каждый вирус движется самостоятельно. Ваши флаги влияют на то, в какую сторону он сделает следующий шаг. Поставьте флаг неподалёку, и от роя может отделиться тонкая струйка вирусов. К далёкому флагу порой не плывёт никто. Одновременно на поле можно держать до десяти флагов.
 
-Вирусы размножаются у золотых точек роста. Порой на поле горят сразу несколько точек. Иногда последняя успевает погаснуть до появления новой. Вдали от них колония постепенно редеет. При встрече с противником вирусы вступают в бой. Короткая стычка может обойтись без потерь. В затяжной схватке гибнут вирусы обеих колоний.
+Вирусы размножаются у золотых точек роста. Порой на поле горят сразу несколько точек. Иногда последняя успевает погаснуть до появления новой. Вдали от них колония постепенно редеет. Когда два вируса из враждующих команд сталкиваются, оба сразу гибнут. Обе колонии получают по одному убийству.
 
 ![Две колонии на игровом поле](design/flow-map/screens/small.webp)
 

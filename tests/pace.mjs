@@ -19,7 +19,7 @@ for(let seed=1;seed<=count;seed++){
     const before=m.spawned
     step(m)
     if(m.spawned!==before)sites++
-    if(!first && m.units.some(u=>u.contact===m.ticks)) first=m.ticks*STEP
+    if(!first && m.effects.some(e=>e.collision)) first=m.ticks*STEP
     if(!kill && m.players[0].kills>0) kill=m.ticks*STEP
   }
   times.push(m.ticks*STEP)

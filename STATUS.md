@@ -4,6 +4,7 @@
 
 ## Current build
 
+- Local game and portable build: opposing viruses now die in pairs on first contact. The two colonies get one kill each. Allied colonies remain safe. [Combat verification](testcases/reports/2026-12-28_contact.md) covers 35 checks, a browser encounter and ten pilot matches. Publication of this change is pending.
 - [Public game](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru). The web tree in 47facc9 matches the deployed gh-pages tree at 09ad48c. 41df616 adds the repeatable guest check. No app release tag was created.
 - Play → one of five modes → roster → rules → OK. The field has no bottom tips. A network game waits for all devices. A human seat requires its own control. The same setup supports AI-only matches. Team members cannot harm each other.
 - The roster and waiting room are in web/lobby.js, web/main.js and web/network.js. The authorized public Sites service runs rooms/worker.mjs with the D1 schema in rooms/0000_rooms.sql. The upload page remains separate. Published MP3s are in web/music/. Build with Node 24 and npm run build to refresh dist/room.html and the standalone dist/Krinik-O-Virus.html.
@@ -11,7 +12,7 @@
 
 ## Where to continue
 
-1. Check the running RemoteLLM project list. Its config includes krinikovirus and the installed API loaded the entry on an isolated port. The working service still had two active chats at 01:45. A one-shot PM2 job krinikovirus-load-once checks for 21 seconds of idle time, then reloads and verifies the entry. Check .work/register.log and the live projects API. Do not interrupt ongoing turns.
+1. Review combat pacing after the rule change. Three of ten pilot matches ended in under 30 seconds. The RemoteLLM registration check from the previous handover passed. The live project list matched the checkout on 2026-12-28 10:11 +03:00.
 2. Resolve [interview 004](interviews/interview_004_survival.md) before treating survival balance as final. Trial: 12 starting viruses, best uninterrupted run of 1–20 in one colony. The other provisional choices are in [plan 04](plans/04_roster.md).
 3. Recheck a real remote friend match and latency. Run npm test, npm run build, npm run browser, node tests/brief-browser.mjs and node tests/roster-browser.mjs. For a live room use node tests/online-browser.mjs --public. For publication follow [the developer guide](tools/README.md).
 4. Verify performance on target hardware at high populations. The synthetic four-colony limit reached approximately 30 fps in headless Chromium. Monitor update drift between already-open browser tabs. The KAIF installation report is local to this repository. No separate issue was sent upstream.

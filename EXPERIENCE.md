@@ -1,8 +1,15 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact -->
 
 ## Entries
+
+### EXP-0005 · 2026-12-28 · ❌→✅ · #combat #movement
+class: enemy-contact
+
+**Lesson:** Equal kill counts can hide living enemies in contact. Check all surviving enemy pairs after each step of a flag-driven encounter. Group by colony, since births append to the unit list.
+**Repro:** `node --test --test-name-pattern "two swarms" tests/rules.test.mjs`
+**Mechanization:** mechanized: `tests/rules.test.mjs` catches the old rule at tick 572.
 
 ### EXP-0004 · 2026-12-28 · ❌→✅ · #growth #recovery
 class: birth-drought

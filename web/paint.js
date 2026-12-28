@@ -227,7 +227,6 @@ export function paint(c, m, bg, cursors, previews) {
   for(const u of m.units) {
     const size=18+2*Math.sin(time*3+u.phase)
     c.drawImage(sprite(m.players[u.team].color-1),u.x-size/2,u.y-size/2,size,size)
-    if (u.contact===m.ticks) disk(c,u.x,u.y,2.4,'#ffecbacc')
   }
   for(const e of m.effects) {
     c.globalAlpha=Math.max(0,1-e.age/.42)

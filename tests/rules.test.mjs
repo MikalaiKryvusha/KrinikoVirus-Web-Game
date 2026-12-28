@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { updateSites, SITE_MIN_LIFE, SITE_MAX_LIFE, INITIAL, CRUISE, CONTACT_HALF_LIFE, createMatch, step, drift, flag, moveFlag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
+import { updateSites, SITE_MIN_LIFE, SITE_MAX_LIFE, INITIAL, CRUISE, createMatch, step, drift, flag, moveFlag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
 import { decide, skill } from '../web/ai.js'
 import { language } from '../web/text.js'
 
@@ -103,55 +103,64 @@ test('away from all sites half survive on average, no births or kills',()=>{
   assert.ok(Math.abs(count/(40*INITIAL)-.5)<.055)
 })
 
-test('mutual death resolves once and the result freezes',()=>{
+// @guard enemy-contact
+// THREAT: enemies survive a touch or one virus kills several neighbours.
+// PROVED-AGAINST: 2fe0740, with neutral jitter and a nonlethal decay draw.
+// GAP: sampled positions at the end of each simulation step.
+// ON-REAL-PATH: Chromium Hunt match, testcases/reports/2026-12-28_contact.md
+test('first touch across grid cells kills both opponents and freezes the draw',()=>{
   const m=game()
   m.units=[m.units[0],m.units.at(-1)]
-  for(const u of m.units) Object.assign(u,{x:500,y:330})
-  for(const p of m.players) p.count=1
-  m.sites=[{x:50,y:50,life:100}]
+  for(const u of m.units) Object.assign(u,{x:510+u.team*8.51,y:330})
+  for(const p of m.players) {
+    p.count=1
+    flag(m,p.id,{x:510,y:330})
+  }
   m.random=()=>.5
   step(m)
   assert.deepEqual(m.players.map(p=>p.kills),[0,0])
-  assert.equal(m.units[0].contact,m.ticks)
-  m.units[1].x+=20
+  assert.equal(m.units.length,2)
+  m.units[1].x=518.5
   step(m)
-  assert.notEqual(m.units[0].contact,m.ticks)
-  m.units[1].x-=20
-  let draws=0
-  // Two jitter draws and a decay draw per unit, then one lethal contact.
-  m.random=()=> ++draws===7 ? 0 : .5
-  run(m,2)
-  assert.equal(m.ticks,3)
+  assert.equal(m.units.length,0)
+  assert.deepEqual(m.effects.map(e=>e.collision),[true,true])
+  assert.deepEqual(m.players.map(p=>[p.count,p.flags.length]),[[0,0],[0,0]])
   assert.equal(m.winner,-1)
+  step(m)
+  assert.equal(m.ticks,2)
   assert.deepEqual(m.players.map(p=>p.kills),[1,1])
   assert.equal(flag(m,0,{x:0,y:0}),'invalid')
 })
 
-test('contact odds accumulate over time and stay bounded in a crowd',()=>{
-  let survived=0
-  const m=game(), rng=randomSource(305)
-  m.nextSite=Infinity
-  m.sites=[]
-  m.units=[m.units[0],m.units.at(-1)]
-  for(let trial=0;trial<400;trial++){
-    m.winner=null
-    m.units=[0,1].map(team=>({x:500,y:300,team,vx:0,vy:0,alive:true}))
-    for(const p of m.players) p.count=1
-    let n=0
-    m.random=()=> ++n%7===0 ? rng() : .5
-    run(m,CONTACT_HALF_LIFE/STEP)
-    if(m.winner===null) survived++
+test('a crowded collision trades one for one, even when a victim is still in the grid',()=>{
+  for(const teams of [[1,0,1],[0,1,1],[0,0,1,1,0,1]]){
+    const m=game()
+    m.units=teams.map(team=>({x:500,y:300,team,vx:0,vy:0,alive:true}))
+    for(const p of m.players)p.count=teams.filter(t=>t===p.id).length
+    m.random=()=>.5
+    step(m)
+    const pairs=Math.floor(teams.length/2)
+    assert.deepEqual(m.players.map(p=>p.kills),[pairs,pairs])
+    assert.deepEqual(m.units.map(u=>u.team),teams.length===3?[1]:[])
+    assert.deepEqual(m.players.map(p=>p.count),[0,m.units.length])
+    assert.equal(m.effects.length,2*pairs)
   }
-  assert.ok(survived>165 && survived<235)
-  const crowd=game()
-  crowd.units=[0,1,1].map(team=>({x:500,y:300,team,vx:0,vy:0,alive:true}))
-  crowd.players[0].count=1
-  crowd.players[1].count=2
-  let draws=0
-  crowd.random=()=>{ draws++;return .5 }
-  step(crowd)
-  assert.equal(draws,10)
-  assert.equal(crowd.units.filter(u=>u.contact===crowd.ticks).length,2)
+})
+
+test('two swarms moving towards one flag leave no touching opponents alive',()=>{
+  const m=game()
+  for(const p of m.players)flag(m,p.id,{x:m.w/2,y:m.h/2})
+  for(let i=0;i<20/STEP && m.winner===null;i++){
+    step(m)
+    const rivals=m.units.filter(u=>u.team===1)
+    for(const u of m.units)if(u.team===0){
+      for(const v of rivals){
+        if((u.x-v.x)**2+(u.y-v.y)**2<=8.5**2)assert.fail('surviving pair at tick '+m.ticks)
+      }
+    }
+  }
+  assert.ok(m.players[0].kills>0)
+  assert.equal(m.players[0].kills,m.players[1].kills)
 })
 
 test('timed score, last tick and a new site',()=>{

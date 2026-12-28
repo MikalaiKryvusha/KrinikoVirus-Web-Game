@@ -4,7 +4,9 @@ Pointer and gamepad actions share one flag command. Each player owns a separate 
 
 World units are independent of pixel density. The browser chooses the first supported language, remembers an explicit choice when storage is available and tolerates a denied write. Local human multiplayer, networking, the scoring model and production rendering remain open.
 
-The fullscreen control reads browser state on change events. A pointer gesture owns its own preview and commits an existing flag only on release. The simulation sees the old position until then. Brief encounters carry a per-step risk. Each unit participates in at most one pair per simulation step.
+The fullscreen control reads browser state on change events. A pointer gesture owns its own preview and commits an existing flag only on release. The simulation sees the old position until then.
+
+After friendly separation, the grid pairs live opponents within CONTACT_DISTANCE. Both die in that step and each colony earns one kill. The grid skips dead neighbours. Allied colonies can overlap. Combat uses no random draw. The renderer shows the two loss rings.
 
 One HTML audio element handles local file previews, the menu theme and battle music. Music changes on user actions, media events and scene transitions, outside the simulation loop. The music room keeps owner-provided originals and their metadata outside the tree. The game reads the private catalogue on its own origin only at /game. Tests use synthetic silence.
 

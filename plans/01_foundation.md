@@ -9,7 +9,7 @@
 - [x] Check on desktop and phone layouts with pointer, simulated touch and gamepad input. Verify the browser language, override, blocked storage and reload. Confirm flag 10, refusal of 11, removal and retry.
 - [x] Publish an English and Russian README with original artwork, real scope and launch instructions. Verify mobile rendering through GitHub.
 - [x] Add KrinikoVirus in RemoteLLM while preserving active chats. The installed API read the new configuration on an isolated loopback port.
-- [ ] Check live visibility after the queued reload. It requires all chats to finish, including the current turn.
+- [x] Check live visibility after the queued reload. The service confirmed the project at 2026-12-28 01:51 +03:00. A second read confirmed its name and path.
 
 ## Landscape only
 
@@ -46,6 +46,8 @@
 [OWNER] 23:21–23:22. Top-right fullscreen toggle and slower motion. Matches currently end too quickly. [AI] Compare the same ten maps with a pilot who holds the nearest point against a balanced level-three opponent. Measure first contact and extinction. Verify organic dispersal and growth, both languages, mobile rotation, pause, denial, retry and browser exit. Preserve equal contact losses and the timed mode.
 
 [OWNER] 23:24. Viruses should survive longer in combat. Keep mutual kills, test a brush, sustained contact, separation, multiple opponents and retry. Validate the rules and observed round durations across seeds. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 5772 -->
+
+[OWNER] 28 December 2026. Supersedes the 23:24 contact rule. Resolve each enemy collision as one immediate mutual kill. Keep allies safe. [Cases](../testcases/TC_contact.md). <!-- attribution-ok: 28 Dec 2026, RemoteLLM request after Resume, enemy swarms mixing -->
 
 [OWNER] 23:29. Enlarge touch removal and allow hold, drag and release. [AI] Test 36 CSS pixels, nearest choice, ten occupied slots, held preview, release, interruption, cancellation and rotated touch. Old influence stays until release.
 
