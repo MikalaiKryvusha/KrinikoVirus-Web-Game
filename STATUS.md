@@ -1,10 +1,12 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-28 17:52 +03:00. The owner authorized [1.4.0](PROJECT_HISTORY.md) with the [persistent music widget on results and equal pause/fullscreen buttons](testcases/reports/2026-12-28_130_results.md). [Candidate 78](testcases/reports/2026-12-28_140.md) also fixes gamepad focus after clearing the rating.
+[AI] 2026-12-28 18:04 +03:00. [Play 1.4.0 (78)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Release and downloads](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.4.0) · [Verification](testcases/reports/2026-12-28_140.md) · [Copy review](homeworks/03_release_140_copy.md).
+
+Public tag 9c6c9e2, Pages 38633db, room service unchanged. The music widget stays on the results screen. The corner controls are 28 pixels across in both fullscreen states. [Gamepad rating removal](bugs/28_DONE_results_rating.md) was fixed before publication.
 
 [AI] [Balance discussion, full matrix and post-release play](testcases/reports/2026-12-28_130_balance.md). First discuss two-team Hunt, early growth and Immunity under pursuit. No rules changed. The warning pilot used only the visible cue. The new user-interface checks are `node tests/results-browser.mjs`, `node tests/music-browser.mjs` and `npm run browser`. The two-client smoke is `node tests/online-browser.mjs --local --boosts`.
 
-## Public release
+## 1.3.0
 
 [AI] 2026-12-28 17:34 +03:00. [Play 1.3.0 (74)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Release and downloads](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.3.0) · [Verification](testcases/reports/2026-12-28_130.md) · [Owner copy review](homeworks/02_release_130_copy.md).
 
