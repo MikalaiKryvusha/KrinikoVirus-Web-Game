@@ -217,21 +217,25 @@ export function foresee(m,id,options,{level,radius,cruise,left,risk}){
     for(const s of m.sites){const d=span(from,s);if(d<near){near=d;best=s}}
     return best?{x:best.x,y:best.y}:null
   }
-  const ends=options.map(o=>{
+  const routes=options.map(o=>{
     const first={x:o.point.x,y:o.point.y,stay:o.stay??0}
     if(o.type==='item'){first.kind=o.point.kind;first.reach=PICKUP_RADIUS}
     if(o.type==='point')first.reach=ZONE_RADIUS
     if(o.type==='attack')first.follow=o.point.player??o.point.team
     const next=['item','point','attack'].includes(o.type)?food(o.point):null
-    const route=next?[first,next]:[first]
-    const calm=imagine(world,route,false)
-    // Strong players also expect an answer. It never helps them, and they can
-    // still react to it, so it costs no more than a part of the prospects.
-    if(level<6)return calm
-    const answered=imagine(world,route,true)
-    const worst=Math.min(calm.worth,Math.max(answered.worth,calm.worth-ANSWER_COST))
-    return {worth:(1-ANSWER)*calm.worth+ANSWER*worst,count:calm.count}
+    return next?[first,next]:[first]
   })
+  const ends=routes.map(route=>imagine(world,route,false))
+  // Strong players also expect an answer. It never helps them, and they can
+  // still react to it, so it costs no more than a part of the prospects.
+  // Hopeless plans need no second look.
+  if(level>=6){
+    const hope=Math.max(...ends.map(e=>e.worth))-ANSWER*ANSWER_COST
+    for(const [i,end] of ends.entries())if(end.worth>=hope){
+      const answered=imagine(world,routes[i],true).worth
+      end.worth-=ANSWER*Math.max(0,Math.min(ANSWER_COST,end.worth-answered))
+    }
+  }
   // Browsers can differ in the last bit of a logarithm.
   const best=Math.max(...ends.map(e=>e.worth))
   return {seconds,count:ends.map(e=>e.count),gain:ends.map(e=>Math.round(TRUST[level-1]*Math.max(-2.5,e.worth-best)*1e6)/1e6)}
