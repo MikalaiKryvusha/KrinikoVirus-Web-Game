@@ -13,7 +13,9 @@
 
 ## Where to continue
 
-❓ Awaiting review: [colony perk concept](ideas/01_colony_perks.md) and [experience options](interviews/interview_005_perks.md). Discussion only. The game has no perk system yet.
+The [perk proposal](ideas/01_colony_perks.md) was declined. The experience question in [interview 005](interviews/interview_005_perks.md) is withdrawn.
+
+❓ Awaiting review: [map boosts](ideas/02_map_boosts.md) and [who receives the effect](interviews/interview_006_boosts.md). The reach study used the current flag physics. No pickup logic has been added.
 
 1. Review combat pacing after the rule change. Three of ten pilot matches ended in under 30 seconds. The RemoteLLM registration check from the previous handover passed. The live project list matched the checkout on 2026-12-28 10:11 +03:00.
 2. Resolve [interview 004](interviews/interview_004_survival.md) before treating survival balance as final. Trial: 12 starting viruses, best uninterrupted run of 1–20 in one colony. The other provisional choices are in [plan 04](plans/04_roster.md).
