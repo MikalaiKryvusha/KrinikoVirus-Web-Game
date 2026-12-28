@@ -3,11 +3,13 @@ import { createLobby, deviceName, devices } from './lobby.js'
 import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language } from './text.js'
-import { backdrop, paint, flagGeometry, prepareTexture, boostArt } from './paint.js'
+import { backdrop, paint, flagGeometry, prepareTexture } from './paint.js'
+import { boostArt, drawBoostCanvas } from './boostart.js'
 
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
 const icons = {
+  left:'M15 5l-7 7 7 7',
   last:'M3 7l4 4 5-7 5 7 4-4-2 11H5z M6 21h12',
   time:'M9 2h6 M12 2v3 M18 7l2-2 M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8 M12 14l4-4',
   // Straight 45-degree blades. Leave a gap in the rear blade at the crossing.
@@ -26,11 +28,7 @@ const icons = {
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3l-1 2m0 3v.2'
 }
 const icon = name => `<svg viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?4:2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
-for(const [kind,art] of Object.entries(boostArt))icons[kind]=art.path
-for(const el of document.querySelectorAll('[data-icon]')){
-  el.innerHTML=icon(el.dataset.icon)
-  if(boostArt[el.dataset.icon])el.style.color=boostArt[el.dataset.icon].color
-}
+for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 function read(key) { try { return localStorage.getItem('kv.'+key) } catch { return null } }
 function save(key,val) { try { localStorage.setItem('kv.'+key,val) } catch { /* Session-only settings. */ } }
 const entryURL=new URL(location.href)
@@ -43,6 +41,32 @@ if(requestedLanguage && Object.hasOwn(strings,requestedLanguage) && location.pro
 const modes=Object.keys(modeSeconds)
 const modeText={last:'last',time:'time',kills:'hunt',growth:'growthMode',survival:'survival'}
 let t, mode=modes.includes(read('mode'))?read('mode'):'last'
+// Help is available even when boosts are disabled for the next match.
+const guideButtons=Object.keys(boostArt).map(kind=>{
+  const el=document.createElement('button')
+  el.id='guide-'+kind
+  el.style.setProperty('--accent',boostArt[kind].color)
+  el.innerHTML='<canvas aria-hidden="true" width="180" height="180"></canvas><span data-t="'+kind+'"></span>'
+  el.onclick=()=>selectBoost(kind)
+  $('boostChoices').append(el)
+  return {el,kind}
+})
+function selectBoost(kind){
+  for(const entry of guideButtons)entry.el.setAttribute('aria-pressed',String(entry.kind===kind))
+  const text=document.createElement('p')
+  text.textContent=t[kind+'Info']
+  $('boostDetail').style.setProperty('--accent',boostArt[kind].color)
+  $('boostDetail').replaceChildren(text)
+}
+function helpPage(items){
+  $('helpBasics').setAttribute('aria-pressed',String(!items))
+  $('helpBoosts').setAttribute('aria-pressed',String(items))
+  $('basics').hidden=items
+  $('boostRules').hidden=!items
+  if(items)selectBoost('rush')
+}
+$('helpBasics').onclick=()=>helpPage(false)
+$('helpBoosts').onclick=()=>helpPage(true)
 let boosts=read('boosts')==='on'
 $('boosts').setAttribute('aria-checked',String(boosts))
 $('boosts').onclick=()=>{
@@ -230,6 +254,7 @@ function labels() {
     $(id).querySelector('small').textContent=modeSeconds[id]?Math.floor(modeSeconds[id]/60)+':'+String(modeSeconds[id]%60).padStart(2,'0'):'∞'
   }
   $('ruleName').textContent=t[modeText[mode]]
+  $('cancel').title=t.changeMode
   lobby.render()
 }
 $('lang').onclick=()=>{locale=locale==='en'?'ru':'en';save('locale',locale);labels()}
@@ -286,7 +311,7 @@ function show(next) {
     $('back').hidden=help||brief
     $('stats').hidden=help||brief
     $('modeRules').hidden=!brief
-    $('boostRules').hidden=!brief||!m.boosts
+    if(help)helpPage(false)
     if(brief){
       const seconds=modeSeconds[m.mode]
       $('heading').textContent=t[modeText[m.mode]]
@@ -296,7 +321,9 @@ function show(next) {
       $('readyState').textContent=''
       $('action').textContent=t.confirm
     }else if(!help)scoreboard()
-    focus($('action'))
+    const first=$('action').hidden?$('back'):$('action')
+    if(padUse)focus(first)
+    else first.focus({preventScroll:true})
   } else if(!m) focus($(state==='home'?'play':state==='choose'?mode:state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
   lastTime=performance.now()
 }
@@ -339,6 +366,8 @@ function scoreboard(){
 }
 function setupHud(){
   $('hud').replaceChildren()
+  $('hud').dataset.boosts=String(!!m.boosts)
+  $('hud').dataset.seats=m.players.length
   for(const [i,p] of m.players.entries()){
     if(i===Math.ceil(m.players.length/2)){
       const clock=document.createElement('div')
@@ -468,8 +497,9 @@ function hud() {
         if(badge.dataset.kind!==effect.kind){
           badge.dataset.kind=effect.kind
           badge.title=t[effect.kind]
-          badge.innerHTML=icon(effect.kind)+'<span></span>'
+          badge.innerHTML='<canvas width="54" height="54" aria-hidden="true"></canvas><span></span>'
         }
+        drawBoostCanvas(badge.firstChild,effect.kind,(m.ticks-effect.from)*STEP)
         const remaining=Math.ceil((effect.until-m.ticks)*STEP)+' '+t.seconds
         if(badge.lastChild.textContent!==remaining)badge.lastChild.textContent=remaining
       }
@@ -590,6 +620,19 @@ field.onpointercancel=field.onlostpointercapture=e=>{
 }
 window.addEventListener('blur',()=>cancelGesture())
 window.addEventListener('pointerdown',e=>{preferred=e.pointerType==='mouse'?'mouse':'touch';padUse=false;document.querySelector('.pad')?.classList.remove('pad')},true)
+// Keep keyboard navigation in the open dialog, including the help selector.
+window.addEventListener('keydown',e=>{
+  if(e.key!=='Tab')return
+  const panel=!$('roomPanel').hidden?$('roomPanel'):!$('overlay').hidden?$('overlay'):null
+  if(!panel)return
+  const items=Array.from(panel.querySelectorAll('button,input,select')).filter(el=>el.offsetWidth&&!el.disabled)
+  if(!items.length)return
+  const i=items.indexOf(document.activeElement)
+  if(i<0 || (e.shiftKey?i===0:i===items.length-1)){
+    e.preventDefault()
+    items[e.shiftKey?items.length-1:0].focus()
+  }
+})
 window.addEventListener('keydown',e=>{
   if(state==='play' && e.code==='KeyM' && !e.repeat)music.reveal()
   if(!$('roomPanel').hidden){if(e.key==='Escape')$('roomBack').click();return}
@@ -660,7 +703,8 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help'],choose:[...modes,'modeBack'],setup:['begin','boosts',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic']}
+    const controls={home:['play','settings','help'],choose:[...modes,'modeBack'],setup:['begin','boosts',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic'],
+      help:['action','helpBasics','helpBoosts',...($('boostRules').hidden?[]:guideButtons.map(({el})=>el.id))]}
     const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
     const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]
     const direction=Number(!!hit(15))-Number(!!hit(14))
@@ -697,6 +741,9 @@ function frame(now) {
   const dt=clamp((now-lastTime)/1000,0,.1)
   lastTime=now
   gamepad(dt)
+  if(state==='help'&&!$('boostRules').hidden){
+    for(const {el,kind} of guideButtons)drawBoostCanvas(el.firstChild,kind,now/1000,true)
+  }
   if(state==='pause' && net.isPaused()){
     const tick=m.ticks
     net.advance(m)

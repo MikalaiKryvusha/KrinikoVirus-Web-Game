@@ -1,13 +1,7 @@
 import { randomSource, RADIUS, palette, WAVE_RADIUS, STEP } from './match.js'
+import { drawBoost } from './boostart.js'
 
 const colors = palette
-// The field, brief and active timer share the same silhouettes.
-export const boostArt={
-  rush:{color:'#c6a0ff',path:'M14 2 4 14h7l-1 8 10-13h-7z'},
-  reserve:{color:'#9df790',path:'M12 2C10 6 5 10 5 15a7 7 0 0 0 14 0C19 10 14 6 12 2Z M9 15q0 3 3 3'},
-  wave:{color:'#68daff',path:'M5 5Q-1 12 5 19 M8 8Q5 12 8 16 M19 5Q25 12 19 19 M16 8Q19 12 16 16 M12 11v2'}
-}
-const boostShapes={}
 function paintBoost(c,m,time){
   const {item,active}=m.boosts
   if(active){
@@ -21,26 +15,8 @@ function paintBoost(c,m,time){
     }
   }
   if(!item)return
-  const {kind,x,y}=item,{color,path}=boostArt[kind]
-  c.save()
-  c.translate(x,y)
-  const scale=Math.max(1,21*m.w/c.canvas.clientWidth/46)*(1+.045*Math.sin(time*5))
-  c.scale(scale,scale)
-  if((item.until-m.ticks)*STEP<3)c.globalAlpha=.72+.28*Math.sin(time*13)
-  glow(c,0,0,46,color+'60')
-  c.lineJoin=c.lineCap='round'
-  c.beginPath()
-  for(let i=0;i<6;i++)c.lineTo(23*Math.sin(i*Math.PI/3),23*Math.cos(i*Math.PI/3))
-  c.closePath()
-  c.fillStyle='#06132b'
-  c.fill()
-  c.lineWidth=2.4;c.strokeStyle=color;c.stroke()
-  c.scale(1.32,1.32)
-  c.translate(-12,-12)
-  const glyph=boostShapes[kind]??=new Path2D(path)
-  if(kind==='rush'){c.fillStyle=color;c.fill(glyph)}
-  c.stroke(glyph)
-  c.restore()
+  const size=Math.max(46,24*m.w/c.canvas.clientWidth)
+  drawBoost(c,item.kind,item.x,item.y,size,time,true,(item.until-m.ticks)*STEP<3)
 }
 const shades = ['#006b82','#922049','#2448ab','#af4f14','#8031b3','#3d843a','#736344','#8e266b']
 function disk(c,x,y,r,fill,line,width=1) {

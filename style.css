@@ -233,8 +233,7 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 .colorCell span { display:block; height:27px; width:27px; background:var(--unit); border-radius:50%; box-shadow:0 0 15px color-mix(in srgb,var(--unit),transparent 72%); border:2px solid #ffffff85 }
 .colorCell:focus-within span { outline:2px solid var(--gold); outline-offset:3px }
 .colorCell select { position:absolute; inset:0; opacity:0 }
-.teamCell { border:1px solid var(--edge); background:var(--glass); min-height:44px; justify-self:center; font-size:16px; border-radius:12px }
-.teamCell:after { content:'›'; color:var(--soft); font-size:16px }
+.slotRow select.teamCell { width:min(72px,100%); justify-self:center; padding-inline:12px 8px; font-weight:700 }
 .controlCell { grid-column:4/6 }
 .botOption { display:flex; flex-direction:column; padding:0; margin:0; min-width:0; text-align:center; font-size:14px }
 .botOption output { text-align:center; color:var(--text); flex:none }
@@ -243,7 +242,8 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 .inactive .roleCell { color:var(--soft) }
 .inactive select { color:var(--soft) }
 .setupFooter { margin-top:18px }
-#setup #cancel { margin:0; white-space:nowrap; padding-inline:10px }
+#setup #cancel { margin:0; min-height:44px; width:48px; padding:0; color:var(--mint); background:var(--glass); border:1px solid #87cbd34d; border-radius:14px }
+#cancel svg {width:24px;height:24px;stroke-width:2.5}
 #setup #begin { width:min(36%,254px); min-height:52px; font-size:18px }
 #setup #begin:disabled { filter:grayscale(.8); opacity:.5; cursor:default }
 #setup #description { display:block; min-height:0; flex:1; text-align:center; padding:0; font-size:14px; text-wrap:balance }
@@ -282,7 +282,7 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
   .roleCell {gap:3px}
   .roleCell span {width:14px}
   .slotRow select,.slotRow button,#setup .level {font-size:12px}
-  #setup .teamCell {padding:0 10px}
+  #setup .teamCell {padding:0 8px}
   #hud {gap:7px; padding:6px 8px}
   #hud .count b {font-size:13px}
   #hud .count {gap:4px}
@@ -338,7 +338,31 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 #hud .count {position:relative}
 .boostStatus {position:absolute; top:calc(100% + 9px); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:4px;
   padding:3px 6px; border-radius:12px; color:var(--unit); background:#041420e6; border:1px solid currentColor}
-#hud .boostStatus svg {width:15px;height:15px;stroke-width:2}
+#hud .boostStatus canvas {width:18px;height:18px}
+/* Reserve space for changing digits before the first birth or kill. */
+#hud .count b span {width:3.2ch}
+#hud .casualties>span:first-of-type {font-size:inherit;width:5.2ch}
+#hud .tallyPoints {width:7.2ch}
+#hud .boostStatus span {width:3.6ch}
+#clock {width:5.7ch}
+@container(max-width:960px) {
+  #hud:is([data-seats="3"],[data-seats="4"]) .casualties {display:grid;grid-template-columns:11px 5.2ch;gap:1px 3px}
+  #hud .tallyPoints {grid-column:1/-1}
+  #hud[data-seats="4"] {gap:6px;padding:5px 7px}
+}
+/* The expanded player may cover the HUD. Reserve the middle for the
+   counters while the compact track card is visible. */
+@container(max-width:815px) {
+  #hud:not([hidden]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 355px),390px)}
+  #hud:not([hidden]) ~ #player[data-size=small] .playerRow {display:none}
+}
+@container(max-width:1100px) {
+  #hud:not([hidden]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 600px),390px)}
+  #hud:not([hidden]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] .playerRow {display:none}
+}
+@container(max-width:960px) {
+  #hud:not([hidden]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 395px),390px)}
+}
 #modeBack {margin:10px auto 0}
 @container(max-height:610px){
  #choose{width:min(86cqw,740px);padding:10px 15px 3px}
@@ -371,23 +395,86 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 #winRule { font-size:17px; line-height:1.45; margin:14px auto; text-wrap:balance }
 #controlRule,#readyState { color:var(--soft); margin:12px auto }
 #controlRule:empty,#readyState:empty {display:none}
-#boostRules { font-size:14px; line-height:1.35; text-align:left; border-top:1px solid var(--edge); padding-top:10px }
-#boostRules strong {display:block; text-align:center; margin-bottom:6px}
-#boostRules div {display:flex; align-items:center; gap:8px; color:var(--soft); margin-top:3px}
-#boostRules svg {width:18px; height:18px}
 #stage[data-state=brief] #action {width:min(230px,100%);margin:18px auto 0;min-height:48px}
 @container(max-height:360px) {
   #stage[data-state=brief] .panel {padding:12px 20px}
   #winRule {margin:8px auto;font-size:15px}
   #stage[data-state=brief] #action {margin-top:8px}
 }
-@container(max-height:460px) {
-  #stage[data-state=brief]:has(#boostRules:not([hidden])) #overlay {padding:6px}
-  #stage[data-state=brief] .panel:has(#boostRules:not([hidden])) {padding:10px 18px;position:relative}
-  .panel:has(#boostRules:not([hidden])) #ruleIcon {position:absolute;top:11px;left:20px}
-  .panel:has(#boostRules:not([hidden])) #ruleIcon svg {width:23px;height:23px}
-  .panel:has(#boostRules:not([hidden])) #heading {font-size:21px; margin-bottom:3px}
-  .panel:has(#boostRules:not([hidden])) :is(#controlRule,#winRule,#readyState) {margin:5px 0;font-size:14px}
-  #boostRules {padding-top:6px;font-size:13px}
-  #boostRules strong {margin-bottom:3px}
+
+/* Illustrated guide. Keep navigation and the exit in reach on a small phone. */
+#stage[data-state=help] .panel {
+  display:grid; grid-template-columns:1fr auto; align-items:center; gap:16px;
+  width:min(690px,94cqw); padding:24px 28px;
+  background:linear-gradient(145deg,#102c3efa,#061725fa 70%); border-color:#6adac570;
+}
+#stage[data-state=help] #heading {margin:0;text-align:left}
+#rules {display:contents}
+.guideNav {display:flex;gap:2px; padding:3px; border:1px solid var(--edge);background:#031321a6;border-radius:14px}
+.guideNav button {min-height:36px;border-radius:11px;font-size:15px;color:var(--soft)}
+.guideNav [aria-pressed=true] {background:#164646;color:var(--mint);border-color:#5bfbd33b}
+#basics,#boostRules,#stage[data-state=help] #action {grid-column:1/-1}
+#stage[data-state=help] #action {justify-self:center;min-height:46px;width:min(220px,100%)}
+#basics p:first-child {margin-top:0}
+#boostRules p {margin:0;text-wrap:pretty}
+#boostRules>p {color:var(--soft)}
+#boostChoices {display:flex;gap:10px;justify-content:center;margin:15px 0}
+#boostChoices button {
+  flex:1;max-width:148px;min-width:0;padding:4px 2px 12px;flex-direction:column;gap:2px;
+  background:#041323b5;border:1px solid var(--edge);border-radius:16px;font-size:15px;
+}
+#boostChoices canvas {width:min(90px,100%);height:auto;aspect-ratio:1}
+#boostChoices button:is(:hover,[aria-pressed=true]) {
+  border-color:var(--accent);color:var(--accent);
+  background:linear-gradient(0deg,color-mix(in srgb,var(--accent) 15%,#08172a),#091929);
+  box-shadow:inset 0 0 18px color-mix(in srgb,var(--accent) 9%,transparent);
+}
+#boostDetail {border-left:3px solid var(--accent);padding:8px 14px;background:#020f1c61;border-radius:0 10px 10px 0;min-height:4.2em;display:grid;align-items:center}
+@container(max-height:530px) {
+  #stage[data-state=help] #overlay {padding:6px}
+  #stage[data-state=help] .panel {padding:12px 18px;gap:9px}
+  #stage[data-state=help] #heading {font-size:22px}
+  #stage[data-state=help] :is(#action,.guideNav button) {min-height:36px;font-size:14px}
+  #boostChoices {gap:6px;margin:6px 0}
+  #boostChoices canvas {width:min(18cqh,78px)}
+  #boostChoices button {font-size:13px;padding:0 0 6px;gap:0}
+  #boostDetail {padding:5px 10px;min-height:3.5em}
+  #basics p {margin:4px 0}
+}
+@container(max-width:800px) {
+  .guideNav {margin-right:32px}
+}
+@container(max-height:350px) {
+  #stage[data-state=help] .panel {gap:5px;padding:8px 14px}
+  #stage[data-state=help] #rules {font-size:13px}
+}
+
+/* Native selects retain keyboard and touch support on every platform. */
+@supports (appearance:base-select) {
+  select,::picker(select) {appearance:base-select}
+  .slotRow select,#roomPanel select {align-items:center;padding-right:10px;gap:6px}
+  select::picker-icon {content:"";border:solid var(--soft);border-width:0 2px 2px 0;width:6px;height:6px;transform:rotate(45deg);margin:-3px 2px 0 auto;flex:none}
+  select:open::picker-icon {transform:rotate(225deg);margin-top:3px}
+  ::picker(select) {margin-block:4px;padding:4px;min-width:72px;max-height:min(260px,65dvh);background:#071d2ffb;color:var(--text);border:1px solid #6be4ca77;border-radius:14px;box-shadow:0 12px 34px #01081799}
+  option {padding:8px 11px;min-height:38px;border-radius:9px;cursor:pointer}
+  option:checked {background:#144749;color:var(--mint)}
+  option:disabled {color:#7793a3;cursor:default}
+  option:enabled:is(:hover,:focus-visible) {background:#235670}
+  /* The picker is in the top layer, outside the rotated landscape stage. */
+  @media(orientation:portrait) {
+    ::picker(select) {position:fixed;position-area:none;position-try-fallbacks:none;inset:0;margin:auto;rotate:90deg;width:max-content;min-width:160px;max-height:85dvw}
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    select::picker-icon {transition:transform .18s ease,margin .18s ease}
+    ::picker(select) {opacity:0;transform:translateY(-5px) scale(.98);transition:opacity .16s,transform .16s,display .16s allow-discrete,overlay .16s allow-discrete}
+    :open::picker(select) {opacity:1;transform:none}
+    @starting-style { :open::picker(select) {opacity:0;transform:translateY(-5px) scale(.98)} }
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes panelIn {from {opacity:0;transform:translateY(7px) scale(.98)} to {opacity:1;transform:none}}
+  @keyframes choiceIn {from {opacity:.55;transform:translateY(4px)} to {opacity:1;transform:none}}
+  #home>section:not([hidden]),#overlay:not([hidden])>.panel,#roomPanel:not([hidden])>.panel {animation:panelIn .2s ease-out}
+  #modes button,#basics,#boostRules,#boostDetail p,.boostStatus canvas,.slotRow:not(.inactive) {animation:choiceIn .18s ease-out}
+  #boostChoices button,.guideNav button,select {transition:background .16s,border-color .16s,color .16s}
 }

@@ -59,6 +59,7 @@
   <link rel="modulepreload" href="music.js">
   <link rel="modulepreload" href="text.js">
   <link rel="modulepreload" href="paint.js">
+  <link rel="modulepreload" href="boostart.js">
   <link rel="modulepreload" href="soundtrack.js">
   <link rel="modulepreload" href="ai.js">
   <link rel="modulepreload" href="lobby.js">
@@ -111,7 +112,7 @@
         </div>
         <div id="roster"></div>
         <div class="setupFooter">
-          <button id="cancel" class="return" data-t="changeMode"></button>
+          <button id="cancel" class="return" data-label="changeMode" data-icon="left"></button>
           <div id="description" role="status"></div>
           <button id="begin" class="primary"><span data-icon="play"></span><span data-t="begin"></span></button>
         </div>
@@ -178,18 +179,23 @@
       <section role="dialog" aria-modal="true" aria-labelledby="heading" class="panel">
         <h2 id="heading"></h2>
         <div id="rules" hidden>
-          <p data-t="rule1"></p><p data-t="rule2"></p><p data-t="rule3"></p><small data-t="controls"></small>
+          <div class="guideNav" role="group" data-label="help">
+            <button id="helpBasics" data-t="basics" aria-controls="basics"></button>
+            <button id="helpBoosts" data-t="boosts" aria-controls="boostRules"></button>
+          </div>
+          <div id="basics">
+            <p data-t="rule1"></p><p data-t="rule2"></p><p data-t="rule3"></p><small data-t="controls"></small>
+          </div>
+          <div id="boostRules" hidden>
+            <p data-t="boostHelp"></p>
+            <div id="boostChoices" role="group" data-label="boosts"></div>
+            <div id="boostDetail" aria-live="polite"></div>
+          </div>
         </div>
         <div id="modeRules" hidden>
           <div id="ruleIcon" aria-hidden="true"></div>
           <p id="winRule"></p>
           <p id="controlRule"></p>
-          <div id="boostRules" hidden>
-            <strong data-t="boostHelp"></strong>
-            <div><span data-icon="rush"></span><span data-t="rushInfo"></span></div>
-            <div><span data-icon="reserve"></span><span data-t="reserveInfo"></span></div>
-            <div><span data-icon="wave"></span><span data-t="waveInfo"></span></div>
-          </div>
           <p id="readyState" role="status"></p>
         </div>
         <div id="stats"></div>
