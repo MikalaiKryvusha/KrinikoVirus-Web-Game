@@ -102,10 +102,119 @@ function waveGlyph(c,t){
   c.fill()
 }
 
+// A transparent blue crest lets the colour of the protected colony show
+// through. The larger pickup has an extra glint and a travelling reflection.
+const shieldBody=new Path2D('M0 -15 Q6 -11 13 -10 V-3 Q13 9 0 16 Q-13 9 -13 -3 V-10 Q-6 -11 0 -15Z')
+const shieldFace=new Path2D('M0 -12 L10 -8 V-3 Q10 7 0 13Z')
+export function shieldGlyph(c,t=0,small=false){
+  ink(c,shieldBody,tint(c.createLinearGradient(0,-14,0,15),'#71ceffaa','#307aff66','#1644ffc9'),
+    tint(c.createLinearGradient(0,-15,0,16),'#e1faff','#87ccff','#5084ff'),small?2.6:1.9)
+  ink(c,shieldFace,'#83deff52')
+  if(small)return
+  const y=40*(t/1.5%1)-20
+  ink(c,shieldBody,tint(c.createLinearGradient(0,y-6,0,y+6),'#c5fbff00','#c5fbff85','#c5fbff00'))
+  star(c,-2,0,6+Math.sin(turn*t))
+}
+
+// Twin fangs snap shut. The amber nucleus stays visible at timer scale.
+function berserkGlyph(c,t){
+  const bite=(1-Math.cos(turn*t))**3/8
+  for(const sign of [-1,1]){
+    c.save()
+    c.scale(sign,1)
+    c.rotate(.23*bite)
+    c.beginPath()
+    c.moveTo(2,-13);c.lineTo(13,-8);c.quadraticCurveTo(14,6,3,14)
+    c.lineTo(6,0);c.lineTo(2,-4);c.lineTo(7,-4);c.closePath()
+    c.fillStyle=tint(c.createLinearGradient(0,-12,0,14),'#ef283e','#ff974c','#fff0ad')
+    c.strokeStyle='#ffeaca';c.lineWidth=1.15;c.fill();c.stroke()
+    c.restore()
+  }
+  star(c,0,1,3+3*bite)
+}
+
+// Three membrane lobes open around a hot core, scattering sparks.
+function bombGlyph(c,t){
+  const f=t/1.5%1
+  c.save()
+  c.rotate(f*turn/3)
+  for(let i=0;i<3;i++){
+    c.rotate(turn/3)
+    c.beginPath()
+    c.arc(0,-8,5+Math.sin(f*Math.PI),-.3,Math.PI+.3)
+    c.lineWidth=3.5;c.strokeStyle='#ffe967';c.stroke()
+    star(c,0,-10-5*f,3*(1-f))
+  }
+  c.restore()
+  star(c,0,0,5+2*Math.cos(f*turn))
+}
+
+// A glowing growth marker with three rising petals.
+function stimulantGlyph(c,t){
+  c.save()
+  c.rotate(Math.PI/4)
+  c.fillStyle=tint(c.createLinearGradient(-7,-7,7,7),'#fffceb','#ffc75e','#ff739f')
+  c.fillRect(-6,-6,12,12)
+  c.restore()
+  for(let i=0;i<3;i++){
+    const f=(t/2+i/3)%1
+    c.save()
+    c.rotate(i*turn/3)
+    c.translate(0,-8-6*f)
+    c.globalAlpha*=Math.sin(f*Math.PI)
+    c.beginPath();c.moveTo(-5,2);c.lineTo(0,-2);c.lineTo(5,2)
+    c.strokeStyle='#ffcbf0';c.lineWidth=2.8;c.stroke()
+    c.restore()
+  }
+}
+
+// One cell divides into two with a slight rotation and a bright nucleus.
+function divisionGlyph(c,t){
+  const phase=turn*t/2
+  const spread=4.8-3.4*Math.cos(phase)
+  c.save()
+  c.rotate(-.64+.18*Math.sin(phase))
+  for(const sign of [-1,1]){
+    const x=sign*spread
+    c.beginPath()
+    c.arc(x,0,9-spread*.22,0,turn)
+    c.fillStyle=tint(c.createRadialGradient(x,0,0,x,0,9),'#cbffff','#24cab9cc','#127f8655')
+    c.fill()
+    c.lineWidth=1.6;c.strokeStyle='#d5fff9';c.stroke()
+    c.beginPath();c.arc(x,-.5,2.7,0,turn);c.fillStyle='#fff4f8';c.fill()
+  }
+  c.restore()
+  star(c,8,7,3.8+Math.sin(phase))
+}
+
+// Uneven retreating chevrons move away from a steady central eye.
+function phobiaGlyph(c,t){
+  const phase=turn*t
+  for(const sign of [-1,1]){
+    c.save()
+    c.scale(sign,1)
+    c.translate(2*Math.sin(phase),.8*Math.sin(3*phase))
+    c.beginPath();c.moveTo(9,-7);c.lineTo(14,0);c.lineTo(9,7)
+    c.lineWidth=2.8;c.strokeStyle='#ff7188';c.stroke()
+    c.restore()
+  }
+  c.beginPath()
+  c.ellipse(0,0,6,9,0,0,turn)
+  c.fillStyle='#ffebea';c.fill()
+  c.beginPath();c.ellipse(0,0,2.4,6,0,0,turn)
+  c.fillStyle='#8c0f44';c.fill()
+}
+
 export const boostArt={
   rush:{color:'#c493ff',shade:'#893aff',draw:rushGlyph},
   reserve:{color:'#a5ff91',shade:'#08cd8c',draw:reserveGlyph},
-  wave:{color:'#73e5ff',shade:'#208dff',draw:waveGlyph}
+  wave:{color:'#73e5ff',shade:'#208dff',draw:waveGlyph},
+  immunity:{color:'#91baff',shade:'#305bff',draw:shieldGlyph},
+  berserk:{color:'#ff9c78',shade:'#ff273c',draw:berserkGlyph},
+  biobomb:{color:'#ffed73',shade:'#f8950b',draw:bombGlyph},
+  fertility:{color:'#ffa9df',shade:'#dd249d',draw:stimulantGlyph},
+  budding:{color:'#81fff0',shade:'#00c7aa',draw:divisionGlyph},
+  phobia:{color:'#ff8699',shade:'#cd164a',draw:phobiaGlyph}
 }
 
 // A 2x/3x backing surface keeps small symbols sharp. Only visible icons

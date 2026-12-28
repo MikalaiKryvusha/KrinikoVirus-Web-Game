@@ -1,16 +1,22 @@
 import { randomSource, RADIUS, palette, WAVE_RADIUS, STEP } from './match.js'
-import { drawBoost } from './boostart.js'
+import { drawBoost, shieldGlyph } from './boostart.js'
 
 const colors = palette
 function paintBoost(c,m,time){
-  const {item,active}=m.boosts
-  if(active){
+  const {item,effects}=m.boosts
+  for(const active of effects.flatMap(Object.values)){
     const age=(m.ticks-active.from)*STEP
     if(age<.65){
       c.save()
       c.globalAlpha=1-age/.65
-      const radius=active.kind==='wave'?WAVE_RADIUS:55
-      disk(c,active.x,active.y,10+radius*(1-(1-age/.65)**2),null,colors[m.players[active.owner].color-1],4)
+      const bomb=active.kind==='biobomb'
+      const radius=active.kind==='wave'||bomb?WAVE_RADIUS:55
+      const front=10+(radius-10)*(1-(1-age/.65)**2)
+      if(bomb){
+        glow(c,active.x,active.y,front,'#ffb21eb0')
+        disk(c,active.x,active.y,front*.82,null,'#ffe967',5)
+      }
+      disk(c,active.x,active.y,front,null,colors[m.players[active.owner].color-1],4)
       c.restore()
     }
   }
@@ -138,6 +144,18 @@ function cell(team) {
 }
 const art=[cell(0),cell(1)]
 const tiny=[]
+// Rasterize once, even when the shield covers hundreds of individual viruses.
+let crest
+function shieldSprite(){
+  if(crest)return crest
+  crest=layer(72)
+  const c=crest.getContext('2d')
+  c.translate(36,36)
+  c.scale(2,2)
+  c.lineJoin='round'
+  shieldGlyph(c,0,true)
+  return crest
+}
 function sprite(t){
   if(tiny[t])return tiny[t]
   const image=art[t]??cell(t)
@@ -163,9 +181,19 @@ export function backdrop(w,h,menu) {
     if(i%27===0) disk(c,x,y,rand()*d/39,'#bbfaff03','#bdefff11',1)
   }
   if (!menu) return el
-  function stamp(t,x,y,size,opacity) {
+  glow(c,w*.48,h*.82,d*.62,'#167b9145')
+  glow(c,w*.42,h*.08,d*.55,'#1b91a02b')
+  // Leave the distant colony haze on the cached base. Nearer sprites
+  // move independently without repainting the full particle field.
+  const cells=[]
+  function stamp(t,x,y,size,opacity,depth) {
+    const angle=rand()*6.28
+    if(depth){
+      cells.push({t,x,y,size,opacity,angle,depth})
+      return
+    }
     c.save()
-    c.translate(x,y); c.rotate(rand()*6.28); c.globalAlpha=opacity
+    c.translate(x,y); c.rotate(angle); c.globalAlpha=opacity
     c.drawImage(art[t],-size/2,-size/2,size,size)
     c.restore()
   }
@@ -174,12 +202,41 @@ export function backdrop(w,h,menu) {
       const a=rand(), b=rand()
       const x=Math.pow(a,1.7)*(compact?.28:.39)
       const y=.12+b*.92
-      stamp(t,(t?1-x:x)*w,(t?1-y:y)*h,d*(.03+.16*rand()**4),.15+.66*rand())
+      stamp(t,(t?1-x:x)*w,(t?1-y:y)*h,d*(.03+.16*rand()**4),.15+.66*rand(),i%4===0?.55:0)
     }
     const items=compact?[[.08,.64,.75],[.182,.94,.31],[.05,.17,.23],[.21,.31,.16]]:[[.095,.64,.64],[.238,.86,.25],[.10,.21,.17],[.24,.42,.114]]
-    for(const [x,y,size] of items) stamp(t,(t?1-x:x)*w,(t?1-y:y)*h,size*d,1)
+    for(const [x,y,size] of items) stamp(t,(t?1-x:x)*w,(t?1-y:y)*h,size*d,1,1+size)
   }
-  return el
+  for(const [x,y,size,id] of [[.33,.12,.17,0],[.45,.07,.07,0],[.60,.14,.12,1],
+    [.39,.87,.13,0],[.55,.91,.20,0],[.60,.79,.07,1],[.69,.94,.10,1]]){
+    stamp(id,x*w,y*h,d*size,.29,.8)
+  }
+  // The field's random streams never depend on the time spent in a menu.
+  const motes=Array.from({length:72},()=>({x:rand()*w,y:rand()*h,phase:rand()*6.28}))
+  return {base:el,cells,motes}
+}
+
+export function paintMenu(c,scene,time){
+  const {base,cells,motes}=scene
+  const scale=Math.min(base.width,base.height)
+  c.save()
+  c.drawImage(base,0,0)
+  for(const p of motes){
+    const a=p.phase+time*.34
+    c.globalAlpha=.38+.25*Math.sin(a*2)
+    disk(c,p.x+scale*.018*Math.sin(a),p.y+scale*.025*Math.cos(a*.8),scale*.0024,'#c7ffff')
+  }
+  for(const v of cells){
+    const a=time*(.23+.055*v.depth)+v.angle
+    const d=scale*.022*v.depth
+    c.save()
+    c.translate(v.x+d*Math.sin(a),v.y+d*Math.cos(a*1.35))
+    c.rotate(v.angle+(v.t?1:-1)*time*.036*v.depth)
+    c.globalAlpha=v.opacity
+    c.drawImage(art[v.t],-v.size/2,-v.size/2,v.size,v.size)
+    c.restore()
+  }
+  c.restore()
 }
 
 export function flagGeometry(p,m,width,height) {
@@ -220,11 +277,7 @@ function marker(c,q,t,clock) {
   c.restore()
 }
 
-export function paint(c, m, bg, cursors, previews) {
-  const time=m.ticks/60
-  c.drawImage(bg,0,0,m.w,m.h)
-  for(const p of m.sites) {
-    const {x,y}=p
+function growthMarker(c,{x,y},time){
     // A small golden seed, with no countdown or filled radius.
     glow(c,x,y,32,'#ffb43c56')
     for(let j=0;j<6;j++){
@@ -240,10 +293,175 @@ export function paint(c, m, bg, cursors, previews) {
     c.fillRect(-size*.72,-size*.72,size*1.44,size*1.44)
     disk(c,0,0,5,'#fffada')
     c.restore()
+}
+
+// Explanatory scenes use the field artwork without running a match or
+// consuming its random stream. The three panels read left to right.
+export function illustrate(canvas,topic){
+  const c=canvas.getContext('2d')
+  c.save()
+  c.scale(2,2)
+  c.fillStyle='#061524';c.fillRect(0,0,480,132)
+  const rand=randomSource(33)
+  for(let i=0;i<110;i++)disk(c,rand()*480,rand()*132,rand()+.25,'#b4ffff38')
+  const virus=(id,x,y,size=26)=>c.drawImage(sprite(id),x-size/2,y-size/2,size,size)
+  const arrow=(x,y,dir=1)=>{
+    c.save();c.translate(x,y);c.scale(dir,1)
+    c.lineWidth=2.5;c.lineCap='round';c.strokeStyle='#acdedf'
+    c.stroke(new Path2D('M-16 0H16M8 -7L16 0 8 7'));c.restore()
   }
+  if(topic==='growth'){
+    for(let i=0;i<3;i++){
+      const x=78+162*i,n=[2,5,10][i]
+      glow(c,x,66,74,'#ffc45029')
+      growthMarker(c,{x,y:66},.5)
+      for(let j=0;j<n;j++){
+        const a=j*2*Math.PI/n+.4,r=39+rand()*9
+        virus(0,x+r*Math.cos(a),66+r*Math.sin(a),24)
+      }
+      if(i<2)arrow(x+81,66)
+    }
+  }else if(topic==='hunger'){
+    for(let i=0;i<3;i++){
+      const x=78+162*i,n=[12,6,3][i]
+      for(let j=0;j<n;j++){
+        const a=j*2.4,r=12*Math.sqrt(j+1)
+        virus(0,x+r*Math.cos(a),65+r*Math.sin(a),24)
+      }
+      if(i<2)arrow(x+81,66)
+    }
+  }else if(topic==='self'){
+    for(const x of [70,356]){
+      glow(c,x,85,54,'#36f8db42')
+      marker(c,{x,y:85,side:1},0,.5)
+    }
+    c.beginPath();c.moveTo(92,88);c.bezierCurveTo(158,88,215,32,331,67)
+    c.strokeStyle=colors[0];c.setLineDash([6,7]);c.lineWidth=2;c.stroke()
+    c.setLineDash([]);arrow(326,67)
+    disk(c,73,82,12,'#dcfff762','white',2)
+    disk(c,73,82,21,null,'#dcfff769',2)
+  }else if(topic==='pull'){
+    for(const x of [83,385]){
+      glow(c,x,70,95,'#1ccdc832')
+      marker(c,{x,y:64,side:1},0,.5)
+    }
+    for(let i=0;i<15;i++){
+      const a=i*2.4,r=13*Math.sqrt(i+1)
+      virus(0,83+r*Math.cos(a),69+r*Math.sin(a),22)
+    }
+    for(let i=0;i<8;i++)virus(0,154+33*i,82+10*Math.sin(i),21)
+    arrow(248,49)
+  }else if(topic==='combat'){
+    for(const id of [0,1]){
+      const sign=id?1:-1
+      glow(c,240+sign*125,66,140,colors[id]+'28')
+      for(let i=0;i<5;i++)for(let j=0;j<3;j++)
+        virus(id,240+sign*(46+i*31+rand()*14),31+j*31+rand()*9)
+      arrow(240+sign*35,66,-sign)
+    }
+    for(const y of [34,66,98]){
+      glow(c,240,y,26,'#ffb05699')
+      disk(c,240,y,10,null,'#fff2c7',2)
+      disk(c,240,y,3,'white')
+    }
+  }else if(topic==='team'){
+    for(const [id,x,side] of [[0,70,1],[2,184,1],[1,300,2],[3,414,2]]){
+      for(let j=0;j<9;j++){
+        const a=j*2.4,r=14*Math.sqrt(j+1)
+        virus(id,x+r*Math.cos(a),65+r*Math.sin(a),24)
+      }
+      disk(c,x,66,15,colors[id],'#041424',3)
+      c.fillStyle='#061526';c.textAlign='center';c.font='bold 18px system-ui';c.fillText(String(side),x,72)
+    }
+  }else{
+    controller(c)
+    disk(c,52,62,16,null,colors[0],2);disk(c,52,62,3,colors[0])
+    arrow(102,62,-1);arrow(378,62)
+    marker(c,{x:414,y:83,side:1},0,1)
+  }
+  c.restore()
+}
+
+// Original glass controller. Only the short grip outline follows the
+// Nano reference. Highlight the stick, A and menu used in the lesson.
+function controller(c){
+  c.save()
+  c.translate(240,66)
+  glow(c,-60,-5,115,'#07d9c63a')
+  glow(c,68,0,96,'#862aaf4a')
+  const body=new Path2D('M-65 -50H65Q99 -50 105 -19L111 17C117 52 96 62 77 54Q68 50 53 50H-53Q-68 50 -77 54C-96 62 -117 52 -111 17L-105 -19Q-99 -50 -65 -50Z')
+  const edge=c.createLinearGradient(-94,-50,94,50)
+  edge.addColorStop(0,'#83ffed');edge.addColorStop(.6,'#37abc7');edge.addColorStop(1,'#e397ff')
+  const glass=c.createLinearGradient(-25,-50,0,54)
+  glass.addColorStop(0,'#21516a');glass.addColorStop(.38,'#0c2940');glass.addColorStop(1,'#061024')
+  c.lineCap=c.lineJoin='round'
+  for(const s of [-1,1]){
+    c.save();c.scale(s,1);c.fillStyle='#38728b'
+    c.fill(new Path2D('M42 -50V-55H67Q84 -55 96 -46V-36Z'))
+    c.restore()
+  }
+  c.fillStyle=glass;c.strokeStyle=edge;c.lineWidth=2
+  c.shadowColor='#36dbc680';c.shadowBlur=15;c.fill(body);c.stroke(body)
+  c.shadowBlur=0
+  c.save();c.clip(body)
+  c.fillStyle='#94ffef0b'
+  c.fill(new Path2D('M-110 8L66 -52H-110ZM-112 14L74 -52H90L-100 24Z'))
+  for(const s of [-1,1]){
+    c.save();c.scale(s,1)
+    c.strokeStyle=s===1?'#e495ff8c':'#59fff1a3';c.lineWidth=1.5
+    c.stroke(new Path2D('M67 52L84 32Q97 17 95 -9M55 46L74 24H85'))
+    for(let i=0;i<3;i++)disk(c,89+i*4,32-i*6,1.8,colors[s===1?4:0])
+    c.restore()
+  }
+  c.restore()
+  for(const [x,y,tint] of [[-65,-15,colors[0]],[32,17,'#68abc8']]){
+    disk(c,x,y,20,'#041323',tint,1.7)
+    disk(c,x,y,16,'#18445a','#3e788b')
+    disk(c,x,y-2,12,'#0a1c30',tint,1.2)
+    disk(c,x,y-2,4,tint)
+  }
+  disk(c,-32,17,20,'#051527','#225677')
+  c.fillStyle='#2c5472';c.strokeStyle='#7db7d2';c.lineWidth=1.4
+  const cross=new Path2D('M-37 1H-27V12H-16V22H-27V33H-37V22H-48V12H-37Z')
+  c.fill(cross);c.stroke(cross)
+  c.textAlign='center';c.textBaseline='middle';c.font='bold 14px Segoe UI'
+  for(const [x,y,key,color] of [[67,-33,'Y','#ffd979'],[48,-14,'X','#78cfff'],[86,-14,'B','#ff789a'],[67,5,'A',colors[0]]]){
+    if(key==='A')glow(c,x,y,21,'#37fff881')
+    disk(c,x,y,10,key==='A'?color:'#0a1c33',color,1.4)
+    c.fillStyle=key==='A'?'#062439':color;c.fillText(key,x,y)
+  }
+  glow(c,0,-30,27,'#30efd56b')
+  c.drawImage(sprite(0),-16,-46,32,32)
+  disk(c,-21,-12,8,'#0b263e','#6096b0')
+  disk(c,21,-12,8,'#0b263e',colors[0],1.6)
+  c.strokeStyle='#91bace';c.strokeRect(-25,-16,5,5);c.strokeRect(-22,-13,5,5)
+  c.strokeStyle=colors[0];c.lineWidth=1.5
+  for(const y of [-15,-12,-9]){c.beginPath();c.moveTo(17,y);c.lineTo(25,y);c.stroke()}
+  c.restore()
+}
+
+export function paint(c, m, bg, cursors, previews) {
+  const time=m.ticks/60
+  c.drawImage(bg,0,0,m.w,m.h)
+  for(const p of m.sites)growthMarker(c,p,time)
   for(const u of m.units) {
     const size=18+2*Math.sin(time*3+u.phase)
     c.drawImage(sprite(m.players[u.team].color-1),u.x-size/2,u.y-size/2,size,size)
+  }
+  const effects=m.boosts?.effects
+  if(effects?.some(e=>e.immunity)){
+    const shield=shieldSprite()
+    for(const u of m.units)if(effects[u.team].immunity){
+      c.drawImage(shield,u.x-7,Math.max(0,u.y-12),14,14)
+    }
+  }
+  if(effects?.some(e=>e.berserk)){
+    // A small amber crest disappears as soon as the extra hit is spent.
+    c.beginPath()
+    for(const u of m.units)if(effects[u.team].berserk && u.spentAt!==effects[u.team].berserk.start){
+      c.moveTo(u.x-5,u.y-9);c.lineTo(u.x,u.y-5);c.lineTo(u.x+5,u.y-9)
+    }
+    c.lineWidth=2.5;c.strokeStyle='#ffae68';c.stroke()
   }
   for(const e of m.effects) {
     c.globalAlpha=Math.max(0,1-e.age/.42)

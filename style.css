@@ -85,7 +85,7 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 @media(prefers-reduced-motion:reduce) { #player {transition:none} #player.playing .record {animation:none} }
 #stage { container-type:size }
 @media(orientation:portrait) {
-  #stage { width:100dvh; height:100dvw; transform-origin:top left; transform:translateX(100dvw) rotate(90deg) }
+  #stage { right:auto; width:100dvh; height:100dvw; transform-origin:top left; transform:translateX(100dvw) rotate(90deg) }
 }
 #field { touch-action:none; -webkit-touch-callout:none; -webkit-user-select:none }
 #stage.active #field { cursor:crosshair }
@@ -111,7 +111,7 @@ svg { display:block; width:22px; height:22px }
 .level { display:grid; grid-template-columns:auto 1fr; text-align:left; font-size:15px; margin:0 3px 6px }
 #skill,#nature { color:var(--mint); font-weight:700; text-align:right }
 .level input { grid-column:1/3; margin:0; width:100%; min-height:44px; cursor:pointer; accent-color:var(--mint) }
-.level input { appearance:none; background:linear-gradient(to right,var(--mint) var(--progress,50%),#365269 var(--progress,50%)) center/100% 5px no-repeat }
+.level input { appearance:none; background:linear-gradient(to var(--fill-end,right),var(--mint) var(--progress,50%),#365269 var(--progress,50%)) center/100% 5px no-repeat }
 .level input::-webkit-slider-thumb { appearance:none; background:var(--mint); width:19px; height:19px; border-radius:50%; box-shadow:0 0 16px #68ffe069 }
 .level input:focus-visible,.level input.pad { outline:2px solid var(--gold); outline-offset:1px }
 #back,.return { margin:14px auto 0; color:var(--soft) }
@@ -132,6 +132,19 @@ small { color:var(--soft) }
 .count span { font-size:12px }
 #pause { right:calc(max(8px,env(safe-area-inset-right)) + 50px) }
 #fullscreen { right:max(8px,env(safe-area-inset-right)); z-index:3 }
+#quickLanguage {
+  position:absolute;right:calc(max(8px,env(safe-area-inset-right)) + 52px);top:max(4px,env(safe-area-inset-top));
+  display:flex;align-items:center;justify-content:center;gap:9px;width:72px;height:44px;
+  background:#051729c9;border:1px solid var(--edge);border-radius:24px;color:var(--text);font-size:15px;font-weight:700;
+}
+#quickLang,#lang {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font:600 16px var(--font)}
+#languageSetting {position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;min-height:clamp(44px,7cqh,58px);background:linear-gradient(110deg,#18364edd,#0b2031ed);border:1px solid #87cbd34d;border-radius:var(--radius);font-weight:650;font-size:clamp(15px,2.3cqh,18px)}
+#languageSetting:has(:focus-visible),#languageSetting:has(.pad){outline:2px solid var(--gold);outline-offset:2px}
+#locale {margin-inline-start:auto}
+#quickLanguage::after,#languageSetting::after {content:"";width:7px;height:7px;transform:rotate(45deg);border:solid var(--mint);border-width:0 2px 2px 0;margin-top:-3px}
+#quickLanguage:has(:focus-visible),#quickLanguage:has(.pad) {outline:2px solid var(--gold);outline-offset:2px}
+#quickLanguage:has(:open)::after,#languageSetting:has(:open)::after {transform:rotate(225deg);margin-top:4px}
+:is(#quickLang,#lang)::picker(select) {min-width:150px;overflow:auto}
 #screenMessage { position:absolute; top:54px; right:12px; z-index:4; background:var(--glass); color:var(--text); border-radius:var(--radius); padding:10px 14px; max-width:80%; font-size:14px; pointer-events:none }
 #pause,#fullscreen { position:absolute; top:max(4px,env(safe-area-inset-top)); min-height:44px; width:44px; background:#05172966; border-color:#ffffff20; border-radius:50%; color:#cee7f2c9 }
 #stats { display:grid; grid-template-columns:1.2fr 1fr 1fr; margin-bottom:24px; gap:10px; font-variant-numeric:tabular-nums }
@@ -147,14 +160,12 @@ small { color:var(--soft) }
   #intro { padding:5px 0 }
   .eyebrow { font-size:10px; color:var(--mint) }
   h1 { font-size:min(10cqw,16cqh); margin:0 auto 5px }
-  #description,#modes,#begin,#help { grid-column:1/3; justify-self:center }
+  #description,#modes,#begin { grid-column:1/3; justify-self:center }
   #modes { padding:2px }
   #modes button { min-height:42px; font-size:14px }
   #description { min-height:34px; padding:4px 0 8px; font-size:13px }
   .level { margin:0 0 4px; font-size:13px; gap:0 6px }
   .level input { min-height:40px }
-  #help { min-height:42px; margin:2px auto 0; font-size:14px }
-  #help svg { width:17px }
   #begin { min-height:50px; font-size:18px }
   #home { background:radial-gradient(ellipse 42% 76%,#03101efc 15%,#030f1fce 62%,transparent) }
 }
@@ -175,8 +186,8 @@ small { color:var(--soft) }
 #intro h1 { white-space:nowrap; font-size:min(9.1cqw,19cqh); margin:0 0 7cqh; line-height:1.04; letter-spacing:-.052em }
 #intro h1 span { padding-inline:.14em; margin-inline:-.14em; color:var(--mint); background:linear-gradient(180deg,#bdffe6,#42efd3 75%); background-clip:text; -webkit-text-fill-color:transparent; text-shadow:0 6px 44px #5effc626 }
 nav { width:clamp(230px,31cqw,346px); display:grid; gap:clamp(8px,1.8cqh,16px); margin:auto }
-nav #help, nav #settings,#preferences button:not(.primary) { background:linear-gradient(110deg,#18364edd,#0b2031ed); border:1px solid #87cbd34d; color:var(--text); width:100%; min-height:clamp(44px,7cqh,58px); margin:0; font-size:clamp(15px,2.3cqh,18px) }
-nav #help svg,nav #settings svg { color:var(--mint); width:20px; height:20px }
+nav button:not(.primary),#preferences button:not(.primary) { background:linear-gradient(110deg,#18364edd,#0b2031ed); border:1px solid #87cbd34d; color:var(--text); width:100%; min-height:clamp(44px,7cqh,58px); margin:0; font-size:clamp(15px,2.3cqh,18px) }
+nav button:not(.primary) svg { color:var(--mint); width:20px; height:20px }
 nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
 #setup,#preferences { background:#041222cf; border:1px solid var(--edge); border-radius:28px; padding:clamp(16px,4cqh,42px); margin:8px auto }
 #preferences { width:min(430px,68cqw) }
@@ -202,9 +213,9 @@ nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
   @keyframes float { from { transform:scale(1.015) } to { transform:scale(1.064) translate(1%,.7%) } }
 }
 
-nav { width:min(66cqw,348px); grid-template-columns:1fr 1fr; gap:12px }
-nav #play { grid-column:1/3 }
-nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-size:clamp(14px,2.2cqh,17px) }
+nav { width:min(84cqw,430px); grid-template-columns:1.13fr 1.15fr .86fr; gap:12px }
+nav #play { grid-column:1/-1 }
+nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-size:clamp(14px,2.2cqh,17px) }
 #modes { border:1px solid var(--edge); background:var(--glass) }
 
 /* The roster uses fixed seat numbers. An empty row stays available in place. */
@@ -232,7 +243,7 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 .colorCell { position:relative; height:44px; display:flex; justify-content:center; align-items:center; cursor:pointer }
 .colorCell span { display:block; height:27px; width:27px; background:var(--unit); border-radius:50%; box-shadow:0 0 15px color-mix(in srgb,var(--unit),transparent 72%); border:2px solid #ffffff85 }
 .colorCell:focus-within span { outline:2px solid var(--gold); outline-offset:3px }
-.colorCell select { position:absolute; inset:0; opacity:0 }
+.colorCell select { position:absolute; inset:0; opacity:0; overflow:hidden; white-space:nowrap }
 .slotRow select.teamCell { width:min(72px,100%); justify-self:center; padding-inline:12px 8px; font-weight:700 }
 .controlCell { grid-column:4/6 }
 .botOption { display:flex; flex-direction:column; padding:0; margin:0; min-width:0; text-align:center; font-size:14px }
@@ -336,14 +347,25 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
   #boosts {min-height:34px;font-size:14px}
 }
 #hud .count {position:relative}
-.boostStatus {position:absolute; top:calc(100% + 9px); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:4px;
-  padding:3px 6px; border-radius:12px; color:var(--unit); background:#041420e6; border:1px solid currentColor}
-#hud .boostStatus canvas {width:18px;height:18px}
+#boostList {
+  position:absolute;bottom:var(--bottom);left:max(12px,env(safe-area-inset-left));margin:0;padding:0;
+  display:flex;flex-flow:column-reverse wrap;align-content:flex-start;max-height:62cqh;gap:6px;
+  pointer-events:none;list-style:none;font-variant-numeric:tabular-nums;
+}
+.boostStatus {
+  display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:32px;
+  background:#031321d9;color:var(--unit);font-size:clamp(11px,3cqh,14px);font-weight:700;
+}
+.boostStatus div {
+  width:clamp(32px,9cqh,46px);aspect-ratio:1;border-radius:50%;padding:3px;
+  background:conic-gradient(currentColor var(--remaining),#34506588 0)
+}
+.boostStatus canvas {display:block;width:100%;height:100%;border-radius:50%;background:#071526;padding:2px}
+.boostStatus span {min-width:3.3ch;white-space:nowrap}
 /* Reserve space for changing digits before the first birth or kill. */
 #hud .count b span {width:3.2ch}
 #hud .casualties>span:first-of-type {font-size:inherit;width:5.2ch}
 #hud .tallyPoints {width:7.2ch}
-#hud .boostStatus span {width:3.6ch}
 #clock {width:5.7ch}
 @container(max-width:960px) {
   #hud:is([data-seats="3"],[data-seats="4"]) .casualties {display:grid;grid-template-columns:11px 5.2ch;gap:1px 3px}
@@ -403,10 +425,27 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 }
 
 /* Illustrated guide. Keep navigation and the exit in reach on a small phone. */
-#stage[data-state=help] .panel {
+#stage:is([data-state=help],[data-state=author]) .panel {
   display:grid; grid-template-columns:1fr auto; align-items:center; gap:16px;
-  width:min(690px,94cqw); padding:24px 28px;
+  width:min(850px,94cqw); padding:24px 28px;
   background:linear-gradient(145deg,#102c3efa,#061725fa 70%); border-color:#6adac570;
+}
+#stage[data-state=author] .panel {position:relative;display:block;text-align:left;width:min(528px,90cqw);padding:22px 26px}
+#stage[data-state=author] #overlay {z-index:4}
+#stage[data-state=author] #heading {font-size:26px;margin:0 44px 2px 0}
+#closeAuthor {position:absolute;right:13px;top:12px;width:42px;min-height:42px;color:var(--soft);border:1px solid var(--edge);background:#091728;border-radius:50%}
+#authorCard p {margin:0 0 16px;color:var(--soft)}
+#authorCard a {display:grid;grid-template-columns:1fr auto;align-items:center;padding:13px 0;border-top:1px solid var(--edge);text-decoration:none;color:var(--text);gap:4px 10px}
+#authorCard .address {color:var(--mint);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;font-size:14px;direction:ltr}
+#authorCard [data-icon] {grid-column:2;grid-row:1/3;color:var(--mint)}
+#authorCard a:is(.pad,:focus-visible) {outline:2px solid var(--gold);outline-offset:2px}
+#authorCard a:hover .address,#closeAuthor:hover {color:white}
+#authorCard footer {border-top:1px solid var(--edge);display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding-top:14px;color:var(--soft);font-size:15px}
+#authorCard footer b {color:var(--text);font-variant-numeric:tabular-nums}
+@container(max-height:360px) {
+  #stage[data-state=author] .panel {padding:14px 20px}
+  #authorCard a {padding:9px 0}
+  #authorCard footer {padding-top:10px}
 }
 #stage[data-state=help] #heading {margin:0;text-align:left}
 #rules {display:contents}
@@ -415,40 +454,115 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
 .guideNav [aria-pressed=true] {background:#164646;color:var(--mint);border-color:#5bfbd33b}
 #basics,#boostRules,#stage[data-state=help] #action {grid-column:1/-1}
 #stage[data-state=help] #action {justify-self:center;min-height:46px;width:min(220px,100%)}
-#basics p:first-child {margin-top:0}
-#boostRules p {margin:0;text-wrap:pretty}
-#boostRules>p {color:var(--soft)}
-#boostChoices {display:flex;gap:10px;justify-content:center;margin:15px 0}
-#boostChoices button {
-  flex:1;max-width:148px;min-width:0;padding:4px 2px 12px;flex-direction:column;gap:2px;
-  background:#041323b5;border:1px solid var(--edge);border-radius:16px;font-size:15px;
+#basics {display:grid;grid-template-columns:clamp(128px,24cqw,208px) minmax(0,1fr);gap:18px;direction:ltr;align-self:stretch;min-height:0}
+#topics,#lesson {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#407974 #061725}
+#topics {display:flex;flex-direction:column;gap:6px;padding:2px}
+#topics button {
+  justify-content:start;text-align:start;padding:9px 14px;min-height:48px;flex:none;
+  background:#061629;border:1px solid var(--edge);font-size:15px;overflow-wrap:anywhere;border-radius:12px
 }
-#boostChoices canvas {width:min(90px,100%);height:auto;aspect-ratio:1}
+#topics button[aria-pressed=true] {background:linear-gradient(110deg,#124b51,#0c283b);border-color:#64ffdc99;color:var(--mint)}
+#topics button:is(.pad,:focus-visible) {outline:2px solid var(--gold);outline-offset:-2px}
+#lesson {padding-inline-end:6px}
+#lesson canvas {width:100%;display:block;aspect-ratio:40/11;border-radius:16px;background:#041625;border:1px solid var(--edge)}
+#lesson p {margin:12px 0 0;text-align:start;line-height:1.45}
+html[dir=rtl] :is(#topics,#lesson) {direction:rtl}
+/* The cards scroll inside the panel. Keep navigation and dismissal
+   outside the scrollport, even on a rotated phone. */
+#stage[data-state=help] .panel {
+  grid-template-rows:auto minmax(0,1fr) auto; height:min(750px,calc(100cqh - 40px));
+}
+#stage[data-state=help] .panel:has(#basics:not([hidden])) {height:min(525px,calc(100cqh - 40px))}
+#boostRules {
+  min-height:0;align-self:stretch;display:grid;grid-template-rows:auto minmax(0,1fr) clamp(68px,11cqh,86px);
+  gap:10px;min-width:0;
+}
+#boostRules>p {color:var(--soft);margin:0;text-wrap:pretty}
+.boostPane {min-height:0;position:relative}
+#boostTrack {
+  position:absolute;right:-5px;top:3px;bottom:3px;width:22px;cursor:pointer;touch-action:none
+}
+#boostTrack::before,#boostTrack div {
+  content:"";position:absolute;inset:0 7px;border-radius:12px;background:#29445a
+}
+#boostTrack div {bottom:auto;background:#68ffe0;box-shadow:0 0 8px #68ffe03b}
+#boostChoices {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;
+  gap:10px;min-height:0;height:100%;padding:3px 20px 3px 3px;
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;
+}
+#boostChoices::-webkit-scrollbar {display:none}
+#boostChoices button {
+  min-width:0;min-height:110px;display:flex;direction:ltr;justify-content:start;gap:6px;padding:4px 10px;
+  background:radial-gradient(ellipse at top,color-mix(in srgb,var(--accent) 12%,transparent),transparent 90%),#041323c9;
+  border:1px solid var(--edge);border-radius:16px;scroll-margin-block:3px;
+}
+#boostChoices canvas {width:clamp(58px,10cqh,80px);height:auto;aspect-ratio:1;flex:none}
+#boostChoices strong {min-width:0;font-size:16px;overflow-wrap:anywhere;text-align:start}
+html[dir=rtl] #boostChoices strong {direction:rtl}
 #boostChoices button:is(:hover,[aria-pressed=true]) {
   border-color:var(--accent);color:var(--accent);
-  background:linear-gradient(0deg,color-mix(in srgb,var(--accent) 15%,#08172a),#091929);
-  box-shadow:inset 0 0 18px color-mix(in srgb,var(--accent) 9%,transparent);
+  box-shadow:inset 0 0 24px color-mix(in srgb,var(--accent) 19%,transparent)
 }
-#boostDetail {border-left:3px solid var(--accent);padding:8px 14px;background:#020f1c61;border-radius:0 10px 10px 0;min-height:4.2em;display:grid;align-items:center}
+#boostChoices button:is(:focus-visible,.pad) {outline:2px solid var(--gold);outline-offset:-3px}
+#boostDetail {
+  border-inline-start:3px solid var(--accent);border-radius:8px;
+  padding:6px 12px;background:#020f1c8c;overflow:auto;align-content:center;
+  text-wrap:pretty;line-height:1.35;scrollbar-width:thin
+}
 @container(max-height:530px) {
   #stage[data-state=help] #overlay {padding:6px}
   #stage[data-state=help] .panel {padding:12px 18px;gap:9px}
+  #stage[data-state=help] .panel:has(#rules) {height:calc(100cqh - 18px)}
   #stage[data-state=help] #heading {font-size:22px}
   #stage[data-state=help] :is(#action,.guideNav button) {min-height:36px;font-size:14px}
-  #boostChoices {gap:6px;margin:6px 0}
-  #boostChoices canvas {width:min(18cqh,78px)}
-  #boostChoices button {font-size:13px;padding:0 0 6px;gap:0}
-  #boostDetail {padding:5px 10px;min-height:3.5em}
-  #basics p {margin:4px 0}
+  #boostRules {gap:5px;grid-template-rows:auto minmax(0,1fr) 58px}
+  #boostChoices {gap:6px}
+  #boostChoices button {min-height:66px;padding:2px 6px;border-radius:12px;gap:3px}
+  #boostChoices canvas {width:clamp(46px,14cqh,60px)}
+  #boostChoices strong {font-size:14px}
+  #boostDetail {padding:2px 9px;line-height:1.28}
+  #basics {gap:10px}
+  #topics button {font-size:14px;min-height:38px;padding:7px 10px}
+  #lesson canvas {max-height:34cqh;object-fit:contain}
+  #lesson p {margin:6px 0 0;line-height:1.35}
 }
-@container(max-width:800px) {
+@container(max-width:960px) {
   .guideNav {margin-right:32px}
+}
+@container(max-width:758px) {
+  #boostChoices {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container(max-height:350px) {
   #stage[data-state=help] .panel {gap:5px;padding:8px 14px}
   #stage[data-state=help] #rules {font-size:13px}
 }
 
+/* Keep the landscape transform and simulation coordinates physical. Only
+   the reading order of panels, text and selectors follows the locale. */
+html[dir=rtl] #stage {direction:ltr}
+html[dir=rtl] #stage[data-state=help] #heading {padding-right:36px}
+html[dir=rtl] .guideNav {margin-right:0}
+html[dir=rtl] :is(#home,#overlay,#roomPanel) {direction:rtl}
+html[dir=rtl] :is(#setup,.rosterHead span:first-child,#choose #modes button,#stage[data-state=author] .panel,#stage[data-state=author] #heading,#stage[data-state=help] #heading,#rules,#stats span:first-child,#stats .statName) {text-align:right}
+html[dir=rtl] #stage[data-state=author] #heading {margin:0 0 2px 44px}
+html[dir=rtl] #closeAuthor {left:13px;right:auto}
+html[dir=rtl] #boosts {margin-left:0;margin-right:auto}
+html[dir=rtl] #boosts[aria-checked=true] .boostTrack::after {transform:translateX(-18px)}
+html[dir=rtl] .level input {--fill-end:left}
+html[dir=rtl] #cancel svg {transform:scaleX(-1)}
+html[dir=rtl] :is(#choose small,#gameVersion,.address,#trackTitle){direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] #choose small {text-align:left}
+html[dir=rtl] .slotRow :is(select,.invite),html[dir=rtl] #roomPanel select {direction:rtl}
+html[dir=rtl] select::picker-icon {margin-inline: auto 2px}
+html[dir=rtl] #quickLang {direction:rtl}
+
+/* Preserve contrast directly under the fixed title and actions while
+   letting the middle-distance cells show above and below them. */
+#stage[data-state=home] #home {
+  background:radial-gradient(ellipse 37% 45% at 50% 50%,#03101eda 10%,#04142591 62%,transparent)
+}
+html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 /* Native selects retain keyboard and touch support on every platform. */
 @supports (appearance:base-select) {
   select,::picker(select) {appearance:base-select}
@@ -475,6 +589,6 @@ nav #help,nav #settings { grid-column:auto; padding-inline:6px; gap:7px; font-si
   @keyframes panelIn {from {opacity:0;transform:translateY(7px) scale(.98)} to {opacity:1;transform:none}}
   @keyframes choiceIn {from {opacity:.55;transform:translateY(4px)} to {opacity:1;transform:none}}
   #home>section:not([hidden]),#overlay:not([hidden])>.panel,#roomPanel:not([hidden])>.panel {animation:panelIn .2s ease-out}
-  #modes button,#basics,#boostRules,#boostDetail p,.boostStatus canvas,.slotRow:not(.inactive) {animation:choiceIn .18s ease-out}
-  #boostChoices button,.guideNav button,select {transition:background .16s,border-color .16s,color .16s}
+  #modes button,#basics,#boostRules,.boostStatus canvas,.slotRow:not(.inactive) {animation:choiceIn .18s ease-out}
+  .guideNav button,select {transition:background .16s,border-color .16s,color .16s}
 }

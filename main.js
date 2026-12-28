@@ -2,13 +2,17 @@ import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
 import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
 import { createMusic } from './music.js'
-import { strings, language } from './text.js'
-import { backdrop, paint, flagGeometry, prepareTexture } from './paint.js'
+import { strings, language, languageNames } from './text.js'
+import { backdrop, paint, paintMenu, flagGeometry, prepareTexture, illustrate } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
+import { gameBuild } from './version.js'
 
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
 const icons = {
+  author:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 6 0 0 1 16 0',
+  close:'M6 6 18 18 M6 18 18 6',
+  external:'M6 18 18 6 M7 6H18V17',
   left:'M15 5l-7 7 7 7',
   last:'M3 7l4 4 5-7 5 7 4-4-2 11H5z M6 21h12',
   time:'M9 2h6 M12 2v3 M18 7l2-2 M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8 M12 14l4-4',
@@ -29,41 +33,101 @@ const icons = {
 }
 const icon = name => `<svg viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?4:2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
+for(const a of document.querySelectorAll('#authorCard a'))a.querySelector('.address').textContent=a.href
+$('gameVersion').textContent=gameBuild.version+' ('+gameBuild.number+')'
+$('releaseDate').dateTime=gameBuild.releaseDate
 function read(key) { try { return localStorage.getItem('kv.'+key) } catch { return null } }
 function save(key,val) { try { localStorage.setItem('kv.'+key,val) } catch { /* Session-only settings. */ } }
 const entryURL=new URL(location.href)
 const requestedLanguage=entryURL.searchParams.get('lang')
 let locale=language(requestedLanguage,[read('locale'),...(navigator.languages || [navigator.language])])
-if(requestedLanguage && Object.hasOwn(strings,requestedLanguage) && location.protocol!=='file:'){
+if(requestedLanguage && location.protocol!=='file:'){
   entryURL.searchParams.delete('lang')
   history.replaceState(null,'',entryURL)
 }
 const modes=Object.keys(modeSeconds)
 const modeText={last:'last',time:'time',kills:'hunt',growth:'growthMode',survival:'survival'}
 let t, mode=modes.includes(read('mode'))?read('mode'):'last'
+// The topic list and the card grid share the dialog's focus loop.
+const lessons={growth:'rule1',hunger:'hungerInfo',self:'rule2',pull:'pullInfo',combat:'rule3',team:'teamInfo',padName:'controls'}
+let selectedTopic='growth'
+const topics=Object.keys(lessons).map(topic=>{
+  const el=document.createElement('button')
+  el.id='topic-'+topic
+  el.dataset.t=topic
+  el.setAttribute('aria-controls','lesson')
+  el.onclick=()=>openLesson(topic)
+  $('topics').append(el)
+  return el
+})
+function openLesson(topic){
+  selectedTopic=topic
+  for(const el of topics)el.setAttribute('aria-pressed',String(el.dataset.t===topic))
+  const lesson=$('lesson')
+  lesson.lastElementChild.textContent=t[lessons[topic]]
+  lesson.scrollTop=0
+  illustrate(lesson.firstElementChild,topic)
+}
+
 // Help is available even when boosts are disabled for the next match.
-const guideButtons=Object.keys(boostArt).map(kind=>{
+const guideCards=Object.keys(boostArt).map(kind=>{
   const el=document.createElement('button')
   el.id='guide-'+kind
   el.style.setProperty('--accent',boostArt[kind].color)
-  el.innerHTML='<canvas aria-hidden="true" width="180" height="180"></canvas><span data-t="'+kind+'"></span>'
+  el.innerHTML='<canvas aria-hidden="true" width="180" height="180"></canvas><strong data-t="'+kind+'"></strong>'
+  el.setAttribute('aria-controls','boostDetail')
   el.onclick=()=>selectBoost(kind)
   $('boostChoices').append(el)
   return {el,kind}
 })
+// Mobile scrollbars fade even when more choices are available. Keep a
+// draggable thumb on the physical right of the landscape stage.
+const choices=$('boostChoices'),track=$('boostTrack')
+function updateScrollThumb(){
+  const range=choices.scrollHeight-choices.clientHeight
+  track.hidden=range<=1
+  if(track.hidden)return
+  const size=Math.max(22,track.clientHeight*choices.clientHeight/choices.scrollHeight)
+  track.firstChild.style.height=size+'px'
+  track.firstChild.style.top=(track.clientHeight-size)*clamp(choices.scrollTop/range,0,1)+'px'
+}
+choices.addEventListener('scroll',updateScrollThumb)
+const guideResize=new ResizeObserver(updateScrollThumb)
+guideResize.observe(choices)
+for(const {el} of guideCards)guideResize.observe(el)
+function trackPosition(event){
+  const rect=track.getBoundingClientRect()
+  return portrait.matches?rect.right-event.clientX:event.clientY-rect.top
+}
+let grab=0
+track.onpointerdown=e=>{
+  track.setPointerCapture(e.pointerId)
+  grab=e.target===track?track.firstChild.offsetHeight/2:trackPosition(e)-track.firstChild.offsetTop
+  track.onpointermove(e)
+}
+track.onpointermove=e=>{
+  if(!track.hasPointerCapture(e.pointerId))return
+  const length=track.clientHeight-track.firstChild.offsetHeight
+  if(length>0)choices.scrollTop=(choices.scrollHeight-choices.clientHeight)*clamp((trackPosition(e)-grab)/length,0,1)
+}
 function selectBoost(kind){
-  for(const entry of guideButtons)entry.el.setAttribute('aria-pressed',String(entry.kind===kind))
-  const text=document.createElement('p')
-  text.textContent=t[kind+'Info']
-  $('boostDetail').style.setProperty('--accent',boostArt[kind].color)
-  $('boostDetail').replaceChildren(text)
+  for(const entry of guideCards)entry.el.setAttribute('aria-pressed',String(entry.kind===kind))
+  const detail=$('boostDetail')
+  detail.style.setProperty('--accent',boostArt[kind].color)
+  detail.textContent=t[kind+'Info']
+  detail.scrollTop=0
 }
 function helpPage(items){
   $('helpBasics').setAttribute('aria-pressed',String(!items))
   $('helpBoosts').setAttribute('aria-pressed',String(items))
   $('basics').hidden=items
   $('boostRules').hidden=!items
-  if(items)selectBoost('rush')
+  if(items){
+    $('boostChoices').scrollTop=0
+    selectBoost('rush')
+    updateScrollThumb()
+  }
+  else openLesson(selectedTopic)
 }
 $('helpBasics').onclick=()=>helpPage(false)
 $('helpBoosts').onclick=()=>helpPage(true)
@@ -133,7 +197,7 @@ fullscreenButton.onclick=async()=>{
   }
 }
 
-const inviteCode=location.hash.startsWith('#join=')?location.hash.slice(6):null
+let invitationEntry=null
 let guestSourceKey='',panelSeat=null
 function netNotice(key){
   $('netStatus').textContent=t[key]??''
@@ -156,7 +220,7 @@ function roomRefresh(){
   lobby.render()
   if(panelSeat!==null && !$('roomPanel').hidden){
     if(net.joined(panelSeat))$('roomStatus').textContent=t.joined
-    else if($('roomStatus').textContent===t.joined)invitation(panelSeat)
+    else if($('roomStatus').textContent===t.joined)$('roomStatus').textContent=t.waiting
   }
 }
 const net=linkRoom({
@@ -211,9 +275,27 @@ $('shareInvite').onclick=async()=>{
 $('roomBack').onclick=()=>{
   if(!$('joinBox').hidden){
     net.leave()
+    invitationEntry=null
     history.replaceState(null,'',location.pathname+location.search)
   }
+  panelSeat=null
   hidePanel()
+}
+// A link opened in an existing tab can change just the URL fragment.
+// Reset the old picker and do not interrupt a match or a host room.
+function openInvitation(){
+  if(m || state!=='home')return
+  const code=location.hash.startsWith('#join=')?location.hash.slice(6):null
+  if(code===(invitationEntry?.code??null))return
+  if(net.guest())net.leave()
+  invitationEntry=code?{code}:null
+  panelSeat=null
+  if(!code){hidePanel();return}
+  guestSourceKey=''
+  $('guestControl').disabled=false
+  $('guestControl').replaceChildren()
+  panel(true)
+  guestDevices()
 }
 function guestDevices(){
   const sources=devices(padList())
@@ -225,13 +307,16 @@ function guestDevices(){
   $('joinMatch').disabled=!sources.length
 }
 $('joinMatch').onclick=async()=>{
+  const entry=invitationEntry
+  if(!entry)return
   $('joinMatch').disabled=true
   $('guestControl').disabled=true
   try{
-    await net.join(inviteCode,$('guestControl').value)
-    $('roomStatus').textContent=t.waitStart
+    await net.join(entry.code,$('guestControl').value)
+    if(entry===invitationEntry)$('roomStatus').textContent=t.waitStart
   }catch(e){
-    $('roomStatus').textContent=[409,403,410].includes(e.status)?t.expired:t.networkError
+    if(entry!==invitationEntry)return
+    $('roomStatus').textContent=e.status===412?t.buildMismatch:[409,403,410].includes(e.status)?t.expired:t.networkError
     $('joinMatch').disabled=$('guestControl').disabled=false
   }
 }
@@ -241,10 +326,17 @@ function labels() {
   t=strings[locale]
   syncFullscreen()
   document.documentElement.lang=locale
+  document.documentElement.dir=locale==='ar'?'rtl':'ltr'
+  const release=new Date(gameBuild.releaseDate).toLocaleDateString(locale,{dateStyle:'long',timeZone:'UTC'})
+  $('releaseDate').textContent=(locale==='ru'?'от ':'· ')+release
   for(const el of document.querySelectorAll('[data-t]')) el.textContent=t[el.dataset.t]
   for(const el of document.querySelectorAll('[data-label]')) el.setAttribute('aria-label',t[el.dataset.label])
   music.render()
-  $('locale').textContent=locale==='en'?'English':'Русский'
+  $('locale').textContent=languageNames[locale]
+  $('lang').value=locale
+  $('quickLang').value=locale
+  $('languageCode').textContent=locale.toUpperCase()
+  $('quickLang').title=t.language
   $('speaker').innerHTML=icon(sound?'sound':'muted')
   $('sound').setAttribute('aria-pressed',String(sound))
   for(const id of modes){
@@ -257,10 +349,25 @@ function labels() {
   $('cancel').title=t.changeMode
   lobby.render()
 }
-$('lang').onclick=()=>{locale=locale==='en'?'ru':'en';save('locale',locale);labels()}
+function setLanguage(value){
+  locale=value
+  save('locale',locale)
+  labels()
+}
+for(const select of [$('lang'),$('quickLang')]){
+  for(const [code,name] of Object.entries(languageNames)){
+    const option=new Option(name,code)
+    option.lang=code
+    option.dir=code==='ar'?'rtl':'ltr'
+    select.add(option)
+  }
+  select.onchange=()=>setLanguage(select.value)
+}
 $('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');tone(430);labels()}
 
 const portrait=matchMedia('(orientation: portrait)')
+const stillMenu=matchMedia('(prefers-reduced-motion: reduce)')
+let menuTime=0,lastMenuFrame=-Infinity
 function resize() {
   cancelGesture()
   const dpr=Math.min(window.devicePixelRatio || 1,2,2000/Math.max(1,field.clientWidth))
@@ -274,7 +381,7 @@ function resize() {
   if (m) {
     ctx.setTransform(field.width/m.w,0,0,field.height/m.h,0,0)
     paint(ctx,m,bg,cursors.values(),previews())
-  } else ctx.drawImage(bg,0,0)
+  } else paintMenu(ctx,bg,menuTime)
 }
 new ResizeObserver(resize).observe(field)
 
@@ -293,9 +400,12 @@ function show(next) {
   $('stage').classList.toggle('active',!!m)
   $('home').hidden=$('home').inert=!!m
   $('hud').hidden=!m
+  $('boostList').hidden=!m?.boosts
+  if(!m)$('boostList').replaceChildren()
   $('pause').hidden=state!=='play'
   $('overlay').hidden=['play','home','choose','setup','preferences','library'].includes(state)
   $('intro').hidden=state!=='home'
+  $('quickLanguage').hidden=state!=='home' && state!=='preferences'
   $('choose').hidden=state!=='choose'
   $('setup').hidden=state!=='setup'
   $('preferences').hidden=state!=='preferences'
@@ -303,13 +413,14 @@ function show(next) {
   music.show(state)
   $('home').inert=$('hud').inert=!$('overlay').hidden
   if (!$('overlay').hidden) {
-    const help=state==='help',brief=state==='brief'
-    $('heading').textContent=state==='result'?t.teamWin+' '+m.winner:t[state]
+    const help=state==='help',brief=state==='brief',author=state==='author'
+    $('heading').textContent=author?t.authorName:state==='result'?t.teamWin+' '+m.winner:t[state]
+    $('authorCard').hidden=!author
     $('action').textContent=t[help?'ok':state==='pause'?'resume':'again']
-    $('action').hidden=net.active() && state!=='pause' && !brief
+    $('action').hidden=author || net.active() && state!=='pause' && !brief
     $('rules').hidden=!help
-    $('back').hidden=help||brief
-    $('stats').hidden=help||brief
+    $('back').hidden=help||brief||author
+    $('stats').hidden=help||brief||author
     $('modeRules').hidden=!brief
     if(help)helpPage(false)
     if(brief){
@@ -318,10 +429,11 @@ function show(next) {
       $('ruleIcon').innerHTML=icon(m.mode)
       $('winRule').textContent=t[m.mode+'Info']
       $('controlRule').textContent=seconds?t.limitTime+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):''
+      if(net.guest())$('controlRule').textContent+=(seconds?' · ':'')+t.boosts+(m.boosts?' ✓':' ×')
       $('readyState').textContent=''
       $('action').textContent=t.confirm
-    }else if(!help)scoreboard()
-    const first=$('action').hidden?$('back'):$('action')
+    }else if(!help&&!author)scoreboard()
+    const first=author?$('closeAuthor'):$('action').hidden?$('back'):$('action')
     if(padUse)focus(first)
     else first.focus({preventScroll:true})
   } else if(!m) focus($(state==='home'?'play':state==='choose'?mode:state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
@@ -337,7 +449,7 @@ async function refreshSnapshot(){
   const tick=m.ticks
   delete panel.dataset.check
   const data=JSON.stringify([tick,m.sites,m.boosts,m.players.map(p=>[p.count,p.born,p.kills,p.flags]),
-    m.units.map(u=>[u.team,u.x,u.y,u.vx,u.vy,u.noiseX,u.noiseY])])
+    m.units.map(u=>[u.team,u.x,u.y,u.vx,u.vy,u.noiseX,u.noiseY,u.spentAt])])
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
   if(m===match && m.ticks===tick && state==='pause'){
     panel.dataset.check=Array.from(new Uint8Array(bytes),n=>n.toString(16).padStart(2,'0')).join('')
@@ -366,6 +478,7 @@ function scoreboard(){
 }
 function setupHud(){
   $('hud').replaceChildren()
+  $('boostList').replaceChildren()
   $('hud').dataset.boosts=String(!!m.boosts)
   $('hud').dataset.seats=m.players.length
   for(const [i,p] of m.players.entries()){
@@ -405,13 +518,6 @@ function setupHud(){
       losses.append(points)
     }
     el.append(number,count,losses)
-    if(m.boosts){
-      const badge=document.createElement('span')
-      badge.className='boostStatus'
-      badge.id='effect'+i
-      badge.hidden=true
-      el.append(badge)
-    }
     $('hud').append(el)
   }
 }
@@ -444,8 +550,19 @@ function start() {
   }else beginMatch(roster,Date.now(),w,h,mode,boosts)
 }
 function home(){
-  if(net.guest())history.replaceState(null,'',location.pathname+location.search)
+  const fromAuthor=state==='author'
+  if(invitationEntry){
+    if(location.hash==='#join='+invitationEntry.code)history.replaceState(null,'',location.pathname+location.search)
+    invitationEntry=null
+  }
   net.leave();netNotice('');m=null;cursors.clear();show('home');resize()
+  // A fragment may have arrived while a dialog or a game owned the screen.
+  openInvitation()
+  if(invitationEntry)return
+  if(fromAuthor){
+    if(padUse)focus($('author'))
+    else $('author').focus({preventScroll:true})
+  }
 }
 function pause(){
   if(net.active()){
@@ -465,6 +582,9 @@ $('done').onclick=home
 $('begin').onclick=start
 $('pause').onclick=pause
 $('help').onclick=()=>show('help')
+$('author').onclick=()=>show('author')
+$('closeAuthor').onclick=home
+$('overlay').onclick=e=>{if(state==='author'&&e.target===$('overlay'))home()}
 $('action').onclick=()=>{
   if(state==='brief'){
     tone(220,560,.24)
@@ -483,27 +603,50 @@ $('action').onclick=()=>{
 $('back').onclick=home
 document.addEventListener('visibilitychange',()=>{if(document.hidden && state==='play') pause()})
 
+// The list survives pause and replay. Each badge is keyed by colony
+// and kind, with one simulation-clock ring even after a repeat pickup.
+function showBoosts(){
+  const list=$('boostList')
+  const effects=m.boosts.effects
+  for(const badge of Array.from(list.children)){
+    const {owner,kind}=badge.dataset
+    if(!effects[owner][kind] || !m.players[owner].count)badge.remove()
+  }
+  for(const player of m.players){
+    if(!player.count)continue
+    for(const effect of Object.values(effects[player.id])){
+      const {kind,owner,until,from}=effect
+      const id='effect-'+owner+'-'+kind
+      let badge=$(id)
+      if(!badge){
+        badge=document.createElement('li')
+        badge.className='boostStatus'
+        badge.id=id
+        badge.dataset.kind=kind
+        badge.dataset.owner=owner
+        badge.style.setProperty('--unit',palette[player.color-1])
+        badge.innerHTML='<div><canvas width="80" height="80" aria-hidden="true"></canvas></div><span></span>'
+        list.append(badge)
+      }
+      const left=until-m.ticks
+      const value=Math.ceil(left*STEP)+' '+t.seconds
+      if(badge.lastChild.textContent!==value){
+        badge.lastChild.textContent=value
+        badge.setAttribute('aria-label',personName(player)+' · '+t[kind]+' · '+value)
+      }
+      badge.style.setProperty('--remaining',left/(until-from)+'turn')
+      drawBoostCanvas(badge.firstChild.firstChild,kind,(m.ticks-from)*STEP)
+    }
+  }
+}
 function hud() {
   const timed=!!modeSeconds[m.mode]
+  if(m.boosts)showBoosts()
   function set(id,val){if($(id).textContent!==String(val)) $(id).textContent=val}
   for(const p of m.players){
     const id=p.id===0?'mine':p.id===1?'theirs':'colony'+p.id
     set(id,p.count)
     set('kills'+p.id,p.kills)
-    if(m.boosts){
-      const effect=m.boosts.active,badge=$('effect'+p.id)
-      badge.hidden=!p.count || effect?.owner!==p.id
-      if(!badge.hidden){
-        if(badge.dataset.kind!==effect.kind){
-          badge.dataset.kind=effect.kind
-          badge.title=t[effect.kind]
-          badge.innerHTML='<canvas width="54" height="54" aria-hidden="true"></canvas><span></span>'
-        }
-        drawBoostCanvas(badge.firstChild,effect.kind,(m.ticks-effect.from)*STEP)
-        const remaining=Math.ceil((effect.until-m.ticks)*STEP)+' '+t.seconds
-        if(badge.lastChild.textContent!==remaining)badge.lastChild.textContent=remaining
-      }
-    }
     if(m.mode==='time')set('points'+p.id,'★'+score(p))
     if(m.mode==='survival')set('points'+p.id,Math.floor(p.longest*STEP)+t.seconds)
     $(id).closest('.count').classList.toggle('out',!p.count)
@@ -625,7 +768,7 @@ window.addEventListener('keydown',e=>{
   if(e.key!=='Tab')return
   const panel=!$('roomPanel').hidden?$('roomPanel'):!$('overlay').hidden?$('overlay'):null
   if(!panel)return
-  const items=Array.from(panel.querySelectorAll('button,input,select')).filter(el=>el.offsetWidth&&!el.disabled)
+  const items=Array.from(panel.querySelectorAll('button,input,select,a[href]')).filter(el=>el.offsetWidth&&!el.disabled)
   if(!items.length)return
   const i=items.indexOf(document.activeElement)
   if(i<0 || (e.shiftKey?i===0:i===items.length-1)){
@@ -703,9 +846,10 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help'],choose:[...modes,'modeBack'],setup:['begin','boosts',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done'],library:['musicVolume','chooseAudio','closeMusic'],
-      help:['action','helpBasics','helpBoosts',...($('boostRules').hidden?[]:guideButtons.map(({el})=>el.id))]}
+    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done','quickLang'],library:['musicVolume','chooseAudio','closeMusic'],
+      help:['action','helpBasics','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
     const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
+    if(!items.length)continue // Waiting for the room to acknowledge START.
     const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]
     const direction=Number(!!hit(15))-Number(!!hit(14))
     if(direction && el.type==='range'){
@@ -741,8 +885,15 @@ function frame(now) {
   const dt=clamp((now-lastTime)/1000,0,.1)
   lastTime=now
   gamepad(dt)
+  if(state==='home'&&!m&&!stillMenu.matches&&!document.hidden){
+    menuTime+=dt
+    if(now-lastMenuFrame>=1000/30-1){
+      paintMenu(ctx,bg,menuTime)
+      lastMenuFrame=now
+    }
+  }
   if(state==='help'&&!$('boostRules').hidden){
-    for(const {el,kind} of guideButtons)drawBoostCanvas(el.firstChild,kind,now/1000,true)
+    for(const {el,kind} of guideCards)drawBoostCanvas(el.firstChild,kind,now/1000,true)
   }
   if(state==='pause' && net.isPaused()){
     const tick=m.ticks
@@ -765,13 +916,13 @@ function frame(now) {
 }
 labels()
 home()
-if(inviteCode){panel(true);guestDevices()}
+window.addEventListener('hashchange',openInvitation)
 requestAnimationFrame(frame)
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const warm=()=>{
     if(prepareTexture()){
       bg=backdrop(field.width,field.height,!m)
-      if(!m)ctx.drawImage(bg,0,0)
+      if(!m)paintMenu(ctx,bg,menuTime)
     }
   }
   if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:1600})

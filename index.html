@@ -17,14 +17,14 @@
     #bootStatus{color:#bad0e4;font-size:15px;letter-spacing:.04em}
     #boot button{background:#62f5d9;color:#09221f;padding:12px 24px;border:0;border-radius:14px}
     @keyframes orbit{to{transform:rotate(360deg)}}
-    @media(orientation:portrait){#boot{width:100dvh;height:100dvw;transform:translateX(100dvw) rotate(90deg);transform-origin:top left}}
+    @media(orientation:portrait){#boot{right:auto;width:100dvh;height:100dvw;transform:translateX(100dvw) rotate(90deg);transform-origin:top left}}
     @media(prefers-reduced-motion:reduce){#bootOrbit{animation:none}}
   </style>
 </head>
 <body>
   <div id="boot" role="status">
     <div id="bootOrbit" aria-hidden="true"></div>
-    <b>Krinik-<span>O-Virus</span></b>
+    <b dir="ltr">Krinik-<span>O-Virus</span></b>
     <div id="bootStatus">Loading…</div>
     <button id="retry" hidden>Retry</button>
   </div>
@@ -32,13 +32,11 @@
     const bootLanguage=new URLSearchParams(location.search).get('lang')
     let bootSaved
     try {bootSaved=localStorage.getItem('kv.locale')} catch {}
-    const bootRU=[bootLanguage,bootSaved,...(navigator.languages || [navigator.language])]
-      .map(tag=>tag?.toLowerCase().split('-')[0]).find(key=>key==='ru'||key==='en')==='ru'
     const bootStatus=document.getElementById('bootStatus'), retry=document.getElementById('retry')
-    if(bootRU){bootStatus.textContent='Загрузка…';retry.textContent='Повторить'}
+    let bootError='Could not load the game'
     retry.onclick=()=>location.reload()
     function bootFailure(){
-      bootStatus.textContent=bootRU?'Не удалось загрузить игру':'Could not load the game'
+      bootStatus.textContent=bootError
       retry.hidden=false
     }
     const firstView=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
@@ -55,9 +53,12 @@
     skinReady.catch(bootFailure)
   </script>
   <link rel="modulepreload" href="main.js">
+  <link rel="modulepreload" href="version.js">
   <link rel="modulepreload" href="match.js">
   <link rel="modulepreload" href="music.js">
   <link rel="modulepreload" href="text.js">
+  <link rel="modulepreload" href="world.js">
+  <link rel="modulepreload" href="east.js">
   <link rel="modulepreload" href="paint.js">
   <link rel="modulepreload" href="boostart.js">
   <link rel="modulepreload" href="soundtrack.js">
@@ -66,6 +67,14 @@
   <link rel="modulepreload" href="network.js">
   <script type="module">
     try {
+      const catalogue=await import('./text.js')
+      const bootLocale=catalogue.language(bootLanguage,[bootSaved,...(navigator.languages || [navigator.language])])
+      const bootWords=catalogue.strings[bootLocale]
+      document.documentElement.lang=bootLocale
+      document.documentElement.dir=bootLocale==='ar'?'rtl':'ltr'
+      bootError=bootWords.loadError
+      bootStatus.textContent=bootWords.loading
+      retry.textContent=bootWords.againRoom
       await firstView
       await skinReady
       if(skin)skin.media='all'
@@ -81,16 +90,22 @@
   <main id="stage">
     <canvas id="field" data-label="empty"></canvas>
     <div id="hud" hidden></div>
+    <ul id="boostList" data-label="boosts" hidden></ul>
     <button id="fullscreen" class="icon" aria-pressed="false"></button>
     <div id="screenMessage" role="status" hidden></div>
     <button id="pause" hidden class="icon" data-label="pause" data-icon="pause"></button>
     <div id="home">
+      <label id="quickLanguage" dir="ltr">
+        <span id="languageCode" aria-hidden="true"></span>
+        <select id="quickLang" data-label="language"></select>
+      </label>
       <section id="intro">
-        <h1>Krinik-<span>O-Virus</span></h1>
+        <h1 dir="ltr">Krinik-<span>O-Virus</span></h1>
         <nav>
           <button id="play" class="primary"><span data-icon="play"></span><span data-t="play"></span></button>
           <button id="settings"><span data-icon="settings"></span><span data-t="settings"></span></button>
           <button id="help"><span data-icon="help"></span><span data-t="help"></span></button>
+          <button id="author" aria-haspopup="dialog"><span data-icon="author"></span><span data-t="author"></span></button>
         </nav>
       </section>
       <section id="choose" hidden>
@@ -119,7 +134,7 @@
       </section>
       <section id="preferences" hidden>
         <h2 data-t="settings"></h2>
-        <button id="lang"><span data-t="language"></span><b id="locale"></b></button>
+        <label id="languageSetting"><span data-t="language"></span><b id="locale"></b><select id="lang" data-label="language"></select></label>
         <button id="sound"><span data-t="sound"></span><span id="speaker"></span></button>
         <button id="musicSettings"><span data-t="music"></span><b id="settingsNote"></b></button>
         <button id="done" class="primary" data-t="menu"></button>
@@ -160,7 +175,7 @@
       <section class="panel" role="dialog" aria-modal="true" aria-labelledby="roomHeading">
         <h2 id="roomHeading"></h2>
         <div id="inviteBox" hidden>
-          <input id="inviteLink" type="text" readonly data-label="invite">
+          <input id="inviteLink" type="text" dir="ltr" readonly data-label="invite">
           <div class="musicActions">
             <button id="copyInvite" class="primary" data-t="copy"></button>
             <button id="shareInvite" data-t="share"></button>
@@ -178,17 +193,38 @@
     <div id="overlay" hidden>
       <section role="dialog" aria-modal="true" aria-labelledby="heading" class="panel">
         <h2 id="heading"></h2>
+        <div id="authorCard" hidden>
+          <button id="closeAuthor" class="icon" data-icon="close" data-label="close"></button>
+          <p data-t="authorAlias"></p>
+          <a id="authorProfile" href="https://github.com/MikalaiKryvusha" target="_blank" rel="noopener noreferrer">
+            <b data-t="authorProfile"></b><span class="address"></span><span data-icon="external"></span>
+          </a>
+          <a id="gameRepo" href="https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game" target="_blank" rel="noopener noreferrer">
+            <b data-t="gameRepo"></b><span class="address"></span><span data-icon="external"></span>
+          </a>
+          <footer>
+            <span data-t="versionLabel"></span>
+            <span><b id="gameVersion" dir="ltr"></b> <time id="releaseDate"></time></span>
+          </footer>
+        </div>
         <div id="rules" hidden>
           <div class="guideNav" role="group" data-label="help">
             <button id="helpBasics" data-t="basics" aria-controls="basics"></button>
             <button id="helpBoosts" data-t="boosts" aria-controls="boostRules"></button>
           </div>
           <div id="basics">
-            <p data-t="rule1"></p><p data-t="rule2"></p><p data-t="rule3"></p><small data-t="controls"></small>
+            <div id="topics" role="group" data-label="basics"></div>
+            <section id="lesson" aria-live="polite">
+              <canvas width="960" height="264" aria-hidden="true"></canvas>
+              <p></p>
+            </section>
           </div>
           <div id="boostRules" hidden>
             <p data-t="boostHelp"></p>
-            <div id="boostChoices" role="group" data-label="boosts"></div>
+            <div class="boostPane">
+              <div id="boostChoices" role="group" data-label="boosts"></div>
+              <div id="boostTrack" aria-hidden="true"><div></div></div>
+            </div>
             <div id="boostDetail" aria-live="polite"></div>
           </div>
         </div>
