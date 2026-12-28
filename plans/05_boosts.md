@@ -19,3 +19,11 @@ INTENT: the old roster and room had no boost setting. The requested switch contr
 ## Decisions made without the owner
 
 Use the proposed colony-wide rush and food reserve, with a local wave. The setting is initially off and available in all modes. Try the suggested timings and keep movement, collision and score unchanged when it is off.
+
+## Follow-up — controls and boost art
+
+- [x] Move boost explanations to How to play and leave START in the rules dialog. Animate each boost in the guide, field and timer.
+- [x] Give the team selector a downward chevron and a selectable list. Animate opening controls and panels. Respect reduced motion.
+- [x] Reserve stable metric positions across digit boundaries on two and four-colony displays.
+
+See [references](../researches/02_boost_guide.md) and [verification](../testcases/reports/2026-12-28_guide.md).

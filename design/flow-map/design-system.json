@@ -2,7 +2,7 @@
  "_comment": [
   "СГЕНЕРИРОВАНО kuips library — руками не править. Компонент — кроп настоящего элемента, токен — значение из вычисленных стилей браузера."
  ],
- "taken": "2026-12-27",
+ "taken": "2026-12-28",
  "components": [
   {
    "id": "start",
@@ -54,7 +54,7 @@
    "address": "/",
    "file": "design/flow-map/library/tally.webp",
    "measure": {
-    "width": 218,
+    "width": 256,
     "height": 41,
     "radius": "17px",
     "background": "rgba(4, 20, 32, 0.55)"

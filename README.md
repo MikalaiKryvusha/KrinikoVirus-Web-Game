@@ -38,7 +38,7 @@ Timed matches end early when only one team remains. The selected scoring rule de
 
 ### Map boosts
 
-Turn on **Boosts** in Match setup for any mode. The game remembers your choice. In an online match the host decides for everyone.
+Open **How to play → Boosts** and select an icon to see its effect. Turn on **Boosts** in Match setup for any mode. The game remembers your choice. In an online match the host decides for everyone.
 
 Place a flag near a glowing hexagon. After collisions, the living virus closest to the centre of the hexagon collects the boost. An unclaimed boost disappears after 18 seconds.
 
@@ -48,7 +48,7 @@ Place a flag near a glowing hexagon. After collisions, the living virus closest 
 
 ### Who plays
 
-Choose a mode, then set the colour and team of each colony. Pick a separate mouse and keyboard setup, touchscreen or connected gamepad for each local player. For online play, select **Guest → Invite** and share the link. Your friend chooses a device and joins. The host opens the match once all guests have joined. Read the selected rules and press **OK**. The first turn waits for every device. Keep the host tab open. Each invitation is for one seat and the room expires after two hours.
+Choose a mode, then set the colour and team of each colony. Pick a separate mouse and keyboard setup, touchscreen or connected gamepad for each local player. For online play, select **Guest → Invite** and share the link. Your friend chooses a device and joins. The host opens the match once all guests have joined. Read the selected rules and press **START**. The first turn waits for every device. Keep the host tab open. Each invitation is for one seat and the room expires after two hours.
 
 Give every occupied seat to the AI to watch a match. If your colony dies, you can still win with an ally, or leave through the pause screen.
 
@@ -106,7 +106,7 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 
 ### Бусты на карте
 
-Включите **«Бусты»** на экране «Состав партии». Переключатель доступен во всех режимах. Игра запомнит ваш выбор. В сетевой партии бусты включает организатор.
+Откройте **«Как играть» → «Бусты»** и выберите значок, чтобы узнать его действие. Включите **«Бусты»** на экране «Состав партии». Переключатель доступен во всех режимах. Игра запомнит ваш выбор. В сетевой партии бусты включает организатор.
 
 Поставьте флаг у светящегося шестиугольника. После столкновений буст получает живой вирус, оказавшийся ближе всех к центру значка. Если за 18 секунд никто не подберёт буст, он исчезнет.
 
@@ -118,7 +118,7 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 
 Выберите режим, затем задайте цвет и команду каждой колонии. Людям за одним экраном назначьте разные устройства управления. Можно выбрать клавиатуру с мышью, сенсорный экран или один из подключённых геймпадов.
 
-Чтобы сыграть по сети, выберите «Гость», нажмите «Пригласить» и отправьте ссылку другу. Он выберет управление и присоединится. Когда все гости на месте, организатор открывает партию. Прочитайте правила и нажмите **ОК**. Время пойдёт, когда все игроки подтвердят готовность на своих устройствах. Вкладку организатора нужно оставить открытой. Каждая ссылка даёт одно место в партии. Комната действует два часа.
+Чтобы сыграть по сети, выберите «Гость», нажмите «Пригласить» и отправьте ссылку другу. Он выберет управление и присоединится. Когда все гости на месте, организатор открывает партию. Прочитайте правила и нажмите **НАЧАТЬ**. Время пойдёт, когда все игроки подтвердят готовность на своих устройствах. Вкладку организатора нужно оставить открытой. Каждая ссылка даёт одно место в партии. Комната действует два часа.
 
 Можно отдать все занятые места ИИ и посмотреть бой. Если ваша колония погибла, можно дождаться победы союзника или выйти через паузу.
 

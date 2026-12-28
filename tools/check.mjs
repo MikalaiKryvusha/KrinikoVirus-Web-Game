@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { deepEqual } from 'node:assert/strict'
 import { strings } from '../web/text.js'
 
-for (const name of ['index.html', 'style.css', 'match.js', 'ai.js', 'soundtrack.js', 'music.js', 'lobby.js', 'network.js', 'paint.js', 'main.js', 'text.js']) {
+for (const name of ['index.html', 'style.css', 'match.js', 'ai.js', 'soundtrack.js', 'music.js', 'lobby.js', 'network.js', 'boostart.js', 'paint.js', 'main.js', 'text.js']) {
   accessSync('web/' + name)
   if (name.endsWith('.js')) execFileSync(process.execPath, ['--check', 'web/' + name])
 }

@@ -27,7 +27,7 @@ try{
       await p.waitForSelector('#stage[data-state=brief]')
       assert.equal(await p.textContent('#heading'),title)
       assert.equal(await p.locator('#overlay button:visible').count(),1)
-      assert.equal(await p.textContent('#action'),locale==='ru-RU'?'ОК':'OK')
+      assert.equal(await p.textContent('#action'),locale==='ru-RU'?'НАЧАТЬ':'START')
       assert.equal(await p.locator('#hint,#foot').count(),0)
       const time=mode==='last'?'0:00':mode==='time'?'5:00':'2:00'
       if(mode==='time')assert.match(await p.textContent('#controlRule'),/5:00$/)

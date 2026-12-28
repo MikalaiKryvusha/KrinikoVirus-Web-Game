@@ -4,15 +4,18 @@
 
 ## Current build
 
+- Local build: Boosts now have an animated guide under How to play. The pre-match dialog has just the mode and START. The roster has a team dropdown and a back chevron. [Interface checks](testcases/reports/2026-12-28_guide.md) cover the HUD, selection, reduced motion and keyboard focus.
 - Local game and portable build: optional boosts in all five modes. Match setup remembers the switch, initially off. The host sets it for the room. [Plan 05](plans/05_boosts.md) · [43 checks and local browser runs](testcases/reports/2026-12-28_boosts.md). The public game and room worker have not been updated.
 - Local game and portable build: Harvest (Жатва) lasts up to five minutes. [Verification](testcases/reports/2026-12-28_timed.md) covers the former deadline, result and rematch. The public version still has the earlier name and limit.
 - Local game and portable build: opposing viruses now die in pairs on first contact. The two colonies get one kill each. Allied colonies remain safe. [Combat verification](testcases/reports/2026-12-28_contact.md) covers 35 checks, a browser encounter and ten pilot matches. Publication of this change is pending.
 - [Public game](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru). The web tree in 47facc9 matches the deployed gh-pages tree at 09ad48c. 41df616 adds the repeatable guest check. No app release tag was created.
-- Play → one of five modes → roster → rules → OK. The field has no bottom tips. A network game waits for all devices. A human seat requires its own control. The same setup supports AI-only matches. Team members cannot harm each other.
+- Play → one of five modes → roster → rules → START. The field has no bottom tips. A network game waits for all devices. A human seat requires its own control. The same setup supports AI-only matches. Team members cannot harm each other.
 - The roster and waiting room are in web/lobby.js, web/main.js and web/network.js. The authorized public Sites service runs rooms/worker.mjs with the D1 schema in rooms/0000_rooms.sql. The upload page remains separate. Published MP3s are in web/music/. Build with Node 24 and npm run build to refresh dist/room.html and the standalone dist/Krinik-O-Virus.html.
 - Browser tests at 568×320 and a rotated 390×844, all five modes and 34 unit/command cases passed. The published guest test recovered from a failed invitation, required both confirmations and matched SHA-256 at tick 456. [Final verification](reports/06_confirmation.md) · [roster and performance](reports/05_roster.md). Two independent Chromium contexts were used on one computer. Actual phone hardware, physical gamepads and cross-engine synchronization remain unverified.
 
 ## Where to continue
+
+Two additional boost requests recovered from the current RemoteLLM history (entries 474 and 485) remain outside the three-item build. Berserk strengthens enemy contact and BioBomb should kill some nearby enemies and knock back survivors while sparing the collecting colony. Preserve alliance immunity. Exact balance is open.
 
 The [perk proposal](ideas/01_colony_perks.md) was declined. The experience question in [interview 005](interviews/interview_005_perks.md) is withdrawn.
 

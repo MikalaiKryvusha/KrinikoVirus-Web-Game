@@ -39,10 +39,7 @@ try{
   if(boosts||legacy)await host.tap('#boosts')
   await host.tap('#add2')
   await host.tap('#add3')
-  for(const slot of [2,3]){
-    await host.tap('#team'+slot)
-    await host.tap('#team'+slot)
-  }
+  for(const slot of [2,3])await host.selectOption('#team'+slot,String(slot-1))
   await host.selectOption('#slot1','guest')
   await host.route('**/room',r=>r.abort('failed'),{times:1})
   await host.tap('#invite1')
@@ -63,7 +60,8 @@ try{
   await host.tap('#begin')
   for(const p of [host,guest]){
     await p.waitForSelector('#stage[data-state=brief]')
-    assert.equal(await p.isVisible('#boostRules'),boosts)
+    assert.equal(await p.isVisible('#boostRules'),false)
+    assert.equal(await p.getAttribute('#hud','data-boosts'),String(boosts))
   }
   assert.equal(await host.innerText('#heading'),'Расцвет')
   assert.equal(await guest.innerText('#heading'),'Bloom')

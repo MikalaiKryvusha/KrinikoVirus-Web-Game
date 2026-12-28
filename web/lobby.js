@@ -86,7 +86,7 @@ export function createLobby({get,read,save,words,mode,invite,joined,revoke}) {
     row.className='slotRow'
     row.innerHTML=`<label class="roleCell"><span>${i+1}</span><select id="slot${i}"></select></label>
       <label class="colorCell"><span></span><select id="color${i}"></select></label>
-      <button class="teamCell" id="team${i}"></button>
+      <select class="teamCell" id="team${i}"></select>
       <select class="controlCell" id="control${i}"></select>
       <button class="invite" id="invite${i}"></button>
       <button class="addBot" id="add${i}"></button>`
@@ -99,7 +99,8 @@ export function createLobby({get,read,save,words,mode,invite,joined,revoke}) {
     offer.onclick=()=>invite(i)
     role.onchange=()=>setRole(p,role.value)
     add.onclick=()=>setRole(p,'ai')
-    team.onclick=()=>{p.team=p.team%4+1;changed()}
+    for(let n=1;n<=4;n++)team.add(new Option(String(n),String(n)))
+    team.onchange=()=>{p.team=Number(team.value);changed()}
     color.onchange=()=>{p.color=Number(color.value);changed()}
     control.onchange=()=>{p.control=control.value;changed()}
     rows.push(()=>{
@@ -119,9 +120,9 @@ export function createLobby({get,read,save,words,mode,invite,joined,revoke}) {
       color.setAttribute('aria-label',t.color+' '+(i+1))
       color.title=t.palette[p.color-1]
       team.hidden=empty
-      team.textContent=p.team
+      team.value=p.team
       team.title=t.team+' '+p.team
-      team.setAttribute('aria-label',t.team+' '+p.team)
+      team.setAttribute('aria-label',t.colony+' '+(i+1)+' · '+t.team)
       offer.hidden=p.role!=='guest'
       offer.textContent=joined(i)?t.joined:t.invite
       add.hidden=!empty

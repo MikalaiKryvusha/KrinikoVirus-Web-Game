@@ -269,13 +269,22 @@
      "click": "#team2"
     },
     {
-     "click": "#team2"
+     "press": "Home"
+    },
+    {
+     "press": "Enter"
     },
     {
      "click": "#team3"
     },
     {
-     "click": "#team3"
+     "press": "Home"
+    },
+    {
+     "press": "ArrowDown"
+    },
+    {
+     "press": "Enter"
     }
    ],
    "file": "design/flow-map/screens/squads.webp",
@@ -358,6 +367,24 @@
    ],
    "file": "design/flow-map/screens/brief.webp",
    "x": 380,
+   "y": 6960
+  },
+  {
+   "id": "boostGuide",
+   "name": "Как играть · Бусты",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#help"
+    },
+    {
+     "click": "#helpBoosts"
+    }
+   ],
+   "file": "design/flow-map/screens/boostGuide.webp",
+   "x": 1890,
    "y": 6960
   }
  ],
@@ -505,11 +532,16 @@
    ]
   },
   {
-   "name": "Начало боя",
+   "name": "Правила и бусты",
    "places": [
     [
      "brief",
      0,
+     0
+    ],
+    [
+     "boostGuide",
+     1,
      0
     ]
    ]
