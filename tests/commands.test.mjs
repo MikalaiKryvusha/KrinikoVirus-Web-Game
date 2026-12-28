@@ -25,6 +25,21 @@ test('JS, CLI and MCP play the same round and recover from invalid moves',()=>{
   assert.deepEqual(replies[9].result.structuredContent,expected.at(-1))
 })
 
+test('custom minutes survive JS, positional and JSON CLI, and MCP',()=>{
+  const args={seed:7,mode:'growth',level:4,temper:2,minutes:9}
+  const expected=createSession()('start',args)
+  assert.equal(expected.limitSeconds,540)
+  const cli=spawnSync(process.execPath,['tools/cli.mjs','start 7 growth 4 2 9','start '+JSON.stringify(args)],{encoding:'utf8'})
+  assert.deepEqual(cli.stdout.trim().split('\n').map(l=>JSON.parse(l)),[expected,expected])
+  const input=JSON.stringify({jsonrpc:'2.0',id:10,method:'initialize',params:{}})+'\n'+
+    [9,1.5,11].map((minutes,id)=>JSON.stringify({jsonrpc:'2.0',id,method:'tools/call',
+    params:{name:'start',arguments:{...args,minutes}}})).join('\n')+'\n'
+  const mcp=spawnSync(process.execPath,['tools/mcp.mjs'],{input,encoding:'utf8'})
+  const [,good,...invalid]=mcp.stdout.trim().split('\n').map(l=>JSON.parse(l).result)
+  assert.deepEqual(good.structuredContent,expected)
+  assert.deepEqual(invalid.map(r=>r.isError),[true,true])
+})
+
 test('rejected input does not mutate the match or clear existing flags',()=>{
   const play=createSession()
   play('start',{seed:2})

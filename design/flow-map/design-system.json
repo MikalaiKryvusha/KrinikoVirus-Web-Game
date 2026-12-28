@@ -27,7 +27,7 @@
    "file": "design/flow-map/library/modes.webp",
    "measure": {
     "width": 700,
-    "height": 396,
+    "height": 406,
     "radius": "18px",
     "background": "rgba(0, 0, 0, 0)"
    }
@@ -68,7 +68,7 @@
    "address": "/",
    "file": "design/flow-map/library/intellect.webp",
    "measure": {
-    "width": 217,
+    "width": 236,
     "height": 53,
     "radius": "0px",
     "background": "rgba(0, 0, 0, 0)"
@@ -82,7 +82,7 @@
    "address": "/",
    "file": "design/flow-map/library/temper.webp",
    "measure": {
-    "width": 217,
+    "width": 236,
     "height": 53,
     "radius": "0px",
     "background": "rgba(0, 0, 0, 0)"
@@ -164,7 +164,12 @@
      "lineHeight": "normal",
      "typeface": "Segoe UI"
     },
-    "h3": null,
+    "h3": {
+     "fontSize": "17px",
+     "weight": "700",
+     "lineHeight": "20.4px",
+     "typeface": "Segoe UI"
+    },
     "text": {
      "fontSize": "16px",
      "weight": "500",
@@ -211,7 +216,12 @@
      "lineHeight": "normal",
      "typeface": "Segoe UI"
     },
-    "h3": null,
+    "h3": {
+     "fontSize": "17px",
+     "weight": "700",
+     "lineHeight": "20.4px",
+     "typeface": "Segoe UI"
+    },
     "text": {
      "fontSize": "16px",
      "weight": "500",

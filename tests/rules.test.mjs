@@ -111,8 +111,8 @@ test('away from all sites half survive on average, no births or kills',()=>{
 test('first touch across grid cells kills both opponents and freezes the draw',()=>{
   const m=game()
   m.units=[m.units[0],m.units.at(-1)]
-  // Both advance 1.25 units. Leave a 0.01 gap beyond contact after this step.
-  for(const u of m.units) Object.assign(u,{x:510+u.team*14.51,y:330})
+  // Neutral noise leaves both at rest, just beyond the contact threshold.
+  for(const u of m.units) Object.assign(u,{x:510+u.team*12.01,y:330})
   for(const p of m.players) {
     p.count=1
     flag(m,p.id,{x:510,y:330})
@@ -166,8 +166,7 @@ test('two swarms moving towards one flag leave no touching opponents alive',()=>
 })
 
 test('timed score stays open past 90 seconds and resolves at five minutes',()=>{
-  const m=game()
-  m.mode='time'
+  const m=createMatch(1280,720,94,'time',false)
   m.ticks=90/STEP-1
   step(m)
   assert.equal(m.winner,null)
@@ -184,8 +183,8 @@ test('timed score stays open past 90 seconds and resolves at five minutes',()=>{
   assert.equal(m.ticks*STEP,300)
 })
 
-test('25 combinations, personality shifts target at constant skill',()=>{
-  for(let level=1;level<=5;level++){
+test('35 combinations, personality shifts target at constant skill',()=>{
+  for(let level=1;level<=7;level++){
     const choices=[]
     for(let temper=1;temper<=5;temper++){
       const m=createMatch(1160,760,4,'last',true,level,temper)
@@ -207,13 +206,14 @@ test('25 combinations, personality shifts target at constant skill',()=>{
   assert.throws(()=>createMatch(1160,760,4,'last',true,3,6),RangeError)
 })
 
-test('higher foresight avoids a site about to vanish',()=>{
-  const m=game()
-  m.sites=[{x:910,y:160,life:.2},{x:700,y:160,life:20}]
-  m.players[1].level=1
+test('a master can choose a vanishing site and redirects only after it disappears',()=>{
+  const m=createMatch(1160,760,1,'last',true,7)
+  const bot=m.players[1]
+  m.sites=[{x:910,y:160,life:STEP},{x:700,y:160,life:20}]
   assert.equal(decide(m,RADIUS,CRUISE).x,910)
-  m.players[1].level=5
-  assert.equal(decide(m,RADIUS,CRUISE).x,700)
+  bot.nextBot=1
+  step(m)
+  assert.deepEqual(bot.flags,[{x:700,y:160}])
 })
 
 test('language uses explicit preference, list and fallback',()=>{

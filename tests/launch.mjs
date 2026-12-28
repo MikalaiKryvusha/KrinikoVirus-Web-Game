@@ -58,7 +58,9 @@ try {
   await offline.tap('#settings')
   await offline.tap('#musicSettings')
   await offline.waitForSelector('.musicEntry')
-  assert.equal(await offline.locator('.musicEntry').count(),6)
+  assert.equal(await offline.locator('#chooseAudio').count(),0)
+  assert.equal(await offline.isVisible('#uploadLink'),false)
+  assert.equal(await offline.locator('.musicEntry').count(),8)
   const lengths=new Set()
   for(const entry of await offline.locator('.musicEntry').all()){
     const btn=entry.locator('button').first()
@@ -68,7 +70,7 @@ try {
     lengths.add(await offline.evaluate(()=>testAudio.duration))
     console.log('Offline playback',await entry.locator('span').first().textContent(),await offline.evaluate(()=>testAudio.duration))
   }
-  assert.equal(lengths.size,6,'Each supplied recording has a distinct duration')
+  assert.equal(lengths.size,8,'Each supplied recording has a distinct duration')
 }finally{
   await browser.close()
   server.close()

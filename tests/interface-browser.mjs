@@ -12,7 +12,7 @@ const capture=async (p,name)=>{
   if(process.argv.includes('--capture'))await p.screenshot({path:'.work/ui-'+name+'.png'})
 }
 try{
-  for(const [width,height,seats] of [[568,320,4],[390,844,4],[844,390,2],[1280,720,4]]){
+  for(const [width,height,seats] of [[568,320,4],[390,844,4],[844,390,2],[960,540,3],[1280,720,4]]){
     const p=await browser.newPage({viewport:{width,height},locale:'ru-RU',hasTouch:true,isMobile:true})
     p.setDefaultTimeout(5000)
     p.on('pageerror',e=>errors.push(e.message))
@@ -38,6 +38,8 @@ try{
     await p.tap('#time')
     await p.tap('#cancel')
     await p.tap('#time')
+    const teamWidth=await p.locator('#team1').evaluate(el=>el.offsetWidth)
+    assert.equal(teamWidth,Math.max(width,height)<=720?44:48)
     await p.tap('#team1')
     assert.ok(await p.locator('#team1').evaluate(el=>el.matches(':open')&&getComputedStyle(el,'::picker(select)').transitionDuration.includes('0.16s')))
     await p.waitForTimeout(240)
@@ -45,11 +47,16 @@ try{
     await p.locator('#team1 option[value="3"]').tap()
     assert.equal(await p.inputValue('#team1'),'3')
     await p.selectOption('#team1','2')
-    for(let i=2;i<seats;i++)await p.tap('#add'+i)
+    for(let i=2;i<seats;i++)await p.selectOption('#slot'+i,'ai')
     await p.tap('#begin')
     assert.equal(await p.textContent('#action'),'НАЧАТЬ')
+    assert.equal(await p.getAttribute('#ruleIcon svg path','d'),await p.getAttribute('#time svg path','d'))
     await p.tap('#action')
     // Exercise number widths within one frame, without changing simulation.
+    const blade=await p.getAttribute('#kills svg path','d')
+    assert.ok(blade)
+    assert.deepEqual(await p.locator('#hud .casualties svg path').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('d'))),
+      Array(seats).fill(blade))
     const result=await p.evaluate(()=>{
       const read=sel=>document.querySelector(sel)
       const nodes=Array.from(document.querySelectorAll('#hud,#clock,#hud .count,#hud .count svg,#hud .count b span,#hud .casualties span'))

@@ -63,6 +63,7 @@
   <link rel="modulepreload" href="boostart.js">
   <link rel="modulepreload" href="soundtrack.js">
   <link rel="modulepreload" href="ai.js">
+  <link rel="modulepreload" href="boostrules.js">
   <link rel="modulepreload" href="lobby.js">
   <link rel="modulepreload" href="network.js">
   <script type="module">
@@ -90,7 +91,7 @@
   <main id="stage">
     <canvas id="field" data-label="empty"></canvas>
     <div id="hud" hidden></div>
-    <ul id="boostList" data-label="boosts" hidden></ul>
+    <div id="boostList" role="group" data-label="boosts" hidden></div>
     <button id="fullscreen" class="icon" aria-pressed="false"></button>
     <div id="screenMessage" role="status" hidden></div>
     <button id="pause" hidden class="icon" data-label="pause" data-icon="pause"></button>
@@ -116,19 +117,25 @@
       <section id="setup" hidden>
         <div class="gameHeader">
           <h2 data-t="duel"></h2>
-          <button id="boosts" role="switch" aria-checked="false">
-            <span data-t="boosts"></span><span class="boostTrack" aria-hidden="true"></span>
-          </button>
-          <span id="ruleName"></span>
+          <div class="modeCard" role="group" aria-labelledby="ruleName">
+            <span id="modeSymbol" aria-hidden="true"></span>
+            <div>
+              <h3 id="ruleName"></h3>
+              <div id="description" role="status"></div>
+            </div>
+          </div>
         </div>
         <div class="slotRow rosterHead">
-          <span data-t="colony"></span><span data-t="color"></span><span data-t="team"></span>
+          <span data-t="player"></span><span data-t="color"></span><span data-t="team"></span>
           <span data-t="difficulty"></span><span data-t="personality"></span>
         </div>
         <div id="roster"></div>
         <div class="setupFooter">
           <button id="cancel" class="return" data-label="changeMode" data-icon="left"></button>
-          <div id="description" role="status"></div>
+          <button id="boosts" role="switch" aria-checked="false">
+            <span data-t="boosts"></span><span class="boostTrack" aria-hidden="true"></span>
+          </button>
+          <select id="minutes" data-label="limitTime" dir="ltr" hidden></select>
           <button id="begin" class="primary"><span data-icon="play"></span><span data-t="begin"></span></button>
         </div>
       </section>
@@ -146,12 +153,14 @@
           <output id="musicPercent" for="musicVolume"></output>
           <input type="range" min="0" max="100" step="1" id="musicVolume">
         </div>
-        <div id="musicList"></div>
+        <div class="scrollPane">
+          <div id="musicList"></div>
+          <div id="musicTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
+        </div>
         <div id="musicNotice" role="status"></div>
         <div class="musicActions">
           <a id="uploadLink" href="/" target="_blank" rel="noopener" data-t="privateAudio" hidden></a>
           <input id="audioFiles" type="file" accept="audio/*,.mp3,.ogg,.wav,.flac,.m4a,.opus,.aac,.webm" multiple hidden>
-          <button id="chooseAudio" data-t="chooseMusic"></button>
           <button id="closeMusic" class="primary" data-t="returnSettings"></button>
         </div>
       </section>
@@ -213,7 +222,10 @@
             <button id="helpBoosts" data-t="boosts" aria-controls="boostRules"></button>
           </div>
           <div id="basics">
-            <div id="topics" role="group" data-label="basics"></div>
+            <div class="scrollPane">
+              <div id="topics" role="group" data-label="basics"></div>
+              <div id="topicTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
+            </div>
             <section id="lesson" aria-live="polite">
               <canvas width="960" height="264" aria-hidden="true"></canvas>
               <p></p>
@@ -221,9 +233,9 @@
           </div>
           <div id="boostRules" hidden>
             <p data-t="boostHelp"></p>
-            <div class="boostPane">
+            <div class="scrollPane">
               <div id="boostChoices" role="group" data-label="boosts"></div>
-              <div id="boostTrack" aria-hidden="true"><div></div></div>
+              <div id="boostTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
             </div>
             <div id="boostDetail" aria-live="polite"></div>
           </div>

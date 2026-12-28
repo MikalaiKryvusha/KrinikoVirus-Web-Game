@@ -94,7 +94,9 @@
    "height": 390,
    "address": "/",
    "steps": [
-    { "click": "#author" }
+    {
+     "click": "#author"
+    }
    ],
    "file": "design/flow-map/screens/author.webp",
    "x": 3400,
@@ -107,7 +109,9 @@
    "height": 390,
    "address": "/?lang=ar",
    "steps": [
-    { "click": "#settings" }
+    {
+     "click": "#settings"
+    }
    ],
    "file": "design/flow-map/screens/arabic.webp",
    "x": 3400,
@@ -286,10 +290,22 @@
      "click": "#boosts"
     },
     {
-     "click": "#add2"
+     "click": "#slot2"
     },
     {
-     "click": "#add3"
+     "press": "ArrowUp"
+    },
+    {
+     "press": "Enter"
+    },
+    {
+     "click": "#slot3"
+    },
+    {
+     "press": "ArrowUp"
+    },
+    {
+     "press": "Enter"
     },
     {
      "click": "#team2"
@@ -331,10 +347,22 @@
      "click": "#last"
     },
     {
-     "click": "#add2"
+     "click": "#slot2"
     },
     {
-     "click": "#add3"
+     "press": "ArrowUp"
+    },
+    {
+     "press": "Enter"
+    },
+    {
+     "click": "#slot3"
+    },
+    {
+     "press": "ArrowUp"
+    },
+    {
+     "press": "Enter"
     },
     {
      "click": "#slot0"
@@ -746,7 +774,7 @@
    "height": 878
   },
   {
-   "name": "Начало боя",
+   "name": "Правила и бусты",
    "y": 6960,
    "height": 878
   }

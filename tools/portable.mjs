@@ -10,7 +10,7 @@ const inline=names=>names.map(name=>
   load(name+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')
 ).join('\n\n')
 const catalogue=inline(['east','world','text'])
-const script=inline(['version','ai','match','boostart','paint','music','lobby','network','main'])
+const script=inline(['version','boostrules','strategy','ai','match','boostart','paint','music','lobby','network','main'])
 const page=playlist=>load('index.html')
   .replace('src="icon.svg"','src="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
   .replace('href="icon.svg"','href="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')

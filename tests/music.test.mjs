@@ -1,6 +1,6 @@
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
-import { chooseTrack, menuTheme, displayTitle } from '../web/music.js'
+import { chooseTrack, sceneTracks, displayTitle } from '../web/music.js'
 import { examples } from './music-fixture.mjs'
 import { soundtrack } from '../web/soundtrack.js'
 
@@ -19,10 +19,18 @@ test('zero excludes, high stars increase frequency, a recent song rests',()=>{
   assert.equal(pick(null,.2),undefined)
 })
 
-test('the menu theme remains equally eligible for the first battle draw',()=>{
-  assert.deepEqual(soundtrack.map(displayTitle),['Glass Slide Skirmish','Cold Iron Maneuver','Siege at Sector Four',
-    'Vector of Conquest','Calculated Breach','Terminal Infiltration'])
-  assert.equal(displayTitle(menuTheme(soundtrack)),'Glass Slide Skirmish')
-  const draws=Array.from({length:600},(_,i)=>chooseTrack(soundtrack,()=>3,null,new Set(),()=>(i+.5)/600))
-  assert.deepEqual(soundtrack.map(track=>draws.filter(t=>t===track).length),[100,100,100,100,100,100])
+test('menu and results are exclusive, all six battle recordings start equally eligible',()=>{
+  assert.deepEqual(sceneTracks(soundtrack,'menu').map(displayTitle),['Glass Slide Skirmish'])
+  assert.deepEqual(sceneTracks(soundtrack,'results').map(displayTitle),['Cold Logic of War'])
+  const battle=sceneTracks(soundtrack,'battle')
+  assert.deepEqual(battle.map(displayTitle),['Cold Iron Maneuver','Siege at Sector Four',
+    'Vector of Conquest','Calculated Breach','Terminal Infiltration','Containment Protocol'])
+  const draws=Array.from({length:600},(_,i)=>chooseTrack(battle,()=>3,null,new Set(),()=>(i+.5)/600))
+  assert.deepEqual(battle.map(track=>draws.filter(t=>t===track).length),[100,100,100,100,100,100])
+  const uploaded=soundtrack.map((item,i)=>({title:displayTitle(item),id:String(i)}))
+  assert.deepEqual(sceneTracks(uploaded,'battle').map(displayTitle),battle.map(displayTitle))
+  assert.deepEqual(sceneTracks(uploaded,'results').map(displayTitle),['Cold Logic of War'])
+  assert.deepEqual(sceneTracks(uploaded,'menu').map(displayTitle),['Glass Slide Skirmish'])
+  assert.equal(chooseTrack(sceneTracks(uploaded,'results'),()=>0,null,new Set()),undefined)
+  assert.equal(chooseTrack(sceneTracks(uploaded,'battle'),()=>0,null,new Set()),undefined)
 })

@@ -1,5 +1,25 @@
 # Plan 05 — Optional map boosts
 
+## 1.2.0
+
+[OWNER] 2026-12-28 15:20 +03:00 · «Вирусы двигаются под броуновским движением и тягой флагов!»
+
+[AI] Remove all ordinary enemy attraction and the former rush toward a nearby opponent. Keep actual contact, Caffeine's drift multiplier and the explicit repulsion of Biophobia. Treat the older approach observations below as historical. Compare identical noise and flag paths with an opponent nearby and far away.
+
+[OWNER] 2026-12-28 15:18 +03:00 · «Эффект бексерка ослабили? Чтобы не такими агрессивными вирусы становились»
+
+[AI] Distinguish the survival roll, local engagement movement and the planner's decision to plant an attack flag. [Paired trials](../testcases/reports/2026-12-28_120_play.md) measure each separately.
+
+[OWNER] 2026-12-28 14:24 +03:00 · «за 5 секунд до исчезновения - он должен начать плавно мерцать». «Действующие пусты внизу слева группировать построчно по цвету команды, и рисовать их меньше, чтобы не так много места занимали.»
+
+- [x] Check the five-second warning boundary, the steady reduced-motion alternative, ring size, compact rows per colour, pause and simultaneous effects.
+
+[OWNER] 2026-12-28 14:21–14:22 +03:00 · «Берсерк безумно сильный сейчас, сильно понерфить». «Нужно сферу синюю полупрозрачную рисовать, а не буквально Щит». «Вверху на худ остались кривые мечи. Исправить на наши новые!» «Бусты спавнить немного реже».
+
+- [x] One 20% chance per virus per continuous Berserk activation. Verify both sides of the threshold, extensions, hunger and replay.
+- [x] Check the protected colony and the icon against [the reference observations](../researches/08_immunity.md). Check every HUD blade against the Hunt path.
+- [x] Preserve the opening and item lifetime. Check post-collection waits of 2–4 seconds and expiry waits of 14–22 seconds. Verify real repeat pickups.
+
 > **Created:** 2026-12-28
 > **Parent:** [Map boosts](../ideas/02_map_boosts.md) and the request to switch them on or off
 > **Status:** Verified locally 2026-12-28 11:21 +03:00. [Run report](../testcases/reports/2026-12-28_boosts.md)
@@ -58,7 +78,7 @@ See [references](../researches/02_boost_guide.md) and [verification](../testcase
 
 [OWNER] 2026-12-28 12:57–12:59 +03:00 · «Делаем бусты на 20 секунд, но слабее силу». «Имунитет не должен от голода защищать, только неуязвимость для врага». «Волна и БиоБомба без изменений». This supersedes the durations below. [AI] Keep one Berserk save per virus across extensions and Reserve as hunger protection. Reduce Rush and Stimulant to +25%, halve the Budding rate and reduce the retreat impulse. A second timed pickup adds 1200 steps without multiplying strength.
 
-[OWNER] 2026-12-28 12:48 +03:00 · «На 10 секунд скорость движения колонии выше на 50%». [AI] Apply Rush to intrinsic movement, including drift and approach, independent of flags. Leave knockback and separation unchanged.
+[OWNER] 2026-12-28 12:48 +03:00 · «На 10 секунд скорость движения колонии выше на 50%». [AI] Apply Caffeine to drift with or without flags. Leave knockback and separation unchanged.
 
 [OWNER] 2026-12-28 12:39 +03:00 · target 1.1.0 and strict independent review, following the two pending requests in RemoteLLM messages 474 and 485. Keep pickups optional. Preserve ordinary allied safety, the existing controls and all five modes.
 
@@ -70,7 +90,7 @@ See [references](../researches/02_boost_guide.md) and [verification](../testcase
 
 [OWNER] 2026-12-28 12:56 +03:00 · «Делаем буст Биофобия - вирусы врага броуновским движением отскакивают от приближающихся вирусов колонии. Они словно бояться таких вирусов и их отталкивает против их воли.»
 
-- [x] Check Biophobia with an opposing flag, a closer third-party virus, allies and a second simulation of the same seed. Ordinary melee returns on expiry.
+- [x] Check Biophobia with an opposing flag, a closer third-party virus, allies and a second simulation of the same seed. Repulsion ends at expiry.
 
 - [x] One bottom-left ring per colony and kind. Preserve the remaining ticks on extension, freeze on pause, clear on expiry, elimination and rematch. Check overlap of independent effects, separate owners and an actual repeat via flag input.
 

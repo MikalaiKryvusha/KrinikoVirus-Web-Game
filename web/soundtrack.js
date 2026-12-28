@@ -5,5 +5,7 @@ export const soundtrack = [
   'siege_at_sector_four',
   'vector_of_conquest',
   'calculated_breach',
-  'terminal_infiltration'
+  'terminal_infiltration',
+  'containment_protocol',
+  'cold_logic_of_war'
 ].map(title=>({id:title,title,url:'music/'+title+'.mp3'}))

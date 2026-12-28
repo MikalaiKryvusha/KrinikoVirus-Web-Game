@@ -8,11 +8,11 @@ import {createMatch,step} from '../web/match.js'
 
 test('a late command replays the pickup from the room seed and host setting',async t=>{
   const players=['human','guest'].map((role,seat)=>({role,seat,team:seat+1,color:seat+1,level:3,temper:3}))
-  const match={players,mode:'time',seed:1,w:1333,h:750,boosts:true}
+  const match={players,mode:'time',seed:1,w:1333,h:750,boosts:true,minutes:1}
   const late={seat:0,kind:'add',point:{x:764,y:571},tick:601}
   let state
-  const net=linkRoom({ready(){},paused(){},begin:(entries,seed,w,h,mode,boosts)=>{
-    state=createMatch(w,h,seed,mode,true,3,3,entries,boosts)
+  const net=linkRoom({ready(){},paused(){},begin:(entries,seed,w,h,mode,boosts,minutes)=>{
+    state=createMatch(w,h,seed,mode,true,3,3,entries,boosts,minutes)
   }})
   const tick=1400
   t.mock.method(globalThis,'fetch',async(url,request)=>{
@@ -27,7 +27,8 @@ test('a late command replays the pickup from the room seed and host setting',asy
     await net.confirm()
     for(let i=0;i<8;i++)net.advance(state)
     assert.equal(state.ticks,tick)
-    const expected=createMatch(1333,750,1,'time',true,3,3,players,true)
+    assert.equal(state.limitSeconds,60)
+    const expected=createMatch(1333,750,1,'time',true,3,3,players,true,1)
     while(expected.ticks<tick){
       if(expected.ticks+1===late.tick)applyOrder(expected,late)
       step(expected)
@@ -120,6 +121,9 @@ test('three invitations, replay cursor, duplicate rejection, slot limits and exp
   }
   const players=participants.map((_,seat)=>({seat,role:seat?'guest':'human',team:1+seat%2,color:1+seat,level:3,temper:3}))
   const config={players,mode:'last',w:1280,h:720}
+  for(const minutes of [0,11,3.5,'5',null])
+    await assert.rejects(request('start',{...config,mode:'growth',minutes}),e=>e===400)
+  await assert.rejects(request('start',{...config,minutes:5}),e=>e===400)
   await assert.rejects(request('start',config,participants[1]),e=>e===403)
   await assert.rejects(request('start',{...config,boosts:1}),e=>e===400)
   await assert.rejects(request('start',{...config,boosts:true}),e=>e===409)

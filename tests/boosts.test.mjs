@@ -36,7 +36,7 @@ test('off by default, independent pickup stream, expiry, retry and all modes',()
     assert.equal(m.boosts.item,null)
     assert.equal(m.boosts.active,null)
     const wait=m.boosts.next-m.ticks
-    assert.ok(wait>=12/STEP&&wait<=20/STEP)
+    assert.ok(wait>=14/STEP&&wait<=22/STEP)
     run(m,wait)
     assert.ok(m.boosts.item)
     run(plain,m.ticks)
@@ -99,7 +99,7 @@ test('rush increases directed travel by 25% for exactly twenty seconds',()=>{
   assert.ok(Math.abs(ours.x-rival.x-gap)<1e-8)
 })
 
-test('rush also speeds up free drift and melee without a flag',()=>{
+test('rush speeds up free drift without pulling a stationary pair together',()=>{
   const m=scene('rush',[[0,500],[0,200],[1,950],[1,800]])
   step(m)
   const [ours,a,enemy,b]=m.units
@@ -107,8 +107,8 @@ test('rush also speeds up free drift and melee without a flag',()=>{
   b.x=240
   step(m)
   assert.ok(Math.abs((ours.x-500)-1.25*(enemy.x-950))<1e-8)
-  assert.equal(a.x-200,1.25*(240-b.x))
-  assert.ok(ours.x>500 && a.x>200)
+  assert.ok(ours.x>500)
+  assert.deepEqual([a.x,b.x],[200,240])
 })
 
 test('reserve protects from hunger for twenty seconds, never from combat',()=>{
@@ -207,10 +207,79 @@ test('reserve can expire while immunity stays active, exposing the colony to hun
   assert.equal(m.players[1].kills,0)
 })
 
-test('berserk saves each virus once per pickup, even in a crowd, but not from hunger',()=>{
+test('slower spawn intervals at both ends of the random range',()=>{
+  for(const draw of [0,.5,.999999]){
+    for(const collected of [true,false]){
+      const m=scene('rush',[[0,500],[1,950]])
+      m.boosts.random=()=>draw
+      if(!collected)m.boosts.item.until=1
+      step(m)
+      const expected=collected?2+2*draw:14+8*draw
+      assert.equal(m.boosts.next-m.ticks,Math.round(expected/STEP))
+    }
+  }
+})
+
+test('Berserk saves one in five first contacts and never rerolls on an extension',()=>{
+  let saved=0
+  for(let i=0;i<100;i++){
+    const m=scene('berserk',[[0,500],[1,800],[1,950]])
+    let attempts=0
+    m.boosts.combatRandom=()=>{attempts++;return i/100}
+    step(m)
+    m.units[1].x=500
+    step(m)
+    assert.equal(m.players[0].kills,1)
+    assert.equal(m.players[0].count,i<20?1:0)
+    if(m.players[0].count){
+      saved++
+      m.boosts.item={x:500,y:320,kind:'berserk',until:100}
+      step(m)
+      m.units.at(-1).x=500
+      step(m)
+      assert.equal(m.players[0].count,0)
+    }
+    assert.equal(attempts,1)
+  }
+  assert.equal(saved,20)
+})
+
+test('Berserk gives a newborn its own roll after Immunity expires',()=>{
+  const m=scene('berserk',[[0,500],[1,800],[1,850],[1,950]])
+  step(m)
+  m.sites=[{x:500,y:320,life:100}]
+  run(m,120)
+  const child=m.units.at(-1)
+  assert.equal(child.team,0)
+  child.x=300
+  let attempts=0
+  m.boosts.combatRandom=()=>{attempts++;return .1}
+  m.boosts.effects[0].immunity={kind:'immunity',owner:0,start:1,from:1,until:m.ticks+1}
+  for(const enemy of m.units.filter(u=>u.team===1).slice(0,2)){
+    enemy.x=child.x;enemy.y=child.y
+    step(m)
+    assert.equal(child.alive,true)
+    assert.equal(attempts,m.players[0].kills-1)
+  }
+  assert.equal(attempts,1)
+  assert.equal(child.spentAt,1)
+})
+
+test('only the final live tick still awards a pickup',()=>{
+  for(const until of [1,2]){
+    const m=scene('rush',[[0,500],[1,950]])
+    m.boosts.item.until=until
+    step(m)
+    assert.equal(m.boosts.item,null)
+    assert.equal(!!m.boosts.active,until===2)
+  }
+})
+
+test('a successful Berserk roll saves one contact per virus, never hunger',()=>{
   for(const owner of [0,1]){
     const enemy=1-owner
     const m=scene('berserk',[[owner,500],[owner,200],[enemy,730],[enemy,820],[enemy,910],[enemy,1000]])
+    m.boosts.combatRandom=()=>0
     const [a,b,x,y,z]=m.units
     step(m)
     assert.equal(m.boosts.active.until,1201)
@@ -368,7 +437,8 @@ test('biophobia repels across a flag with seeded jitter and leaves allies alone'
     enemy.vx=-CRUISE
     flag(m,1,ours)
     step(m)
-    assert.ok(ours.x>500 && enemy.x>535)
+    assert.equal(ours.x,500)
+    assert.ok(enemy.x>535)
     assert.notEqual(enemy.y,320)
     assert.equal(ally.y,355)
     return [enemy.x,enemy.y]
@@ -389,12 +459,13 @@ test('biophobia repels across a flag with seeded jitter and leaves allies alone'
   assert.equal(expired.boosts.active,null)
   expired.units[1].x=535
   step(expired)
-  assert.ok(expired.units[1].x<535)
+  assert.equal(expired.units[1].x,535)
 })
 
 test('a pulse cannot replay an unrelated protected contact in the same step',()=>{
   for(const kind of ['rush','wave','biobomb']){
     const m=scene(kind,[[0,500],[1,560],[0,900],[1,910]])
+    m.boosts.combatRandom=()=>0
     for(const [owner,effects] of m.boosts.effects.entries()){
       effects.berserk={kind:'berserk',owner,from:0,start:0,until:1200}
     }

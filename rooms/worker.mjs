@@ -10,6 +10,7 @@ function check(value,status=400){if(!value)throw status}
 
 function validateStart(r,b) {
   check(!r.start && ['last','time','kills','growth','survival'].includes(b.mode))
+  check(b.minutes===undefined || (b.mode!=='last' && integer(b.minutes,1,10)))
   check(b.boosts===undefined || typeof b.boosts==='boolean')
   if(b.boosts)check(Object.values(r.seats).every(p=>p.supportsBoosts),409)
   check(integer(b.w,300,4500)&&integer(b.h,220,1800))
@@ -17,7 +18,7 @@ function validateStart(r,b) {
   check(Array.isArray(list)&&integer(list.length,2,4))
   for(const p of list){
     check(integer(p.seat,0,3)&&integer(p.team,1,4)&&integer(p.color,1,8))
-    check(integer(p.level,1,5)&&integer(p.temper,1,5))
+    check(integer(p.level,1,7)&&integer(p.temper,1,5))
     check(['human','guest','ai'].includes(p.role))
     if(p.role==='guest')check(r.seats[p.seat]?.ready,409)
   }
@@ -26,7 +27,8 @@ function validateStart(r,b) {
   check(new Set(list.map(p=>p.team)).size>1)
   check(Object.keys(r.seats).every(key=>list.some(p=>p.seat===Number(key)&&p.role==='guest')),409)
   r.match={players:list.map(({role,seat,team,color,level,temper})=>({role,seat,team,color,level,temper})),
-    mode:b.mode,boosts:b.boosts??false,w:b.w,h:b.h,seed:crypto.getRandomValues(new Uint32Array(1))[0]}
+    mode:b.mode,minutes:b.mode==='last'?undefined:b.minutes??5,boosts:b.boosts??false,
+    w:b.w,h:b.h,seed:crypto.getRandomValues(new Uint32Array(1))[0]}
 }
 function change(r,b,now) {
   const host=r.host===b.auth
@@ -131,6 +133,7 @@ function view(r,b,now){
   const host=r.host===b.auth
   const cursor=integer(b.cursor,0,r.orders.length)?b.cursor:0
   return {room:r.id,closed:!!r.closed,ready:Object.keys(r.seats).filter(k=>r.seats[k].ready).map(Number),
+    supportsMinutes:true,
     supportsBoosts:Object.values(r.seats).every(p=>!p.ready||p.supportsBoosts===true),
     left:Object.keys(r.seats).filter(k=>r.seats[k].left).map(Number),
     ticket:host&&b.op==='invite'?r.seats[b.seat].ticket:undefined,

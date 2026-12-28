@@ -1,8 +1,26 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history -->
 
 ## Entries
+
+### EXP-0013 · 2026-12-28 15:50 +03:00 · #movement #combat
+class: enemy-contact
+
+**Lesson:** A gap between defenders is a valid route. Only actual contact should kill. The pursuit behaviour in EXP-0007 was removed by the owner's 15:20 correction. Compare identical noise and flag paths with an opponent 32 and 500 units away.
+**Mechanization:** mechanized: `node --test tests/front.test.mjs` checks both the clear gap and the cost of crossing defenders on the actual path.
+
+### EXP-0012 · 2026-12-28 15:13 +03:00 · #controls #browser
+class: menu-history
+
+**Lesson:** A single Back is insufficient evidence. Exercise Back, resume and Back again beyond the depth of the menu. Tap immediately after a swipe.
+**Mechanization:** mechanized: `node tests/navigation-browser.mjs` runs this in two orientations.
+
+### EXP-0011 · 2026-12-28 15:13 +03:00 · #controls #touch
+class: picker-rotation
+
+**Lesson:** An open select can focus an OPTION. On rotation, resolve the owning SELECT before measuring its bounding box. Transparent colour pickers also need a clipped hit area.
+**Mechanization:** mechanized: `node tests/pickers-browser.mjs` keeps the picker open during rotation. `node tests/interface-browser.mjs` taps the adjacent team picker.
 
 ### EXP-0010 · 2026-12-28 · ❌→✅ · #readme #layout
 class: svg-insets

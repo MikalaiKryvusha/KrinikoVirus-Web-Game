@@ -22,14 +22,20 @@ try{
         assert.equal(await p.textContent('#time small'),'5:00')
       }
       await p.tap('#'+mode)
+      assert.equal(await p.isVisible('#minutes'),mode!=='last')
+      if(mode!=='last'){
+        assert.equal(await p.inputValue('#minutes'),'5')
+        assert.deepEqual(await p.locator('#minutes option').evaluateAll(a=>a.map(e=>Number(e.value))),[1,2,3,4,5,6,7,8,9,10])
+      }
       assert.equal(await p.textContent('#ruleName'),title)
       await p.tap('#begin')
       await p.waitForSelector('#stage[data-state=brief]')
       assert.equal(await p.textContent('#heading'),title)
+      assert.equal(await p.getAttribute('#ruleIcon svg path','d'),await p.getAttribute('#'+mode+' svg path','d'))
       assert.equal(await p.locator('#overlay button:visible').count(),1)
       assert.equal(await p.textContent('#action'),locale==='ru-RU'?'НАЧАТЬ':'START')
       assert.equal(await p.locator('#hint,#foot').count(),0)
-      const time=mode==='last'?'0:00':mode==='time'?'5:00':'2:00'
+      const time=mode==='last'?'0:00':'5:00'
       if(mode==='time')assert.match(await p.textContent('#controlRule'),/5:00$/)
       const count=mode==='survival'?'12':'110'
       assert.equal(await p.textContent('#clock'),time)

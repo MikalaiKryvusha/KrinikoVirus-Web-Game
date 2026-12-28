@@ -1,4 +1,4 @@
-import { createMatch, step, flag, moveFlag } from './match.js'
+import { createMatch, step, flag, moveFlag, DEFAULT_MINUTES } from './match.js'
 import { gameBuild } from './version.js'
 
 const roomURL='https://krinik-o-virus-rooms.alivebatch128.chatgpt.site/room'
@@ -32,6 +32,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(session!==s)return
     if(res.closed){reset();closed();return}
     if(!s.room)s.room=res.room
+    s.supportsMinutes=res.supportsMinutes===true
     s.supportsBoosts=res.supportsBoosts===true
     if(s.ready.join()!==res.ready.join()){
       // Leaving only releases the guest device. The host can keep sharing
@@ -45,7 +46,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
       s.config=res.match
       const entries=res.match.players.map(p=>({...p,control:s.bindings[p.seat]||''}))
       s.entries=entries
-      begin(entries,res.match.seed,res.match.w,res.match.h,res.match.mode,res.match.boosts??false)
+      begin(entries,res.match.seed,res.match.w,res.match.h,res.match.mode,res.match.boosts??false,res.match.minutes)
     }
     for(const o of res.orders){
       s.orders.push(o)
@@ -149,15 +150,17 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     s.ready=s.ready.filter(n=>n!==seat)
     if(s.room)request(s,'revoke',{seat}).catch(e=>failure(s,e))
   }
-  async function start(roster,w,h,mode,boosts=false){
+  async function start(roster,w,h,mode,boosts=false,minutes){
     const s=session
     if(!s||s.started)return
     // Older relays silently drop unknown settings. Never launch a different
     // match from the one selected by the host.
     if(boosts&&!s.supportsBoosts)throw Object.assign(Error('Boosts unavailable'),{code:'boostsUnavailable'})
+    if(minutes!==undefined && minutes!==DEFAULT_MINUTES && !s.supportsMinutes)
+      throw Object.assign(Error('Room uses default time'),{code:'defaultTimeOnly'})
     s.bindings=Object.fromEntries(roster.filter(p=>p.role==='human').map(p=>[p.seat,p.control]))
     const players=roster.map(({role,seat,team,color,level,temper})=>({role,seat,team,color,level,temper}))
-    await request(s,'start',{players,w,h,mode,boosts,confirm:true})
+    await request(s,'start',{players,w,h,mode,boosts,minutes,confirm:true})
     poll(s)
   }
   function order(user,kind,point,end){
@@ -175,7 +178,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(!s?.started)return
     if(s.rewind){
       const c=s.config
-      Object.assign(m,createMatch(c.w,c.h,c.seed,c.mode,true,3,3,s.entries,c.boosts??false))
+      Object.assign(m,createMatch(c.w,c.h,c.seed,c.mode,true,3,3,s.entries,c.boosts??false,c.minutes))
       s.index=0;s.rewind=false
     }
     // Interpolate the confirmed clock up to a bounded horizon between polls.
@@ -199,5 +202,5 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
   }
   return {invite,join,revoke,start,order,advance,pause,leave,confirm:()=>request(session,'confirm'),
     isPaused:()=>!!session?.paused,active:()=>!!session?.started,guest:()=>session?.guest!=null,
-    joined:seat=>session?.ready.includes(seat)??false}
+    hasInvite:seat=>waiting.has(seat),joined:seat=>session?.ready.includes(seat)??false}
 }

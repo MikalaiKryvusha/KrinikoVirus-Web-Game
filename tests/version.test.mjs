@@ -59,6 +59,8 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
   const expected={boostHelp:[18],rushInfo:[20,25],reserveInfo:[20],immunityInfo:[20],berserkInfo:[20],fertilityInfo:[20,25],
     buddingInfo:[20],phobiaInfo:[20],survivalInfo:[1,12,20],limit:[10]}
   for(const [code,t] of Object.entries(strings)){
+    assert.match(t.berserkInfo,/20\s*[%٪]/,code+' survival chance')
+    assert.equal(t.berserkInfo.match(/20/g).length,2,code+' duration and chance')
     assert.deepEqual(Object.keys(t).sort(),Object.keys(strings.en).sort(),code)
     for(const [key,value] of Object.entries(t)){
       if(Array.isArray(value))assert.equal(value.length,strings.en[key].length,code+'.'+key)

@@ -134,6 +134,12 @@ try{
     await check('modes',code)
     await p.tap('#time')
     await check('setup',code)
+    assert.equal(await p.textContent('.rosterHead [data-t=player]'),t.player)
+    assert.equal(await p.textContent('#slot0 option:checked'),t.human)
+    assert.notEqual(t.player,t.human)
+    assert.equal(await p.textContent('.modeCard #ruleName'),t.time)
+    assert.equal(await p.textContent('.modeCard #description'),t.timeHint)
+    assert.equal(await p.locator('.setupFooter #boosts + #minutes + #begin').count(),1)
     if(code==='ar'||code==='en'){
       await p.tap('#boosts')
       await p.locator('#level').press('Home')
@@ -143,7 +149,7 @@ try{
         const thumb=getComputedStyle(track,'::after')
         const range=getComputedStyle(document.getElementById('level'))
         return [getComputedStyle(track).direction,new DOMMatrix(thumb.transform).m41,
-          range.direction,range.backgroundImage,document.getElementById('level').value]
+          range.direction,range.getPropertyValue('--rail'),document.getElementById('level').value]
       })
       assert.equal(state[1],state[0]==='rtl'?-18:18,JSON.stringify(state))
       assert.match(state[3],state[2]==='rtl'?/to left/:/to right/)

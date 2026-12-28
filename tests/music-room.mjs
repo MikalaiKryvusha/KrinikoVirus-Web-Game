@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { mkdtemp, mkdir, readdir, unlink, rmdir } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { room } from '../tools/music-room.mjs'
+import { gameBuild } from '../web/version.js'
 import { silence } from './music-fixture.mjs'
 
 const require=createRequire(import.meta.url)
@@ -54,6 +55,9 @@ try{
   const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,locale:'ru-RU',extraHTTPHeaders:headers})
   p.setDefaultTimeout(7500)
   await p.goto(origin+'/game')
+  await p.tap('#author')
+  assert.equal(await p.textContent('#gameVersion'),gameBuild.version+' ('+gameBuild.number+')')
+  await p.tap('#closeAuthor')
   await p.tap('#play')
   await p.click('#last')
   await p.tap('#begin')

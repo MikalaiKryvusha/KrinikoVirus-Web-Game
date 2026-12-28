@@ -27,6 +27,7 @@ interviews/decisions/*.lock
 .kaif/update-rehearsal.json
 
 .work/
+/debug.log
 voice/
 AUTHOR_STYLOMETRY.md
 node_modules/

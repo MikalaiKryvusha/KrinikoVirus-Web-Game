@@ -19,6 +19,7 @@ const browser=await chromium.launch()
 const errors=[]
 let delayLeave=false
 let delayJoin=false
+let oldClock=legacy
 try{
   const host=await browser.newPage({viewport:{width:844,height:390},locale:'ru-RU',hasTouch:true,isMobile:true})
   const guest=await browser.newPage({viewport:{width:1280,height:800},locale:'en-US'})
@@ -40,16 +41,21 @@ try{
       if(p===guest && boosts && JSON.parse(req.postData()||'{}').op==='confirm')
         await new Promise(resolve=>setTimeout(resolve,350))
       if(legacy)delete body.supportsBoosts
+      if(oldClock)delete body.supportsMinutes
       await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),json:body})
     })
   }
   await host.goto(url+'?lang=ru')
   await host.tap('#play')
   await host.tap('#growth')
+  const minutes=boosts?10:1
+  await host.selectOption('#minutes',String(minutes))
   if(boosts||legacy)await host.tap('#boosts')
-  await host.tap('#add2')
-  await host.tap('#add3')
+  await host.selectOption('#slot2','ai')
+  await host.selectOption('#slot3','ai')
   for(const slot of [2,3])await host.selectOption('#team'+slot,String(slot-1))
+  await host.locator('#level2').fill('7')
+  await host.locator('#temper2').fill('2')
   await host.selectOption('#slot1','guest')
   await host.route('**/room',r=>r.abort('failed'),{times:1})
   await host.tap('#invite1')
@@ -58,6 +64,11 @@ try{
   const link=await host.inputValue('#inviteLink')
   assert.equal(new URL(link).origin,new URL(url).origin)
   if(local&&!legacy){
+    await host.goBack()
+    await host.waitForSelector('#roomPanel',{state:'hidden'})
+    await host.goForward()
+    await host.waitForSelector('#roomPanel')
+    await host.waitForFunction(link=>document.querySelector('#inviteLink').value===link,link)
     // Load the real client with a different stamp. It must not claim
     // the invitation. Reloading the current game can still use the link.
     await guest.route('**/version.js',async route=>{
@@ -120,14 +131,26 @@ try{
       assert.match(await host.innerText('#invite1'),/в игре/)
     }
   }
-  await host.tap('#roomBack')
+  if(local&&!legacy){
+    await host.goBack()
+    await host.waitForSelector('#roomPanel',{state:'hidden'})
+    assert.equal(await host.getAttribute('#stage','data-state'),'setup')
+  }else await host.tap('#roomBack')
   if(legacy){
     await host.tap('#begin')
     await host.waitForSelector('#netStatus:visible')
     assert.match(await host.innerText('#netStatus'),/бусты недоступны/)
     await host.tap('#boosts')
+    await host.tap('#begin')
+    await host.waitForFunction(()=>document.querySelector('#netStatus').textContent.includes('5:00'))
+    assert.equal(await host.isVisible('#minutes'),true)
+    oldClock=false
+    await host.waitForResponse(r=>r.url().endsWith('/room')&&JSON.parse(r.request().postData()).op==='poll')
   }
+  const startReply=host.waitForResponse(r=>r.url().endsWith('/room')&&JSON.parse(r.request().postData()).op==='start')
   await host.tap('#begin')
+  const config=(await (await startReply).json()).match
+  assert.deepEqual([config.players[2].level,config.players[2].temper,config.minutes],[7,2,minutes])
   for(const p of [host,guest]){
     await p.waitForSelector('#stage[data-state=brief]')
     assert.equal(await p.isVisible('#boostRules'),false)
@@ -139,9 +162,19 @@ try{
     'Guest must see the host boost setting before confirmation')
   await host.tap('#action')
   await host.waitForSelector('#readyState:not(:empty)')
+  if(local&&process.argv.includes('--waiting')){
+    assert.ok(await host.isVisible('#back'))
+    await host.goBack()
+    await host.waitForSelector('#stage[data-state=home]')
+    await host.waitForFunction(()=>history.state?.kvMenu==='home')
+    await guest.waitForSelector('#stage[data-state=home]')
+    assert.deepEqual(errors,[])
+    console.log('Host Back while waiting closed the room for both clients')
+  }else{
   await guest.waitForTimeout(1450)
   for(const p of [host,guest]){
-    assert.equal(await p.textContent('#clock'),'2:00')
+    assert.equal(await p.textContent('#clock'),minutes+':00')
+    assert.ok((await p.textContent('#controlRule')).includes(minutes+':00'))
     assert.equal(await p.textContent('#mine'),'110')
   }
   if(local&&boosts){
@@ -158,13 +191,14 @@ try{
   for(const p of [host,guest])await p.waitForSelector('#stage[data-state=play]')
   await host.touchscreen.tap(420,220)
   await guest.mouse.click(830,490)
-  await guest.waitForFunction(time=>document.getElementById('clock').textContent===time,boosts?'1:48':'1:53')
+  await guest.waitForFunction(time=>document.getElementById('clock').textContent===time,boosts?'9:48':'0:53')
   for(const [p,slot] of [[host,'mine'],[guest,'theirs']]){
     assert.equal(await p.locator('#hud .local').count(),1)
     assert.equal(await p.locator('#hud .local b span').getAttribute('id'),slot)
     assert.equal(await p.locator('#hint,#foot').count(),0)
   }
-  await host.tap('#pause')
+  if(local&&boosts)await guest.goBack()
+  else await host.tap('#pause')
   const snapshots=[]
   for(const p of [host,guest]){
     await p.waitForSelector('#stage[data-state=pause]')
@@ -174,6 +208,15 @@ try{
   assert.deepEqual(snapshots[0],snapshots[1])
   assert.equal(await host.textContent('#clock'),await guest.textContent('#clock'))
   console.log('Host and guest agree at tick',snapshots[0][0])
+  if(local&&boosts){
+    await guest.reload()
+    await guest.click('#joinMatch')
+    await guest.waitForSelector('#stage[data-state=pause]')
+    await guest.waitForFunction(t=>document.querySelector('#stats').dataset.tick===t,snapshots[0][0])
+    assert.equal(await guest.getAttribute('#stats','data-check'),snapshots[0][1])
+    assert.equal(await host.textContent('#clock'),await guest.textContent('#clock'))
+    console.log('Restored paused guest from seed, including both AI settings')
+  }
   await guest.click('#action')
   await host.waitForSelector('#stage[data-state=play]')
   await host.tap('#pause')
@@ -182,6 +225,7 @@ try{
   await guest.waitForSelector('#stage[data-state=home]')
   assert.deepEqual(errors,[])
   console.log('Invite retry, two confirmations, game, shared pause, resume and closure passed')
+  }
 }finally{
   await browser.close()
   server?.close()

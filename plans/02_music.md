@@ -1,5 +1,17 @@
 # Plan 02 — Music player and private upload
 
+## 2026-12-28 · Screen transitions
+
+[OWNER] 14:16 +03:00 · «В настройках музыки убрать кнопку "С устройства"». Remove the visible control and controller stop from the library. Keep the private upload link on the hosted edition.
+
+[OWNER] 14:14 +03:00 · «Cold logic of war - трек для результатов боя. Смотри, чтобы переходы между треками были с фейдом. И чтобы после боя на экране результатов начинался трек результатов, а в меню начинался трек меню, а в бою игра выбирала и начинала боевой трек.» This replaces the earlier shared pool.
+
+- [x] Use Glass Slide Skirmish for the menu, Cold Logic of War for all four outcomes and six battle tracks including Containment Protocol for combat. Match the private upload titles and both exported games.
+- [x] Crossfade track changes. Observe intermediate levels and the end points. Check pause, volume, disabled tracks, rapid skips, natural end, failed sources and return from the music library.
+- [x] Play a full round and rematch. Exercise the hosted game and standalone file. Verify the public copy and retain the six original recordings byte for byte.
+
+[AI] Use one second for the overlap. Keep the active track through a pause and the pre-match briefing until the player starts. A zero rating still excludes the recording. See [playback notes](../researches/07_music_fades.md).
+
 [OWNER] 2026-12-28 13:58 +03:00 · «Загрузил три боевых трека». Follow [public play](03_public_play.md). Only the three new battle files alongside the three existing tracks are part of the distribution. Check all six recordings against the private library, launch offline, and test the first draw with equal ratings. Keep the menu theme.
 
 [OWNER] 27 December 2026, 23:39–23:41. Adapt the Unliminium digital game's player to the top left (latest position, 23:57) and accept audio directly over Tailscale. Keep uploads private. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 6884, 6934, 8233 -->

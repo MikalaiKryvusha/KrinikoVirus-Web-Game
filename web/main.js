@@ -1,6 +1,6 @@
 import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
-import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, score, duration, clamp } from './match.js'
+import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, score, DEFAULT_MINUTES, MAX_MINUTES, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, flagGeometry, prepareTexture, illustrate } from './paint.js'
@@ -46,8 +46,19 @@ if(requestedLanguage && location.protocol!=='file:'){
   history.replaceState(null,'',entryURL)
 }
 const modes=Object.keys(modeSeconds)
+const matchMinutes={}
+for(const id of modes)if(modeSeconds[id]){
+  const saved=Number(read('minutes.'+id))
+  matchMinutes[id]=Number.isInteger(saved)&&saved>=1&&saved<=MAX_MINUTES?saved:DEFAULT_MINUTES
+}
+for(let n=1;n<=MAX_MINUTES;n++)$('minutes').add(new Option(n+':00',String(n)))
+$('minutes').onchange=()=>{
+  matchMinutes[mode]=Number($('minutes').value)
+  save('minutes.'+mode,$('minutes').value)
+  $(mode).querySelector('small').textContent=matchMinutes[mode]+':00'
+}
 const modeText={last:'last',time:'time',kills:'hunt',growth:'growthMode',survival:'survival'}
-let t, mode=modes.includes(read('mode'))?read('mode'):'last'
+let t=strings[locale], mode=modes.includes(read('mode'))?read('mode'):'last'
 // The topic list and the card grid share the dialog's focus loop.
 const lessons={growth:'rule1',hunger:'hungerInfo',self:'rule2',pull:'pullInfo',combat:'rule3',team:'teamInfo',padName:'controls'}
 let selectedTopic='growth'
@@ -80,36 +91,48 @@ const guideCards=Object.keys(boostArt).map(kind=>{
   $('boostChoices').append(el)
   return {el,kind}
 })
-// Mobile scrollbars fade even when more choices are available. Keep a
-// draggable thumb on the physical right of the landscape stage.
-const choices=$('boostChoices'),track=$('boostTrack')
-function updateScrollThumb(){
-  const range=choices.scrollHeight-choices.clientHeight
-  track.hidden=range<=1
-  if(track.hidden)return
-  const size=Math.max(22,track.clientHeight*choices.clientHeight/choices.scrollHeight)
-  track.firstChild.style.height=size+'px'
-  track.firstChild.style.top=(track.clientHeight-size)*clamp(choices.scrollTop/range,0,1)+'px'
+// Use the same reserved gutter for the three lists, even on mobile
+// browsers that draw transient scrollbars directly over the content.
+function attachScroll(list,track){
+  const thumb=track.firstChild
+  function update(){
+    const range=list.scrollHeight-list.clientHeight
+    track.hidden=range<=1
+    if(track.hidden)return
+    const size=Math.max(22,track.clientHeight*list.clientHeight/list.scrollHeight)
+    thumb.style.height=size+'px'
+    thumb.style.top=(track.clientHeight-size)*clamp(list.scrollTop/range,0,1)+'px'
+  }
+  function position(event){
+    const rect=track.getBoundingClientRect()
+    return portrait.matches?rect.right-event.clientX:event.clientY-rect.top
+  }
+  let grab=0
+  track.onpointerdown=e=>{
+    track.setPointerCapture(e.pointerId)
+    grab=e.target===track?thumb.offsetHeight/2:position(e)-thumb.offsetTop
+    track.onpointermove(e)
+  }
+  track.onpointermove=e=>{
+    if(!track.hasPointerCapture(e.pointerId))return
+    const length=track.clientHeight-thumb.offsetHeight
+    if(length>0)list.scrollTop=(list.scrollHeight-list.clientHeight)*clamp((position(e)-grab)/length,0,1)
+  }
+  list.addEventListener('scroll',update)
+  // The music library replaces its rows after an upload or a rating.
+  const resize=new ResizeObserver(update)
+  function observeRows(){
+    resize.disconnect()
+    resize.observe(list)
+    for(const row of list.children)resize.observe(row)
+    update()
+  }
+  new MutationObserver(observeRows).observe(list,{childList:true})
+  observeRows()
 }
-choices.addEventListener('scroll',updateScrollThumb)
-const guideResize=new ResizeObserver(updateScrollThumb)
-guideResize.observe(choices)
-for(const {el} of guideCards)guideResize.observe(el)
-function trackPosition(event){
-  const rect=track.getBoundingClientRect()
-  return portrait.matches?rect.right-event.clientX:event.clientY-rect.top
-}
-let grab=0
-track.onpointerdown=e=>{
-  track.setPointerCapture(e.pointerId)
-  grab=e.target===track?track.firstChild.offsetHeight/2:trackPosition(e)-track.firstChild.offsetTop
-  track.onpointermove(e)
-}
-track.onpointermove=e=>{
-  if(!track.hasPointerCapture(e.pointerId))return
-  const length=track.clientHeight-track.firstChild.offsetHeight
-  if(length>0)choices.scrollTop=(choices.scrollHeight-choices.clientHeight)*clamp((trackPosition(e)-grab)/length,0,1)
-}
+attachScroll($('boostChoices'),$('boostTrack'))
+attachScroll($('topics'),$('topicTrack'))
+attachScroll($('musicList'),$('musicTrack'))
 function selectBoost(kind){
   for(const entry of guideCards)entry.el.setAttribute('aria-pressed',String(entry.kind===kind))
   const detail=$('boostDetail')
@@ -125,7 +148,6 @@ function helpPage(items){
   if(items){
     $('boostChoices').scrollTop=0
     selectBoost('rush')
-    updateScrollThumb()
   }
   else openLesson(selectedTopic)
 }
@@ -208,6 +230,7 @@ function hidePanel(){
   $('home').inert=false
 }
 function panel(joining){
+  if(!joining)menuHistory('invite')
   $('roomPanel').hidden=false
   $('home').inert=true
   $('roomHeading').textContent=joining?t.joinMatch:t.invite
@@ -276,10 +299,11 @@ $('roomBack').onclick=()=>{
   if(!$('joinBox').hidden){
     net.leave()
     invitationEntry=null
-    history.replaceState(null,'',location.pathname+location.search)
+    history.replaceState(history.state,'',location.pathname+location.search)
   }
   panelSeat=null
   hidePanel()
+  menuHistory(state)
 }
 // A link opened in an existing tab can change just the URL fragment.
 // Reset the old picker and do not interrupt a match or a host room.
@@ -291,6 +315,13 @@ function openInvitation(){
   invitationEntry=code?{code}:null
   panelSeat=null
   if(!code){hidePanel();return}
+  // A direct invitation has no preceding in-game menu. Keep the token
+  // only in the fragment, never in the state object or the parent URL.
+  if(!['guest','guestPlay'].includes(history.state?.kvMenu)){
+    const link=location.href
+    history.replaceState({kvMenu:'home'},'',location.pathname+location.search)
+    history.pushState({kvMenu:'guest'},'',link)
+  }
   guestSourceKey=''
   $('guestControl').disabled=false
   $('guestControl').replaceChildren()
@@ -343,9 +374,13 @@ function labels() {
     $(id).setAttribute('aria-pressed',String(id===mode))
     $(id).querySelector('strong').textContent=t[modeText[id]]
     $(id).querySelector('span').textContent=t[id+'Info']
-    $(id).querySelector('small').textContent=modeSeconds[id]?Math.floor(modeSeconds[id]/60)+':'+String(modeSeconds[id]%60).padStart(2,'0'):'∞'
+    $(id).querySelector('small').textContent=matchMinutes[id]?matchMinutes[id]+':00':'∞'
   }
   $('ruleName').textContent=t[modeText[mode]]
+  $('modeSymbol').innerHTML=icon(mode)
+  $('minutes').hidden=!modeSeconds[mode]
+  $('minutes').title=t.limitTime
+  if(modeSeconds[mode])$('minutes').value=String(matchMinutes[mode])
   $('cancel').title=t.changeMode
   lobby.render()
 }
@@ -366,6 +401,33 @@ for(const select of [$('lang'),$('quickLang')]){
 $('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');tone(430);labels()}
 
 const portrait=matchMedia('(orientation: portrait)')
+// The native popup lives outside the rotated stage. Choose a side in
+// landscape coordinates, then map its near edge back to the viewport.
+function placePicker(el){
+  if(el?.tagName!=='SELECT' || !CSS.supports('appearance','base-select'))return
+  const r=el.getBoundingClientRect()
+  const rotated=portrait.matches
+  const width=rotated?innerHeight:innerWidth, height=rotated?innerWidth:innerHeight
+  const left=rotated?r.top:r.left, right=rotated?r.bottom:r.right
+  const top=rotated?height-r.right:r.top, bottom=rotated?height-r.left:r.bottom
+  const margin=8,gap=4
+  const above=top>height-bottom
+  const y=above?top-gap:bottom+gap
+  const minWidth=el.classList.contains('teamCell')?54:el.id==='minutes'?98:160
+  const size=Math.min(width-2*margin,Math.max(minWidth,right-left))
+  const x=clamp((left+right-size)/2,margin,width-size-margin)
+  const space=(above?y:height-y)-margin
+  el.style.setProperty('--picker-x',(rotated?height-y:x)+'px')
+  el.style.setProperty('--picker-y',(rotated?x:y)+'px')
+  el.style.setProperty('--picker-width',size+'px')
+  el.style.setProperty('--picker-height',Math.min(260,space)+'px')
+  el.style.setProperty('--picker-angle',rotated?'90deg':'0deg')
+  el.style.setProperty('--picker-shift',above?'-100%':'0%')
+}
+for(const type of ['pointerdown','focusin','keydown'])
+  document.addEventListener(type,e=>placePicker(e.target),true)
+// Focus may be inside the top-layer popup during a rotation.
+window.addEventListener('resize',()=>placePicker(document.activeElement?.closest('select')))
 const stillMenu=matchMedia('(prefers-reduced-motion: reduce)')
 let menuTime=0,lastMenuFrame=-Infinity
 function resize() {
@@ -389,7 +451,118 @@ function focus(el) {
   document.querySelector('.pad')?.classList.remove('pad')
   if(padUse) { el.classList.add('pad'); el.focus() }
 }
+// Menu navigation only stores screen names. Invitation fragments have
+// their own lifecycle. Never replay a match or confirm a seat on Forward.
+const menuDepth={home:0,choose:1,setup:2,preferences:1,library:2,author:1,help:1,invite:3,guest:1,guestPlay:2}
+let restoring=false
+function menuHistory(next){
+  if(restoring)return
+  const prior=history.state?.kvMenu
+  if(location.hash){
+    if(next==='play' && prior==='guest')history.pushState({kvMenu:'guestPlay'},'')
+    return
+  }
+  // Back from play consumed the roster entry to pause. Restore it on
+  // resume so repeated pauses cannot walk back out of the game.
+  if(next==='play' && prior==='choose')next='setup'
+  if(!Object.hasOwn(menuDepth,next))return
+  if(prior===next)return
+  const delta=menuDepth[next]-(menuDepth[prior]??0)
+  if(delta<0)history.go(delta)
+  else if(delta>0)history.pushState(next==='invite'?{kvMenu:next,seat:panelSeat}:{kvMenu:next},'')
+  else history.replaceState({kvMenu:next},'')
+}
+function backAction(){
+  if(!$('roomPanel').hidden)return $('roomBack').click()
+  if(state==='setup')return $('cancel').click()
+  if(state==='library')return $('closeMusic').click()
+  if(state==='play'||state==='pause')return pause()
+  if(state==='brief'){
+    if(!$('back').hidden)$('back').click()
+    else if(!net.active())history.back()
+    return
+  }
+  if(state!=='home')home()
+}
+window.addEventListener('popstate',event=>{
+  const target=event.state?.kvMenu
+  if(!Object.hasOwn(menuDepth,target))return
+  if(location.hash && !m){openInvitation();return}
+  if(m){
+    if((target==='setup'||target==='guestPlay') && state==='pause')pause()
+    else if(state==='play')pause()
+    else if(state==='brief' && !$('back').hidden)$('back').click()
+    else if(state==='brief'){
+      // Do not start a match on Back. Before local kickoff the roster
+      // is still editable. A shared briefing stays under room control.
+      if(!net.active()){
+        m=null
+        cursors.clear()
+        show('setup')
+        resize()
+      }else if(net.guest())home()
+      else menuHistory('setup')
+    }else home()
+    return
+  }
+  restoring=true
+  try{
+    if(!$('roomPanel').hidden)$('roomBack').click()
+    if(target===state)return
+    if(target==='home')home()
+    else if(target==='invite'){
+      // Reuse the host's cached ticket. Forward must not create a room.
+      const seat=event.state.seat
+      if(state!=='setup'||$('slot'+seat)?.value!=='guest'){history.back();return}
+      if(net.hasInvite(seat))invitation(seat)
+      else{
+        panelSeat=seat
+        panel(false)
+        $('inviteLink').value=''
+        $('copyInvite').disabled=$('shareInvite').disabled=true
+        $('retryRoom').hidden=false
+      }
+    }else if(target!=='guest'&&target!=='guestPlay')show(target)
+  }finally{restoring=false}
+})
+
+// Browser edge gestures normally produce popstate. In a standalone view
+// also accept a horizontal drag from the leading edge of the landscape stage.
+// Native navigation cancels the touch. Leave fields and list gestures alone.
+let edgeTouch
+window.addEventListener('touchstart',event=>{
+  edgeTouch=null
+  if(event.touches.length!==1 || state==='play' || event.target.closest('input,select,.scrollPane,button,a'))return
+  const {clientX,clientY}=event.touches[0]
+  const x=portrait.matches?clientY:clientX
+  const rtl=document.documentElement.dir==='rtl'
+  if((rtl?$('stage').clientWidth-x:x)<=26)edgeTouch={clientX,clientY,rtl,state}
+},{passive:true})
+// Once an edge drag is horizontal, suppress inertial scrolling. Otherwise
+// Chromium can consume the first tap on the newly revealed menu.
+window.addEventListener('touchmove',event=>{
+  if(!edgeTouch||!event.cancelable)return
+  const dx=event.touches[0].clientX-edgeTouch.clientX
+  const dy=event.touches[0].clientY-edgeTouch.clientY
+  if(Math.abs(portrait.matches?dy:dx)>Math.abs(portrait.matches?dx:dy))event.preventDefault()
+},{passive:false})
+window.addEventListener('touchcancel',()=>{edgeTouch=null})
+window.addEventListener('touchend',event=>{
+  const start=edgeTouch
+  edgeTouch=null
+  if(!start||start.state!==state||event.touches.length)return
+  const dx=event.changedTouches[0].clientX-start.clientX
+  const dy=event.changedTouches[0].clientY-start.clientY
+  const forward=(portrait.matches?dy:dx)*(start.rtl?-1:1)
+  if(forward<=64 || forward<=2*Math.abs(portrait.matches?dx:dy))return
+  // Edge navigation follows browser Back. Escape and the controller
+  // pause button can still toggle pause without leaving the match.
+  if(state==='pause')$('back').click()
+  else backAction()
+},{passive:true})
+
 function show(next) {
+  menuHistory(next)
   cancelGesture()
   if(next==='setup')lobby.sync(padList(),preferred)
   $('action').disabled=false
@@ -424,7 +597,7 @@ function show(next) {
     $('modeRules').hidden=!brief
     if(help)helpPage(false)
     if(brief){
-      const seconds=modeSeconds[m.mode]
+      const seconds=m.limitSeconds
       $('heading').textContent=t[modeText[m.mode]]
       $('ruleIcon').innerHTML=icon(m.mode)
       $('winRule').textContent=t[m.mode+'Info']
@@ -440,7 +613,7 @@ function show(next) {
   lastTime=performance.now()
 }
 function personName(p){
-  return (p.role==='ai'?t.cpu:p.role==='guest'?t.guest:t.human)+' '+(p.seat+1)
+  return (p.role==='ai'?t.cpu:p.role==='guest'?t.guest:t.player)+' '+(p.seat+1)
 }
 // Diagnostic witness at a shared pause. Never send the unit array.
 async function refreshSnapshot(){
@@ -448,7 +621,8 @@ async function refreshSnapshot(){
   const panel=$('stats')
   const tick=m.ticks
   delete panel.dataset.check
-  const data=JSON.stringify([tick,m.sites,m.boosts,m.players.map(p=>[p.count,p.born,p.kills,p.flags]),
+  const data=JSON.stringify([tick,m.mode,m.limitSeconds,m.sites,m.boosts,m.sightings,
+    m.players.map(p=>[p.count,p.born,p.kills,p.flags,p.level,p.temper,p.nextBot,p.turns,p.plan,p.streak,p.longest]),
     m.units.map(u=>[u.team,u.x,u.y,u.vx,u.vy,u.noiseX,u.noiseY,u.spentAt])])
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(data))
   if(m===match && m.ticks===tick && state==='pause'){
@@ -468,7 +642,7 @@ function scoreboard(){
     }
   }
   const format=value=>m.mode==='survival'?(value*STEP).toFixed(1)+t.seconds:value
-  line([t.colony,t.team,t.total,t.kills,m.mode==='survival'?t.bestRun:t.points])
+  line([t.player,t.team,t.total,t.kills,m.mode==='survival'?t.bestRun:t.points])
   for(const p of m.players)line([personName(p),p.team,p.count,p.kills,m.mode==='survival'?format(p.longest):score(p)],palette[p.color-1])
   const totals=[...teamScores(m)].map(([side,n])=>side+' · '+format(n))
   const el=document.createElement('small')
@@ -479,6 +653,12 @@ function scoreboard(){
 function setupHud(){
   $('hud').replaceChildren()
   $('boostList').replaceChildren()
+  if(m.boosts)for(const player of m.players){
+    const row=document.createElement('ul')
+    row.style.setProperty('--unit',palette[player.color-1])
+    row.setAttribute('aria-label',personName(player))
+    $('boostList').append(row)
+  }
   $('hud').dataset.boosts=String(!!m.boosts)
   $('hud').dataset.seats=m.players.length
   for(const [i,p] of m.players.entries()){
@@ -506,7 +686,7 @@ function setupHud(){
     const losses=document.createElement('span')
     losses.className='casualties'
     losses.title=t.kills
-    losses.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2l4 1 11 14M18 2l-4 1L3 17m-1-5 6 6m4 0 6-6"/></svg>'
+    losses.innerHTML=icon('kills')
     const kills=document.createElement('span')
     kills.id='kills'+i
     losses.append(kills)
@@ -521,8 +701,8 @@ function setupHud(){
     $('hud').append(el)
   }
 }
-function beginMatch(roster,seed,w,h,rule,withBoosts){
-  m=createMatch(w,h,seed,rule,true,3,3,roster,withBoosts)
+function beginMatch(roster,seed,w,h,rule,withBoosts,minutes){
+  m=createMatch(w,h,seed,rule,true,3,3,roster,withBoosts,minutes)
   cursors=new Map()
   for(const p of m.players)if(p.control?.startsWith('pad')){
     cursors.set(p.id,{x:w/2,y:h/2,color:p.color})
@@ -542,17 +722,17 @@ function start() {
   const roster=lobby.roster()
   if(roster.some(p=>p.role==='guest')){
     $('begin').disabled=true
-    $('boosts').disabled=true
-    net.start(roster,w,h,mode,boosts).catch(error=>{
+    $('boosts').disabled=$('minutes').disabled=true
+    net.start(roster,w,h,mode,boosts,matchMinutes[mode]).catch(error=>{
       lobby.render()
-      netNotice(error.code==='boostsUnavailable'?'boostsUnavailable':'networkError')
-    }).finally(()=>{$('boosts').disabled=false})
-  }else beginMatch(roster,Date.now(),w,h,mode,boosts)
+      netNotice(['boostsUnavailable','defaultTimeOnly'].includes(error.code)?error.code:'networkError')
+    }).finally(()=>{$('boosts').disabled=$('minutes').disabled=false})
+  }else beginMatch(roster,Date.now(),w,h,mode,boosts,matchMinutes[mode])
 }
 function home(){
   const fromAuthor=state==='author'
   if(invitationEntry){
-    if(location.hash==='#join='+invitationEntry.code)history.replaceState(null,'',location.pathname+location.search)
+    if(location.hash==='#join='+invitationEntry.code)history.replaceState(history.state,'',location.pathname+location.search)
     invitationEntry=null
   }
   net.leave();netNotice('');m=null;cursors.clear();show('home');resize()
@@ -608,11 +788,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden && state===
 function showBoosts(){
   const list=$('boostList')
   const effects=m.boosts.effects
-  for(const badge of Array.from(list.children)){
-    const {owner,kind}=badge.dataset
-    if(!effects[owner][kind] || !m.players[owner].count)badge.remove()
-  }
   for(const player of m.players){
+    const row=list.children[player.id]
+    for(let i=row.children.length-1;i>=0;i--){
+      const badge=row.children[i]
+      if(!player.count || !effects[player.id][badge.dataset.kind])badge.remove()
+    }
     if(!player.count)continue
     for(const effect of Object.values(effects[player.id])){
       const {kind,owner,until,from}=effect
@@ -624,9 +805,8 @@ function showBoosts(){
         badge.id=id
         badge.dataset.kind=kind
         badge.dataset.owner=owner
-        badge.style.setProperty('--unit',palette[player.color-1])
         badge.innerHTML='<div><canvas width="80" height="80" aria-hidden="true"></canvas></div><span></span>'
-        list.append(badge)
+        row.append(badge)
       }
       const left=until-m.ticks
       const value=Math.ceil(left*STEP)+' '+t.seconds
@@ -640,7 +820,7 @@ function showBoosts(){
   }
 }
 function hud() {
-  const timed=!!modeSeconds[m.mode]
+  const timed=!!m.limitSeconds
   if(m.boosts)showBoosts()
   function set(id,val){if($(id).textContent!==String(val)) $(id).textContent=val}
   for(const p of m.players){
@@ -651,7 +831,7 @@ function hud() {
     if(m.mode==='survival')set('points'+p.id,Math.floor(p.longest*STEP)+t.seconds)
     $(id).closest('.count').classList.toggle('out',!p.count)
   }
-  const sec=timed?Math.ceil(modeSeconds[m.mode]-m.ticks*STEP):Math.floor(m.ticks*STEP)
+  const sec=timed?Math.ceil(m.limitSeconds-m.ticks*STEP):Math.floor(m.ticks*STEP)
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))
 }
 function hasControl(id){
@@ -777,9 +957,10 @@ window.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && CSS.supports('selector(select:open)') && document.querySelector('select:open'))return
   if(state==='play' && e.code==='KeyM' && !e.repeat)music.reveal()
   if(!$('roomPanel').hidden){if(e.key==='Escape')$('roomBack').click();return}
-  if(e.key==='Escape' && !fullscreenActive()) state==='library'?show('preferences'):state==='setup'?show('choose'):!m?home():pause()
+  if(e.key==='Escape' && !fullscreenActive())backAction()
   if(e.key===' ' && state==='play' && !e.target.closest('button,input,a')) { e.preventDefault();pause() }
 })
 
@@ -825,10 +1006,7 @@ function gamepad(dt){
       if(state==='setup' && hit(9))start()
       else if(state==='home' && hit(9))show('choose')
       else if(state==='choose' && hit(9))$(mode).click()
-      else if(state==='setup')show('choose')
-      else if(state==='library')show('preferences')
-      else if(!m || m.winner!==null)home()
-      else pause()
+      else backAction()
       continue
     }
     if(state==='play'){
@@ -846,7 +1024,7 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done','quickLang'],library:['musicVolume','chooseAudio','closeMusic'],
+    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done','quickLang'],library:['musicVolume','uploadLink','closeMusic'],
       help:['action','helpBasics','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
     const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
     if(!items.length)continue // Waiting for the room to acknowledge START.

@@ -154,7 +154,7 @@ try{
     assert.equal(await ring(),remaining)
     await p.click('#action')
     if(seed===1||seed===2){
-      const target=seed===1?1416:1290
+      const target=seed===1?1476:1350
       await p.evaluate(n=>window.advance(n),(target-tick-6)/6)
       await p.mouse.click(item.x*1280/m.w,item.y*720/m.h)
       const next=seed===1?[577,401]:[443,153]
@@ -165,7 +165,7 @@ try{
         for(let i=0;i<168;i++){
           window.advance(1)
           const list=document.querySelector('#boostList')
-          if(same?parseInt(list.innerText)>35:list.children.length===2)return i+1
+          if(same?parseInt(list.innerText)>20:list.querySelectorAll('li').length===2)return i+1
         }
         return null
       },seed===1)
@@ -173,9 +173,15 @@ try{
       assert.ok(receipt)
       assert.equal(await p.locator('#boostList li').count(),seed===1?1:2)
       if(seed===1){
-        assert.ok(parseInt(await badge.innerText())>35)
+        assert.ok(parseInt(await badge.innerText())>=33)
         assert.ok(await ring()>.95)
-      }else assert.ok(await p.isVisible('#effect-0-wave'))
+      }else{
+        assert.ok(await p.isVisible('#effect-0-wave'))
+        assert.equal(await p.locator('#boostList ul:not(:empty)').count(),1)
+        const second=await p.locator('#effect-0-wave').boundingBox()
+        assert.equal(second.y,box.y)
+        assert.ok(second.x>box.x && second.height<=32)
+      }
       await capture(p,'stack'+seed)
     }
     await p.evaluate(n=>window.advance(n),seed===1?400:duration*10+1)

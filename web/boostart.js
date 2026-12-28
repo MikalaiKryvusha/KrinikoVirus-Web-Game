@@ -102,18 +102,23 @@ function waveGlyph(c,t){
   c.fill()
 }
 
-// A transparent blue crest lets the colour of the protected colony show
-// through. The larger pickup has an extra glint and a travelling reflection.
-const shieldBody=new Path2D('M0 -15 Q6 -11 13 -10 V-3 Q13 9 0 16 Q-13 9 -13 -3 V-10 Q-6 -11 0 -15Z')
-const shieldFace=new Path2D('M0 -12 L10 -8 V-3 Q10 7 0 13Z')
-export function shieldGlyph(c,t=0,small=false){
-  ink(c,shieldBody,tint(c.createLinearGradient(0,-14,0,15),'#71ceffaa','#307aff66','#1644ffc9'),
-    tint(c.createLinearGradient(0,-15,0,16),'#e1faff','#87ccff','#5084ff'),small?2.6:1.9)
-  ink(c,shieldFace,'#83deff52')
-  if(small)return
-  const y=40*(t/1.5%1)-20
-  ink(c,shieldBody,tint(c.createLinearGradient(0,y-6,0,y+6),'#c5fbff00','#c5fbff85','#c5fbff00'))
-  star(c,-2,0,6+Math.sin(turn*t))
+// Translucent shell with a clear core, blue edge and a curved highlight.
+export function sphereGlyph(c,t=0,small=false){
+  const blue=c.createRadialGradient(0,0,0,0,0,17)
+  blue.addColorStop(0,'#2c78ff04')
+  blue.addColorStop(.52,'#286aff12')
+  blue.addColorStop(.77,'#337bff65')
+  blue.addColorStop(.9,'#73bcffbf')
+  blue.addColorStop(.96,'#a4d6ff9e')
+  blue.addColorStop(1,'#2975ff00')
+  c.beginPath();c.arc(0,0,17,0,turn);c.fillStyle=blue;c.fill()
+  c.beginPath();c.arc(0,0,13.4,3.55,4.52)
+  c.lineCap='round';c.lineWidth=1.6;c.strokeStyle='#e6fbffe0';c.stroke()
+  if(!small){
+    const angle=3.95+.38*Math.sin(turn*t/3)
+    star(c,13.4*Math.cos(angle),13.4*Math.sin(angle),3.7)
+    star(c,4,4,4+Math.sin(turn*t))
+  }
 }
 
 // Twin fangs snap shut. The amber nucleus stays visible at timer scale.
@@ -209,7 +214,7 @@ export const boostArt={
   rush:{color:'#c493ff',shade:'#893aff',draw:rushGlyph},
   reserve:{color:'#a5ff91',shade:'#08cd8c',draw:reserveGlyph},
   wave:{color:'#73e5ff',shade:'#208dff',draw:waveGlyph},
-  immunity:{color:'#91baff',shade:'#305bff',draw:shieldGlyph},
+  immunity:{color:'#91baff',shade:'#305bff',draw:sphereGlyph},
   berserk:{color:'#ff9c78',shade:'#ff273c',draw:berserkGlyph},
   biobomb:{color:'#ffed73',shade:'#f8950b',draw:bombGlyph},
   fertility:{color:'#ffa9df',shade:'#dd249d',draw:stimulantGlyph},
@@ -230,8 +235,8 @@ export function drawBoostCanvas(canvas,kind,seconds,framed=false){
   drawBoost(c,kind,size/2,size/2,framed?size*.72:size,seconds,framed)
 }
 
-function boostShell(c,{color,shade},t,urgent){
-  const pulse=(1+Math.cos(turn*t*(urgent?2:1/3)))/2
+function boostShell(c,{color,shade},t,warning){
+  const pulse=(1+Math.cos(turn*t/3))/2
   const halo=c.createRadialGradient(0,0,14,0,0,36+6*pulse)
   c.fillStyle=tint(halo,shade+'bd',shade+'28',shade+'00')
   c.fillRect(-43,-43,86,86)
@@ -244,10 +249,10 @@ function boostShell(c,{color,shade},t,urgent){
   c.globalAlpha*=.55+.45*pulse
   ink(c,shell,null,'#ffffff',1.45)
   c.restore()
-  if(urgent)ink(c,shell,null,'rgba(255,255,255,'+(.2+.7*pulse)+')',3)
+  if(warning&&boostMotion.matches)ink(c,shell,null,'#ffffff',2.4)
 }
 
-export function drawBoost(c,kind,x,y,size,seconds,framed=false,urgent=false){
+export function drawBoost(c,kind,x,y,size,seconds,framed=false,remaining=Infinity){
   const art=boostArt[kind]
   const t=boostMotion.matches ? .4 : seconds
   const scale=size/(framed?46:36)
@@ -255,7 +260,11 @@ export function drawBoost(c,kind,x,y,size,seconds,framed=false,urgent=false){
   c.translate(x,y)
   c.scale(scale,scale)
   c.lineJoin=c.lineCap='round'
-  if(framed)boostShell(c,art,t,urgent)
+  // Five smooth cycles anchored to the pickup deadline. The first cycle
+  // starts at full opacity, independent of the creation tick or frame rate.
+  const warning=remaining<=5
+  if(warning&&!boostMotion.matches)c.globalAlpha*=.68+.32*Math.cos(turn*remaining)
+  if(framed)boostShell(c,art,t,warning)
   art.draw(c,t)
   c.restore()
 }

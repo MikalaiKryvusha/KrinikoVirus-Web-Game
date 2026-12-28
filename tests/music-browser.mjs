@@ -29,6 +29,8 @@ try{
   await p.tap('#settings')
   await p.tap('#musicSettings')
   await p.waitForSelector('.musicEntry')
+  assert.equal(await p.locator('#chooseAudio').count(),0)
+  assert.equal(await p.isVisible('#uploadLink'),true)
   assert.equal(await p.locator('.musicEntry').count(),3)
   assert.equal(await p.locator('.musicEntry .musicNote').count(),3)
   assert.ok(await p.locator('#library').evaluate(el=>el.scrollHeight<=el.clientHeight+1))

@@ -1,0 +1,157 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createMatch,CRUISE,RADIUS,STEP,step} from '../web/match.js'
+import {decide,skill} from '../web/ai.js'
+
+// Same map and information for both axes. Test a range of population
+// ratios, not just the two extreme settings in a single duel.
+function duel(level,temper,ours=200,theirs=200){
+  const m=createMatch(1280,720,5,'last',true,level,temper)
+  m.units=[]
+  for(const [team,n] of [theirs,ours].entries()){
+    m.players[team].count=n
+    for(let i=0;i<n;i++)m.units.push({team,x:team?820:460,y:360})
+  }
+  return m
+}
+const choose=m=>decide(m,RADIUS,CRUISE)
+
+test('all 35 combinations have distinct attack thresholds and reaction times',()=>{
+  for(let level=1;level<=7;level++){
+    const attacks=[]
+    for(let temper=1;temper<=5;temper++){
+      let n=0
+      for(let rivals=20;rivals<=540;rivals+=20){
+        const m=duel(level,temper,230,rivals)
+        m.sites=[{x:970,y:360,life:50}]
+        if(choose(m).team===0)n++
+      }
+      attacks.push(n)
+      const m=createMatch(1280,720,5,'last',true,level,temper)
+      const delay=skill[level-1].ticks
+      for(let tick=1;tick<delay;tick++)step(m)
+      assert.equal(m.players[1].flags.length,0)
+      step(m)
+      assert.equal(m.players[1].flags.length,1)
+      if(level>1)assert.ok(delay<skill[level-2].ticks)
+    }
+    console.log('attack thresholds',level,attacks)
+    for(let i=1;i<5;i++)assert.ok(attacks[i]>=attacks[i-1]+2)
+  }
+})
+
+test('every temperament weighs the visible match deadline against travel time',()=>{
+  for(let temper=1;temper<=5;temper++){
+    const counts=[]
+    for(let level=1;level<=7;level++){
+      let picked=0
+      const m=duel(level,temper,40,400)
+      for(let distance=100;distance<=680;distance+=10){
+        m.mode='growth'
+        m.limitSeconds=60
+        m.ticks=50/STEP
+        m.sites=[{x:820-distance,y:190,life:60}]
+        if(choose(m)===m.sites[0])picked++
+      }
+      counts.push(picked)
+    }
+    console.log('late trips',temper,counts)
+    assert.ok(counts[6]<counts[0])
+    for(let i=1;i<7;i++)assert.ok(counts[i]<=counts[i-1])
+  }
+})
+
+test('hidden site expiry cannot change a flag, even on a Stimulant detour',()=>{
+  for(let level=1;level<=7;level++)for(let temper=1;temper<=5;temper++){
+    const m=duel(level,temper,40,400)
+    m.ticks=41/STEP
+    for(const key of ['nextSite','siteRandom','spawned'])
+      Object.defineProperty(m,key,{get(){assert.fail('read hidden '+key)}})
+    m.sites=[{x:820,y:360},{x:650,y:190}]
+    for(const item of [null,{kind:'fertility',x:700,y:360,until:m.ticks+18/STEP}]){
+      m.boosts={item,effects:[{},{}]}
+      const before=choose(m)
+      m.sites.reverse()
+      for(const s of m.sites)for(const key of ['life','appeared','growth'])
+        Object.defineProperty(s,key,{configurable:true,get(){assert.fail('read hidden '+key)}})
+      assert.equal(choose(m),before)
+    }
+  }
+})
+
+test('a cautious swarm holds in open water, an aggressive one pursues the same enemy',()=>{
+  for(let level=1;level<=7;level++){
+    const safe=duel(level,1,100,150),bold=duel(level,5,100,150)
+    assert.ok(choose(safe).x>=820)
+    assert.equal(choose(bold).team,0)
+  }
+})
+
+test('a master considers actual enemy protection and arrival time before committing',()=>{
+  const m=duel(7,5,300,100)
+  m.sites=[{x:960,y:360,life:50}]
+  assert.equal(choose(m).team,0)
+  m.boosts={item:null,effects:[{immunity:{until:20/STEP}},{}]}
+  assert.equal(choose(m),m.sites[0])
+  m.boosts.effects[0].immunity.until=1
+  assert.equal(choose(m).team,0)
+})
+
+test('all levels recognize every pickup, skill controls timing and tactical use',()=>{
+  const kinds=['rush','reserve','wave','immunity','berserk','biobomb','fertility','budding','phobia']
+  for(let level=1;level<=7;level++){
+    const m=duel(level,3,100,250)
+    m.boosts={effects:[{},{}]}
+    for(const kind of kinds){
+      const item=m.boosts.item={kind,x:545,y:360,until:18/STEP}
+      assert.equal(choose(m),item,level+' '+kind)
+    }
+    m.boosts.item={kind:'immunity',x:640,y:360,until:5.5/STEP}
+    if(level===1)assert.equal(choose(m),m.boosts.item)
+    if(level===7)assert.notEqual(choose(m),m.boosts.item)
+  }
+  const m=duel(7,3,100,200)
+  const pickup=m.boosts={effects:[{},{}],item:{kind:'wave',x:720,y:360,until:18/STEP}}
+  const grow=m.sites=[{x:940,y:360,life:40}]
+  assert.equal(choose(m),grow[0])
+  pickup.item.kind='budding'
+  assert.equal(choose(m),pickup.item)
+  m.mode='survival'
+  assert.notEqual(choose(m),pickup.item)
+  pickup.item.kind='reserve'
+  assert.equal(choose(m),pickup.item)
+})
+
+test('farmers weigh a detour, shielded defenders and time already banked',()=>{
+  const m=duel(7,3,100,200)
+  m.mode='growth'
+  m.limitSeconds=60
+  const site={x:820,y:360}
+  m.sites=[site]
+  const item={kind:'budding',x:580,y:360,until:18/STEP}
+  m.boosts={item,effects:[{},{}]}
+  assert.equal(choose(m),site)
+  item.x=710
+  assert.equal(choose(m),item)
+  m.boosts.effects[1].budding={until:65/STEP}
+  assert.equal(choose(m),site)
+  m.boosts.effects[1]={}
+  item.kind='immunity'
+  item.x=555
+  assert.equal(choose(m),item)
+  m.boosts.effects[0].immunity={until:20/STEP}
+  assert.equal(choose(m),site)
+})
+
+test('experienced bots react earlier to a pickup without bypassing the flag command',()=>{
+  for(let level=1;level<=7;level++){
+    const m=createMatch(1280,720,5,'last',true,level,3,null,true)
+    const ai=m.players[1]
+    m.boosts.item={kind:'immunity',x:m.units[0].x,y:m.units[0].y,until:500}
+    step(m)
+    assert.equal(m.boosts.active.owner,0)
+    assert.equal(ai.flags.length,0)
+    if(level>=5)assert.ok(ai.nextBot<skill[level-1].ticks/2)
+    if(level===1)assert.equal(ai.nextBot,skill[0].ticks)
+  }
+})

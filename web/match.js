@@ -1,9 +1,14 @@
-import { decide, skill, appetite } from './ai.js'
+import { decide, skill } from './ai.js'
+import { rememberArrival } from './strategy.js'
+import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 export const STEP = 1 / 60
 export const MAX_FLAGS = 10
 export const CRUISE = 30
 export const CAP = 720
-export const modeSeconds={last:0,time:300,kills:120,growth:120,survival:120}
+export const DEFAULT_MINUTES=5
+export const MAX_MINUTES=10
+const standardTime=DEFAULT_MINUTES*60
+export const modeSeconds={last:0,time:standardTime,kills:standardTime,growth:standardTime,survival:standardTime}
 export const SMALL_LIMIT=20
 export const INITIAL = 110
 export const FIRST_SITE = 180
@@ -15,15 +20,12 @@ export const RADIUS = 82
 export const GROWTH_WAIT = 2
 export const HALF_LIFE = 38
 const CONTACT_DISTANCE = 12
-const MELEE_RANGE = 44
-const MELEE_SPEED = 75
-const RUSH_FACTOR = 1.25
-const PICKUP_RADIUS = 24
+const PHOBIA_RANGE = 44
+const PHOBIA_SPEED = 75
 const PICKUP_LIFE = 18
-export const WAVE_RADIUS = 120
 const WAVE_PUSH = 60
 const boostKinds = ['rush','reserve','wave','immunity','berserk','biobomb','fertility','budding','phobia']
-const BOOST_SECONDS = 20
+const BERSERK_CHANCE = .2
 const PULSE_SECONDS = 1
 const danger = 1 - 2 ** (-STEP / HALF_LIFE)
 const birth = 1 - Math.exp(-0.095 * STEP)
@@ -60,6 +62,7 @@ function placeSite(m) {
     if (m.sites.every(q => dist2(p,q) > 280 ** 2)) break
   }
   m.sites.push({ ...p, life: SITE_MIN_LIFE + random() * (SITE_MAX_LIFE-SITE_MIN_LIFE) })
+  rememberArrival(m.sightings.sites,m.ticks)
   m.spawned++
 }
 
@@ -92,35 +95,39 @@ export function validRoster(entries) {
   if(!Array.isArray(entries)||entries.length<2||entries.length>4)return false
   const legal=(value,max)=>Number.isInteger(value) && value>=1 && value<=max
   return entries.every(p=>p && ['human','ai','manual','guest'].includes(p.role) &&
-    legal(p.team,4) && legal(p.color,palette.length) && legal(p.level,5) && legal(p.temper,5)) &&
+    legal(p.team,4) && legal(p.color,palette.length) && legal(p.level,skill.length) && legal(p.temper,5)) &&
     new Set(entries.map(p=>p.color)).size===entries.length &&
     new Set(entries.map(p=>p.team)).size>=2 &&
     entries.filter(p=>p.role==='human'&&p.control).every((p,i,list)=>list.findIndex(q=>q.control===p.control)===i)
 }
 
-export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=3,temper=3,roster=null,boosts=false) {
+export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,temper=3,roster=null,boosts=false,minutes) {
   if(!Object.hasOwn(modeSeconds,mode))throw new RangeError('Invalid rule')
+  if(minutes!==undefined && (!modeSeconds[mode]||!Number.isInteger(minutes)||minutes<1||minutes>MAX_MINUTES))
+    throw new RangeError('Invalid minutes')
+  const limitSeconds=minutes===undefined?modeSeconds[mode]:minutes*60
   if(typeof boosts!=='boolean')throw new TypeError('Invalid boost setting')
   const entries=roster??[
-    {role:'human',color:1,team:1,level:3,temper:3},
+    {role:'human',color:1,team:1,level:4,temper:3},
     {role:bot?'ai':'manual',color:2,team:2,level,temper}
   ]
   if(!validRoster(entries))throw new RangeError('Invalid colony setup')
   const players=entries.map((p,id)=>({
     ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0, streak:0, longest:0, nextBot:skill[p.level-1].ticks
   }))
-  const m={w,h,capacity:CAP,mode,players,human:players.findIndex(p=>p.role==='human'),
+  const m={w,h,capacity:CAP,mode,limitSeconds,players,human:players.findIndex(p=>p.role==='human'),
     random:randomSource(seed),units:[],sites:[],ticks:0,nextSite:FIRST_SITE,boosts:null,
+    sightings:{sites:[],items:[]},
     siteRandom:randomSource(Math.imul(seed,2654435761)),spawned:0,winner:null,effects:[],
     grid:new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
-    chain:new Int32Array(CAP*players.length),
-    melee:{distance2:new Float64Array(CAP*players.length),
-      dx:new Float64Array(CAP*players.length),dy:new Float64Array(CAP*players.length)}}
+    chain:new Int32Array(CAP*players.length)}
   if(boosts){
     // Items never draw from the site or movement streams, including on retries.
     const random=randomSource(seed^0xb0057)
-    m.melee.flee=new Uint8Array(CAP*players.length)
-    m.boosts={random,fearRandom:randomSource(seed^0xfea70),item:null,effects:players.map(()=>({})),next:Math.round((6+4*random())/STEP),
+    m.fear={distance2:new Float64Array(CAP*players.length),
+      dx:new Float64Array(CAP*players.length),dy:new Float64Array(CAP*players.length)}
+    m.boosts={random,fearRandom:randomSource(seed^0xfea70),combatRandom:randomSource(seed^0xbe75),
+      item:null,effects:players.map(()=>({})),next:Math.round((6+4*random())/STEP),
       // Older command clients read one effect. Keep the latest live pickup.
       get active(){
         return this.effects.flatMap(Object.values).reduce((last,e)=>!last||last.from<e.from?e:last,null)
@@ -157,7 +164,7 @@ export function outcome(m) {
     if(team!==null && team!==p.team) contested=true
     team=p.team
   }
-  if(contested && (!modeSeconds[m.mode]||m.ticks<modeSeconds[m.mode]/STEP))return null
+  if(contested && (!m.limitSeconds||m.ticks<m.limitSeconds/STEP))return null
   if(m.mode==='last')return team??-1
   let best=-1,extra=-1,result=-1
   for(const [id,value] of teamScores(m)){
@@ -202,13 +209,32 @@ export function moveFlag(m,team,source,end) {
 }
 
 function botTurn(m,player) {
-  const target=decide(m,RADIUS,CRUISE,player.id,STEP)
-  if (target) {
-    const old=player.flags[0]
+  // Pass only visible markers to the planner. The random stream, next
+  // spawn, remaining life and per-site birth history stay in the simulation.
+  const {w,h,mode,limitSeconds,ticks,capacity,players,units,sightings}=m
+  const sites=m.sites.map(({x,y})=>({x,y}))
+  const boosts=m.boosts && {effects:m.boosts.effects,item:m.boosts.item}
+  const plan={}
+  const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings},
+    RADIUS,CRUISE,player.id,STEP,plan)
+  player.plan=plan
+  if(target){
+    // Flag order is spatial. Reuse the pole nearest the primary goal,
+    // release any obsolete secondary pole and move only via player commands.
+    const old=nearest(target,player.flags)
+    const other=player.flags.find(f=>f!==old)
+    if(other && !plan.secondary)flag(m,player.id,other,0)
     if(old)moveFlag(m,player.id,old,target)
     else flag(m,player.id,target)
+    if(plan.secondary){
+      if(other)moveFlag(m,player.id,other,plan.secondary)
+      else flag(m,player.id,plan.secondary)
+    }
   }
-  player.nextBot=m.ticks+skill[player.level-1].ticks
+  // The least attentive player pauses to watch after every other order.
+  const distracted=player.level===1 && player.turns%2===1
+  player.turns=(player.turns??0)+1
+  player.nextBot=ticks+skill[player.level-1].ticks*(distracted?1.5:1)
 }
 
 export function score(p) { return p.kills + p.born }
@@ -253,72 +279,55 @@ function spread(m) {
   }
 }
 
-// Only the front rank lunges. Find the nearest enemy using the same snapshot
-// for both sides, then apply one bounded move per virus, even in a crowd.
-// The coarser search fits inside the existing contact grid.
-// [TESTED: 2026-12-28 · front and breakthrough, testcases/reports/2026-12-28_front.md]
-function engage(m) {
-  const {units,players,grid,chain}=m
-  const {distance2,dx,dy,flee}=m.melee
-  const effects=m.boosts?.effects
-  const fear=effects?.some(e=>e.phobia)
-  if(fear)flee.fill(0,0,units.length)
-  // Contact takes priority. Otherwise flee the nearest frightening enemy
-  // before considering an ordinary attack, regardless of iteration order.
-  function consider(i,x,y,d2,threat){
-    if(distance2[i]<=CONTACT_DISTANCE**2)return
-    if(fear && d2>CONTACT_DISTANCE**2 && threat!==flee[i]){
-      if(!threat)return
-    }else if(d2>=distance2[i])return
-    if(fear)flee[i]=threat
+// Only the explicit Biophobia effect repels nearby enemies. A contact
+// already made takes priority. Sample every threat before moving anyone.
+function repel(m){
+  const {units,players,grid,chain,boosts}=m
+  const {distance2,dx,dy}=m.fear
+  const stride=Math.ceil(m.w/PHOBIA_RANGE)+2
+  grid.fill(-1,0,stride*(Math.ceil(m.h/PHOBIA_RANGE)+2))
+  distance2.fill(PHOBIA_RANGE**2,0,units.length)
+  function threat(i,x,y,d2,source){
+    if(d2>=distance2[i])return
+    if(d2>CONTACT_DISTANCE**2 && !boosts.effects[source].phobia)return
     distance2[i]=d2;dx[i]=x;dy[i]=y
   }
-  const stride=Math.ceil(m.w/MELEE_RANGE)+2
-  grid.fill(-1,0,stride*(Math.ceil(m.h/MELEE_RANGE)+2))
-  distance2.fill(MELEE_RANGE**2,0,units.length)
   for(let i=0;i<units.length;i++){
     const u=units[i],side=players[u.team].team
-    const key=(1+Math.floor(u.y/MELEE_RANGE))*stride+1+Math.floor(u.x/MELEE_RANGE)
+    const key=(1+Math.floor(u.y/PHOBIA_RANGE))*stride+1+Math.floor(u.x/PHOBIA_RANGE)
     for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){
       for(let j=grid[key+y*stride+x];j>=0;j=chain[j]){
         const v=units[j]
         if(players[v.team].team===side)continue
         const vx=v.x-u.x,vy=v.y-u.y,d2=vx*vx+vy*vy
-        if(d2>=MELEE_RANGE**2)continue
-        consider(i,vx,vy,d2,fear&&effects[v.team].phobia?1:0)
-        consider(j,-vx,-vy,d2,fear&&effects[u.team].phobia?1:0)
+        threat(i,vx,vy,d2,v.team)
+        threat(j,-vx,-vy,d2,u.team)
       }
     }
     chain[i]=grid[key]
     grid[key]=i
   }
   for(let i=0;i<units.length;i++){
-    if(distance2[i]>=MELEE_RANGE**2 || distance2[i]<=CONTACT_DISTANCE**2)continue
-    const boost=m.boosts?.effects[units[i].team].rush?RUSH_FACTOR:1
-    const scale=MELEE_SPEED*boost*STEP/Math.sqrt(distance2[i])
-    if(fear&&flee[i]){
-      const kick=1.1+m.boosts.fearRandom()*.35
-      const jitter=m.boosts.fearRandom()-.5
-      units[i].x-=scale*(kick*dx[i]+jitter*dy[i])
-      units[i].y-=scale*(kick*dy[i]-jitter*dx[i])
-      units[i].x=clamp(units[i].x,8,m.w-8)
-      units[i].y=clamp(units[i].y,8,m.h-8)
-    }else{
-      units[i].x+=scale*dx[i]
-      units[i].y+=scale*dy[i]
-    }
+    if(distance2[i]>=PHOBIA_RANGE**2 || distance2[i]<=CONTACT_DISTANCE**2)continue
+    const u=units[i]
+    const boost=boosts.effects[u.team].rush?RUSH_FACTOR:1
+    const scale=PHOBIA_SPEED*boost*STEP/Math.sqrt(distance2[i])
+    const kick=1.1+boosts.fearRandom()*.35
+    const jitter=boosts.fearRandom()-.5
+    u.x=clamp(u.x-scale*(kick*dx[i]+jitter*dy[i]),8,m.w-8)
+    u.y=clamp(u.y-scale*(kick*dy[i]-jitter*dx[i]),8,m.h-8)
   }
 }
 
-// The pickup tick distinguishes consecutive Berserk charges, including
-// offspring. Replaying a match recreates the charge without a separate timer.
-// [TESTED: 2026-12-28 · combat pickups, testcases/reports/2026-12-28_110.md]
-function survivesContact(u,effects){
+// One independent roll at the first unshielded contact. Extending an
+// activation preserves the original start tick and never renews the roll.
+function survivesContact(u,boosts){
+  const effects=boosts?.effects[u.team]
   if(effects?.immunity)return true
   const charge=effects?.berserk
   if(!charge || u.spentAt===charge.start)return false
   u.spentAt=charge.start
-  return true
+  return boosts.combatRandom()<BERSERK_CHANCE
 }
 
 // Each actual loss gives one kill to the opposing colony. A shielded
@@ -326,7 +335,6 @@ function survivesContact(u,effects){
 // [TESTED: 2026-12-28 · protected contact, testcases/reports/2026-12-28_front.md]
 function collide(m,previous=null) {
   const {grid,chain,units,players,ticks}=m
-  const effects=m.boosts?.effects
   grid.fill(-1)
   const stride=Math.ceil(m.w/16)+2
   // Rotate priority when several enemies share a cell. Check each unordered
@@ -346,11 +354,11 @@ function collide(m,previous=null) {
         // separated opponents enter contact. Never spend a second charge
         // on a pair that survived the normal combat pass together.
         if(previous && dist2(previous.get(u)??u,previous.get(v)??v)<=CONTACT_DISTANCE**2)continue
-        if(!survivesContact(v,effects?.[v.team])){
+        if(!survivesContact(v,m.boosts)){
           players[u.team].kills++
           lose(m,v,true)
         }
-        if(!survivesContact(u,effects?.[u.team])){
+        if(!survivesContact(u,m.boosts)){
           players[v.team].kills++
           lose(m,u,true)
           break search
@@ -383,6 +391,7 @@ function placeBoost(m){
     if(blocked||!contested)continue
     const kind=boostKinds[Math.floor(b.random()*boostKinds.length)]
     b.item={...point,kind,until:m.ticks+PICKUP_LIFE/STEP}
+    rememberArrival(m.sightings.items,m.ticks)
     return
   }
   b.next=m.ticks+1/STEP
@@ -433,17 +442,29 @@ function pushWave(m,source,owner){
   }
 }
 
+// React to visible changes through the normal flag decision, never by
+// steering individual units. Novices keep their usual slow cadence.
+function reconsider(m){
+  for(const p of m.players)if(p.role==='ai'&&p.count&&p.level>1){
+    const {ticks,foresight}=skill[p.level-1]
+    p.nextBot=Math.min(p.nextBot,m.ticks+Math.ceil(ticks*(1-.8*foresight)))
+  }
+}
+
 // The closest survivor wins. Equal distances across colonies defer pickup.
 function resolveBoost(m){
   const b=m.boosts
   for(const effects of b.effects){
     for(const kind in effects){
       const e=effects[kind]
-      if(m.ticks>=e.until)delete effects[kind]
+      if(m.ticks>=e.until){delete effects[kind];reconsider(m)}
     }
   }
   if(!b.item){
-    if(m.ticks>=b.next)placeBoost(m)
+    if(m.ticks>=b.next){
+      placeBoost(m)
+      if(b.item)reconsider(m)
+    }
     return
   }
   const item=b.item
@@ -466,9 +487,10 @@ function resolveBoost(m){
     if(instant)pushWave(m,item,owner)
   }
   b.item=null
+  reconsider(m)
   // Keep one contested item on the map. A quick pickup leaves time
   // to collect another. An ignored item keeps its longer cooldown.
-  const wait=m.ticks<item.until?1+2*b.random():12+8*b.random()
+  const wait=m.ticks<item.until?2+2*b.random():14+8*b.random()
   b.next=m.ticks+Math.round(wait/STEP)
 }
 
@@ -549,7 +571,7 @@ export function step(m) {
   // Compact before indexing, including after a birth replaced a decayed unit.
   if (m.units.length !== m.players.reduce((n,p)=>n+p.count,0)) m.units = m.units.filter(u => u.alive)
   spread(m)
-  engage(m)
+  if(m.boosts?.effects.some(e=>e.phobia))repel(m)
   collide(m)
   if(m.boosts)resolveBoost(m)
   if(m.units.length!==m.players.reduce((n,p)=>n+p.count,0))m.units=m.units.filter(u=>u.alive)

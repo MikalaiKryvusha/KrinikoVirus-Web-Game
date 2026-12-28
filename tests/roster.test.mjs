@@ -6,7 +6,7 @@ import {createSession} from '../tools/play.mjs'
 import {applyOrder} from '../web/network.js'
 
 const roster=teams=>teams.map((team,i)=>({team,color:i+1,level:i+1,temper:5-i,role:'ai'}))
-const game=list=>createMatch(1280,720,51,'last',true,3,3,list)
+const game=(list,mode='last',minutes)=>createMatch(1280,720,51,mode,true,3,3,list,false,minutes)
 const run=(m,n)=>{for(let i=0;i<n;i++)step(m)}
 
 test('two, three and four colonies have independent flags, life, choices and spawn areas',()=>{
@@ -16,7 +16,7 @@ test('two, three and four colonies have independent flags, life, choices and spa
     assert.equal(m.chain.length,teams.length*CAP)
     assert.equal(m.human,-1)
     assert.equal(new Set(m.players.map(p=>p.flags)).size,teams.length)
-    run(m,500)
+    run(m,720)
     for(const p of m.players) {
       assert.ok(p.count>0 && p.count<=CAP)
       assert.equal(p.flags.length,1)
@@ -73,8 +73,7 @@ test('an eliminated human can win with an ally but cannot move the ally flag',()
 })
 
 test('team totals include earlier contributions and ties',()=>{
-  const m=game(roster([1,2,1,2]))
-  m.mode='time'
+  const m=game(roster([1,2,1,2]),'time')
   m.ticks=modeSeconds.time/STEP
   m.players[0].count=0
   m.players[0].born=17
@@ -132,8 +131,7 @@ test('a lone survivor and a pair reproduce by two seconds, even after a dry spel
 })
 
 test('hunt counts confirmed kills, bloom counts survivors and hunt ties use living units',()=>{
-  const m=game(roster([1,1,2,3]))
-  m.mode='kills'
+  const m=game(roster([1,1,2,3]),'kills',2)
   m.players[0].kills=7
   m.players[1].kills=5
   m.players[2].kills=14
@@ -167,8 +165,29 @@ test('survival keeps the best uninterrupted stretch at both thresholds',()=>{
   m.players[0].count=1
   run(m,65)
   assert.equal(m.players[0].longest,125)
-  m.ticks=7200
+  m.ticks=300/STEP
   assert.equal(outcome(m),2)
+})
+
+test('all timed modes start at five minutes and accept 1 through 10 whole minutes',()=>{
+  const api=createSession()
+  for(const mode of ['time','kills','growth','survival']){
+    assert.equal(api('start',{mode}).limitSeconds,300)
+    for(let minutes=1;minutes<=10;minutes++){
+      const m=game(roster([1,2]),mode,minutes)
+      m.ticks=minutes*60/STEP-1
+      assert.equal(outcome(m),null)
+      m.ticks++
+      assert.notEqual(outcome(m),null)
+      assert.equal(api('start',{mode,minutes}).limitSeconds,minutes*60)
+    }
+    for(const minutes of [0,11,1.5,'5',null]){
+      assert.throws(()=>game(roster([1,2]),mode,minutes),RangeError)
+      assert.throws(()=>api('start',{mode,minutes}))
+    }
+  }
+  assert.equal(api('start',{mode:'last'}).limitSeconds,0)
+  assert.throws(()=>api('start',{mode:'last',minutes:1}))
 })
 
 test('each mode runs from a fresh API session against three bots and resolves',()=>{
