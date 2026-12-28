@@ -1,4 +1,4 @@
-import { modeSeconds, metric, teamScores, createMatch, step, flag, moveFlag, score, STEP, dist2, RADIUS, MAX_FLAGS, MAX_MINUTES } from '../web/match.js'
+import { modeSeconds, metric, teamScores, createMatch, step, flag, moveFlag, score, STEP, dist2, RADIUS, MAX_FLAGS, MAX_MINUTES, queenView } from '../web/match.js'
 import { objectiveView } from '../web/objectives.js'
 
 const point = p => ({ x:Math.round(p.x), y:Math.round(p.y) })
@@ -49,7 +49,7 @@ export function observe(m) {
   function colony(player,team) {
     const units=m.units.filter(u=>u.team===team)
     const sum=units.reduce((s,u)=>({x:s.x+u.x,y:s.y+u.y}),{x:0,y:0})
-    return {role:player.role,team:player.team,color:player.color,level:player.level,temper:player.temper,count:player.count, born:player.born, kills:player.kills, score:score(player),metric:metric(m,player),
+    return {role:player.role,team:player.team,color:player.color,level:player.level,temper:player.temper,count:player.count, born:player.born, kills:player.kills, score:m.hunt?player.huntScore:score(player),metric:metric(m,player),
       centre:units.length?point({x:sum.x/units.length,y:sum.y/units.length}):null,
       flags:player.flags.map(point)}
   }
@@ -59,7 +59,9 @@ export function observe(m) {
   const objective=objectiveView(m)
   if(objective?.flag)Object.assign(objective.flag,point(objective.flag))
   for(const p of objective?.points??[])Object.assign(p,point(p))
-  return { colonies,teamScores:Object.fromEntries(teamScores(m)),objective,winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':m.objective?'points':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,limitSeconds:m.limitSeconds,
+  const queen=queenView(m)
+  if(queen)Object.assign(queen,point(queen))
+  return { colonies,teamScores:Object.fromEntries(teamScores(m)),objective,queen,winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':m.objective||m.hunt?'points':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,limitSeconds:m.limitSeconds,
     boosts:m.boosts?{item:boostView(m.boosts.item),active:boostView(m.boosts.active),
       effects:m.boosts.effects.flatMap(Object.values).map(boostView)}:null,
     result:m.winner===null?'playing':m.winner===-1?'draw':!me?'finished':m.winner===me.team?'win':'loss',

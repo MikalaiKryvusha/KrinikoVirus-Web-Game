@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 1.4.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.4.0/Krinik-O-Virus-1.4.0.html) · One HTML file with all eight tracks.
+[Download 1.5.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.5.0/Krinik-O-Virus-1.5.0.html) · One HTML file with all eight tracks.
 
 ### Key features
 
@@ -28,7 +28,7 @@
 |---|---|
 | **Living swarms** · Each virus moves on its own. | **AI opponents** · Set intelligence and personality separately. |
 | **Attraction flags** · Divide a swarm between two growth sites. | **Multiplayer** · Share a screen or invite friends by link. |
-| **Nine optional boosts** · Race to collect them before they disappear. | **Six modes** · Play alone or in teams under different victory rules. |
+| **Nine optional boosts** · Race to collect them before they disappear. | **Seven modes** · Play alone or in teams under different victory rules. |
 
 ### In play
 
@@ -41,6 +41,10 @@
 | ![Main menu and language selector](design/gallery/menu-en.webp) | ![Two colonies and a flag](design/gallery/field-en.webp) |
 | **[Boost guide](design/gallery/boosts-en.webp)** | **[Match setup](design/gallery/setup-en.webp)** |
 | ![Pick an icon to read its effect](design/gallery/boosts-en.webp) | ![Teams and AI settings for four colonies](design/gallery/setup-en.webp) |
+| **[Domination](design/gallery/domination-en.webp)** | **[Capture the Flag](design/gallery/ctf-en.webp)** |
+| ![Each team holds one zone and gains one point per second](design/gallery/domination-en.webp) | ![A virus carries the glowing white flag through a crowd](design/gallery/ctf-en.webp) |
+| **[Hunt · Colony 2 has the Queen](design/gallery/hunt-before-en.webp)** | **[Hunt · Colony 1 takes over](design/gallery/hunt-after-en.webp)** |
+| ![A golden halo marks the pink Queen](design/gallery/hunt-before-en.webp) | ![The turquoise Queen and the new Hunter's crown](design/gallery/hunt-after-en.webp) |
 
 ### How the swarm moves
 
@@ -48,18 +52,25 @@ Each flag pulls on every virus in your colony and influences its next random ste
 
 Viruses multiply near golden growth sites. You can see the flags and the golden markers even in a dense swarm. Each marker pulses for its last five seconds. With reduced motion, a bright outline appears around it. There may be several sites at once. Occasionally the last one fades before a new one appears. The longer your colony spends in open water, the more viruses it loses. When two unprotected enemies collide, both die. A tight column can break through a swarm at the cost of its leading ranks.
 
-### Five ways to win
+### Seven ways to win
 
 - **Last standing.** Keep at least one allied colony alive and eliminate every rival team.
 - **Harvest.** Score the most points before time runs out. Each birth and enemy kill earns one point.
-- **Domination.** Touch A or B with a virus to capture it. Each point stays yours until a rival takes it. Earn one point per second for each location you hold. With neither, your team loses one point every five seconds. First to 100 wins.
-- **Capture the Flag.** A virus picks up the white flag on contact. Its team earns one point per second. The flag drops when the carrier dies. Teams without it lose one point every five seconds. First to 100 wins.
+- **Domination.** Send a virus to A or B. Holding one zone earns your team one point per second. Holding both earns two. A captured zone keeps scoring after you leave. While rivals share a zone, its white ring glows gold and white and nobody scores from it. With neither zone, your team loses one point every five seconds.
+- **Capture the Flag.** A virus picks up the white flag on contact. Its team earns one point per second. The flag drops when the carrier dies. Teams without it lose one point every five seconds.
+- **Hunt.** The large virus with a golden halo is the Queen. Her colony is the Hunter, marked with a crown on the scoreboard. Only the Hunter earns one point per enemy killed. Kill the Queen to take the role. The team with the most points wins.
 - **Bloom.** Finish with the largest combined population.
 - **Survival.** Start with 12 viruses. Set the longest uninterrupted run with 1–20 living viruses in a single colony.
 
-For Harvest, Bloom and Survival, choose 1 to 10 minutes in Match setup. The game remembers each choice separately. The default is 5 minutes. In online matches, the host sets the time. The other three modes have no time limit.
+For Harvest, Bloom, Hunt and Survival, choose 1 to 10 minutes in Match setup. The game remembers each choice separately. The default is 5 minutes. In online matches, the host sets the time. The other three modes have no time limit.
 
 Timed matches end early when only one team remains. The selected scoring rule determines the winner.
+
+In Hunt, the first Hunter and its Queen are chosen at random. If the Queen dies in a collision, the attacking colony gets a new Queen even if its attacker died, provided another virus survived. If the Queen starves or the attacking colony dies out, a surviving rival takes the role at random. The swords count all kills. The star or crown shows how many points the colony has earned as Hunter. Allies add their points together.
+
+In Domination and Capture the Flag, allies share a score. The first team to reach 100 wins, even if it is the only one left on the field. If two teams reach 100 together or every virus dies before anyone scores 100, the match ends in a draw.
+
+Open **How to play → Modes** for seven illustrated lessons. See how the Hunter role changes hands and how scoring changes when you hold both zones. The Capture the Flag lesson explains where to put your flag to intercept the carrier.
 
 ### Map boosts
 
@@ -139,7 +150,7 @@ The record appears at the top left when a track starts. Tap it to open the playe
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 1.4.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.4.0/Krinik-O-Virus-1.4.0.html) · Игра и все восемь композиций в одном HTML-файле.
+[Скачать 1.5.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.5.0/Krinik-O-Virus-1.5.0.html) · Игра и все восемь композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -147,7 +158,7 @@ The record appears at the top left when a track starts. Tap it to open the playe
 |---|---|
 | **Живые рои** · Каждый вирус движется самостоятельно. | **Соперники с ИИ** · Интеллект и характер настраиваются отдельно. |
 | **Флаги притяжения** · Разделите рой между двумя точками роста. | **Игра с друзьями** · Играйте за одним экраном или отправьте другу ссылку. |
-| **Девять бустов** · Успейте подобрать их, пока они не исчезли. | **Шесть режимов** · Играйте каждый за себя или командами. |
+| **Девять бустов** · Успейте подобрать их, пока они не исчезли. | **Семь режимов** · Играйте каждый за себя или командами. |
 
 ### Как выглядит игра
 
@@ -160,6 +171,10 @@ The record appears at the top left when a track starts. Tap it to open the playe
 | ![Главное меню и выбор языка](design/flow-map/screens/mobile.webp) | ![Две колонии и флаг](design/flow-map/screens/small.webp) |
 | **[Справка о бустах](design/flow-map/screens/boostGuide.webp)** | **[Состав партии](design/flow-map/screens/squads.webp)** |
 | ![Выбор значка открывает описание буста](design/flow-map/screens/boostGuide.webp) | ![Команды и настройки ИИ для четырёх колоний](design/flow-map/screens/squads.webp) |
+| **[Доминирование](design/gallery/domination-ru.webp)** | **[Захват флага](design/gallery/ctf-ru.webp)** |
+| ![Каждая команда удерживает одну точку и получает по очку в секунду](design/gallery/domination-ru.webp) | ![Вирус несёт белый флаг с золотым ореолом сквозь рой](design/gallery/ctf-ru.webp) |
+| **[«Охота» · Королева у второй колонии](design/gallery/hunt-before-ru.webp)** | **[«Охота» · Звание переходит к первой колонии](design/gallery/hunt-after-ru.webp)** |
+| ![Золотой ореол вокруг розовой Королевы](design/gallery/hunt-before-ru.webp) | ![Бирюзовая Королева и корона у нового Охотника](design/gallery/hunt-after-ru.webp) |
 
 ### Как движется рой
 
@@ -167,18 +182,25 @@ The record appears at the top left when a track starts. Tap it to open the playe
 
 Вирусы размножаются у золотых точек роста. Даже в густом рое видны и флаг, и сама точка. За пять секунд до исчезновения точка начинает плавно мерцать. При ограниченной анимации вокруг неё появляется светлая обводка. Порой на поле горят сразу несколько точек. Иногда последняя успевает погаснуть до появления новой. Вдали от них колония постепенно редеет. При столкновении двух вражеских вирусов без защиты погибают оба. Плотная колонна может пробить брешь в чужом рое ценой потери передних рядов.
 
-### Пять способов победить
+### Семь способов победить
 
 - **До победы.** Уничтожьте все вражеские колонии. Команда побеждает, если у неё осталась хотя бы одна живая колония.
 - **Жатва.** Наберите больше очков, чем соперники. Команда получает по очку за каждого выращенного вируса и каждого убитого врага.
-- **Доминирование.** Вирус захватывает точку A или B касанием. Точка остаётся у команды, пока соперник её не отобьёт. За одну точку команда получает одно очко в секунду, за две — два. Без точек теряет одно очко каждые пять секунд. Побеждает первая команда, набравшая 100 очков.
-- **Захват флага.** Вирус поднимает белый флаг при касании. Пока он несёт флаг, его команда получает по очку в секунду. При гибели носителя флаг падает. Команды без флага теряют по очку каждые пять секунд. Побеждает первая команда, набравшая 100 очков.
+- **Доминирование.** Направьте вирус к точке A или B. За одну точку команда получает очко в секунду, за обе — два. Захваченная точка приносит очки и после ухода роя. Когда внутри встречаются соперники, вокруг белого кольца переливается золотой и белый свет. Пока идёт бой, эта точка никому не приносит очков. Команда без точек теряет по очку каждые пять секунд.
+- **Захват флага.** Вирус поднимает белый флаг при касании. Пока он несёт флаг, его команда получает по очку в секунду. При гибели носителя флаг падает. Команды без флага теряют по очку каждые пять секунд.
+- **Охота.** Крупный вирус с золотым ореолом — Королева. Её колония становится Охотником. У счёта этой колонии появляется корона. Только Охотник получает по очку за каждого убитого врага. Убейте Королеву, чтобы перехватить звание. Побеждает команда с наибольшим числом очков.
 - **Расцвет.** К концу партии у вашей команды должно остаться больше вирусов, чем у соперников.
 - **Выживание.** На старте у каждой колонии 12 вирусов. Задача — дольше всех удерживать численность от 1 до 20. Команде засчитывается лучший непрерывный отрезок одной из её колоний.
 
-В «Жатве», «Расцвете» и «Выживании» на экране «Состав партии» выберите от 1 до 10 минут. По умолчанию партия длится 5 минут. Игра запомнит время для каждого режима отдельно. В сетевой игре время выбирает организатор. В остальных трёх режимах время не ограничено.
+В «Жатве», «Расцвете», «Охоте» и «Выживании» на экране «Состав партии» выберите от 1 до 10 минут. По умолчанию партия длится 5 минут. Игра запомнит время для каждого режима отдельно. В сетевой игре время выбирает организатор. В остальных трёх режимах время не ограничено.
 
 Если в игре осталась одна команда, партия на время заканчивается досрочно. Победителя определяют по правилам выбранного режима.
+
+В «Охоте» игра случайным образом выбирает первого Охотника и его Королеву. Если ваш вирус убил Королеву и погиб сам, новой Королевой станет один из выживших вирусов вашей колонии. Если колония убийцы вымерла или Королева погибла от голода, игра выберет Охотника среди уцелевших соперников. Рядом с мечами видно общее число убийств, рядом со звездой или короной — очки за время Охоты. Очки союзников складываются.
+
+В «Доминировании» и «Захвате флага» у союзников общий счёт. Для победы нужно набрать 100 очков, даже если на поле осталась одна команда. Если две команды одновременно набрали 100 очков или все вирусы погибли до того, как кто-нибудь набрал 100, партия заканчивается вничью.
+
+Откройте **«Как играть» → «Режимы»**. У каждого из семи режимов свой урок. На рисунках видно, как звание Охотника переходит от одной колонии к другой и сколько очков приносят одна и две точки. В уроке «Захват флага» вы узнаете, куда поставить свой флаг, чтобы перехватить носителя.
 
 ### Бусты на карте
 

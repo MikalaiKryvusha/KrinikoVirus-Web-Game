@@ -14,7 +14,7 @@ try{
     const errors=[]
     p.on('pageerror',err=>errors.push(err))
     await p.goto(url)
-    for(const mode of ['last','time','domination','ctf','growth','survival']){
+    for(const mode of ['last','time','domination','ctf','growth','survival','hunt']){
       await p.tap('#play')
       const title=await p.innerText('#'+mode+' strong')
       if(mode==='time'){
@@ -51,7 +51,7 @@ try{
       await p.tap('#back')
     }
     assert.deepEqual(errors,[])
-    console.log('Six rules, paused opening and confirmation',width,height,locale)
+    console.log('Seven rules, paused opening and confirmation',width,height,locale)
     await p.close()
   }
 }finally{

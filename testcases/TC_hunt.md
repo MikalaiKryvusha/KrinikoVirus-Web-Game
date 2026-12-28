@@ -1,0 +1,3 @@
+# Queen Hunt · 1.5.0
+
+[AI] [Owner's request and role rules](../ideas/04_mutant.md). Replace the earlier preview-only assumption. One large, golden-lit Queen selects the only colony earning points on each kill. Check the first Hunter, both contact orders, a mutual fatal hit, hunger, immunity, a blast, killer extinction and allied scoring. A transfer chooses one living successor only after combat. Confirm a fresh seeded rematch, late room replay, AI flag orders, CLI and the public seven-mode menu. The scoreboard must separate all kills from eligible points. Play on mobile, desktop, offline and two clients.

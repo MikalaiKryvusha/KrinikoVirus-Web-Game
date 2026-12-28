@@ -34,6 +34,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(!s.room)s.room=res.room
     s.supportsMinutes=res.supportsMinutes===true
     s.supportsObjectives=res.supportsObjectives===true
+    s.supportsHunt=res.supportsHunt===true
     s.supportsBoosts=res.supportsBoosts===true
     if(s.ready.join()!==res.ready.join()){
       // Leaving only releases the guest device. The host can keep sharing
@@ -157,7 +158,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     // Older relays silently drop unknown settings. Never launch a different
     // match from the one selected by the host.
     if(boosts&&!s.supportsBoosts)throw Object.assign(Error('Boosts unavailable'),{code:'boostsUnavailable'})
-    if((mode==='domination'||mode==='ctf')&&!s.supportsObjectives)
+    if(((mode==='domination'||mode==='ctf')&&!s.supportsObjectives)||(mode==='hunt'&&!s.supportsHunt))
       throw Object.assign(Error('Update the room service'),{code:'objectivesUnavailable'})
     if(minutes!==undefined && minutes!==DEFAULT_MINUTES && !s.supportsMinutes)
       throw Object.assign(Error('Room uses default time'),{code:'defaultTimeOnly'})

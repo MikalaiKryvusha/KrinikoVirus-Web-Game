@@ -9,8 +9,8 @@ const integer=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi
 function check(value,status=400){if(!value)throw status}
 
 function validateStart(r,b) {
-  check(!r.start && ['last','time','domination','ctf','growth','survival'].includes(b.mode))
-  const timed=['time','growth','survival'].includes(b.mode)
+  check(!r.start && ['last','time','domination','ctf','growth','survival','hunt'].includes(b.mode))
+  const timed=['time','growth','survival','hunt'].includes(b.mode)
   check(b.minutes===undefined || (timed && integer(b.minutes,1,10)))
   check(b.boosts===undefined || typeof b.boosts==='boolean')
   if(b.boosts)check(Object.values(r.seats).every(p=>p.supportsBoosts),409)
@@ -136,6 +136,7 @@ function view(r,b,now){
   return {room:r.id,closed:!!r.closed,ready:Object.keys(r.seats).filter(k=>r.seats[k].ready).map(Number),
     supportsMinutes:true,
     supportsObjectives:true,
+    supportsHunt:true,
     supportsBoosts:Object.values(r.seats).every(p=>!p.ready||p.supportsBoosts===true),
     left:Object.keys(r.seats).filter(k=>r.seats[k].left).map(Number),
     ticket:host&&b.op==='invite'?r.seats[b.seat].ticket:undefined,

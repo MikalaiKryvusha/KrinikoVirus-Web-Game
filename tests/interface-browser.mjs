@@ -21,7 +21,7 @@ try{
     assert.equal(await p.locator('#overlay .panel').evaluate(el=>getComputedStyle(el).animationName),'panelIn')
     await p.keyboard.press('Tab')
     assert.ok(await p.locator('#helpBasics').evaluate(el=>el===document.activeElement))
-    for(const id of ['helpBasics','helpBoosts']){
+    for(const id of ['helpBasics','helpModes','helpBoosts']){
       await p.tap('#'+id)
       await p.waitForTimeout(300)
       assert.ok(await p.evaluate(()=>{

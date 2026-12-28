@@ -41,7 +41,7 @@ function populate(team,count,x,y){
 populate(0,CAP,640,360)
 populate(1,1,1180,660)
 // Keep the preview population stable. Only the positions and the selector
-// stand in for the future mode. Motion uses the same engine as the game.
+// stand in for this visual study. Motion uses the same engine as the game.
 for(const effects of m.boosts.effects)effects.reserve={until:Infinity,from:-100}
 let queen=m.units[Math.floor(random()*CAP)]
 let dense=true,protectedQueen=false
@@ -54,33 +54,18 @@ el('shield').onclick=()=>{
   if(protectedQueen)m.boosts.effects[0].immunity={from:-100,until:Infinity}
   else delete m.boosts.effects[0].immunity
 }
-const queenUnit={team:0,x:0,y:0,phase:0}
+
 const camera={...m,players:m.players.map(p=>({...p,flags:[]}))}
 function frame(){
   step(m)
   if(!queen.alive)queen=m.units.find(u=>u.team===0)
-  camera.ticks=m.ticks
+  camera.ticks=m.ticks;camera.hunt={queen}
   camera.units=m.units.filter((u,i)=>u.team===0&&u!==queen&&(dense||i<110))
   c.setTransform(1,0,0,1,0,0)
   c.drawImage(bg,0,0)
   c.save()
   c.translate(640,360);c.scale(1.7,1.7);c.translate(-640,-360)
   paint(c,camera,blank)
-  c.translate(queen.x,queen.y)
-  const pulse=Math.sin(m.ticks/30)
-  const light=c.createRadialGradient(0,0,9,0,0,60+4*pulse)
-  for(const [at,col] of [[0,'#fff6a8'],[.27,'#ffde5ee0'],[.51,'#ffb10098'],[1,'#ffab0300']])light.addColorStop(at,col)
-  c.fillStyle=light;c.fillRect(-65,-65,130,130)
-  c.strokeStyle='#ffeb98';c.lineWidth=1.6;c.shadowBlur=14;c.shadowColor='#ffbc00'
-  c.beginPath();c.arc(0,0,23+pulse,0,Math.PI*2);c.stroke()
-  c.shadowBlur=0
-  for(let j=0;j<12;j++){
-    const a=j*2.4+m.ticks/140,r=29+8*Math.sin(a*3+m.ticks/50)
-    c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,1+.6*Math.sin(a*3),0,2*Math.PI)
-    c.fillStyle='#ffeb9d';c.fill()
-  }
-  c.scale(3.2,3.2)
-  paint(c,{...camera,units:[queenUnit]},blank)
   c.restore()
   requestAnimationFrame(frame)
 }

@@ -42,7 +42,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   x/=self.count; y/=self.count
   const distance=p=>Math.hypot(p.x-x,p.y-y)
   const enemy=u=>m.players[u.team].team!==self.team
-  const intent={last:.25,time:.05,domination:-.15,ctf:-.25,growth:-.5,survival:-1.3}[m.mode]
+  const intent={last:.25,time:.05,domination:-.15,ctf:-.25,growth:-.5,survival:-1.3,
+    hunt:m.queen?.player===id ? .55 : 0}[m.mode]
   const pressure=count=>1.8*(self.count-count)/(self.count+count)+risk*1.25+(1-hunger)*.9+intent
   const active=m.boosts?.effects
   // Everyone sees the same timers. Early levels give them less weight.
@@ -180,6 +181,16 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     consider(site,value+incoming-flexibility,'site',{residents,danger})
   }
   const objective=m.objective
+  if(m.queen){
+    const q=m.queen
+    if(q.team!==self.team){
+      const danger=left(q.player,'immunity')
+      const rebuild=self.count<45&&sites.length
+      consider(q,1.65+risk*.32-(rebuild?.9:0)-(danger>eta(distance(q))?foresight:0),'attack',{danger})
+    }else if(q.player!==id){
+      consider(q,1.3,'escort')
+    }
+  }
   if(objective?.points){
     // Let allies take different routes. A point stays captured when vacated.
     const allies=m.players.filter(p=>p.team===self.team && p.count)

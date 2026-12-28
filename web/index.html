@@ -220,6 +220,7 @@
         <div id="rules" hidden>
           <div class="guideNav" role="group" data-label="help">
             <button id="helpBasics" data-t="basics" aria-controls="basics"></button>
+              <button id="helpModes" data-t="modeGuide" aria-controls="basics"></button>
             <button id="helpBoosts" data-t="boosts" aria-controls="boostRules"></button>
           </div>
           <div id="basics">
@@ -227,10 +228,13 @@
               <div id="topics" role="group" data-label="basics"></div>
               <div id="topicTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
             </div>
-            <section id="lesson" aria-live="polite">
-              <canvas width="960" height="264" aria-hidden="true"></canvas>
-              <p></p>
-            </section>
+              <div class="scrollPane lessonPane">
+                <section id="lesson" aria-live="polite" tabindex="0">
+                  <canvas width="960" height="264" aria-hidden="true"></canvas>
+                  <p></p>
+                </section>
+                <div id="lessonTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
+              </div>
           </div>
           <div id="boostRules" hidden>
             <p data-t="boostHelp"></p>

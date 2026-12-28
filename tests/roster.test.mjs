@@ -174,7 +174,7 @@ test('survival keeps the best uninterrupted stretch at both thresholds',()=>{
 
 test('all timed modes start at five minutes and accept 1 through 10 whole minutes',()=>{
   const api=createSession()
-  for(const mode of ['time','growth','survival']){
+  for(const mode of ['time','growth','survival','hunt']){
     assert.equal(api('start',{mode}).limitSeconds,300)
     for(let minutes=1;minutes<=10;minutes++){
       const m=game(roster([1,2]),mode,minutes)

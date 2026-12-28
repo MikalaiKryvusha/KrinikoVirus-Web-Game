@@ -76,7 +76,7 @@ try{
     assert.equal(await grid.evaluate(el=>el.scrollTop),0)
     await p.tap('#action')
     const toggle=p.getByRole('switch',{name:locale==='ru-RU'?'Бусты':'Boosts'})
-    for(const [mode,enabled] of [['domination',true],['ctf',true],['growth',true],['survival',true],['time',true],['last',true],['domination',false]]){
+    for(const [mode,enabled] of [['domination',true],['ctf',true],['hunt',true],['growth',true],['survival',true],['time',true],['last',true],['domination',false]]){
       await p.tap('#play')
       await p.tap('#'+mode)
       if(mode==='domination'){

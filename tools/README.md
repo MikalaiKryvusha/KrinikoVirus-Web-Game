@@ -10,11 +10,11 @@ Run `node tests/locales-browser.mjs` after building to exercise all 15 languages
 
 ## Running the game
 
-For offline play, [download Krinik-O-Virus 1.4.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.4.0/Krinik-O-Virus-1.4.0.html) and open the HTML file in a browser. All eight tracks are included. Online invitations require the published game and an internet connection.
+For offline play, [download Krinik-O-Virus 1.5.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.5.0/Krinik-O-Virus-1.5.0.html) and open the HTML file in a browser. All eight tracks are included. Online invitations require the published game and an internet connection.
 
 To run from source, unpack the [main branch archive](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Check `web/version.js` for its build. With Node.js 24 run `npm start` in the project folder and open the printed address. Run `npm run build` to recreate `dist/Krinik-O-Virus.html`. Neither command requires a package installation.
 
-Для игры без интернета [скачайте Krinik-O-Virus 1.4.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.4.0/Krinik-O-Virus-1.4.0.html) и откройте HTML-файл в браузере. В него входят все восемь композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
+Для игры без интернета [скачайте Krinik-O-Virus 1.5.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.5.0/Krinik-O-Virus-1.5.0.html) и откройте HTML-файл в браузере. В него входят все восемь композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
 
 Для запуска из исходников распакуйте [архив ветки main](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Номер сборки указан в `web/version.js`. Установите Node.js 24, выполните `npm start` в папке игры и откройте адрес из терминала. Команда `npm run build` соберёт автономный файл `dist/Krinik-O-Virus.html`.
 
@@ -68,13 +68,19 @@ Use node tests/music-room.mjs for an isolated temporary library. It requires ffp
 
 The optional start argument roster contains 2–4 records. Each has role (human or ai), colour number color (1–8), team (1–4), level (1–7) and temper (1–5). Use at most one human in a command session. Omit the human to follow an AI-only party. A browser can bind several human seats to separate devices. The CLI accepts start followed by a JSON object on one line. The colonies and teamScores fields include all seats and alliances.
 
-start accepts last, time, domination, ctf, growth and survival. Omit minutes for last, domination and ctf. The three timed modes default to five minutes. Use e.g. `start 6 growth 3 4 9` for nine minutes or pass `minutes: 9` in the JS or MCP call. The snapshot reports limitSeconds, zero for untimed modes. In domination and ctf the objective snapshot contains the target, scores and rates by team, plus the locations and owners of the control points or the flag. Pass the rounded coordinates to place or move. New modes require supportsObjectives from the room service. The relay advertises supportsMinutes. Older relays allow the default only. teamScores is in ticks at 60 Hz for survival. Run node tests/roster-browser.mjs for local seats, unavailable devices and all-AI play. The game room service uses the separate rooms/worker.mjs and D1. A room contains temporary seat claims, starting settings, game time and an ordered input log. It stops accepting requests after two hours. Expired records are purged on the next room creation.
+start accepts last, time, domination, ctf, growth, survival and hunt. Omit minutes for last, domination and ctf. The four timed modes default to five minutes. Use e.g. `start 6 growth 3 4 9` for nine minutes or pass `minutes: 9` in the JS or MCP call. The snapshot reports limitSeconds, zero for untimed modes. In domination and ctf the objective snapshot contains the target, scores and rates by team, plus the locations and owners of the control points or the flag. Pass the rounded coordinates to place or move. New modes require supportsObjectives from the room service. The relay advertises supportsMinutes. Older relays allow the default only. teamScores is in ticks at 60 Hz for survival. Run node tests/roster-browser.mjs for local seats, unavailable devices and all-AI play. The game room service uses the separate rooms/worker.mjs and D1. A room contains temporary seat claims, starting settings, game time and an ordered input log. It stops accepting requests after two hours. Expired records are purged on the next room creation.
 
 ## Optional boosts
 
 Pass `boosts: true` to `start` in the JS API or MCP. In the interactive CLI use `start {"seed":1,"mode":"time","boosts":true}`. The command default is off. A snapshot contains `boosts: null` when off. Otherwise `boosts.effects` lists each active colony and kind once, with coordinates, seconds left and zero-based owner index. `boosts.active` retains the most recent live effect for older callers. `boosts.item` is the available pickup with a null owner. Both singular fields are null when empty. Use the usual flag commands.
 
-After building, run `node tests/boost-browser.mjs` for pickup, stacking, pause and expiry. Use `node tests/online-browser.mjs --local --boosts` for two browsers against the in-memory worker, `--local --legacy` for a missing boost capability, and `--local` for a normal room. Deploy the room worker before updating the game. Rooms compare the source stamp on join, including re-entry. Older clients can still play together. Refresh both clients after an update before creating a new invitation.
+After building, run `node tests/boost-browser.mjs` for pickup, stacking, pause and expiry. Use `node tests/online-browser.mjs --local --boosts` for two browsers against the in-memory worker, `--local --legacy` for a missing boost capability, and `--local` for a normal room. Deploy the room worker before updating the game. Rooms compare the source stamp on join, including re-entry. Use matching game builds on all devices. Refresh both clients after an update before creating a new invitation.
+
+## 1.5.0 acceptance
+
+Start Hunt with `node tools/cli.mjs "start 101 hunt 4 3 1" "place 640 360" "advance 20"`. The snapshot reports the current Queen's rounded x and y, zero-based player index and team. Each colony reports all kills in kills and its Hunter points in metric. The allied sum appears in teamScores. The network relay must advertise supportsHunt. The retired kills mode is no longer a valid start command.
+
+After `npm run build`, run `npm test`, `npm run browser`, `node tests/hunt-browser.mjs`, `node tests/guide-modes-browser.mjs` and `node tests/objectives-browser.mjs`. Verify rooms with `node tests/online-browser.mjs --local --boosts --hunt` and repeat with --domination and --ctf in place of --hunt. The worker must be updated before Pages. Recheck both downloads after publishing. [Release notes](../releases/1.5.0.md).
 
 ## 1.2.0 acceptance
 

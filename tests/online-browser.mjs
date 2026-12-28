@@ -8,7 +8,7 @@ import {roomFixture} from './room-fixture.mjs'
 const local=process.argv.includes('--local')
 if(local===process.argv.includes('--public'))throw Error('Specify either --local or --public')
 const boosts=process.argv.includes('--boosts')
-const mode=process.argv.includes('--ctf')?'ctf':process.argv.includes('--domination')?'domination':'growth'
+const mode=process.argv.includes('--hunt')?'hunt':process.argv.includes('--ctf')?'ctf':process.argv.includes('--domination')?'domination':'growth'
 const legacy=process.argv.includes('--legacy')
 if(legacy&&(!local||boosts))throw Error('Use --legacy only with --local and no --boosts')
 const server=local?await serve():null
@@ -49,7 +49,7 @@ try{
   await host.goto(url+'?lang=ru')
   await host.tap('#play')
   await host.tap('#'+mode)
-  const minutes=mode!=='growth'?undefined:boosts?10:1
+  const minutes=['ctf','domination'].includes(mode)?undefined:boosts?10:1
   if(minutes)await host.selectOption('#minutes',String(minutes))
   else assert.equal(await host.isVisible('#minutes'),false)
   if(boosts||legacy)await host.tap('#boosts')
@@ -159,8 +159,8 @@ try{
     assert.equal(await p.isVisible('#boostRules'),false)
     assert.equal(await p.getAttribute('#hud','data-boosts'),String(boosts))
   }
-  assert.equal(await host.innerText('#heading'),{growth:'Расцвет',ctf:'Захват флага',domination:'Доминирование'}[mode])
-  assert.equal(await guest.innerText('#heading'),{growth:'Bloom',ctf:'Capture the Flag',domination:'Domination'}[mode])
+  assert.equal(await host.innerText('#heading'),{growth:'Расцвет',ctf:'Захват флага',domination:'Доминирование',hunt:'Охота'}[mode])
+  assert.equal(await guest.innerText('#heading'),{growth:'Bloom',ctf:'Capture the Flag',domination:'Domination',hunt:'Hunt'}[mode])
   assert.ok((await guest.innerText('#modeRules')).includes(boosts?'Boosts ✓':'Boosts ×'),
     'Guest must see the host boost setting before confirmation')
   await host.tap('#action')
@@ -194,7 +194,7 @@ try{
   for(const p of [host,guest])await p.waitForSelector('#stage[data-state=play]')
   await host.touchscreen.tap(420,220)
   await guest.mouse.click(830,490)
-  await guest.waitForFunction(time=>document.getElementById('clock').textContent===time,mode!=='growth'?'0:18':boosts?'9:48':'0:53')
+  await guest.waitForFunction(time=>document.getElementById('clock').textContent===time,!minutes?'0:18':boosts?'9:48':'0:53')
   for(const [p,slot] of [[host,'mine'],[guest,'theirs']]){
     assert.equal(await p.locator('#hud .local').count(),1)
     assert.equal(await p.locator('#hud .local b span').getAttribute('id'),slot)
@@ -209,6 +209,11 @@ try{
     snapshots.push(await p.locator('#stats').evaluate(el=>[el.dataset.tick,el.dataset.check]))
   }
   assert.deepEqual(snapshots[0],snapshots[1])
+  if(mode==='hunt'){
+    const hunter=await host.locator('#hud .hunter .tallyPoints').getAttribute('id')
+    assert.equal(await guest.locator('#hud .hunter .tallyPoints').getAttribute('id'),hunter)
+    console.log('Both clients see the Hunter on',hunter)
+  }
   assert.equal(await host.textContent('#clock'),await guest.textContent('#clock'))
   console.log('Host and guest agree at tick',snapshots[0][0])
   if(local&&boosts){

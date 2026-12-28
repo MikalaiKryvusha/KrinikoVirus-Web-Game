@@ -491,14 +491,59 @@
   },
   {
    "id": "queen",
-   "name": "Королева · эскиз",
+   "name": "Королева · видимость",
    "address": "/queen.html",
    "width": 960,
    "height": 540,
-   "note": "Проверка видимости в плотном рое. Правила Охоты обсуждаются.",
+   "note": "Крупный план Королевы в рое из 720 вирусов.",
    "file": "design/flow-map/screens/queen.webp",
+   "x": 380,
+   "y": 9476
+  },
+  {
+   "id": "hunt",
+   "name": "Охота · Королева",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#hunt"
+    },
+    {
+     "click": "#begin"
+    },
+    {
+     "click": "#action"
+    }
+   ],
+   "file": "design/flow-map/screens/hunt.webp",
    "x": 3400,
    "y": 8218
+  },
+  {
+   "id": "modeGuide",
+   "name": "Как играть · Режимы",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#help"
+    },
+    {
+     "click": "#helpModes"
+    },
+    {
+     "click": "#lesson-hunt"
+    }
+   ],
+   "file": "design/flow-map/screens/modeGuide.webp",
+   "x": 1890,
+   "y": 9476
   }
  ],
  "links": [
@@ -556,6 +601,16 @@
    "from": "modesPage",
    "to": "ctf",
    "label": "Захват флага"
+  },
+  {
+   "from": "modesPage",
+   "to": "hunt",
+   "label": "Охота"
+  },
+  {
+   "from": "help",
+   "to": "modeGuide",
+   "label": "Режимы"
   }
  ],
  "layout": [
@@ -693,8 +748,23 @@
      0
     ],
     [
-     "queen",
+     "hunt",
      2,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "Королева и обучение",
+   "places": [
+    [
+     "queen",
+     0,
+     0
+    ],
+    [
+     "modeGuide",
+     1,
      0
     ]
    ]
@@ -870,11 +940,16 @@
   {
    "name": "Цели на поле",
    "y": 8218,
+   "height": 878
+  },
+  {
+   "name": "Королева и обучение",
+   "y": 9476,
    "height": 1028
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 9746
+  "height": 11004
  }
 }

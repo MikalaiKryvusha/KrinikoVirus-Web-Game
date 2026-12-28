@@ -253,7 +253,7 @@ try {
   },i)
   await press(13);await press(13);await press(0)
   await state(pad,'help')
-  for(let n=0;n<5;n++)await press(13)
+  for(let n=0;n<6;n++)await press(13)
   await press(0)
   assert.equal(await pad.getAttribute('#topic-self','aria-pressed'),'true')
   for(let n=0;n<3;n++)await press(12)
