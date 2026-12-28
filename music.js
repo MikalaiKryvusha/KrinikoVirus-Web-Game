@@ -22,6 +22,70 @@ export function sceneTracks(items,scene) {
 }
 
 const FADE_MS=1000
+const MUSIC_TIMEOUT_MS=3*60*1000
+
+// Save each complete chunk even if the rest of the response stalls. A 206
+// must continue our prefix. A server ignoring Range sends a fresh 200.
+async function fetchPart(item){
+  const controller=new AbortController()
+  const start=item.received
+  let timer
+  const progress=()=>{
+    clearTimeout(timer)
+    timer=setTimeout(()=>controller.abort(),MUSIC_TIMEOUT_MS)
+  }
+  try{
+    progress()
+    const res=await fetch(item.remote,{signal:controller.signal,priority:'low',
+      headers:start?{Range:'bytes='+start+'-'}:{},
+      cache:item.unavailable||start?'reload':'default'})
+    if(![200,206].includes(res.status) || !res.body || res.headers.get('Content-Type')?.startsWith('text/')){
+      if(res.status===416)item.received=0
+      await res.body?.cancel()
+      throw Error('Invalid track response')
+    }
+    let limit=item.bytes
+    if(res.status===206){
+      const range=/^bytes (\d+)-(\d+)\/(\d+)$/i.exec(res.headers.get('Content-Range'))
+      if(!range || +range[1]!==start || +range[2]<start || +range[2]>=item.bytes || +range[3]!==item.bytes){
+        await res.body.cancel()
+        throw Error('Unexpected track range')
+      }
+      limit=Number(range[2])+1
+    }else item.received=0
+    const reader=res.body.getReader()
+    while(true){
+      const {done,value}=await reader.read()
+      if(done)break
+      if(!value.byteLength)continue
+      if(item.received+value.byteLength>limit){
+        await reader.cancel()
+        item.received=0
+        throw Error('Oversized track')
+      }
+      item.data.set(value,item.received)
+      item.received+=value.byteLength
+      progress()
+    }
+    if(item.received<=start)throw Error('Download made no progress')
+  }finally{clearTimeout(timer)}
+}
+
+async function fetchRecording(item){
+  item.data??=new Uint8Array(item.bytes)
+  item.received??=0
+  while(item.received<item.bytes)await fetchPart(item)
+  if(globalThis.crypto?.subtle){
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',item.data))
+    if(Array.from(digest,b=>b.toString(16).padStart(2,'0')).join('')!==item.sha256){
+      item.received=0
+      throw Error('Wrong track')
+    }
+  }
+  const url=URL.createObjectURL(new Blob([item.data],{type:'audio/mpeg'}))
+  item.data=null
+  return url
+}
 
 // Keep gain independent of the volume slider. A retired stream cannot
 // advance the playlist or report errors while its tail is fading out.
@@ -126,6 +190,7 @@ export function createMusic({get,read,save,words}) {
   const mixer=musicMixer()
   let voice=mixer.channel(),audio=voice.audio
   const items=[], ratings=new Map(), failed=new Set()
+  let fetching=null,pendingPlayback=null,retryTimer,retryDelay=3000
   let current=null, state='home',compactTimer,hideTimer,serial=0
   let muted=read('musicPaused')==='yes',loading=false,error=''
   let blocked=false
@@ -143,8 +208,53 @@ export function createMusic({get,read,save,words}) {
     ratings.set(item.id,/^[0-5]$/.test(saved??'')?Number(saved):3)
     items.push(item)
   }
+  // Only the eight packaged MP3s are queued. The standalone game already
+  // holds data URLs, and the private upload service streams its own library.
+  async function preload(){
+    if(fetching)return
+    clearTimeout(retryTimer)
+    const pending=items.filter(t=>t.remote && !t.url)
+    while(pending.length){
+      // Prioritise a manual choice or a new scene after the current transfer.
+      const index=pending.indexOf(current)
+      const [item]=pending.splice(index<0?0:index,1)
+      fetching=item
+      try{
+        item.url=await fetchRecording(item)
+        item.unavailable=false
+      }catch{
+        // Continue through the remaining tracks. Retry missing ones later.
+        item.unavailable=true
+      }
+      fetching=null
+      if(item===pendingPlayback){
+        if(item.url){
+          if(error==='retryAudio')error=''
+          if(!muted)play(item)
+          else render()
+        }else if(scene==='battle' && pool().some(t=>t!==item && !t.unavailable && rating(t)>0 && !failed.has(t.id))){
+          next()
+        }else{
+          error='retryAudio'
+          render()
+        }
+      }else if(item.url && scene==='battle' && pendingPlayback && rating(item)>0 && pool().includes(item)){
+        // A retry can recover a different eligible recording first. Only
+        // replace a pending battle choice, never the active recording.
+        next()
+      }
+    }
+    if(items.some(t=>t.remote && !t.url)){
+      retryTimer=setTimeout(preload,retryDelay)
+      retryDelay=Math.min(60000,retryDelay*2)
+    }
+  }
+  // A retry is still a pending choice. The note must be able to cancel it
+  // even when a previous transfer of the same recording failed.
+  const requested=item=>item && item===current && (!audio.paused || pendingPlayback===item)
   function setPaused(value){
     muted=value
+    if(value)pendingPlayback=null
     save('musicPaused',value?'yes':'no')
   }
   function setVolume(){
@@ -206,7 +316,36 @@ export function createMusic({get,read,save,words}) {
   player.onpointerleave=e=>{
     if(e.pointerType==='mouse' && expanded())arm(1000)
   }
-  player.addEventListener('pointerdown',()=>arm())
+  // Measure in landscape coordinates, even when the stage is rotated. A
+  // swipe may start on a control. Consume its click without changing playback.
+  let swipe=null,dragged=false
+  player.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary || e.button!==0)return
+    arm()
+    dragged=false
+    const rotated=matchMedia('(orientation:portrait)').matches
+    const box=player.getBoundingClientRect()
+    swipe={id:e.pointerId,x:e.clientX,y:e.clientY,rotated,width:rotated?box.height:box.width}
+    e.target.setPointerCapture(e.pointerId)
+  })
+  player.addEventListener('pointercancel',e=>{if(e.pointerId===swipe?.id)swipe=null})
+  // Keep the browser from treating a swipe as a fling and consuming the next tap.
+  player.addEventListener('touchmove',e=>{
+    const point=e.touches[0]
+    if(swipe && point && e.cancelable && Math.hypot(point.clientX-swipe.x,point.clientY-swipe.y)>8)e.preventDefault()
+  },{passive:false})
+  player.addEventListener('pointerup',e=>{
+    if(e.pointerId!==swipe?.id)return
+    const {x,y,rotated,width}=swipe
+    swipe=null
+    const left=rotated?y-e.clientY:x-e.clientX
+    const across=rotated?x-e.clientX:y-e.clientY
+    dragged=Math.hypot(left,across)>8
+    if(left>=Math.min(32,width*.4) && left>Math.abs(across)*1.3)mode('gone')
+  })
+  player.addEventListener('click',e=>{
+    if(dragged && e.detail){e.preventDefault();e.stopPropagation()}
+  },true)
   player.addEventListener('focusin',()=>{if(player.dataset.size==='large')arm()})
   player.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.stopPropagation();mode('gone')}
@@ -216,26 +355,28 @@ export function createMusic({get,read,save,words}) {
     const value=rating(item)===n?0:n
     remember(item,value)
     if(value && error==='excluded')error=''
-    if(!value && item===current && !audio.paused){
+    if(!value && item===current && (!muted || scene==='battle')){
       next()
     }
     render()
     arm()
   }
   function drawStars(el,item){
-    el.replaceChildren()
-    if(!item)return
+    if(!item){el.replaceChildren();return}
     for(let n=1;n<=5;n++){
-      const b=document.createElement('button')
-      b.type='button'
-      // Centre the filled star at (12,12) independently of the system font baseline.
-      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><polygon points="12,1 14.47,8.6 22.46,8.6 16,13.3 18.47,20.9 12,16.2 5.53,20.9 8,13.3 1.54,8.6 9.53,8.6"/></svg>'
+      // Preserve pointer capture and focus across a playback update mid-swipe.
+      let b=el.children[n-1]
+      if(!b){
+        b=document.createElement('button')
+        b.type='button'
+        b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><polygon points="12,1 14.47,8.6 22.46,8.6 16,13.3 18.47,20.9 12,16.2 5.53,20.9 8,13.3 1.54,8.6 9.53,8.6"/></svg>'
+        el.append(b)
+      }
       b.className=n<=rating(item)?'lit':''
       b.title=words().stars+' '+n+' / 5'
       b.setAttribute('aria-label',b.title)
       b.setAttribute('aria-pressed',String(n===rating(item)))
       b.onclick=()=>rate(item,n)
-      el.append(b)
     }
   }
   function library(){
@@ -248,7 +389,7 @@ export function createMusic({get,read,save,words}) {
       const row=document.createElement('div')
       row.className='musicEntry'
       const button=document.createElement('button')
-      const playing=current===item && !audio.paused
+      const playing=requested(item)
       button.innerHTML=note
       button.setAttribute('aria-pressed',String(playing))
       button.title=playing?t.silence:t.listening
@@ -274,7 +415,10 @@ export function createMusic({get,read,save,words}) {
   function render(){
     const t=words()
     const playing=current && !audio.paused
-    player.hidden=state!=='play' && !(current && (results() || state==='home' || state==='library'))
+    // Leave the private empty-library picker available. A deliberately
+    // disabled battle soundtrack has no player, including after resume.
+    const silentBattle=state==='play' && items.length>0 && !pool().some(item=>rating(item)>0)
+    player.hidden=silentBattle || (state!=='play' && !(current && (results() || state==='home' || state==='library')))
     player.classList.toggle('playing',Boolean(playing))
     player.classList.toggle('empty',!current)
     const title=current ? displayTitle(current) : error ? t[error] : t.chooseMusic
@@ -282,11 +426,12 @@ export function createMusic({get,read,save,words}) {
     open.title=title
     get('trackTitle').textContent=title
     get('trackTitle').title=title
-    get('vinyl').title=playing?t.silence:t.listening
-    get('vinyl').setAttribute('aria-label',playing?t.silence:t.listening)
+    get('vinyl').title=requested(current)?t.silence:t.listening
+    get('vinyl').setAttribute('aria-label',get('vinyl').title)
     drawStars(get('cardStars'),current)
     get('skip').disabled=!pool().some(item=>rating(item)>0)
-    if(!current)mode('empty')
+    if(silentBattle)mode('gone')
+    else if(!current)mode('empty')
     if(state==='library')library()
   }
 
@@ -298,6 +443,9 @@ export function createMusic({get,read,save,words}) {
   async function play(item,restart=false) {
     const token=++serial
     blocked=false
+    // Displaying an excluded track lets the user rate it. Only a playback
+    // request can grant a later download permission to start that track.
+    pendingPlayback=item && !item.url && !muted?item:null
     if(!item){
       mixer.retire(voice)
       voice=mixer.channel()
@@ -308,26 +456,29 @@ export function createMusic({get,read,save,words}) {
       return
     }
     error=''
-    if(item!==current||restart||!audio.src) {
+    const newTrack=item!==current||restart
+    if(newTrack) {
       mixer.retire(voice)
       voice=mixer.channel()
       audio=voice.audio
       current=item
-      audio.src=item.url
     }
+    if(item.url && !audio.src)audio.src=item.url
     if(scene==='battle')lastBattle=item
     const selected=voice
     audio.onerror=()=>{if(selected.audio.error)playbackError(token,item)}
     audio.onpause=render
-    audio.onplaying=()=>{if(token===serial){render();if(state==='home')announce()}}
+    // Buffer refills and fullscreen autoplay retries resume the same track.
+    // They must not renew the idle timer or bring a dismissed card back.
+    audio.onplaying=()=>{if(token===serial)render()}
     audio.onended=()=>{if(token===serial&&!muted){failed.clear();next()}}
     audio.ontimeupdate=()=>{
       if(token!==serial||muted||audio.paused||audio.duration<=2)return
       if(audio.duration-audio.currentTime<=FADE_MS/1000){failed.clear();next()}
     }
     render()
-    announce()
-    if(muted)return
+    if(newTrack)announce()
+    if(muted || !item.url)return
     try {
       mixer.unlock()
       await audio.play()
@@ -342,7 +493,7 @@ export function createMusic({get,read,save,words}) {
   }
   function toggle(item){
     if(!item)return
-    if(current===item&&!audio.paused){
+    if(requested(item)){
       serial++
       setPaused(true)
       mixer.pause(voice)
@@ -351,16 +502,23 @@ export function createMusic({get,read,save,words}) {
       failed.clear()
       setPaused(false)
       play(item)
+      if(item.unavailable)preload()
     }
     arm()
   }
   function next(){
     const choices=pool()
     const previous=scene==='battle'?lastBattle:current
-    play(chooseTrack(choices,rating,previous,failed),true)
+    const ready=chooseTrack(choices.filter(t=>t.url),rating,previous,failed)
+    // With no playable bytes yet, let the simulation start immediately.
+    // The first eligible transfer resumes only if it is still selected.
+    const waiting=choices.filter(t=>!t.url && rating(t)>0 && !failed.has(t.id))
+    const pending=waiting.includes(fetching)?fetching:waiting.find(t=>!t.unavailable)??waiting[0]
+    play(ready ?? pending,true)
   }
   // With autoplay restrictions, retry within the next genuine user gesture.
   function unlock(event){
+    if(event.type==='click' && dragged && event.detail && player.contains(event.target))return
     mixer.unlock()
     // The control itself starts playback. Retrying first would make its
     // click handler see a playing track and immediately pause it again.
@@ -376,7 +534,7 @@ export function createMusic({get,read,save,words}) {
     if(!hosted||loading)return
     loading=true
     try {
-      const res=await fetch('/tracks',{cache:'no-store',signal:AbortSignal.timeout(8000)})
+      const res=await fetch('/tracks',{cache:'no-store',signal:AbortSignal.timeout(MUSIC_TIMEOUT_MS)})
       if(!res.ok)throw Error()
       const before=items.length
       for(const entry of await res.json()){
@@ -424,14 +582,20 @@ export function createMusic({get,read,save,words}) {
     if(results() || (state==='play' && before!=='play'))announce()
     render()
   }
-  if(!hosted)for(const track of soundtrack)add(track)
+  if(!hosted){
+    for(const track of soundtrack)add(track.url.startsWith('music/')?{...track,remote:track.url,url:''}:track)
+    if(items.some(t=>t.remote)){
+      requestAnimationFrame(preload)
+      window.addEventListener('online',preload)
+    }
+  }
   if(hosted){
     refresh()
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()})
     setInterval(()=>{if(!document.hidden && (state==='play'||state==='library'))refresh()},20000)
   }
   function reveal(){
-    if(!current)return false
+    if(!current || player.hidden)return false
     // Recall a hidden record at compact size, just like a new track.
     // M and the controller can then activate the visible card.
     if(player.inert){mode('small');arm()}
