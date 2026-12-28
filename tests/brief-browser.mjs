@@ -18,7 +18,7 @@ try{
       await p.tap('#play')
       const title=await p.innerText('#'+mode+' strong')
       if(mode==='time'){
-        assert.equal(title,locale==='ru-RU'?'5 минут':'5 minutes')
+        assert.equal(title,locale==='ru-RU'?'Жатва':'Harvest')
         assert.equal(await p.textContent('#time small'),'5:00')
       }
       await p.tap('#'+mode)
