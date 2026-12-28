@@ -17,6 +17,10 @@ try{
     for(const mode of ['last','time','kills','growth','survival']){
       await p.tap('#play')
       const title=await p.innerText('#'+mode+' strong')
+      if(mode==='time'){
+        assert.equal(title,locale==='ru-RU'?'5 минут':'5 minutes')
+        assert.equal(await p.textContent('#time small'),'5:00')
+      }
       await p.tap('#'+mode)
       assert.equal(await p.textContent('#ruleName'),title)
       await p.tap('#begin')
@@ -25,7 +29,8 @@ try{
       assert.equal(await p.locator('#overlay button:visible').count(),1)
       assert.equal(await p.textContent('#action'),locale==='ru-RU'?'ОК':'OK')
       assert.equal(await p.locator('#hint,#foot').count(),0)
-      const time=mode==='last'?'0:00':mode==='time'?'1:30':'2:00'
+      const time=mode==='last'?'0:00':mode==='time'?'5:00':'2:00'
+      if(mode==='time')assert.match(await p.textContent('#controlRule'),/5:00$/)
       const count=mode==='survival'?'12':'110'
       assert.equal(await p.textContent('#clock'),time)
       assert.equal(await p.textContent('#mine'),count)

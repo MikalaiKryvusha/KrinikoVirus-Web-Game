@@ -4,6 +4,7 @@
 
 ## Current build
 
+- Local game and portable build: the timed score mode now lasts up to five minutes. [Verification](testcases/reports/2026-12-28_timed.md) covers the former deadline, result and rematch. The public version still has the earlier limit.
 - Local game and portable build: opposing viruses now die in pairs on first contact. The two colonies get one kill each. Allied colonies remain safe. [Combat verification](testcases/reports/2026-12-28_contact.md) covers 35 checks, a browser encounter and ten pilot matches. Publication of this change is pending.
 - [Public game](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru). The web tree in 47facc9 matches the deployed gh-pages tree at 09ad48c. 41df616 adds the repeatable guest check. No app release tag was created.
 - Play → one of five modes → roster → rules → OK. The field has no bottom tips. A network game waits for all devices. A human seat requires its own control. The same setup supports AI-only matches. Team members cannot harm each other.

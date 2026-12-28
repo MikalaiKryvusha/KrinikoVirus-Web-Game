@@ -29,7 +29,7 @@ Viruses multiply near golden growth sites. There may be several sites at once. O
 ### Five ways to win
 
 - **Last standing.** Keep at least one allied colony alive and eliminate every rival team.
-- **90 seconds.** Earn a point for each birth and enemy kill.
+- **5 minutes.** Earn a point for each birth and enemy kill.
 - **Hunt.** Get the most kills in two minutes. More survivors break a tie.
 - **Bloom.** Finish two minutes with the largest combined population.
 - **Survival.** Start with 12 viruses. Set the longest uninterrupted run with 1–20 living viruses in a single colony.
@@ -87,7 +87,7 @@ Play in landscape on desktop, tablet or phone. The arrows at the top right toggl
 ### Пять способов победить
 
 - **До победы.** Уничтожьте все вражеские колонии. Команда побеждает, если у неё осталась хотя бы одна живая колония.
-- **90 секунд.** Команда получает по очку за каждого выращенного вируса и каждого убитого врага.
+- **5 минут.** Команда получает по очку за каждого выращенного вируса и каждого убитого врага.
 - **Охота.** За две минуты убейте больше врагов. При равном счёте победит команда с большим числом оставшихся вирусов.
 - **Расцвет.** Через две минуты побеждает команда с наибольшим числом живых вирусов.
 - **Выживание.** На старте у каждой колонии 12 вирусов. Задача — дольше всех удерживать численность от 1 до 20. Команде засчитывается лучший непрерывный отрезок одной из её колоний.

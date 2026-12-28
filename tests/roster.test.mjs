@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,step,flag,moveFlag,outcome,teamScores,INITIAL,CAP} from '../web/match.js'
+import {createMatch,step,flag,moveFlag,outcome,teamScores,INITIAL,CAP,STEP,modeSeconds} from '../web/match.js'
 import {decide} from '../web/ai.js'
 import {createSession} from '../tools/play.mjs'
 import {applyOrder} from '../web/network.js'
@@ -75,7 +75,7 @@ test('an eliminated human can win with an ally but cannot move the ally flag',()
 test('team totals include earlier contributions and ties',()=>{
   const m=game(roster([1,2,1,2]))
   m.mode='time'
-  m.ticks=5400
+  m.ticks=modeSeconds.time/STEP
   m.players[0].count=0
   m.players[0].born=17
   m.players[2].kills=3
@@ -180,7 +180,7 @@ test('each mode runs from a fresh API session against three bots and resolves',(
     for(let i=0;i<10&&view.result==='playing';i++)view=api('advance',{seconds:90})
     assert.notEqual(view.result,'playing',mode)
     assert.ok(view.seconds>0)
-    if(mode!=='last')assert.ok(view.seconds<=(mode==='time'?90:120))
+    if(mode!=='last')assert.ok(view.seconds<=modeSeconds[mode])
     console.log(mode,view.seconds,view.winnerTeam)
   }
 })

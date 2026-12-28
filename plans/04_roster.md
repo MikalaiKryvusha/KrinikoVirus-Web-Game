@@ -22,6 +22,11 @@
 
 [AI] Trial criteria for the additional modes: two minutes each. Hunt counts mutual enemy kills and breaks ties by surviving population. Bloom counts living viruses at finish. Survival starts with 12 and counts the best continuous 1–20 interval among allied colonies. Interview 004 is pending.
 
+[OWNER] 28 December 2026. Set the birth-and-kill scoring round to five minutes. <!-- attribution-ok: RemoteLLM request for five minutes after f05a815 -->
+
+- [x] Check the title, rules and countdown at 5:00 in both languages.
+- [x] Keep a contested round open at 90 seconds and score it at 300 seconds. Preserve early finishes and the other four modes. [Verification](../testcases/reports/2026-12-28_timed.md)
+
 [OWNER] 01:29. Remove field tips and wait for confirmation on a modal before each game, including rematches. [AI] Each connected device confirms once before the synchronized clock starts. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 14750 -->
 
 [OWNER] 28 December 2026 01:30:55 +03:00. Timed autonomous finish until 01:45:55 +03:00, then soft closure. Complete the confirmation flow and deployment, verify published play, then hand over the project. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 14884 -->

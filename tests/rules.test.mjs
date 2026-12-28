@@ -163,10 +163,14 @@ test('two swarms moving towards one flag leave no touching opponents alive',()=>
   assert.equal(m.players[0].kills,m.players[1].kills)
 })
 
-test('timed score, last tick and a new site',()=>{
+test('timed score stays open past 90 seconds and resolves at five minutes',()=>{
   const m=game()
   m.mode='time'
-  m.ticks=duration/STEP-2
+  m.ticks=90/STEP-1
+  step(m)
+  assert.equal(m.winner,null)
+  assert.equal(duration,300)
+  m.ticks=300/STEP-2
   m.players[0].born=20
   m.players[1].kills=24
   const p={x:150,y:350,life:.001};m.sites=[p]
@@ -175,6 +179,7 @@ test('timed score, last tick and a new site',()=>{
   assert.equal(m.winner,null)
   step(m)
   assert.equal(m.winner,2)
+  assert.equal(m.ticks*STEP,300)
 })
 
 test('25 combinations, personality shifts target at constant skill',()=>{
