@@ -36,7 +36,7 @@ async function fetchPart(item){
   }
   try{
     progress()
-    const res=await fetch(item.remote,{signal:controller.signal,priority:'low',
+    const res=await fetch(item.remote,{signal:controller.signal,priority:item.priority??'low',
       headers:start?{Range:'bytes='+start+'-'}:{},
       cache:item.unavailable||start?'reload':'default'})
     if(![200,206].includes(res.status) || !res.body || res.headers.get('Content-Type')?.startsWith('text/')){
@@ -87,6 +87,35 @@ async function fetchRecording(item){
   return url
 }
 
+const privateLibrary=()=>location.protocol!=='file:' && location.pathname==='/game'
+
+// The first recording is part of startup. Keep its partial buffer across
+// attempts, but never wait here for permission to play audio.
+export async function prepareTheme(){
+  const theme=soundtrack[0]
+  if(privateLibrary() || !theme?.url.startsWith('music/'))return
+  const item={...theme,remote:theme.url,priority:'high'}
+  let delay=1000
+  for(;;){
+    try{
+      theme.url=await fetchRecording(item)
+      return
+    }catch{
+      item.unavailable=true
+      await new Promise(resolve=>{
+        const resume=()=>{
+          clearTimeout(timer)
+          window.removeEventListener('online',resume)
+          resolve()
+        }
+        const timer=setTimeout(resume,delay)
+        window.addEventListener('online',resume)
+      })
+      delay=Math.min(30000,delay*2)
+    }
+  }
+}
+
 // Keep gain independent of the volume slider. A retired stream cannot
 // advance the playlist or report errors while its tail is fading out.
 function musicMixer(){
@@ -96,6 +125,7 @@ function musicMixer(){
     const value=channel.level*master
     if(channel.gain)channel.gain.gain.value=value
     else channel.audio.volume=value
+    if(value>0)channel.notify?.()
   }
   function channel(){
     const audio=new Audio()
@@ -110,6 +140,7 @@ function musicMixer(){
         voice.gain=context.createGain()
         voice.source=context.createMediaElementSource(audio)
         voice.source.connect(voice.gain).connect(context.destination)
+        context.onstatechange=()=>voice.notify?.()
       }catch{voice.gain=null}
     }
     apply(voice)
@@ -138,7 +169,8 @@ function musicMixer(){
   }
   function retire(voice){
     const a=voice.audio
-    a.onpause=a.onplaying=a.onerror=a.onended=a.ontimeupdate=null
+    voice.notify=null
+    a.onpause=a.onplaying=a.onwaiting=a.onvolumechange=a.onerror=a.onended=a.ontimeupdate=null
     if(a.paused||!voice.level)return stop(voice)
     tails.add(voice)
     const left=(a.duration-a.currentTime)*1000
@@ -146,7 +178,11 @@ function musicMixer(){
   }
   return {
     channel,retire,
-    unlock(){if(context?.state==='suspended')context.resume().catch(()=>{})},
+    audible(voice){
+      return voice.level*master>0 && !voice.audio.muted &&
+        (voice.gain?context.state==='running':voice.audio.volume>0)
+    },
+    unlock(){if(context && context.state!=='running')context.resume().catch(()=>{})},
     start(voice){fade(voice,1)},
     pause(voice){
       for(const tail of tails)stop(tail)
@@ -185,7 +221,7 @@ export function createMusic({get,read,save,words}) {
   document.addEventListener('pointerdown',e=>{
     if(state==='library' && !e.target.closest('#musicInfo,#musicHelp'))dismissHelp()
   },true)
-  const hosted=location.protocol!=='file:' && location.pathname==='/game'
+  const hosted=privateLibrary()
   get('uploadLink').hidden=!hosted
   const mixer=musicMixer()
   let voice=mixer.channel(),audio=voice.audio
@@ -272,6 +308,9 @@ export function createMusic({get,read,save,words}) {
     const away=name==='gone'
     player.classList.toggle('resizing',!player.inert && !away && player.dataset.size!==name)
     if(name==='gone'){
+      // Dismiss the selection on screen, even if a skip or rating changed
+      // it while the player was open and its transfer is still pending.
+      if(!player.inert)voice.dismissed=true
       clearTimeout(compactTimer)
       clearTimeout(hideTimer)
     }
@@ -300,7 +339,7 @@ export function createMusic({get,read,save,words}) {
     arm()
   }
   function announce(){
-    if(!current || (!results() && !['home','play'].includes(state)))return
+    if(!current || (!results() && !['home','play','library'].includes(state)))return
     if(!expanded())mode('small')
     arm()
   }
@@ -396,8 +435,9 @@ export function createMusic({get,read,save,words}) {
       const name=displayTitle(item)
       button.setAttribute('aria-label',(playing?t.silence:t.listening)+' · '+name)
       button.onclick=()=>{
+        mode('gone')
+        voice.dismissed=false
         toggle(item)
-        if(!muted && current){mode('small');arm()}
       }
       const title=document.createElement('span')
       title.textContent=title.title=name
@@ -414,7 +454,7 @@ export function createMusic({get,read,save,words}) {
   }
   function render(){
     const t=words()
-    const playing=current && !audio.paused
+    const playing=current && voice.playing && !audio.paused
     // Leave the private empty-library picker available. A deliberately
     // disabled battle soundtrack has no player, including after resume.
     const silentBattle=state==='play' && items.length>0 && !pool().some(item=>rating(item)>0)
@@ -431,7 +471,7 @@ export function createMusic({get,read,save,words}) {
     drawStars(get('cardStars'),current)
     get('skip').disabled=!pool().some(item=>rating(item)>0)
     if(silentBattle)mode('gone')
-    else if(!current)mode('empty')
+    else if(!current)mode(items.length?'gone':'empty')
     if(state==='library')library()
   }
 
@@ -447,6 +487,7 @@ export function createMusic({get,read,save,words}) {
     // request can grant a later download permission to start that track.
     pendingPlayback=item && !item.url && !muted?item:null
     if(!item){
+      if(scene==='battle' && !pool().some(t=>rating(t)>0))mixer.pause(voice)
       mixer.retire(voice)
       voice=mixer.channel()
       audio=voice.audio
@@ -458,6 +499,7 @@ export function createMusic({get,read,save,words}) {
     error=''
     const newTrack=item!==current||restart
     if(newTrack) {
+      if(!expanded())mode('gone')
       mixer.retire(voice)
       voice=mixer.channel()
       audio=voice.audio
@@ -467,17 +509,28 @@ export function createMusic({get,read,save,words}) {
     if(scene==='battle')lastBattle=item
     const selected=voice
     audio.onerror=()=>{if(selected.audio.error)playbackError(token,item)}
-    audio.onpause=render
-    // Buffer refills and fullscreen autoplay retries resume the same track.
-    // They must not renew the idle timer or bring a dismissed card back.
-    audio.onplaying=()=>{if(token===serial)render()}
+    // Both playing and a positive fade level are required. Consume the
+    // notification once so seeks and refills cannot undo a swipe.
+    selected.notify=()=>{
+      if(token!==serial || muted || !selected.playing || audio.paused ||
+        audio.ended || audio.readyState<2 || !mixer.audible(selected))return
+      selected.notify=null
+      if(!selected.dismissed && player.inert)announce()
+    }
+    audio.onvolumechange=()=>selected.notify?.()
+    audio.onpause=audio.onwaiting=()=>{selected.playing=false;render()}
+    audio.onplaying=()=>{
+      if(token!==serial)return
+      selected.playing=true
+      selected.notify?.()
+      render()
+    }
     audio.onended=()=>{if(token===serial&&!muted){failed.clear();next()}}
     audio.ontimeupdate=()=>{
       if(token!==serial||muted||audio.paused||audio.duration<=2)return
       if(audio.duration-audio.currentTime<=FADE_MS/1000){failed.clear();next()}
     }
     render()
-    if(newTrack)announce()
     if(muted || !item.url)return
     try {
       mixer.unlock()
@@ -564,7 +617,6 @@ export function createMusic({get,read,save,words}) {
     }else if(!current){error='excluded';render()}
   }
   function show(nextState){
-    const before=state
     state=nextState
     if(state!=='library')dismissHelp()
     if(state!=='play')mode('gone')
@@ -579,14 +631,15 @@ export function createMusic({get,read,save,words}) {
       failed.clear()
       if(items.length && (!current || !rating(current) || !pool().includes(current)))next()
     }
-    if(results() || (state==='play' && before!=='play'))announce()
     render()
   }
   if(!hosted){
     for(const track of soundtrack)add(track.url.startsWith('music/')?{...track,remote:track.url,url:''}:track)
     if(items.some(t=>t.remote)){
-      requestAnimationFrame(preload)
-      window.addEventListener('online',preload)
+      requestAnimationFrame(()=>{
+        window.addEventListener('online',preload)
+        preload()
+      })
     }
   }
   if(hosted){

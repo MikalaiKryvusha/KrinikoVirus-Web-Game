@@ -77,8 +77,7 @@
       bootError=bootWords.loadError
       bootStatus.textContent=bootWords.loading
       retry.textContent=bootWords.againRoom
-      await firstView
-      await skinReady
+      await Promise.all([firstView,skinReady,import('./music.js').then(m=>m.prepareTheme())])
       if(skin)skin.media='all'
       await import('./main.js')
       document.getElementById('stage').style.visibility='visible'
@@ -176,7 +175,7 @@
         </div>
       </section>
     </div>
-    <section id="player" hidden>
+    <section id="player" hidden inert>
       <button id="openPlayer" data-label="music"></button>
       <div id="musicCard" inert>
         <button id="vinyl"><span class="record"></span><span id="discMark"></span></button>
