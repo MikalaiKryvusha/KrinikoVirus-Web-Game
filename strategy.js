@@ -96,20 +96,5 @@ export function routePlan(options,{origin,level,risk,remaining,radius,cruise,lef
     const merit=first.score+future.value
     if(!best||merit>best.merit)best={merit,path:future.path}
   }
-  if(!best)return {path:[]}
-  const first=best.path[0]
-  // Hold a real population at home while a nearby stream can reach a
-  // second objective. The physics determines how many viruses follow.
-  const minimum=[Infinity,Infinity,Infinity,440,300,210,140][level-1]
-  if(mode!=='survival' && count>=minimum && !['hold','retreat'].includes(first.type)){
-    const home=options.find(o=>o.type==='site' && o.residents>=minimum/3 && o.danger<=0)
-    if(home){
-      const side=first!==home?home:options.filter(o=>o!==home && o.type!=='retreat' && o.type!=='hold' &&
-        o.score>.5-risk*.22 && o.danger<=o.eta && o.eta<remaining && gap(home.point,o.point)<radius*(level-1.6))
-        .sort((a,b)=>b.score-a.score)[0]
-      if(side && gap(side.point,first.point)>radius && gap(side.point,first.point)<radius*(level-1.6))
-        best.secondary=side.point
-    }
-  }
-  return best
+  return best??{path:[]}
 }

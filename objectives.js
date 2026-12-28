@@ -4,6 +4,12 @@ export const TICKS_PER_SECOND=60
 export const OBJECTIVE_TARGET=100
 export const DECAY_SECONDS=5
 export const ZONE_RADIUS=28
+// A capture takes half a second alone in the zone. A battle switches on and
+// off at different levels, so a stray contact never makes the zone flicker.
+// Five seconds without its team turn a zone white again.
+export const CLAIM_TICKS=TICKS_PER_SECOND/2
+export const VACANT_TICKS=5*TICKS_PER_SECOND
+const BATTLE_ON=18,BATTLE_OFF=6
 
 export function createObjective(mode,players,w,h){
   if(mode!=='ctf' && mode!=='domination')return null
@@ -12,7 +18,8 @@ export function createObjective(mode,players,w,h){
   if(mode==='ctf')return {
     ...shared,flag:{x:w/2,y:h/2,team:null,player:null},carrier:null
   }
-  return {...shared,points:[.35,.65].map((x,i)=>({name:i?'B':'A',x:x*w,y:h/2,team:null,contested:false}))}
+  return {...shared,points:[.35,.65].map((x,i)=>({name:i?'B':'A',x:x*w,y:h/2,team:null,contested:false,
+    claimant:null,claim:0,battle:0,vacant:0}))}
 }
 
 // Decide only after combat, hunger and any blast. An exact tie between
@@ -56,17 +63,30 @@ function dominate(m,o){
   for(const point of o.points){
     // Two allied colonies still count as a single claimant. A battle
     // interrupts income only for the zone in which it takes place.
-    let occupant=null
-    point.contested=false
+    let occupant=null,shared=false,guarded=false
     for(const u of m.units){
       if(!u.alive || (point.x-u.x)**2+(point.y-u.y)**2>ZONE_RADIUS**2)continue
       const team=m.players[u.team].team
-      if(occupant!==null && occupant!==team){point.contested=true;break}
+      if(occupant!==null && occupant!==team)shared=true
+      if(team===point.team)guarded=true
       occupant=team
     }
+    point.battle=Math.max(0,Math.min(CLAIM_TICKS,point.battle+(shared?1:-1)))
+    if(point.battle>=BATTLE_ON)point.contested=true
+    else if(point.battle<=BATTLE_OFF)point.contested=false
+    if(!shared && occupant!==null && occupant!==point.team){
+      if(point.claimant!==occupant){point.claimant=occupant;point.claim=0}
+      point.claim++
+    }else point.claim=Math.max(0,point.claim-1)
+    point.vacant=point.team===null||guarded?0:point.vacant+1
     if(point.contested)point.team=null
-    else if(occupant!==null)point.team=occupant
-    else if(point.team!==null && !m.players.some(p=>p.team===point.team && p.count))point.team=null
+    else if(point.claim>=CLAIM_TICKS){
+      point.team=point.claimant
+      point.claim=point.vacant=0
+    }else if(point.vacant>=VACANT_TICKS || point.team!==null && !m.players.some(p=>p.team===point.team && p.count)){
+      point.team=null
+      point.vacant=0
+    }
   }
 }
 
@@ -112,5 +132,7 @@ export function objectiveView(m){
   if(!o)return null
   const info={scores:{...o.scores},rates:{...o.rates},target:OBJECTIVE_TARGET}
   if(o.flag)return {...info,flag:{...o.flag}}
-  return {...info,points:o.points.map(p=>({...p}))}
+  // The seconds left on an empty zone are as public as its colour.
+  return {...info,points:o.points.map(({name,x,y,team,contested,vacant})=>({name,x,y,team,contested,
+    idle:Math.round(vacant/TICKS_PER_SECOND*10)/10}))}
 }

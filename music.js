@@ -21,7 +21,9 @@ export function sceneTracks(items,scene) {
   })
 }
 
-const FADE_MS=1000
+// One element cannot play two songs at once. Two halves replace a crossfade.
+const FADE_OUT_MS=500
+const FADE_IN_MS=700
 const MUSIC_TIMEOUT_MS=3*60*1000
 
 // Save each complete chunk even if the rest of the response stalls. A 206
@@ -68,7 +70,12 @@ async function fetchPart(item){
       progress()
     }
     if(item.received<=start)throw Error('Download made no progress')
-  }finally{clearTimeout(timer)}
+  }finally{
+    clearTimeout(timer)
+    // An aborted reader rejects before the browser closes its connection.
+    // Back off before handing the queue to another transfer.
+    if(controller.signal.aborted)await new Promise(resolve=>setTimeout(resolve,1000))
+  }
 }
 
 async function fetchRecording(item){
@@ -89,115 +96,83 @@ async function fetchRecording(item){
 
 const privateLibrary=()=>location.protocol!=='file:' && location.pathname==='/game'
 
-// The first recording is part of startup. Keep its partial buffer across
-// attempts, but never wait here for permission to play audio.
-export async function prepareTheme(){
-  const theme=soundtrack[0]
-  if(privateLibrary() || !theme?.url.startsWith('music/'))return
-  const item={...theme,remote:theme.url,priority:'high'}
-  let delay=1000
-  for(;;){
-    try{
-      theme.url=await fetchRecording(item)
-      return
-    }catch{
-      item.unavailable=true
-      await new Promise(resolve=>{
-        const resume=()=>{
-          clearTimeout(timer)
-          window.removeEventListener('online',resume)
-          resolve()
-        }
-        const timer=setTimeout(resume,delay)
-        window.addEventListener('online',resume)
-      })
-      delay=Math.min(30000,delay*2)
-    }
+// The loader and the serial queue share one transfer and its partial bytes.
+// The loader may stop waiting without cancelling or restarting the request.
+let menuTrack
+export function startTheme(menuVisible){
+  const first=soundtrack[0]
+  if(privateLibrary() || !first?.url.startsWith('music/'))return
+  if(!menuTrack){
+    menuTrack={...first,remote:first.url,url:'',priority:'high',menuVisible}
+    menuTrack.transfer=fetchRecording(menuTrack).catch(()=>null)
   }
+  return menuTrack.transfer
 }
 
-// Keep gain independent of the volume slider. A retired stream cannot
-// advance the playlist or report errors while its tail is fading out.
+// Cached 1.6.1 pages await this hook with no deadline of their own.
+export function prepareTheme(){startTheme()}
+
+// The game owns one audio element for its whole life. Browsers grant sound
+// to an element after a tap, so a second one could stay silent. A change of
+// track fades this element out, swaps the recording and fades it back in.
+// [NOT-TESTED]
 function musicMixer(){
-  const tails=new Set()
-  let context=null,master=1
-  function apply(channel){
-    const value=channel.level*master
-    if(channel.gain)channel.gain.gain.value=value
-    else channel.audio.volume=value
-    if(value>0)channel.notify?.()
+  const audio=new Audio()
+  audio.preload='none'
+  let level=0,master=1,timer=null,settle=null
+  let context=null,gain=null
+  const mixer={audio,onaudible:null}
+  function apply(){
+    const value=level*master
+    if(gain)gain.gain.value=value
+    else audio.volume=value
+    if(value>0)mixer.onaudible?.()
   }
-  function channel(){
-    const audio=new Audio()
-    audio.preload='none'
-    const voice={audio,level:0,timer:null}
-    // Some mobile browsers leave media volume fixed at one. Use the
-    // Web Audio gain stage there, keeping playback on the media element.
-    audio.volume=0
-    if(audio.volume!==0 && window.AudioContext){
-      try{
-        context??=new AudioContext()
-        voice.gain=context.createGain()
-        voice.source=context.createMediaElementSource(audio)
-        voice.source.connect(voice.gain).connect(context.destination)
-        context.onstatechange=()=>voice.notify?.()
-      }catch{voice.gain=null}
-    }
-    apply(voice)
-    return voice
+  // Some mobile browsers leave media volume fixed at one. Use the
+  // Web Audio gain stage there, keeping playback on the media element.
+  audio.volume=0
+  if(audio.volume!==0 && window.AudioContext){
+    try{
+      context=new AudioContext()
+      gain=context.createGain()
+      context.createMediaElementSource(audio).connect(gain).connect(context.destination)
+      context.onstatechange=()=>mixer.onaudible?.()
+    }catch{gain=null}
   }
-  function stop(voice){
-    clearInterval(voice.timer)
-    voice.audio.pause()
-    voice.source?.disconnect()
-    voice.gain?.disconnect()
-    tails.delete(voice)
-  }
-  function fade(voice,target,ms=FADE_MS){
-    clearInterval(voice.timer)
-    const from=voice.level, start=performance.now()
-    const tick=()=>{
-      const progress=Math.min(1,(performance.now()-start)/ms)
-      voice.level=from+(target-from)*progress
-      apply(voice)
-      if(progress>=1){
-        clearInterval(voice.timer)
-        if(!target)stop(voice)
+  apply()
+  // Resolve early when another fade takes over. Callers check their token.
+  function fade(target,ms){
+    clearInterval(timer)
+    settle?.()
+    const from=level,start=performance.now(),span=ms*Math.abs(target-from)
+    return new Promise(resolve=>{
+      settle=resolve
+      const tick=()=>{
+        const progress=span?Math.min(1,(performance.now()-start)/span):1
+        level=from+(target-from)*progress
+        apply()
+        if(progress<1)return
+        clearInterval(timer)
+        resolve()
       }
-    }
-    voice.timer=setInterval(tick,20)
+      timer=setInterval(tick,20)
+      tick()
+    })
   }
-  function retire(voice){
-    const a=voice.audio
-    voice.notify=null
-    a.onpause=a.onplaying=a.onwaiting=a.onvolumechange=a.onerror=a.onended=a.ontimeupdate=null
-    if(a.paused||!voice.level)return stop(voice)
-    tails.add(voice)
-    const left=(a.duration-a.currentTime)*1000
-    fade(voice,0,left>0?Math.min(left,FADE_MS):FADE_MS)
+  function silence(){
+    clearInterval(timer)
+    settle?.()
+    audio.pause()
+    level=0
+    apply()
   }
-  return {
-    channel,retire,
-    audible(voice){
-      return voice.level*master>0 && !voice.audio.muted &&
-        (voice.gain?context.state==='running':voice.audio.volume>0)
-    },
+  return Object.assign(mixer,{
+    fade,silence,
+    playing:()=>!audio.paused && !audio.ended && level>0,
+    audible:()=>level*master>0 && !audio.muted && (gain?context.state==='running':audio.volume>0),
     unlock(){if(context && context.state!=='running')context.resume().catch(()=>{})},
-    start(voice){fade(voice,1)},
-    pause(voice){
-      for(const tail of tails)stop(tail)
-      clearInterval(voice.timer)
-      voice.audio.pause()
-      voice.level=0
-      apply(voice)
-    },
-    volume(voice,value){
-      master=value
-      for(const tail of tails)apply(tail)
-      if(!voice.audio.src)voice.level=1
-      apply(voice)
-    }
-  }
+    volume(value){master=value;apply()}
+  })
 }
 export function displayTitle(item){
   return item.title.replaceAll('_',' ').replace(/(^| )([a-z])/g,(_,space,letter)=>space+letter.toUpperCase())
@@ -223,8 +198,10 @@ export function createMusic({get,read,save,words}) {
   },true)
   const hosted=privateLibrary()
   get('uploadLink').hidden=!hosted
-  const mixer=musicMixer()
-  let voice=mixer.channel(),audio=voice.audio
+  const mixer=musicMixer(),{audio}=mixer
+  // One selection per playback request. The element may still be fading out
+  // the previous recording, so keep track of what is loaded separately.
+  let voice={playing:false,dismissed:false},loaded=null,live=0
   const items=[], ratings=new Map(), failed=new Set()
   let fetching=null,pendingPlayback=null,retryTimer,retryDelay=3000
   let current=null, state='home',compactTimer,hideTimer,serial=0
@@ -252,12 +229,13 @@ export function createMusic({get,read,save,words}) {
     const pending=items.filter(t=>t.remote && !t.url)
     while(pending.length){
       // Prioritise a manual choice or a new scene after the current transfer.
-      const index=pending.indexOf(current)
+      const index=pending[0].transfer?0:pending.indexOf(current)
       const [item]=pending.splice(index<0?0:index,1)
       fetching=item
       try{
-        item.url=await fetchRecording(item)
-        item.unavailable=false
+        item.url=await (item.transfer??fetchRecording(item))
+        item.transfer=null
+        item.unavailable=!item.url
       }catch{
         // Continue through the remaining tracks. Retry missing ones later.
         item.unavailable=true
@@ -294,7 +272,7 @@ export function createMusic({get,read,save,words}) {
     save('musicPaused',value?'yes':'no')
   }
   function setVolume(){
-    mixer.volume(voice,Number(volume.value)/100)
+    mixer.volume(Number(volume.value)/100)
     get('musicPercent').textContent=volume.value+'%'
     volume.style.setProperty('--progress',volume.value+'%')
   }
@@ -470,6 +448,7 @@ export function createMusic({get,read,save,words}) {
     get('vinyl').setAttribute('aria-label',get('vinyl').title)
     drawStars(get('cardStars'),current)
     get('skip').disabled=!pool().some(item=>rating(item)>0)
+    syncLoop()
     if(silentBattle)mode('gone')
     else if(!current)mode(items.length?'gone':'empty')
     if(state==='library')library()
@@ -480,63 +459,73 @@ export function createMusic({get,read,save,words}) {
     failed.add(item.id)
     next()
   }
+  // Events of a recording on its way out must not touch the new selection.
+  const currentLive=()=>live===serial && loaded===current
+  // Playing and a positive level are both required. Consume the notice
+  // once, so seeks, refills and repeats cannot undo a swipe.
+  mixer.onaudible=()=>{
+    if(voice.announced || !currentLive() || muted || !voice.playing || audio.paused ||
+      audio.ended || audio.readyState<2 || !mixer.audible())return
+    voice.announced=true
+    if(!voice.dismissed && player.inert)announce()
+  }
+  audio.onvolumechange=()=>mixer.onaudible()
+  audio.onpause=audio.onwaiting=()=>{if(currentLive()){voice.playing=false;render()}}
+  audio.onplaying=()=>{
+    if(!currentLive())return
+    voice.playing=true
+    mixer.onaudible()
+    render()
+  }
+  audio.onerror=()=>{if(audio.error && currentLive())playbackError(live,loaded)}
+  audio.onended=()=>{if(currentLive() && !muted){failed.clear();next()}}
+  audio.ontimeupdate=()=>{
+    if(!currentLive()||muted||audio.paused||audio.loop||audio.duration<=2)return
+    if(audio.duration-audio.currentTime<=FADE_OUT_MS/1000){failed.clear();next()}
+  }
+  // A scene with a single eligible track repeats it without a new request.
+  function syncLoop(){
+    const choices=pool().filter(t=>rating(t)>0 && !failed.has(t.id))
+    audio.loop=scene!=='library' && choices.length===1 && choices[0]===loaded
+  }
   async function play(item,restart=false) {
     const token=++serial
     blocked=false
     // Displaying an excluded track lets the user rate it. Only a playback
     // request can grant a later download permission to start that track.
     pendingPlayback=item && !item.url && !muted?item:null
-    if(!item){
-      if(scene==='battle' && !pool().some(t=>rating(t)>0))mixer.pause(voice)
-      mixer.retire(voice)
-      voice=mixer.channel()
-      audio=voice.audio
-      current=null
-      error=failed.size?'retryAudio':'excluded'
-      render()
-      return
+    error=item?'':failed.size?'retryAudio':'excluded'
+    if(item!==current||restart){
+      if(item && !expanded())mode('gone')
+      voice={playing:false,dismissed:false}
     }
-    error=''
-    const newTrack=item!==current||restart
-    if(newTrack) {
-      if(!expanded())mode('gone')
-      mixer.retire(voice)
-      voice=mixer.channel()
-      audio=voice.audio
-      current=item
-    }
-    if(item.url && !audio.src)audio.src=item.url
-    if(scene==='battle')lastBattle=item
-    const selected=voice
-    audio.onerror=()=>{if(selected.audio.error)playbackError(token,item)}
-    // Both playing and a positive fade level are required. Consume the
-    // notification once so seeks and refills cannot undo a swipe.
-    selected.notify=()=>{
-      if(token!==serial || muted || !selected.playing || audio.paused ||
-        audio.ended || audio.readyState<2 || !mixer.audible(selected))return
-      selected.notify=null
-      if(!selected.dismissed && player.inert)announce()
-    }
-    audio.onvolumechange=()=>selected.notify?.()
-    audio.onpause=audio.onwaiting=()=>{selected.playing=false;render()}
-    audio.onplaying=()=>{
-      if(token!==serial)return
-      selected.playing=true
-      selected.notify?.()
-      render()
-    }
-    audio.onended=()=>{if(token===serial&&!muted){failed.clear();next()}}
-    audio.ontimeupdate=()=>{
-      if(token!==serial||muted||audio.paused||audio.duration<=2)return
-      if(audio.duration-audio.currentTime<=FADE_MS/1000){failed.clear();next()}
-    }
+    current=item??null
+    if(item && scene==='battle')lastBattle=item
     render()
-    if(muted || !item.url)return
+    // A battle with every track disabled falls silent at once.
+    if(!item && scene==='battle' && !pool().some(t=>rating(t)>0))mixer.silence()
+    // Skip the wait when nothing is audible. The first play() must stay
+    // inside the user gesture that allowed it.
+    if((loaded!==item||restart) && mixer.playing()){
+      await mixer.fade(0,FADE_OUT_MS)
+      if(serial!==token)return
+    }
+    if(!item || muted || !item.url){mixer.silence();return}
+    if(loaded!==item || audio.error){
+      mixer.silence()
+      loaded=item
+      audio.src=item.url
+    }else if(restart){
+      mixer.silence()
+      audio.currentTime=0
+    }
+    live=token
+    syncLoop()
     try {
       mixer.unlock()
       await audio.play()
       if(serial!==token)return
-      mixer.start(selected)
+      mixer.fade(1,FADE_IN_MS)
       render()
     } catch(e) {
       if(serial!==token)return
@@ -549,7 +538,8 @@ export function createMusic({get,read,save,words}) {
     if(requested(item)){
       serial++
       setPaused(true)
-      mixer.pause(voice)
+      mixer.silence()
+      voice.playing=false
       render()
     }else{
       failed.clear()
@@ -634,12 +624,17 @@ export function createMusic({get,read,save,words}) {
     render()
   }
   if(!hosted){
-    for(const track of soundtrack)add(track.url.startsWith('music/')?{...track,remote:track.url,url:''}:track)
+    for(const track of soundtrack){
+      if(track===soundtrack[0] && menuTrack)add(menuTrack)
+      else add(track.url.startsWith('music/')?{...track,remote:track.url,url:''}:track)
+    }
     if(items.some(t=>t.remote)){
-      requestAnimationFrame(()=>{
+      const startQueue=()=>{
         window.addEventListener('online',preload)
         preload()
-      })
+      }
+      if(menuTrack?.menuVisible)menuTrack.menuVisible.then(startQueue)
+      else requestAnimationFrame(startQueue)
     }
   }
   if(hosted){

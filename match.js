@@ -55,12 +55,22 @@ export function nearest(p, points) {
   return best
 }
 
+// The score covers the top centre of the map on every screen. Growth sites
+// and pickups stay clear of it, with room for a flag planted on them. World
+// units keep the rule identical for both sides of a room.
+// [NOT-TESTED]
+export const SCORE_DEPTH=140
+const SCORE_HALF_WIDTH=.32
+export const underScore=(m,p)=>p.y<SCORE_DEPTH && Math.abs(p.x/m.w-.5)<SCORE_HALF_WIDTH
+
 function placeSite(m) {
   const random=m.siteRandom
   let p
   for (let i = 0; i < 80; i++) {
     const margin = m.ticks === FIRST_SITE ? m.w*.36 : 95
-    p = { x: margin + random() * (m.w - 2*margin), y: 95 + random() * (m.h - 190) }
+    const spot = { x: margin + random() * (m.w - 2*margin), y: 95 + random() * (m.h - 190) }
+    if (underScore(m,spot)) continue
+    p = spot
     if (m.sites.every(q => dist2(p,q) > 280 ** 2)) break
   }
   m.sites.push({ ...p, life: SITE_MIN_LIFE + random() * (SITE_MAX_LIFE-SITE_MIN_LIFE) })
@@ -219,6 +229,24 @@ export function outcome(m) {
 // Assign the same random intervals to equal arrangements, even after moving a flag.
 const spatialOrder=(a,b)=>a.x-b.x || a.y-b.y
 
+// Two poles never share a spot. Computer players all aim at the centre of
+// a site, so a later flag stands right beside the first one. Integer offsets
+// give every browser the same result during a replay.
+// [NOT-TESTED]
+const POLE_GAP=5
+export const POLE_SHIFT=3*POLE_GAP
+const beside=[1,2,3].flatMap(ring=>[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]
+  .map(([x,y])=>[x*ring*POLE_GAP,y*ring*POLE_GAP]))
+function freeSpot(m,p,source){
+  const taken=q=>m.players.some(o=>o.flags.some(f=>f!==source && dist2(f,q)<POLE_GAP**2))
+  if(!taken(p))return p
+  for(const [dx,dy] of beside){
+    const q={x:p.x+dx,y:p.y+dy}
+    if(q.x>=0 && q.y>=0 && q.x<=m.w && q.y<=m.h && !taken(q))return q
+  }
+  return p
+}
+
 export function flag(m, team, p, reach = 25) {
   const player = m.players[team]
   if (!player || !player.count || m.winner !== null || !(p.x >= 0 && p.y >= 0 && p.x <= m.w && p.y <= m.h)) return 'invalid'
@@ -229,7 +257,8 @@ export function flag(m, team, p, reach = 25) {
     return 'remove'
   }
   if (flags.length >= MAX_FLAGS) return 'limit'
-  flags.push({x:p.x,y:p.y})
+  const spot=freeSpot(m,p)
+  flags.push({x:spot.x,y:spot.y})
   flags.sort(spatialOrder)
   return 'add'
 }
@@ -246,8 +275,9 @@ export function moveFlag(m,team,source,end) {
   const flags=m.players[team]?.flags
   if(m.winner!==null || !m.players[team]?.count || !flags?.includes(source) || !end ||
     !validFlagMove(m,flags,source,end))return false
-  source.x=end.x
-  source.y=end.y
+  const spot=freeSpot(m,end,source)
+  source.x=spot.x
+  source.y=spot.y
   flags.sort(spatialOrder)
   return true
 }
@@ -263,17 +293,17 @@ function botTurn(m,player) {
     RADIUS,CRUISE,player.id,STEP,plan)
   player.plan=plan
   if(target){
-    // Flag order is spatial. Reuse the pole nearest the primary goal,
-    // release any obsolete secondary pole and move only via player commands.
-    const old=nearest(target,player.flags)
-    const other=player.flags.find(f=>f!==old)
-    if(other && !plan.secondary)flag(m,player.id,other,0)
-    if(old)moveFlag(m,player.id,old,target)
-    else flag(m,player.id,target)
-    if(plan.secondary){
-      if(other)moveFlag(m,player.id,other,plan.secondary)
-      else flag(m,player.id,plan.secondary)
+    // Reuse the nearest pole for each goal, release the rest and only then
+    // plant what is missing. Every change is an ordinary player command.
+    const spare=player.flags.slice(),moves=[],missing=[]
+    for(const goal of [target,...(plan.extra??[])]){
+      const old=nearest(goal,spare)
+      if(old){spare.splice(spare.indexOf(old),1);moves.push([old,goal])}
+      else missing.push(goal)
     }
+    for(const old of spare)flag(m,player.id,old,0)
+    for(const [old,goal] of moves)moveFlag(m,player.id,old,goal)
+    for(const goal of missing)flag(m,player.id,goal)
   }
   // The least attentive player pauses to watch after every other order.
   const distracted=player.level===1 && player.turns%2===1
@@ -427,7 +457,7 @@ function placeBoost(m){
   const reach=CRUISE*PICKUP_LIFE, clearance=RADIUS+PICKUP_RADIUS
   for(let attempt=0;attempt<48;attempt++){
     const point={x:m.w*(.08+.84*b.random()),y:m.h*(.2+.7*b.random())}
-    if(m.sites.some(s=>dist2(s,point)<clearance**2))continue
+    if(underScore(m,point) || m.sites.some(s=>dist2(s,point)<clearance**2))continue
     let first=0, contested=false,blocked=false
     for(const u of m.units){
       if(!u.alive)continue

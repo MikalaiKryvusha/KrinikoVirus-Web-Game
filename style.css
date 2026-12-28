@@ -524,6 +524,28 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
   background:#041420b8;border-radius:12px
 }
 .hudTeam:has(.teamMeter) {min-width:84px}
+/* Survival. Past the limit the size of the colony glows red. The light
+   follows the digits themselves, so it is always centred. A small stop sign
+   stands right after the time. Fixed slots keep the score from shifting. */
+#hud .casualties:has(.runTime)>span:first-of-type {width:3ch}
+#hud .count .runTime {display:flex;align-items:center;gap:3px;width:calc(3ch + 12px);grid-column:1/-1}
+#hud .runTime .tallyPoints {width:auto}
+#hud .count .overgrown {width:9px;height:9px;flex:none;fill:#f4576e;stroke:none;opacity:0;transition:opacity .5s ease}
+#hud .overgrown path:last-child {stroke:#fff3f4;stroke-width:2;stroke-linecap:round}
+#hud .count.tooMany .overgrown {opacity:.92}
+#hud .count.tooMany b span {animation:tooMany 2.8s ease-in-out infinite}
+@keyframes tooMany {
+  0%,100% {text-shadow:0 1px 2px #1a0008,0 0 6px #ff3d5c80,0 0 14px #ff3d5c4d,0 0 28px #ff3d5c26}
+  50% {text-shadow:0 1px 2px #1a0008,0 0 6px #ff3d5c,0 0 15px #ff3d5ce6,0 0 32px #ff3d5cb3}
+}
+/* The dark plate would cut the light off. It melts away with the warning. */
+.hudTeam:has(.tooMany) {background-color:#04142000}
+@media(prefers-reduced-motion:reduce) {
+  #hud .count.tooMany b span {animation:none;text-shadow:0 1px 2px #1a0008,0 0 6px #ff3d5ccc,0 0 15px #ff3d5c99,0 0 30px #ff3d5c66}
+}
+/* The game stays visible under the score. The whole block fades at once. */
+.hudTeam,#clock,#boostList ul {transition:opacity .35s ease,background-color .6s ease}
+:is(.hudTeam,#clock,#boostList ul).veiled {opacity:.48}
 .teamMeter {
   display:grid;grid-template-columns:minmax(0,1fr) 3ch 2ch;align-items:center;
   position:absolute;left:7px;right:5px;top:calc(100% + 2px);gap:3px;
@@ -534,6 +556,8 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 .teamMeter em {transform-origin:left;background:var(--unit)}
 .teamMeter strong {color:#eefaff;text-align:right}
 .teamMeter small {font-size:10px;text-align:center;color:#ffdd8f}
+#hud[data-mode=ctf] .teamMeter strong {color:var(--gold)}
+.teamMeter small svg {display:block;width:10px;height:12px;margin:auto;fill:#fff;stroke:#fff;stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round}
 @container(max-width:1160px) {
   #hud:is([data-seats="3"],[data-seats="4"]) .casualties {display:grid;grid-template-columns:10px 5.2ch;gap:1px 3px}
   #hud .tallyPoints {grid-column:1/-1}
@@ -545,19 +569,6 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 }
 @container(max-width:540px){
   #hud:is([data-teams="3"],[data-teams="4"]) .hudTeam:has(.teamMeter) {min-width:70px}
-}
-/* The expanded player may cover the HUD. Reserve the middle for the
-   counters while the compact track card is visible. */
-@container(max-width:815px) {
-  #hud:not([hidden],[inert]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 355px),390px)}
-  #hud:not([hidden],[inert]) ~ #player[data-size=small] .playerRow {display:none}
-}
-@container(max-width:1100px) {
-  #hud:not([hidden],[inert]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 600px),390px)}
-  #hud:not([hidden],[inert]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] .playerRow {display:none}
-}
-@container(max-width:960px) {
-  #hud:not([hidden],[inert]):is([data-seats="3"],[data-seats="4"]) ~ #player[data-size=small] {width:clamp(99px,calc(88cqw - 480px),390px)}
 }
 #modeBack {margin:10px auto 0}
 /* Six paired cards plus Hunt across the last row on a landscape phone. */

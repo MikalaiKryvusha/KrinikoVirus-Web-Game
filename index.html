@@ -41,9 +41,10 @@
     }
     const firstView=new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
     performance.mark('boot-visible')
+    const themeDeadline=new Promise(resolve=>setTimeout(resolve,3000))
   </script>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css" media="print" id="skin">
+  <link rel="stylesheet" href="style.css?v=1.7.0" media="print" id="skin">
   <script>
     const skin=document.getElementById('skin')
     const skinReady=skin?.sheet||!skin ? Promise.resolve() : new Promise((ok,fail)=>{
@@ -52,23 +53,49 @@
     })
     skinReady.catch(bootFailure)
   </script>
-  <link rel="modulepreload" href="main.js">
-  <link rel="modulepreload" href="version.js">
-  <link rel="modulepreload" href="match.js">
-  <link rel="modulepreload" href="objectives.js">
-  <link rel="modulepreload" href="music.js">
-  <link rel="modulepreload" href="text.js">
-  <link rel="modulepreload" href="world.js">
-  <link rel="modulepreload" href="east.js">
-  <link rel="modulepreload" href="paint.js">
-  <link rel="modulepreload" href="boostart.js">
-  <link rel="modulepreload" href="soundtrack.js">
-  <link rel="modulepreload" href="ai.js">
-  <link rel="modulepreload" href="boostrules.js">
-  <link rel="modulepreload" href="lobby.js">
-  <link rel="modulepreload" href="network.js">
+  <script type="importmap">
+    {"imports":{
+      "./main.js":"./main.js?v=1.7.0",
+      "./version.js":"./version.js?v=1.7.0",
+      "./match.js":"./match.js?v=1.7.0",
+      "./objectives.js":"./objectives.js?v=1.7.0",
+      "./music.js":"./music.js?v=1.7.0",
+      "./text.js":"./text.js?v=1.7.0",
+      "./world.js":"./world.js?v=1.7.0",
+      "./east.js":"./east.js?v=1.7.0",
+      "./paint.js":"./paint.js?v=1.7.0",
+      "./boostart.js":"./boostart.js?v=1.7.0",
+      "./soundtrack.js":"./soundtrack.js?v=1.7.0",
+      "./ai.js":"./ai.js?v=1.7.0",
+      "./strategy.js":"./strategy.js?v=1.7.0",
+      "./boostrules.js":"./boostrules.js?v=1.7.0",
+      "./lobby.js":"./lobby.js?v=1.7.0",
+      "./network.js":"./network.js?v=1.7.0"
+    }}
+  </script>
+  <link rel="modulepreload" href="main.js?v=1.7.0">
+  <link rel="modulepreload" href="version.js?v=1.7.0">
+  <link rel="modulepreload" href="match.js?v=1.7.0">
+  <link rel="modulepreload" href="objectives.js?v=1.7.0">
+  <link rel="modulepreload" href="music.js?v=1.7.0">
+  <link rel="modulepreload" href="text.js?v=1.7.0">
+  <link rel="modulepreload" href="world.js?v=1.7.0">
+  <link rel="modulepreload" href="east.js?v=1.7.0">
+  <link rel="modulepreload" href="paint.js?v=1.7.0">
+  <link rel="modulepreload" href="boostart.js?v=1.7.0">
+  <link rel="modulepreload" href="soundtrack.js?v=1.7.0">
+  <link rel="modulepreload" href="ai.js?v=1.7.0">
+  <link rel="modulepreload" href="strategy.js?v=1.7.0">
+  <link rel="modulepreload" href="boostrules.js?v=1.7.0">
+  <link rel="modulepreload" href="lobby.js?v=1.7.0">
+  <link rel="modulepreload" href="network.js?v=1.7.0">
   <script type="module">
     try {
+      let showMenu
+      const menuVisible=new Promise(resolve=>{showMenu=resolve})
+      let themeReady
+      const musicSetup=import('./music.js').then(m=>{themeReady=m.startTheme?.(menuVisible)})
+      musicSetup.catch(bootFailure)
       const catalogue=await import('./text.js')
       const bootLocale=catalogue.language(bootLanguage,[bootSaved,...(navigator.languages || [navigator.language])])
       const bootWords=catalogue.strings[bootLocale]
@@ -77,12 +104,14 @@
       bootError=bootWords.loadError
       bootStatus.textContent=bootWords.loading
       retry.textContent=bootWords.againRoom
-      await Promise.all([firstView,skinReady,import('./music.js').then(m=>m.prepareTheme())])
+      await Promise.all([firstView,skinReady,musicSetup])
       if(skin)skin.media='all'
       await import('./main.js')
+      await Promise.race([themeReady,themeDeadline])
       document.getElementById('stage').style.visibility='visible'
       document.getElementById('boot').remove()
       performance.mark('menu-ready')
+      showMenu()
     } catch(error) {
       bootFailure()
       console.error(error)

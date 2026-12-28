@@ -1,10 +1,10 @@
-import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS } from './match.js'
+import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT } from './match.js'
 import { WAVE_RADIUS } from './boostrules.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS } from './objectives.js'
 
 const colors = palette
-function paintBoost(c,m,time){
+function paintBoost(c,m,time,width){
   const {item,effects}=m.boosts
   for(const active of effects.flatMap(Object.values)){
     const age=(m.ticks-active.from)*STEP
@@ -23,7 +23,7 @@ function paintBoost(c,m,time){
     }
   }
   if(!item)return
-  const size=Math.max(46,24*m.w/c.canvas.clientWidth)
+  const size=Math.max(46,24*m.w/width)
   drawBoost(c,item.kind,item.x,item.y,size,time,true,(item.until-m.ticks)*STEP)
 }
 const shades = ['#006b82','#922049','#2448ab','#af4f14','#8031b3','#3d843a','#736344','#8e266b']
@@ -45,10 +45,10 @@ function layer(w,h=w) {
   return el
 }
 
-// Synthesize the liquid texture once per size. The match does no shader readback.
-function liquid() {
-  const el=layer(800,600)
-  const gl=el.getContext('webgl2',{alpha:false, antialias:false})
+// Run one fragment shader over a whole canvas and keep the picture.
+function runShader(width,height,body,alpha=false){
+  const el=layer(width,height)
+  const gl=el.getContext('webgl2',{alpha, antialias:false})
   if (!gl) return null
   const p=gl.createProgram()
   for (const [type,src] of [[gl.VERTEX_SHADER,`#version 300 es
@@ -58,7 +58,32 @@ function liquid() {
     }`],[gl.FRAGMENT_SHADER,`#version 300 es
     precision highp float;
     out vec4 pixel;
-    float hash(vec2 p) { return fract(sin(dot(p,vec2(21.3,71.9)))*4342.73); }
+    ${body}`]]) {
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,src)
+    gl.compileShader(shader)
+    gl.attachShader(p,shader)
+  }
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p,gl.LINK_STATUS)) return null
+  gl.useProgram(p)
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  const copy=layer(el.width,el.height)
+  copy.getContext('2d').drawImage(el,0,0)
+  // Browsers allow few live contexts. The picture no longer needs this one.
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return copy
+}
+// Synthesize the liquid texture once per size. The match does no shader readback.
+const liquid=()=>runShader(800,600,`
+    // Exact integer arithmetic. A sine hash rounds differently on some
+    // mobile GPUs and tears the clouds along straight lines. See bug 49.
+    float hash(vec2 p) {
+      uvec2 q=uvec2(ivec2(floor(p)))*uvec2(1597334677u,3812015801u);
+      uint n=(q.x^q.y)*1597334677u;
+      n=(n^(n>>16))*2246822519u;
+      return float(n>>8)/16777215.;
+    }
     float noise(vec2 p) {
       vec2 i=floor(p), u=fract(p);
       u=u*u*(3.-2.*u);
@@ -75,23 +100,37 @@ function liquid() {
       float n=fbm(4.*p+fbm(6.*p));
       vec3 tint=mix(vec3(.01,.29,.34),vec3(.18,.05,.28),smoothstep(.05,1.,p.x*.7+p.y*.3));
       pixel=vec4(vec3(.008,.025,.065)+tint*n*n+.012*hash(gl_FragCoord.xy),1.);
-    }`]]) {
-    const shader=gl.createShader(type)
-    gl.shaderSource(shader,src)
-    gl.compileShader(shader)
-    gl.attachShader(p,shader)
-  }
-  gl.linkProgram(p)
-  if (!gl.getProgramParameter(p,gl.LINK_STATUS)) return null
-  gl.useProgram(p)
-  gl.drawArrays(gl.TRIANGLES,0,3)
-  const copy=layer(el.width,el.height)
-  copy.getContext('2d').drawImage(el,0,0)
-  return copy
+    }`)
+// Render one loop of the golden aura in a single pass, one cell per frame.
+// The match then blends two neighbouring cells and runs no shader itself.
+// Whole numbers of waves around the circle and per loop leave no seam.
+const AURA={cell:160,columns:8,rows:6,seconds:16}
+function auraSheet(){
+  const {cell,columns,rows}=AURA
+  return runShader(cell*columns,cell*rows,`
+    const float TAU=6.2831853;
+    void main(){
+      vec2 at=gl_FragCoord.xy/float(${cell}), id=floor(at), p=(at-id)*2.-1.;
+      // WebGL counts rows from the bottom, the 2D canvas from the top.
+      float t=(id.x+float(${columns})*(float(${rows})-1.-id.y))/float(${columns*rows})*TAU;
+      float r=length(p), a=atan(p.y,p.x);
+      // A gentle light. Two families of broad beams melt into a wide haze,
+      // with no hard edge, spark or bright core.
+      float beam=.5+.5*sin(5.*a+t+.5*sin(2.*a-t));
+      float soft=.5+.5*sin(8.*a-t+1.7);
+      float rays=beam*(.6+.4*soft);
+      float breath=1.+.07*sin(t+2.*a);
+      float fade=1.-smoothstep(0.,.98,r);
+      float light=(.62*rays*exp(-2.3*r*r*breath)+.4*exp(-4.6*r*r))*fade;
+      vec3 tint=mix(vec3(1.,.84,.48),vec3(1.,.68,.22),smoothstep(0.,.8,r));
+      float alpha=.86*light;
+      pixel=vec4(tint*alpha,alpha);
+    }`,true)
 }
-let texture
+let texture,aura
 export function prepareTexture(){
   texture=liquid()
+  aura=auraSheet()
   return Boolean(texture)
 }
 
@@ -241,6 +280,15 @@ export function paintMenu(c,scene,time){
   c.restore()
 }
 
+// A match keeps the shape it started with, while a rotation, the browser
+// bars or fullscreen can reshape the screen. Fit the whole field at one
+// scale and centre it. Drawing and hit testing share this layout.
+// [NOT-TESTED]
+export function fitField(m,width,height){
+  const scale=Math.min(width/m.w,height/m.h)
+  return {scale,x:(width-m.w*scale)/2,y:(height-m.h*scale)/2,width:m.w*scale,height:m.h*scale}
+}
+
 const objectiveScale=(m,width)=>Math.max(1,m.w/Math.max(1,width)*.64)
 const quietObjectives=matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -256,11 +304,102 @@ export function flagGeometry(p,m,width,height) {
       if(Math.hypot(p.x-point.x,p.y-point.y)<r+15)y=Math.min(y,point.y-r+4)
     }
   }
-  return {x:p.x,y:Math.max(y,minY),side:p.x>m.w-36?-1:1}
+  // Beside the left or right rim the cloth can only look inward.
+  const edge=p.x>m.w-36?-1:p.x<36?1:0
+  return {x:p.x,y:Math.max(y,minY),side:edge||1,edge}
 }
 
-function marker(c,q,t,clock) {
-  const col=colors[t]
+// Cosmetic state of every visible flag. Each cloth has its own cadence, so
+// stacked flags peek out from behind one another. A flag above others turns
+// slightly transparent, a flag with nothing beneath it stays opaque.
+// Room replays recreate the flag objects, so match by owner and place too.
+// [NOT-TESTED]
+const COVER_ALPHA=[1,.7,.58,.48]
+const COVER_FADE_MS=280
+const TURN_MS=260
+// A pole this far from its last place counts as planted anew.
+const REPLANT=30
+let banners=[],bannersAt=0
+// A flag planted right beside others looks to the less crowded side. Flags
+// that already stand keep their direction, the newcomer adapts to them.
+function chooseSide(f,standing,current){
+  if(f.edge)return f.edge
+  const near=standing.filter(o=>o!==f && Math.abs(o.x-f.x)<20 && Math.abs(o.y-f.y)<26)
+  const crowd=side=>near.filter(o=>o.banner.side===side).length
+  return crowd(current)>crowd(-current)?-current:current
+}
+// Hit testing asks for the direction in which the cloth was drawn.
+export const flagSide=source=>banners.find(b=>b.source===source)?.side
+function trackBanners(shown){
+  const now=performance.now()
+  const change=Math.min(100,now-bannersAt)/COVER_FADE_MS
+  bannersAt=now
+  const spare=new Set(banners)
+  const claim=b=>{if(b)spare.delete(b);return b}
+  for(const f of shown)f.banner=claim(banners.find(b=>b.source===f.source && spare.has(b)))
+  for(const f of shown)f.banner??=claim(banners.find(b=>spare.has(b) && b.owner===f.owner && Math.hypot(b.x-f.x,b.y-f.y)<REPLANT))
+  const planted=f=>f.banner && !f.held && !f.banner.held && Math.hypot(f.banner.x-f.x,f.banner.y-f.y)<REPLANT
+  const standing=shown.filter(planted)
+  for(const f of standing)if(f.edge)f.banner.side=f.edge
+  for(const [i,f] of shown.entries()){
+    const vary=spread=>1-spread+2*spread*Math.random()
+    const b=f.banner??={alpha:1,rate:2.15*vary(.16),ripple:5*vary(.16),sway:3.5*vary(.14),phase:Math.random()*2*Math.PI,side:0,facing:0}
+    if(!standing.includes(f)){
+      // A lifted flag keeps its direction until it is set down.
+      b.side=f.held?f.edge||b.side||1:chooseSide(f,standing,b.side||1)
+      if(!f.held)standing.push(f)
+    }
+    // Swing the cloth round its pole instead of flipping it.
+    b.facing=quietObjectives.matches||!b.facing?b.side:
+      Math.max(-1,Math.min(1,b.facing+Math.sign(b.side-b.facing)*Math.min(Math.abs(b.side-b.facing),2*change*COVER_FADE_MS/TURN_MS)))
+    f.side=b.side
+    Object.assign(b,{source:f.source,owner:f.owner,x:f.x,y:f.y,held:f.held})
+  }
+  for(const [i,f] of shown.entries()){
+    const b=f.banner
+    let beneath=0
+    for(let j=0;j<i;j++)if(covers(f,shown[j]))beneath++
+    const target=COVER_ALPHA[Math.min(beneath,COVER_ALPHA.length-1)]
+    b.alpha=quietObjectives.matches?target:b.alpha+Math.max(-change,Math.min(change,target-b.alpha))
+  }
+  banners=shown.map(f=>f.banner)
+}
+// Compare the outlines of the cloths. Two flags back to back share only poles.
+function covers(a,b){
+  const box=f=>f.side>0?[f.x-2,f.x+32]:[f.x-32,f.x+2]
+  const [l,r]=box(a),[left,right]=box(b)
+  return Math.min(r,right)-Math.max(l,left)>16 && Math.abs(a.y-b.y)<34
+}
+// Compose a translucent flag first. Fading its strokes one by one would
+// show the pole through its own outline.
+let sheet=null
+function banner(c,f,clock){
+  const {x,y,color,scale,banner:b}=f
+  // Zero width would break the transform in the middle of a turn.
+  const side=Math.abs(b.facing)<.06?.06*b.side:b.facing
+  const draw=c=>marker(c,{x:0,y:0,side},color,clock,b)
+  c.save()
+  c.translate(x,y)
+  c.scale(scale,scale)
+  if(b.alpha>.995)draw(c)
+  else{
+    const zoom=c.getTransform().a,w=Math.ceil(88*zoom),h=Math.ceil(56*zoom)
+    if(sheet?.width!==w || sheet.height!==h)sheet=layer(w,h)
+    const s=sheet.getContext('2d')
+    s.setTransform(1,0,0,1,0,0)
+    s.clearRect(0,0,w,h)
+    s.setTransform(zoom,0,0,zoom,44*zoom,48*zoom)
+    draw(s)
+    c.globalAlpha=b.alpha
+    c.drawImage(sheet,-44,-48,w/zoom,h/zoom)
+  }
+  c.restore()
+}
+
+const evenWave={rate:2.15,ripple:5,sway:4,phase:0}
+function marker(c,q,t,clock,style=evenWave) {
+  // The light runs along the cloth as one continuous wave.
+  const {col,shade}=style.white?{col:'#ffffff',shade:'#c9d6e4'}:{col:colors[t],shade:shades[t]}
   c.save()
   c.translate(q.x,q.y)
   c.scale(q.side,1)
@@ -271,10 +410,11 @@ function marker(c,q,t,clock) {
   c.lineWidth=6;c.strokeStyle='#041922';c.stroke()
   c.lineWidth=3;c.strokeStyle='#e2f9f9';c.stroke()
   // Propagate the wave along the cloth. Its hoist stays anchored.
-  const phase=clock*2.15 + q.x*.012 + q.y*.02
+  const {rate,ripple,sway}=style
+  const phase=clock*rate+style.phase
   function edge(i, side) {
     const f=i/16
-    const wave=4*f*Math.sin(phase-f*5)
+    const wave=sway*f*Math.sin(phase-f*ripple)
     c.lineTo(1+f*31,-36+wave+side*(19-3*f))
   }
   c.beginPath();c.moveTo(1,-36)
@@ -283,9 +423,10 @@ function marker(c,q,t,clock) {
   c.closePath()
   const fabric=c.createLinearGradient(0,0,32,0)
   for(let i=0;i<=8;i++) {
-    fabric.addColorStop(i/8,Math.sin(phase-i*.625)>.3?col:colors[t]+'c9')
+    const light=.5+.5*Math.sin(phase-i/8*ripple)
+    fabric.addColorStop(i/8,col+Math.round(184+71*light*light*(3-2*light)).toString(16))
   }
-  c.fillStyle=shades[t];c.fill()
+  c.fillStyle=shade;c.fill()
   c.fillStyle=fabric;c.fill()
   c.strokeStyle='#03111f';c.lineWidth=1.6;c.stroke()
   c.restore()
@@ -315,10 +456,110 @@ function growthMarker(c,{x,y,life},time){
   c.restore()
 }
 
-// The two control points stay marked when a swarm leaves.
-function paintObjective(c,m,time){
+// The soft golden rays shared by the Queen and the neutral flag. They lie
+// behind the subject, turn with nothing and shimmer a little.
+const TINT=.4
+let tinted=null
+function goldenRays(c,time,size,tint=null){
+  if(aura){
+    const {cell,columns,rows,seconds}=AURA,frames=columns*rows
+    const at=(time/seconds%1+1)%1*frames,first=Math.floor(at)
+    const reach=size*1.6
+    // Light adds up, so the two halves of a blend keep a steady brightness.
+    const blend=(target,x,y,size)=>{
+      target.globalCompositeOperation='lighter'
+      for(const [frame,weight] of [[first,1-at+first],[(first+1)%frames,at-first]]){
+        target.globalAlpha=weight
+        target.drawImage(aura,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,x,y,size,size)
+      }
+    }
+    c.save()
+    if(!tint || tint.strength<.01)blend(c,-reach,-reach,2*reach)
+    else{
+      // The gold takes on a hint of the team colour.
+      tinted??=layer(cell)
+      const t=tinted.getContext('2d')
+      t.globalCompositeOperation='copy'
+      t.fillStyle='#0000';t.fillRect(0,0,cell,cell)
+      blend(t,0,0,cell)
+      t.globalCompositeOperation='source-atop'
+      t.globalAlpha=tint.strength
+      t.fillStyle=tint.colour;t.fillRect(0,0,cell,cell)
+      c.globalCompositeOperation='lighter'
+      c.drawImage(tinted,-reach,-reach,2*reach,2*reach)
+    }
+    c.restore()
+    return
+  }
+  // Without WebGL 2, or before the first idle moment, five plain rays do.
+  glow(c,0,0,size*.9,'#ffb31799')
+  for(let i=0;i<5;i++){
+    c.save()
+    c.rotate(.23+i*Math.PI/5)
+    c.scale(1,.095)
+    c.globalAlpha=.31+.09*Math.sin(time*2.1+i*2.4)
+    glow(c,0,0,size*(1+.13*Math.sin(i*4)),'#ffdf89cf')
+    c.restore()
+  }
+}
+
+// The body of a control point lies under the swarm and hides no virus. Its
+// dashed ring is drawn above, so the place stays readable in a crowd.
+// [NOT-TESTED]
+// Colour and battle light ease towards the state of the simulation.
+const LOOK_FADE_MS=450
+const matchLooks=new WeakMap()
+const channels=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16))
+// Move the remembered numbers of one marker towards their goal in real time.
+function ease(m,name,goal){
+  let looks=matchLooks.get(m)
+  if(!looks)matchLooks.set(m,looks={})
+  const now=performance.now(),look=looks[name]??={at:now,value:goal}
+  const k=quietObjectives.matches?1:1-Math.exp(-3*Math.min(200,now-look.at)/LOOK_FADE_MS)
+  look.at=now
+  look.value=look.value.map((v,i)=>v+(goal[i]-v)*k)
+  return look.value
+}
+const rgba=([r,g,b],a=1)=>'rgba('+[r,g,b].map(Math.round)+','+a+')'
+function lookOf(m,p){
+  const owner=m.players.find(q=>q.team===p.team)
+  const look=ease(m,p.name,[...channels(owner?colors[owner.color-1]:'#ffffff'),owner?1:0,p.contested?1:0])
+  return {ink:a=>rgba(look,a),owned:look[3],battle:look[4]}
+}
+// The colony that owns the Queen or carries the white flag tints its light.
+// Without an owner the tint fades and leaves pure gold.
+function lightTint(m,name,player){
+  const last=matchLooks.get(m)?.[name]?.value
+  const look=ease(m,name,player===null?[...(last??[255,190,80]).slice(0,3),0]:[...channels(colors[m.players[player].color-1]),1])
+  return {colour:rgba(look),strength:TINT*look[3]}
+}
+const TURN_SECONDS=30
+const ringAngle=time=>quietObjectives.matches?0:time*2*Math.PI/TURN_SECONDS
+function paintRings(c,m,time,width){
+  const scale=objectiveScale(m,width)
+  for(const [i,p] of m.objective.points.entries()){
+    c.save()
+    c.translate(p.x,p.y)
+    c.scale(scale,scale)
+    // Leave a gap for the team label, whatever the angle of the dashes.
+    if(p.team){
+      c.beginPath()
+      c.rect(-40,-40,80,80)
+      c.roundRect(-25,17,50,26,12)
+      c.clip('evenodd')
+    }
+    // The left ring turns clockwise, the right one the other way.
+    c.rotate(i?-ringAngle(time):ringAngle(time))
+    c.setLineDash([3,5.9])
+    disk(c,0,0,34,null,'#021324b0',4)
+    disk(c,0,0,34,null,lookOf(m,p).ink(1),2.2)
+    c.restore()
+  }
+}
+
+function paintObjective(c,m,time,width){
   const o=m.objective
-  const scale=objectiveScale(m,c.canvas.clientWidth)
+  const scale=objectiveScale(m,width)
   c.save()
   c.textAlign='center'
   c.textBaseline='middle'
@@ -328,26 +569,26 @@ function paintObjective(c,m,time){
       c.save()
       c.translate(p.x,p.y)
       c.scale(scale,scale)
-      const owner=m.players.find(q=>q.team===p.team)
-      const col=owner?colors[owner.color-1]:'#ffffff'
-      if(p.contested){
+      const {ink,owned,battle}=lookOf(m,p),col=ink(1)
+      if(battle>.02){
         // Keep the face and its white edge steady. Only the light outside
         // the point shifts between pearl white and pale gold.
         const warmth=quietObjectives.matches?.6:.5+.5*Math.cos(time*Math.PI/1.5)
         const halo=c.createRadialGradient(0,0,28,0,0,63+4*warmth)
         const light='255,'+Math.round(255-41*warmth)+','+Math.round(255-130*warmth)
-        halo.addColorStop(0,'rgba('+light+',.62)')
-        halo.addColorStop(.24,'rgba('+light+',.37)')
-        halo.addColorStop(.60,'rgba('+light+',.11)')
+        halo.addColorStop(0,'rgba('+light+','+.62*battle+')')
+        halo.addColorStop(.24,'rgba('+light+','+.37*battle+')')
+        halo.addColorStop(.60,'rgba('+light+','+.11*battle+')')
         halo.addColorStop(1,'rgba('+light+',0)')
         disk(c,0,0,68,halo)
-      }else if(owner)glow(c,0,0,59,col+'55')
-      disk(c,0,0,ZONE_RADIUS+1,p.contested?'#021324':'#021324dc','#021324',4)
-      disk(c,0,0,ZONE_RADIUS,col+(owner?'50':'19'),col,2)
-      c.save()
-      c.setLineDash([3,5.9])
-      disk(c,0,0,34,null,col+'c9',2)
-      c.restore()
+      }
+      if(owned>.02){
+        const light=c.createRadialGradient(0,0,0,0,0,59)
+        light.addColorStop(0,ink(.33*owned));light.addColorStop(1,ink(0))
+        disk(c,0,0,59,light)
+      }
+      disk(c,0,0,ZONE_RADIUS+1,'rgba(2,19,36,'+(.86+.14*battle)+')','#021324',4)
+      disk(c,0,0,ZONE_RADIUS,ink(.1+.21*owned),col,2)
       c.fillStyle=col
       c.font='bold 25px system-ui'
       c.fillText(p.name,0,0)
@@ -361,39 +602,36 @@ function paintObjective(c,m,time){
       }
       c.restore()
     }
-  }else{
-    const f=o.flag
-    const col=f.player===null?'#ffe9a8':colors[m.players[f.player].color-1]
-    c.translate(f.x,f.y)
-    c.scale(scale,scale)
-    // Keep the cloth inside the field, including along the top edge.
-    const up=f.y<70*scale?1:-1,side=f.x>m.w-54*scale?-1:1
-    const wave=4*Math.sin(time*3)
-    // Both fabric curves move by wave/8 at their midpoint.
-    glow(c,side*22,up*(43-wave/8),57,'#ffb317bc')
-    disk(c,0,0,13,null,'#251703',5)
-    disk(c,0,0,13,null,col,3)
-    if(f.player===null)disk(c,0,0,5,'#fff8cd')
-    c.scale(side,-up)
-    c.strokeStyle='#43250b';c.lineWidth=6
-    c.beginPath();c.moveTo(0,-13);c.lineTo(0,-60);c.stroke()
-    c.strokeStyle='#ffdc78';c.lineWidth=3;c.stroke()
-    disk(c,0,-61,3.8,'#fffacd','#ae6904')
-    c.beginPath();c.moveTo(1,-56)
-    c.bezierCurveTo(16,-65,28,-47,44,-56+wave)
-    c.lineTo(44,-29+wave)
-    c.bezierCurveTo(25,-21,18,-39,1,-29)
-    c.closePath()
-    c.shadowColor='#ffb416';c.shadowBlur=15
-    c.fillStyle='#fff';c.fill()
-    c.shadowBlur=0
-    c.lineWidth=2;c.strokeStyle='#ffcd4e';c.stroke()
-    if(f.team){
-      c.scale(side,-up)
-      c.fillStyle='#102236';c.font='bold 16px system-ui'
-      c.fillText(f.team,side*21,up*42)
-    }
   }
+  c.restore()
+}
+
+// The white flag has the size and the cloth of a player's flag. Its rays and
+// the ring of the carrier lie beneath every flag.
+const whiteCloth={...evenWave,white:true}
+function paintCarrier(c,m,time,q){
+  const f=m.objective.flag
+  c.save()
+  c.translate(q.x+q.side*17,q.y-27)
+  goldenRays(c,quietObjectives.matches?0:time,42,lightTint(m,'flag',f.player))
+  c.restore()
+  c.save()
+  c.translate(f.x,f.y)
+  c.rotate(ringAngle(time))
+  // Nine dashes close the circle without a seam.
+  c.setLineDash([5,26*Math.PI/9-5])
+  disk(c,0,0,13,null,'#021324b0',3.4)
+  disk(c,0,0,13,null,f.player===null?'#ffffff':colors[m.players[f.player].color-1],1.9)
+  c.restore()
+}
+function paintWhiteFlag(c,m,time,q){
+  const f=m.objective.flag
+  marker(c,q,0,quietObjectives.matches?0:time,whiteCloth)
+  if(!f.team)return
+  c.save()
+  c.textAlign='center';c.textBaseline='middle'
+  c.fillStyle='#102236';c.font='bold 13px system-ui'
+  c.fillText(f.team,q.x+q.side*17,q.y-26)
   c.restore()
 }
 
@@ -435,17 +673,20 @@ export function illustrate(canvas,topic){
       disk(c,240,64,11,null,'#fff2c7',2)
     }else if(topic==='mode-domination'){
       for(const [x,contested] of [[121,true],[359,false]]){
-        scene.objective={points:[{name:'A',x:x-48,y:53,team:1},
-          {name:'B',x:x+48,y:53,team:contested?null:1,contested}]}
-        paintObjective(c,scene,.1)
+        // Separate scenes, so that neither fades from the colours of the other.
+        const view={...scene,objective:{points:[{name:'A',x:x-48,y:53,team:1},
+          {name:'B',x:x+48,y:53,team:contested?null:1,contested}]}}
+        paintObjective(c,view,.1,480)
+        paintRings(c,view,0,480)
         caption(contested?'+1':'+2',x,118)
       }
       arrow(240,55)
     }else if(topic==='mode-ctf'){
       for(const [x,team] of [[64,null],[218,1],[378,2]]){
         if(team)swarm(team-1,x,83,8)
-        scene.objective={flag:{x,y:85,team,player:team?team-1:null}}
-        paintObjective(c,scene,1)
+        const view={...scene,objective:{flag:{x,y:85,team,player:team?team-1:null}}},pose={x,y:85,side:1}
+        paintCarrier(c,view,1,pose)
+        paintWhiteFlag(c,view,1,pose)
       }
       arrow(156,66);arrow(310,66)
     }else if(topic==='mode-last'){
@@ -600,15 +841,7 @@ function paintQueen(c,m,queen){
   c.translate(queen.x,queen.y)
   // Soft rays share the Queen's centre. Only the light shimmers.
   const time=quietObjectives.matches?0:m.ticks*STEP
-  glow(c,0,0,34,'#ffb31799')
-  for(let i=0;i<5;i++){
-    c.save()
-    c.rotate(.23+i*Math.PI/5)
-    c.scale(1,.095)
-    c.globalAlpha=.31+.09*Math.sin(time*2.1+i*2.4)
-    glow(c,0,0,38+5*Math.sin(i*4),'#ffdf89cf')
-    c.restore()
-  }
+  goldenRays(c,time,38,lightTint(m,'queen',queen.team))
   c.drawImage(sprite(m.players[queen.team].color-1),-16,-16,32,32)
   const powers=m.boosts?.effects[queen.team]
   if(powers?.immunity)c.drawImage(sphereSprite(),-15,-15,30,30)
@@ -619,9 +852,50 @@ function paintQueen(c,m,queen){
   c.restore()
 }
 
-export function paint(c, m, bg, cursors, previews) {
+// In Survival a colony past the limit scores nothing. A slow halo in its own
+// colour lies beneath each of its viruses until it shrinks.
+const halos=[]
+function haloSprite(t){
+  if(!halos[t]){
+    halos[t]=layer(64)
+    glow(halos[t].getContext('2d'),32,32,32,colors[t]+'ff')
+  }
+  return halos[t]
+}
+function paintOvergrowth(c,m,time){
+  const shown=m.players.map(p=>ease(m,'overgrown'+p.id,[p.count>SMALL_LIMIT?1:0])[0])
+  if(shown.every(v=>v<.01))return
+  const pulse=quietObjectives.matches?.5:.5-.5*Math.cos(time*2*Math.PI/2.4)
+  const size=30+8*pulse
+  c.save()
+  for(const p of m.players)if(shown[p.id]>=.01){
+    c.globalAlpha=shown[p.id]*(.16+.4*pulse)
+    const halo=haloSprite(p.color-1)
+    for(const u of m.units)if(u.team===p.id)c.drawImage(halo,u.x-size/2,u.y-size/2,size,size)
+  }
+  c.restore()
+}
+
+// Dim the margins and mark the rim, so nobody aims outside the match.
+function paintMargins(c,m,left,top){
+  c.fillStyle='#020812a6'
+  if(top){c.fillRect(-left,-top,m.w+2*left,top);c.fillRect(-left,m.h,m.w+2*left,top)}
+  if(left){c.fillRect(-left,0,left,m.h);c.fillRect(m.w,0,left,m.h)}
+  c.strokeStyle='#8adfe64d'
+  c.lineWidth=1.5
+  c.strokeRect(0,0,m.w,m.h)
+}
+
+export function paint(c, m, bg, cursors, previews, view) {
   const time=m.ticks/60
-  c.drawImage(bg,0,0,m.w,m.h)
+  const {width,height}=fitField(m,c.canvas.clientWidth,c.canvas.clientHeight)
+  // The backdrop covers the canvas, including any margin around the field.
+  const left=view?view.x/view.scale:0,top=view?view.y/view.scale:0
+  c.drawImage(bg,-left,-top,m.w+2*left,m.h+2*top)
+  // Rounding the size of a field can leave a sliver under two pixels.
+  if(view && Math.max(view.x,view.y)>2)paintMargins(c,m,left,top)
+  if(m.objective?.points)paintObjective(c,m,time,width)
+  if(m.mode==='survival')paintOvergrowth(c,m,time)
   for(const u of m.units) {
     const size=18+2*Math.sin(time*3+u.phase)
     c.drawImage(sprite(m.players[u.team].color-1),u.x-size/2,u.y-size/2,size,size)
@@ -650,21 +924,21 @@ export function paint(c, m, bg, cursors, previews) {
   if(m.hunt?.queen)paintQueen(c,m,m.hunt.queen)
   // Keep the site and any flag planted on it above the swarm and its effects.
   for(const p of m.sites)growthMarker(c,p,time)
-  if(m.boosts)paintBoost(c,m,time)
-  if(m.objective?.points)paintObjective(c,m,time)
-  for(const p of m.players) for(const q of p.flags){
-    if(previews?.some(view=>view.source===q))continue
-    marker(c,flagGeometry(q,m,c.canvas.clientWidth,c.canvas.clientHeight),p.color-1,time)
+  if(m.boosts)paintBoost(c,m,time,width)
+  if(m.objective?.points)paintRings(c,m,time,width)
+  const neutral=m.objective?.flag && flagGeometry(m.objective.flag,m,width,height)
+  if(neutral)paintCarrier(c,m,time,neutral)
+  // A lifted flag is drawn last, above every planted one.
+  const flags=[]
+  for(const p of m.players)for(const source of p.flags){
+    const held=previews?.find(view=>view.source===source)
+    flags.push({...flagGeometry(held??source,m,width,height),source,owner:p.id,color:p.color-1,scale:held?1.55:1,held:!!held})
   }
-  if(m.objective?.flag)paintObjective(c,m,time)
-  if(previews)for(const preview of previews) {
-    c.save()
-    const q=flagGeometry(preview,m,c.canvas.clientWidth,c.canvas.clientHeight)
-    c.translate(q.x,q.y)
-    c.scale(1.55,1.55)
-    marker(c,{x:0,y:0,side:q.side},preview.color-1,time)
-    c.restore()
-  }
+  flags.sort((a,b)=>a.scale-b.scale)
+  trackBanners(flags)
+  for(const f of flags)if(f.scale===1)banner(c,f,time)
+  if(neutral)paintWhiteFlag(c,m,time,neutral)
+  for(const f of flags)if(f.scale!==1)banner(c,f,time)
   for(const cursor of cursors||[]) {
     disk(c,cursor.x,cursor.y,18,null,colors[cursor.color-1],3)
     disk(c,cursor.x,cursor.y,3,'white')
