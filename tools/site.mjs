@@ -11,41 +11,16 @@ import { publicSite, shots } from './site-data.mjs'
 const require=createRequire(import.meta.url)
 const { chromium }=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
 await mkdir('web/site',{recursive:true})
-const save=(name,data)=>writeFile('web/'+name,typeof data==='string'&&!name.endsWith('.svg')&&!/\.(webmanifest|xml)$/.test(name)?Buffer.from(data,'base64'):data)
-
-// The turquoise virus of the menu, redrawn for small sizes. Fewer and thicker
-// spikes and a bold helix stay readable in a browser tab.
-function vectorIcon(){
-  const teal='#4fffe1',shade='#0e6d74',n=11,round=v=>Math.round(v*100)/100
-  let spikes=''
-  for(let i=0;i<n;i++){
-    const a=i*2*Math.PI/n+.12,[c,s]=[Math.cos(a),Math.sin(a)]
-    spikes+=`<path d="M${round(19*c)} ${round(19*s)}L${round(27*c)} ${round(27*s)}"/>`
-  }
-  let balls=''
-  for(let i=0;i<n;i++){
-    const a=i*2*Math.PI/n+.12
-    balls+=`<circle cx="${round(27.6*Math.cos(a))}" cy="${round(27.6*Math.sin(a))}" r="3.1"/>`
-  }
-  const strand=k=>'M'+Array.from({length:25},(_,i)=>{const x=-14.4+i*1.2;return round(x)+' '+round(5.4*Math.sin((i/24)*2.1*Math.PI+k*Math.PI))}).join('L')
-  const rungs=[-9.6,-4.6,4.6,9.6].map(x=>{const y=5.4*Math.sin((x+14.4)/28.8*2.1*Math.PI);return `M${x} ${round(-y)}V${round(y)}`}).join('')
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64">
-<defs><radialGradient id="g" cx="-.33" cy="-.43" r="1.1" gradientUnits="objectBoundingBox" gradientTransform="translate(.5 .5) scale(.7)"><stop offset="0" stop-color="${teal}"/><stop offset=".34" stop-color="${shade}"/><stop offset=".78" stop-color="#041127"/><stop offset="1" stop-color="${shade}"/></radialGradient></defs>
-<g stroke="${shade}" stroke-width="4.6">${spikes}</g><g fill="${teal}" stroke="#d6fffa" stroke-width=".8">${balls}</g>
-<circle r="20.4" fill="url(#g)" stroke="${teal}" stroke-width="2.2"/>
-<g transform="rotate(-26)" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${rungs}" stroke="${teal}" stroke-opacity=".55" stroke-width="1.6"/><path d="${strand(0)}" stroke="#f2fffd" stroke-width="3"/><path d="${strand(1)}" stroke="${teal}" stroke-width="3"/></g>
-</svg>
-`
-}
+// Pictures arrive from the page as base64, everything else as text.
+const save=(name,data)=>writeFile('web/'+name,/\.(png|jpg)$/.test(name)?Buffer.from(data,'base64'):data)
 
 const server=await serve(),browser=await chromium.launch()
 const origin='http://127.0.0.1:'+server.address().port+'/'
 try{
-  await save('icon.svg',vectorIcon())
   const page=await browser.newPage({viewport:{width:1280,height:720}})
   await page.goto(origin+'?lang=en')
   await page.waitForSelector('#play')
-  // Large icons use the artwork of the menu itself.
+  // Every icon is the turquoise virus of the menu itself.
   const drawn=await page.evaluate(async({names})=>{
     const {art,backdrop,paintMenu,prepareTexture}=await import('./paint.js')
     prepareTexture()
@@ -117,8 +92,7 @@ try{
 const icons=[
   {src:'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
   {src:'icon-512.png',sizes:'512x512',type:'image/png',purpose:'any'},
-  {src:'icon-maskable.png',sizes:'512x512',type:'image/png',purpose:'maskable'},
-  {src:'../icon.svg',sizes:'any',type:'image/svg+xml',purpose:'any'}
+  {src:'icon-maskable.png',sizes:'512x512',type:'image/png',purpose:'maskable'}
 ]
 for(const lang of Object.keys(languageNames)){
   const t=strings[lang]

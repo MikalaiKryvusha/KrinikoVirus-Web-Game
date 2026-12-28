@@ -31,8 +31,7 @@ new AsyncFunction('"use strict";try{'+catalogue+'\nconst catalogue={strings,lang
 // Tags for browsers and social networks need a public address.
 const page=playlist=>load('index.html')
   .replace(/  <!-- site:begin[\s\S]*?<!-- site:end -->\r?\n/,'')
-  .replace('src="icon.svg"','src="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
-  .replace('href="icon.svg"','href="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
+  .replace('href="site/icon-96.png"',()=>'href="data:image/png;base64,'+readFileSync('web/site/icon-96.png').toString('base64')+'"')
   .replace(/  <script type="importmap">[\s\S]*?<\/script>\r?\n/,'')
   .replace(/  <link rel="modulepreload"[^>]+>\r?\n/g,'')
   .replace(/<link rel="stylesheet" href="style\.css[^"]*" media="print" id="skin">/,()=>'<style>'+load('style.css')+'</style>')

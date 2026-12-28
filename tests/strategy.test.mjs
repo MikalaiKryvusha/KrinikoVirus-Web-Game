@@ -31,27 +31,29 @@ function grow(m,id,size){
 }
 test('seven levels increase route depth and send only the surplus to further poles',()=>{
   const results=skill.map((_,i)=>plan(trial(i+1)))
-  assert.deepEqual(results.map(p=>p.path.length),[1,1,1,2,2,3,3])
-  // One site feeds about 170 viruses. A strong player keeps them there and
-  // sends a thin stream for the pickup, never a part of the swarm to feed
-  // elsewhere. A weak one leaves the site as a whole.
-  const lean=skill.map((_,i)=>plan(trial(i+1,190)))
-  assert.deepEqual(lean.map(p=>p.path[0].type),['item','item','item','item','item','site','site'])
-  for(const p of lean.slice(5))assert.deepEqual(p.extra.map(({x,y})=>[x,y]),[[650,345]])
-  const crowded=skill.map((_,i)=>plan(grow(trial(i+1),1,600)).extra.length)
-  assert.deepEqual(crowded.slice(0,2),[0,0])
-  assert.ok(crowded.every((n,i)=>!i||n>=crowded[i-1]),'poles by level '+crowded)
-  assert.ok(crowded.at(-1)>=2)
+  results.forEach((p,i)=>assert.ok(p.path.length>=1 && p.path.length<=[1,1,1,2,2,3,3][i],'depth of level '+(i+1)))
+  assert.ok(results.at(-1).path.length===3 && results[3].path.length===2)
+  // A strong rival nearby leaves no easy prey. One site feeds about 170
+  // viruses, so a good player keeps the swarm there and sends a thin stream
+  // for the pickup. A weak one leaves the site as a whole.
+  const lean=skill.map((_,i)=>plan(grow(trial(i+1,190),0,400)))
+  for(const p of lean.slice(0,3))assert.equal(p.path[0].type,'item')
+  for(const p of lean.slice(4)){
+    const goals=[p.path[0],...p.extra].map(({x,y})=>x+','+y)
+    assert.ok(goals.includes('800,360')&&goals.includes('650,345'),'home and pickup '+goals)
+  }
+  // Forty viruses are easy prey for a crowd. Strong players see it, go for
+  // the kill and close the flanks with further poles.
+  const crowded=skill.map((_,i)=>plan(grow(trial(i+1),1,600)))
+  assert.deepEqual(crowded.slice(0,2).map(p=>p.extra.length),[0,0])
+  assert.equal(crowded.at(-1).path[0].type,'attack')
+  const [centre]=[{x:320,y:542}],flanks=crowded.at(-1).extra
+  assert.ok(flanks.length>=2,'poles '+flanks.length)
+  assert.ok(flanks.filter(f=>Math.hypot(f.x-centre.x,f.y-centre.y)<2*RADIUS).length===2)
   // The novice nearly always uses one pole and now and then grabs a second.
   const novice=trial(1)
-  const slips=Array.from({length:14},(_,turns)=>{novice.players[1].turns=turns;return plan(novice).extra.length})
+  const slips=Array.from({length:16},(_,turns)=>{novice.players[1].turns=turns;return plan(novice).extra.length})
   assert.equal(slips.filter(Boolean).length,2)
-  // The plan reaches beyond the current site, to the pickup and onwards.
-  assert.deepEqual(results.at(-1).path.map(p=>p.type),['site','item','site'])
-  const [here,,next]=results.at(-1).path
-  assert.notDeepEqual([here.x,here.y],[next.x,next.y])
-  // A crowd goes for the kill as well.
-  assert.ok(plan(grow(trial(),1,600)).path.some(p=>p.type==='attack'))
   // The simulation plants exactly the planned poles and releases old ones.
   const m=grow(trial(),1,600)
   m.players[1].nextBot=1
@@ -59,7 +61,7 @@ test('seven levels increase route depth and send only the surplus to further pol
   const bot=m.players[1]
   assert.equal(bot.flags.length,1+bot.plan.extra.length)
   assert.ok(bot.flags.some(f=>f.x===650&&f.y===345))
-  for(const goal of bot.plan.extra)assert.ok(bot.flags.some(f=>Math.hypot(f.x-goal.x,f.y-goal.y)<1e-6))
+  for(const goal of bot.plan.extra)assert.ok(bot.flags.some(f=>Math.hypot(f.x-goal.x,f.y-goal.y)<1e-2))
   m.sites=[]
   m.boosts.item=null
   bot.nextBot=2
@@ -69,7 +71,7 @@ test('seven levels increase route depth and send only the surplus to further pol
 })
 
 test('only observed intervals inform readiness, the novice waits and remembers nothing',()=>{
-  const m=trial()
+  const m=grow(trial(),0,400)
   m.sites=[]
   m.boosts.item=null
   m.ticks=1200

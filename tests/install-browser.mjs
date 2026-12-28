@@ -48,7 +48,7 @@ try{
     await p.goto(pathToFileURL(resolve('dist/Krinik-O-Virus.html')).href)
     await p.waitForSelector('#play')
     assert.equal(await p.locator('link[rel=manifest],link[rel=canonical],meta[property]').count(),0)
-    assert.ok((await p.getAttribute('link[rel=icon]','href')).startsWith('data:image/svg+xml'))
+    assert.ok((await p.getAttribute('link[rel=icon]','href')).startsWith('data:image/png;base64,'))
     console.log('The offline file carries its own icon and no web tags')
   }
 }finally{await browser.close();server?.close()}

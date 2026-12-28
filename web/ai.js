@@ -1,6 +1,7 @@
 import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
+import { foresee } from './mind.js'
 
 // One decision per colony. Intelligence changes reaction and travel estimates.
 export const skill = [
@@ -28,6 +29,7 @@ const HEADINGS=24
 const SITE_FEEDS=170
 const FIGHT_SECONDS=4
 const SITE_PULL=.8
+const RESOLVE=1
 const DETOUR_SECONDS=20
 // Measured on a held site. Biophobia clears an equal swarm in about seven
 // seconds, a shield needs three. See testcases/reports/2026-12-29_200.md.
@@ -127,13 +129,15 @@ function pickupValue(kind,mode,risk,hunger,nearby,exposed,hasSite){
 // Each further pole draws off a stream of viruses. How many poles a level
 // handles at once, and how large a group it needs for each kind of errand.
 const POLES=[1,1,2,2,3,3,4]
-const HASTY=[7,5,4]
+const HASTY=[8,7,6]
 function split(first,options,{m,self,origin,level,foresight,radius,distance,rivals,remaining}){
   if(!first)return []
   const chosen=[first.point],extra=[]
   const apart=p=>chosen.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>radius)
+  // The imagination weighs a move of the whole swarm. A stream is cheap.
+  const worth=o=>o.habit??o.score
   const add=p=>{chosen.push(p);extra.push({x:p.x,y:p.y})}
-  const errands=options.filter(o=>['site','item','point','flag','escort'].includes(o.type) && o!==first).sort((a,b)=>b.score-a.score)
+  const errands=options.filter(o=>['site','item','point','flag','escort'].includes(o.type) && o!==first).sort((a,b)=>worth(b)-worth(a))
   // A novice now and then grabs a second goal without counting its viruses.
   if(level<=3 && (self.turns??0)%HASTY[level-1]===HASTY[level-1]-1){
     const o=errands.find(o=>apart(o.point))
@@ -174,7 +178,7 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
     if(extra.length>=limit)break
     // Viruses beyond the capacity of the first site starve without another.
     const hungry=o.type==='site'?.5*foresight*Math.max(0,Math.min(1,crew/SITE_FEEDS-1)):0
-    if(!apart(o.point) || o.score+hungry<.5-.35*foresight || o.eta>Math.min(remaining,o.deadline) || o.danger>o.eta)continue
+    if(!apart(o.point) || worth(o)+hungry<.5-.35*foresight || o.eta>Math.min(remaining,o.deadline) || o.danger>o.eta)continue
     if(distance(o.point)>radius*(2+3*foresight) && o.type!=='point')continue
     if(crew-cost[o.type]<reserve*(o.type==='item'||o.type==='point'?.35:1))continue
     // Do not feed a small stream to a strong group already waiting there.
@@ -185,15 +189,53 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
   return extra
 }
 
+// Feelings, after KARMA. Losses frighten the cautious and the outnumbered,
+// they enrage the bold and the strong. A won fight lifts the spirit. The
+// feeling shifts the appetite for risk and cools down within seconds. It
+// carries a novice away and hardly touches a Grandmaster. Besides, a colony
+// remembers who hurt it and picks that rival first when there is a choice.
+// [NOT-TESTED]
+const EMOTION=[.6,.5,.4,.3,.2,.1,.04]
+const NERVE_SECONDS=9,GRUDGE_SECONDS=30,HARD_BLOW=.25,HUNGER_HALF_LIFE=38
+function feel(m,self,x,y,appetite,secondsPerTick){
+  const old=self.plan?.feelings
+  const now={count:self.count,born:self.born,kills:self.kills,tick:m.ticks,nerve:0,grudge:m.players.map(()=>0)}
+  if(!old)return now
+  const seconds=(m.ticks-old.tick)*secondsPerTick,exact=v=>Math.round(v*1e4)/1e4
+  now.nerve=old.nerve*Math.exp(-seconds/NERVE_SECONDS)
+  now.grudge=old.grudge.map(g=>exact(g*Math.exp(-seconds/GRUDGE_SECONDS)))
+  const starved=old.count*(1-2**(-seconds/HUNGER_HALF_LIFE))
+  const blow=Math.max(0,old.count+self.born-old.born-self.count-starved)/(HARD_BLOW*old.count)
+  const success=(self.kills-old.kills)/(HARD_BLOW*old.count)
+  let rival=null,near=Infinity
+  if(blow>.1||success>.1)for(const u of m.units){
+    if(m.players[u.team].team===self.team)continue
+    const d=(u.x-x)**2+(u.y-y)**2
+    if(d<near){near=d;rival=m.players[u.team]}
+  }
+  if(rival){
+    // Anger dominates, fear submits. Boldness and numbers decide which it is.
+    const spirit=1.5*appetite+(self.count-rival.count)/(self.count+rival.count)
+    now.nerve+=Math.min(1,blow)*Math.max(-1,Math.min(1,2.5*spirit-.15))+Math.min(1,Math.max(0,success-blow))*.5
+    now.grudge[rival.id]=Math.min(1,now.grudge[rival.id]+exact(Math.min(1,blow)))
+  }
+  now.nerve=exact(Math.max(-1,Math.min(1,now.nerve)))
+  return now
+}
+
 export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const self=m.players[id]
   if(!self?.count)return
   const { foresight }=skill[self.level-1]
-  const risk=appetite[self.temper-1]
   const hunger=m.mode==='survival' ? Math.max(-.6,1-self.count/10) : 1-self.count/m.capacity
   let x=0,y=0
   for(const u of m.units) if(u.team===id){x+=u.x;y+=u.y}
   x/=self.count; y/=self.count
+  const feelings=feel(m,self,x,y,appetite[self.temper-1],secondsPerTick)
+  const risk=Math.max(-1,Math.min(1,appetite[self.temper-1]+EMOTION[self.level-1]*feelings.nerve))
+  // Revenge needs a choice of rivals.
+  const several=new Set(m.players.filter(p=>p.count).map(p=>p.team)).size>2
+  const revenge=other=>several?feelings.grudge[other]*(.3+.2*risk)*(1.2-foresight):0
   const distance=p=>Math.hypot(p.x-x,p.y-y)
   const enemy=u=>m.players[u.team].team!==self.team
   const intent={last:.25,time:.05,domination:-.15,ctf:-.25,growth:-.5,survival:-1.3,
@@ -300,7 +342,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const danger=at(u.team,'immunity',travel)
     // Biophobia drives rivals away before contact. It wins ground, not kills.
     const chase=at(id,'phobia',travel)?-1.2*awareness:0
-    const attack=pressure(onArrival(u.team,travel),onArrival(id,travel))+edge(u.team,travel)+chase
+    const attack=pressure(onArrival(u.team,travel),onArrival(id,travel))+edge(u.team,travel)+chase+revenge(u.team)
     if(danger && foresight>=.75)consider(post,.1)
     const rival=rivals.find(r=>r.id===u.team)
     const aim=rival?.aim
@@ -439,9 +481,26 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       consider(f,1.16,'escort')
     }
   }
+  // The score so far is a habit, quick and rough. From level four on a player
+  // also plays every option forward and lets the outcome correct the habit.
+  const future=m.mode==='survival'?null:foresee(m,id,options,{level,radius,cruise,left,risk})
+  if(future)options.forEach((o,i)=>{o.habit=o.score;o.foresight=future.gain[i];o.score+=future.gain[i]})
+  // Events change a plan, the clock does not. Until something visible happens
+  // a strong player stays with the goal it has chosen.
+  const {plan:old}=self,goal=old?.path?.[0]
+  const situation=JSON.stringify([sites,m.boosts?.item?.kind,active?.map(e=>Object.keys(e)),m.queen?.player,
+    m.objective?.points?.map(p=>[p.team,p.contested,p.claimant]),m.objective?.flag?.team])
+  const strength=self.count/Math.max(1,m.players.reduce((n,p)=>p.team===self.team?n:n+p.count,0))
+  const steady=goal && old.situation===situation && Math.abs(Math.log(strength/old.strength))<.25
+  if(steady && goal.type!=='retreat')for(const o of options)
+    if(o.type===goal.type && (o.type==='attack'?(o.point.player??o.point.team)===goal.rival:Math.hypot(o.point.x-goal.x,o.point.y-goal.y)<25))
+      o.score+=RESOLVE*foresight
   const route=routePlan(options,{origin,level,risk,remaining,radius,cruise,left:kind=>left(id,kind),mode:m.mode,count:self.count})
   const extra=split(route.path[0],options,{m,self,origin,level,foresight,radius,distance,rivals,remaining})
-  if(trace)Object.assign(trace,{tick:m.ticks,rivals,growthDue,itemDue,extra,
-    path:route.path.map(({type,point})=>({type,x:point.x,y:point.y}))})
+  // The trace explains the decision to tools/ai-log.mjs. The game reads only
+  // the extra poles and the first step of the path.
+  if(trace)Object.assign(trace,{tick:m.ticks,feelings,situation,strength:steady?old.strength:strength,rivals,growthDue,itemDue,extra,options,
+    expect:future&&{seconds:future.seconds,count:future.count[options.indexOf(route.path[0])]},
+    path:route.path.map(({type,point})=>({type,x:point.x,y:point.y,rival:type==='attack'?point.player??point.team:undefined}))})
   return route.path[0]?.point
 }

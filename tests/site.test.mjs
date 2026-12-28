@@ -58,10 +58,8 @@ test('every language has an address, a manifest and an entry in the site map',()
     assert.equal(m.description,strings[lang].about,lang)
     assert.deepEqual([m.name,m.lang,m.dir,m.id],[publicSite.name,lang,lang==='ar'?'rtl':'ltr',publicSite.path])
     assert.deepEqual([m.start_url,m.scope,m.display,m.orientation],['../','../','fullscreen','landscape'])
-    const at=src=>new URL(src,file('site/x'))
     for(const icon of m.icons){
-      if(icon.type==='image/svg+xml')assert.match(readFileSync(at(icon.src),'utf8'),/^<svg /)
-      else assert.equal(size('site/'+icon.src).join('x'),icon.sizes)
+      assert.equal(size('site/'+icon.src).join('x'),icon.sizes)
     }
     assert.ok(['any','maskable'].every(p=>m.icons.some(i=>i.purpose===p&&i.sizes==='512x512')))
     assert.ok(m.icons.some(i=>i.sizes==='192x192'))
@@ -85,8 +83,7 @@ test('structured data is valid and repeats the visible facts',()=>{
 })
 
 test('icons exist in the promised sizes',()=>{
-  const icons=tags('link').filter(t=>/icon/.test(t.rel))
-  assert.deepEqual(icons.map(t=>[t.rel,t.href]),[['icon','site/icon-96.png'],['apple-touch-icon','site/apple-touch.png']])
+  const icons=Array.from(html.matchAll(/<link rel="(icon|apple-touch-icon)" href="([^"]+)"[^>]*sizes="([^"]+)"/g),([,rel,href,sizes])=>({rel,href,sizes}))
+  assert.deepEqual(icons.map(t=>[t.rel,t.href]).sort(),[['apple-touch-icon','site/apple-touch.png'],['icon','site/icon-96.png']])
   for(const t of icons)assert.equal(size(t.href).join('x'),t.sizes)
-  assert.match(html,/<link rel="icon" href="icon\.svg" type="image\/svg\+xml">/)
 })

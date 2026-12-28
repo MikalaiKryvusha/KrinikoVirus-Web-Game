@@ -199,8 +199,11 @@ test('35 combinations, personality shifts target at constant skill',()=>{
       step(m)
       assert.equal(b.flags.length,1)
     }
-    assert.equal(choices[0],665)
+    // A rival without food starves while the colony grows. Strong players
+    // foresee the win whatever their temperament.
+    if(level<5)assert.equal(choices[0],665)
     assert.equal(choices.at(-1),340)
+    for(let i=1;i<5;i++)assert.ok(choices[i]<=choices[i-1],'level '+level+' '+choices)
   }
   assert.throws(()=>createMatch(1160,760,4,'last',true,0),RangeError)
   assert.throws(()=>createMatch(1160,760,4,'last',true,3,6),RangeError)
