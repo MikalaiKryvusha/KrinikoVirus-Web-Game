@@ -72,10 +72,39 @@ try{
   },channel)
   const a=await samples(3)
   assert.ok(a[0]===a[1]&&a[1]===a[2]&&a[2]>a[3]&&a[3]>a[4]&&a[5]===a[0])
+  // Hold the frame constant. Only the first site's time to expiry varies.
+  const siteSamples=()=>p.evaluate(async()=>{
+    const {paint}=await import('./paint.js')
+    const canvas=document.createElement('canvas'),bg=canvas.cloneNode()
+    document.body.append(canvas)
+    const c=canvas.getContext('2d')
+    const m={w:300,h:150,ticks:18,units:[],effects:[],players:[{color:1,flags:[{x:240,y:75}]}]}
+    const sum=x=>c.getImageData(x,30,80,90).data.reduce((s,n,i)=>s+(i%4===3?n:0),0)
+    const rows=[Infinity,301,300,299,270,240,30,1].map(ticks=>{
+      c.clearRect(0,0,300,150)
+      m.sites=[{x:50,y:75,life:ticks/60},{x:150,y:75,life:20}]
+      paint(c,m,bg)
+      return [sum(10),sum(110),sum(210)]
+    })
+    canvas.remove()
+    return rows
+  })
+  const normal=await siteSamples()
+  const alpha=normal.map(r=>r[0])
+  assert.ok(alpha[0]===alpha[1]&&alpha[1]===alpha[2]&&alpha[2]>alpha[3]&&alpha[3]>alpha[4])
+  assert.ok(alpha[4]>0&&alpha[5]===alpha[0]&&alpha[6]===alpha[4]&&alpha[7]===alpha[3])
   await p.emulateMedia({reducedMotion:'reduce'})
   const b=await samples(0)
   console.log('warning sums (alpha, reduced-motion red)',a,b)
   assert.ok(b[0]===b[1]&&b[1]!==b[2]&&b.slice(2).every(v=>v===b[2]))
+  const reduced=await siteSamples()
+  const steady=reduced.map(r=>r[0])
+  assert.ok(steady[0]===steady[1]&&steady[1]<steady[2]&&steady.slice(2).every(v=>v===steady[2]))
+  for(const [,other,pole] of [...normal,...reduced]){
+    assert.equal(other,alpha[0])
+    assert.equal(pole,normal[0][2])
+  }
+  console.log('Site warning alpha, normal and reduced',alpha,steady)
   console.log('Paint timings in ms, 2880 units',await p.evaluate(async()=>{
     const {paint}=await import('./paint.js')
     const {createMatch}=await import('./match.js')

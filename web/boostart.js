@@ -235,7 +235,16 @@ export function drawBoostCanvas(canvas,kind,seconds,framed=false){
   drawBoost(c,kind,size/2,size/2,framed?size*.72:size,seconds,framed)
 }
 
-function boostShell(c,{color,shade},t,warning){
+// Pulse for the last five seconds of simulation time. With reduced
+// motion, ask the caller to outline its shape at full opacity instead.
+export function applyExpiryWarning(c,remaining=Infinity){
+  if(remaining>5)return false
+  if(boostMotion.matches)return true
+  c.globalAlpha*=.68+.32*Math.cos(turn*remaining)
+  return false
+}
+
+function boostShell(c,{color,shade},t,outline){
   const pulse=(1+Math.cos(turn*t/3))/2
   const halo=c.createRadialGradient(0,0,14,0,0,36+6*pulse)
   c.fillStyle=tint(halo,shade+'bd',shade+'28',shade+'00')
@@ -249,7 +258,7 @@ function boostShell(c,{color,shade},t,warning){
   c.globalAlpha*=.55+.45*pulse
   ink(c,shell,null,'#ffffff',1.45)
   c.restore()
-  if(warning&&boostMotion.matches)ink(c,shell,null,'#ffffff',2.4)
+  if(outline)ink(c,shell,null,'#ffffff',2.4)
 }
 
 export function drawBoost(c,kind,x,y,size,seconds,framed=false,remaining=Infinity){
@@ -260,11 +269,8 @@ export function drawBoost(c,kind,x,y,size,seconds,framed=false,remaining=Infinit
   c.translate(x,y)
   c.scale(scale,scale)
   c.lineJoin=c.lineCap='round'
-  // Five smooth cycles anchored to the pickup deadline. The first cycle
-  // starts at full opacity, independent of the creation tick or frame rate.
-  const warning=remaining<=5
-  if(warning&&!boostMotion.matches)c.globalAlpha*=.68+.32*Math.cos(turn*remaining)
-  if(framed)boostShell(c,art,t,warning)
+  const outline=applyExpiryWarning(c,remaining)
+  if(framed)boostShell(c,art,t,outline)
   art.draw(c,t)
   c.restore()
 }

@@ -1,6 +1,6 @@
 import { randomSource, RADIUS, palette, STEP } from './match.js'
 import { WAVE_RADIUS } from './boostrules.js'
-import { drawBoost, sphereGlyph } from './boostart.js'
+import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 
 const colors = palette
 function paintBoost(c,m,time){
@@ -278,22 +278,28 @@ function marker(c,q,t,clock) {
   c.restore()
 }
 
-function growthMarker(c,{x,y},time){
-    // A small golden seed, with no countdown or filled radius.
-    glow(c,x,y,32,'#ffb43c56')
-    for(let j=0;j<6;j++){
-      const a=time*.48+j*Math.PI/3
-      const r=24+4*Math.sin(time*2+j)
-      disk(c,x+Math.cos(a)*r,y+Math.sin(a)*r,2.4,'#ffe58fbd')
-    }
-    const size=12+1.6*Math.sin(time*3)
-    c.save()
-    c.translate(x,y)
-    c.rotate(Math.PI/4)
-    c.fillStyle='#ffcb5c'
-    c.fillRect(-size*.72,-size*.72,size*1.44,size*1.44)
-    disk(c,0,0,5,'#fffada')
-    c.restore()
+function growthMarker(c,{x,y,life},time){
+  // The expiry cue belongs to this marker only. Keep other sites and flags opaque.
+  c.save()
+  const outline=applyExpiryWarning(c,life)
+  glow(c,x,y,32,'#ffb43c56')
+  for(let j=0;j<6;j++){
+    const a=time*.48+j*Math.PI/3
+    const r=24+4*Math.sin(time*2+j)
+    disk(c,x+Math.cos(a)*r,y+Math.sin(a)*r,2.4,'#ffe58fbd')
+  }
+  const half=(12+1.6*Math.sin(time*3))*.72
+  c.translate(x,y)
+  c.rotate(Math.PI/4)
+  c.fillStyle='#ffcb5c'
+  c.fillRect(-half,-half,2*half,2*half)
+  if(outline){
+    c.strokeStyle='#fff'
+    c.lineWidth=2.4
+    c.strokeRect(-half,-half,2*half,2*half)
+  }
+  disk(c,0,0,5,'#fffada')
+  c.restore()
 }
 
 // Explanatory scenes use the field artwork without running a match or
@@ -445,7 +451,6 @@ function controller(c){
 export function paint(c, m, bg, cursors, previews) {
   const time=m.ticks/60
   c.drawImage(bg,0,0,m.w,m.h)
-  for(const p of m.sites)growthMarker(c,p,time)
   for(const u of m.units) {
     const size=18+2*Math.sin(time*3+u.phase)
     c.drawImage(sprite(m.players[u.team].color-1),u.x-size/2,u.y-size/2,size,size)
@@ -470,6 +475,8 @@ export function paint(c, m, bg, cursors, previews) {
     disk(c,e.x,e.y,6+e.age*55,null,e.collision?'white':colors[m.players[e.team].color-1],2)
   }
   c.globalAlpha=1
+  // Keep the site and any flag planted on it above the swarm and its effects.
+  for(const p of m.sites)growthMarker(c,p,time)
   if(m.boosts)paintBoost(c,m,time)
   for(const p of m.players) for(const q of p.flags)
     marker(c,flagGeometry(q,m,c.canvas.clientWidth,c.canvas.clientHeight),p.color-1,time)

@@ -29,6 +29,41 @@ async function pole(page,x,y,expected=true) {
   assert.equal(result>5,expected,'pole at '+[x,y]+' bright pixels '+result)
 }
 async function state(p,name) {await p.waitForSelector('#stage[data-state="'+name+'"]')}
+// Compare the opaque parts of a site and a flag with an empty-field reference.
+// Check both a shared position and two separate positions inside a full colony.
+async function crowdedMarkers(page) {
+  const samples=await page.evaluate(async()=>{
+    const {paint}=await import('/paint.js')
+    const {CAP}=await import('/match.js')
+    const canvas=document.createElement('canvas')
+    canvas.width=320
+    canvas.height=200
+    document.body.append(canvas)
+    const c=canvas.getContext('2d'),bg=canvas.cloneNode()
+    const swarm=Array.from({length:CAP},(_,i)=>({
+      team:0,x:70+(i%30)*6,y:28+Math.floor(i/30)*6,phase:0
+    }))
+    const samples=[]
+    for(const x of [136,184])for(const active of [false,true]){
+      const m={w:320,h:200,ticks:120,sites:[{x:136,y:100}],effects:[],
+        players:[{color:1,flags:[{x,y:100}]}],
+        boosts:active?{effects:[{immunity:{from:0},berserk:{from:0,start:0}}]}:null}
+      function read(units){
+        paint(c,{...m,units},bg)
+        const pixel=(x,y)=>Array.from(c.getImageData(x,y,1,1).data)
+        return [pixel(129,100),pixel(x,89),pixel(x+10,73)]
+      }
+      samples.push({x,active,clear:read([]),dense:read(swarm)})
+    }
+    canvas.remove()
+    return samples
+  })
+  for(const {x,active,clear,dense} of samples){
+    assert.deepEqual(clear[0],[255,203,92,255])
+    assert.ok(clear.every(pixel=>pixel[3]===255))
+    assert.deepEqual(dense,clear,'site, pole and cloth above a full swarm at '+x+', effects '+active)
+  }
+}
 async function play(p) {
   await p.click('#play')
   await p.click('#last')
@@ -41,6 +76,7 @@ try {
   const p=await open(1280,800,'ru-RU')
   await p.goto(url)
   await state(p,'home')
+  await crowdedMarkers(p)
   assert.equal(await p.textContent('#play'),'Играть')
   assert.equal(await p.getAttribute('#fullscreen','aria-label'),'На весь экран')
   await p.click('#fullscreen')
