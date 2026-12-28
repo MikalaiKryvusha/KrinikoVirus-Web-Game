@@ -1,5 +1,17 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 16:12 +03:00 · Documentation and workflow
+
+[AI] [Bilingual README review](testcases/reports/2026-12-28_readme.md). Updated both introductions, tags, feature grids, localized game galleries, gameplay recording and launch checks. Consolidated the entry instructions and applied the owner's approved cadence and proportional verification. Game build unchanged at 1.2.0 (71).
+
+### 2026-12-28 15:50 +03:00 · Seven intelligence levels and contact-only movement
+
+[AI] Local build 71. The owner removed automatic enemy attraction and clarified the limits on AI knowledge. Levels 1–7 differ in reaction intervals, planning depth, memory of observed appearances and ability to split via flags. The team chooser, mode card, seven-stop slider, smaller corner buttons and browser Back handling passed local checks. See [the full 35-setting study](testcases/reports/2026-12-28_120_play.md) and [the balance discussion](testcases/reports/2026-12-28_120_duels.md). Public 1.1.0 remains online.
+
+### 2026-12-28 15:19 +03:00 · Local 1.2.0
+
+[AI] Eight recordings, scene fades, four adjustable timers, boost balance and art, AI planning, simplified setup, adaptive pickers, Back gestures and a smaller fullscreen exit. [Verification](testcases/reports/2026-12-28_120.md) and [20 games and AI matrix](testcases/reports/2026-12-28_120_play.md). No public deployment or tag.
+
 ### 2026-12-28 14:36 +03:00 · Planning handoff
 
 The public baseline is 1.1.0 (42). The owner moved 1.2.0 development, testing and playtests to a new RemoteLLM chat. [Epic 07](plans/07_EPIC_120.md) and [GitHub milestone 1.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) track the work. The unfinished prototype remains in the same working tree.

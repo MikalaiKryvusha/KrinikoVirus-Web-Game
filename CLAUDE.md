@@ -1,5 +1,7 @@
-# Agent rules
+# Krinik-O-Virus · Claude Code entry
 
-This project is KAIF-wrapped. Before every task read `AGENT_GUIDE.md` (the canon) and `STATUS.md` (current state); think per `PHILOSOPHY.md`; write requirements per `REQUIREMENTS_FRAMEWORK.md`; test per `TESTING_FRAMEWORK.md`; debug per `BUG_FIXING_FRAMEWORK.md`; execute tasks per the fable loop (`/fable-method`, `/fable-judge`).
+Start with the Context router in [AGENT_GUIDE.md](AGENT_GUIDE.md), the sole canon for common KAIF rules, and [STATUS.md](STATUS.md). A leading `resume` or localized alias orders the full /resume skill before the rest of the message.
 
-A message that opens with the word `resume` (or the /resume alias of your language) is an ORDER to run /resume in full before the rest of the message (`AGENT_GUIDE.md` → "A leading skill word is an order").
+For Krinik-O-Virus use [HOUSE_RULES.md](HOUSE_RULES.md) and [GOAL.md](GOAL.md). Use KUIPS for screen proposals before production UI.
+
+Claude Code discovers project skills in `.claude/skills/`. Follow the [Claude Code hook and folder-trust instructions](.kaif/hooks/README.md) and the [resume skill](.claude/skills/resume/SKILL.md). When hooks are unavailable, carry out the documented checks and handoff manually.

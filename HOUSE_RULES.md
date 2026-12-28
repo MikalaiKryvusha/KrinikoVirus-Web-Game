@@ -8,6 +8,8 @@
 - Protect frame time. Test changed features through real input, with boundaries, failed actions and retries. Record the device and workload. Never infer hardware results from emulation.
 - Use the public KAIF writing portrait locally as AUTHOR_STYLOMETRY.md. Keep it ignored. Check public copy with npm run build.
 
+[OWNER] 2026-12-28 15:58 +03:00. Keep the two matching README headers, approved English and Russian slogans and short descriptions, language anchors, launch URLs, soundtrack attribution and project links. Use actual play for gallery images and motion. The compact game tags describe the game. Repository Topics are a separate proposal. Leave open-source claims out while the game licence is undecided. See the [common task rules](AGENT_GUIDE.md#before-every-task--checklist). <!-- attribution-ok: current chat, approval and clarifications 1–7 -->
+
 ## Stands, environments and devices
 
 This checkout used Node 24 and the existing sibling KUIPS 1.3.1 checkout. Run npm start and open the address it prints. Use npm test and npm run browser. The browser test can use Playwright installed in the project or in KUIPS. No dependencies are required to play. Keep device verification separate from browser emulation.

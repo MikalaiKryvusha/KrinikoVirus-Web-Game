@@ -1,8 +1,9 @@
 # Krinik-O-Virus — AI Agent Guide
 
-This file is read by the AI agent before every task. It is the **canon** of the project: the rules,
-the map, the commands, the conventions. Keep it accurate — a fresh agent session with empty context
-relies entirely on this document to get to work.
+This is the single source of shared KAIF instructions for Krinik-O-Virus. Start each task at the
+[Context router](#context-router-progressive-loading--read-only-the-slice-you-need) with STATUS.md.
+Keep project-specific decisions in HOUSE_RULES.md and GOAL.md. Client entry files point here
+and carry only the entry trigger, project reminders and tool-specific instructions.
 
 <!-- KAIF:CREED:BEGIN -->
 <!-- On deploy: fill Mikalai Kryvusha, render the creed in the owner's language; the owner may reword it — it is the owner's text. -->
@@ -13,12 +14,14 @@ relies entirely on this document to get to work.
 <!-- KAIF:PRAYER:BEGIN -->
 ## 🙏 THE PRAYER BEFORE WORK
 
-> 🔴 **AGENT, SAY IT IN THE CHAT BEFORE STARTING ANY WORK** — in full, together with the creed
-> above: on session entry (`/resume`), before any non-trivial task, and on every context refresh
-> in a long session. Do not skip items and do not paraphrase. The principles are unpacked in
-> `PHILOSOPHY.md`. Cadence is the owner's setting — one box is ticked here: ☑ full text before
-> every non-trivial task and on every refresh (default) · ☐ full text once per session on entry,
-> then one line «creed and prayer said at <time>» before each task.
+> **Session entry.** Say the creed and the prayer in full in chat once when a new working
+> session begins. Keep the wording below. During the same session, a task change, another
+> /resume or a context refresh does not repeat the ceremony. Keep the refresh reading, marker
+> and acceptance quote. Apply the principles throughout. See PHILOSOPHY.md.
+> On a repeated leading resume, perform the complete skill. Count the recitation in step 2
+> and item 3 of the resume-word hook as already fulfilled at entry. This project rule governs
+> the cadence in every client, including generic KAIF skill and hook reminders.
+> [OWNER] Approved 2026-12-28 15:58 +03:00. <!-- attribution-ok: current chat, decision 7 -->
 
 1. **SIMPLICITY ABOVE ALL.** If it is taking long, I overcomplicated it — the task is not hard.
    Stuck → re-understand the task, don't pile on complexity.
@@ -73,6 +76,12 @@ relies entirely on this document to get to work.
 
 ## Before every task — checklist
 
+1. Use the Context router below to identify the applicable steps. Reuse current session evidence
+   until the underlying state changes or a required refresh falls due. Read the list as conditional
+   guidance by subject. A spelling fix needs no gameplay plan or match.
+2. Keep the owner approval, safety, authorization, knowledge and regression rules in force at
+   every level. Escalate as soon as the change reaches a wider scope.
+
 ```
 1. Read STATUS.md                 # current state: what's done, where we are, what's next
 2. Recall experience & own work    # grep EXPERIENCE.md by the task's tags — don't repeat known dead ends (skill: /experience);
@@ -87,7 +96,7 @@ relies entirely on this document to get to work.
 9. Recon before code (external truth)  # the task rests on an external truth (an old/reference system, a foreign API, prod behavior, a vendor doc)? The FIRST artifact is a recon doc in researches/ — code is forbidden until it exists; then code by the document, not from recall. Recon docs are reused by every future session. The same door opens for an ENGINEERING FORK with a price of error (the fourth door, PHILOSOPHY.md): recon of the domain's authorities BEFORE the choice, never the agent's own reasoning alone
 10. Check the map & blast radius   # before editing code: PROJECT_ARCHITECTURE_INTERNAL_MAP.md — who is affected. Understood something new about the project, or saw a doc say other than you observe → write it into that doc (map · STATUS.md · EXPERIENCE.md · house rules) before the next step of the work and before any question to the owner — not at the commit, not only in the chat; the closing and loop rituals ask for it by the KNOWLEDGE: line
 11. Run the build (if touching code)   # npm run build
-12. Use the test harness          # npm test and npm run browser — drive/observe the software without a human
+12. Verify the changed surface    # game code → npm test and npm run browser plus affected paths. Docs → inspect the rendered result and exercise the relevant links, examples and checks.
 13. Comment the code              # comment blocks, classes, modules, important lines — with a test-status marker: fresh raw content gets [NOT-TESTED]; verified-by-observation flips to [TESTED: date · how] (TESTING_FRAMEWORK.md)
 14. Reflect on bugs in bugs/      # one md per bug; follow BUG_FIXING_FRAMEWORK.md
 15. Capture experience            # after a meaningful success/failure, append a lesson to EXPERIENCE.md (skill: /experience)
@@ -122,8 +131,26 @@ relies entirely on this document to get to work.
 
 ### Context router (progressive loading) — read only the slice you need
 
-Don't read every document "just in case" — that fills the context you're trying to protect. Read the
-**required minimum** always, then only the documents for the task type; fetch more on demand.
+1. Start with the required minimum. Consult the current HOUSE_RULES.md and GOAL.md for the
+   relevant agreements and product decisions. Use [the checklist](#before-every-task--checklist)
+   and the matching rows below. Keep the full entry and refresh passes at their specified triggers.
+2. Size the work by its effect as you read the request. This is an informal choice. No form,
+   ticket, separate ceremony, approval or extra document is needed to classify it. When in doubt
+   use Standard and adjust to the actual risk. The existing heaviness test and epic safeguards
+   still apply.
+
+| Scope | Examples | Evidence to keep |
+|---|---|---|
+| **Quick** | Typo, small isolated edit, minor documentation correction | Inspect the precise diff and verify the actual changed line, rendered link or isolated behaviour. Use the triviality gate in TESTING_FRAMEWORK.md. |
+| **Standard** | Gameplay, AI behaviour, screen, multiplayer flow, substantial README edit | Trace the request to its acceptance condition. Check affected interfaces and regressions, exercise the real user path and record the result. For documentation inspect the rendered pages and links. |
+| **Critical** | Architecture, significant refactoring, engine invariants, network protocol or multi-system epic | Use the applicable planning ladder. Check architecture boundaries, dependencies, compatibility and recovery. Exercise integrated paths, repeat regressions and use independent review. |
+
+3. Apply Game Design Integrity when a change affects play. For all other tasks verify the surface
+   actually changed. Preserve test evidence, update the relevant knowledge source and record
+   meaningful lessons. A task label never grants permission to change the vision, publish or
+   skip a required check.
+
+[OWNER] Scope and proportional verification approved 2026-12-28 15:58 +03:00. <!-- attribution-ok: current chat, decisions 4–6 -->
 
 | Task type          | Read (minimum on top of the required minimum)                         |
 |--------------------|-----------------------------------------------------------------------|
@@ -132,7 +159,8 @@ Don't read every document "just in case" — that fills the context you're tryin
 | Testing / verifying anything | `TESTING_FRAMEWORK.md` (the 7 principles · `[NOT-TESTED]`/`[TESTED]` markers) · the sphere's verification sections |
 | Writing requirements / acceptance criteria / a goal vector | `REQUIREMENTS_FRAMEWORK.md` (the ten criteria · stop-word dictionary · fit criterion) |
 | Feature / idea     | `ideas/<this>` · `MASTER_PLAN.md` · the relevant `plans/<this>`        |
-| Refactor / edit    | `AGENT_GUIDE.md` · the two maps (blast radius)                         |
+| Code refactor / architecture edit | Relevant guide sections and both maps for the blast radius |
+| README / documentation | Current text, HOUSE_RULES.md, the affected facts and the storefront rules when applicable. Check the owner voice before writing public copy. |
 | A surface the project already touched (a device, a route, a stand, a recipe) | the house-rules file (`HOUSE_RULES.md`, if the project has one) and `researches/` first — cite your own work, or write "no own work found" |
 | Changing or dropping a rule of the canon | its entry in `.kaif/KAIF_REFERENCE.md` §17, keyed by the rule's section heading — why the rule exists and what paid for it |
 | Planning           | `MASTER_PLAN.md` · `GOAL.md` · open backlog · the Planning-discipline section (heavy → `/plan-epic`) |
@@ -291,6 +319,24 @@ observation (a session that "remembers" a domain invents it):
 Adjacent, but NOT a fourth type: the **owner's voice portrait** `AUTHOR_STYLOMETRY.md` (`/owner-voice`)
 — the owner's own texts instead of a remembered style; a CANON document the owner accepts, routed by
 task type ("writing into the owner's artifact"), not by external truth.
+
+### Game Design Integrity
+
+[OWNER] Approved 2026-12-28 15:58 +03:00. <!-- attribution-ok: current chat, decision 6 -->
+
+For changes to gameplay logic or player experience, include these observations in the existing
+acceptance checks and run report. Ordinary documentation work does not require game trials.
+
+1. **Technical correctness.** Derive an expected outcome from the owner's rule. Exercise the
+   real input, boundaries, failures and retries. Keep a regression check.
+2. **System interactions.** Run comparable matches. Change one factor at a time, repeat on
+   other maps and switch starting sides when relevant. Check affected modes, AI strategies and
+   mechanics together. Look for an action that wins regardless of context, a redundant objective
+   or a way to win by avoiding play. Record the evidence and its limits.
+3. **Player experience.** Play through the changed decision. Observe what the player can see,
+   what response is possible and whether it changes the outcome. Report surprises alongside
+   the measured results. Automated checks alone cannot establish that the game improved.
+   Bring changes to the intended design and subjective approval to the owner.
 
 ### Task execution discipline — the fable loop
 

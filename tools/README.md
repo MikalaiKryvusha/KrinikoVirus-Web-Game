@@ -10,9 +10,13 @@ Run `node tests/locales-browser.mjs` after building to exercise all 15 languages
 
 ## Running the game
 
-With Node.js 24 run `npm start` in the project root and open the printed address. For offline play run `npm run build` and open `dist/Krinik-O-Virus.html`. The built file contains the game and all six MP3s. No dependency installation is needed for either path.
+For offline play, [download Krinik-O-Virus 1.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.2.0/Krinik-O-Virus-1.2.0.html) and open the HTML file in a browser. All eight tracks are included. Online invitations require the published game and an internet connection.
 
-Для игры без интернета [скачайте архив](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip) и распакуйте его. Понадобится Node.js 24. В папке проекта выполните `npm run build`. Откройте в браузере `dist/Krinik-O-Virus.html`. В этом файле есть игра и все шесть композиций.
+To run from source, unpack the [main branch archive](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Check `web/version.js` for its build. With Node.js 24 run `npm start` in the project folder and open the printed address. Run `npm run build` to recreate `dist/Krinik-O-Virus.html`. Neither command requires a package installation.
+
+Для игры без интернета [скачайте Krinik-O-Virus 1.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.2.0/Krinik-O-Virus-1.2.0.html) и откройте HTML-файл в браузере. В него входят все восемь композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
+
+Для запуска из исходников распакуйте [архив ветки main](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Номер сборки указан в `web/version.js`. Установите Node.js 24, выполните `npm start` в папке игры и откройте адрес из терминала. Команда `npm run build` соберёт автономный файл `dist/Krinik-O-Virus.html`.
 
 Run npm test for the rules. With Playwright and Chromium available in the project or sibling KUIPS checkout, run npm run browser and node tests/launch.mjs after building. The source of the public website is the web/ subtree. After verification and authorization, publish with `git subtree push --prefix=web origin gh-pages` and check the Pages build and both README links.
 
@@ -46,7 +50,7 @@ Use `node` as the command and the absolute path to `tools/mcp.mjs` as the only a
 
 | Tool | Arguments |
 | --- | --- |
-| start | Optional integer seed, mode last or time, level and temper from 1 to 5 |
+| start | Optional seed, mode, level (1–7), temper (1–5), minutes (1–10 for timed modes), boosts and roster |
 | look | None |
 | place, remove | Integer x and y |
 | move | Source x and y, destination toX and toY. The old flag stays put on failure. |
@@ -56,18 +60,24 @@ Invalid commands leave the match intact. A match ends on extinction or at the ti
 
 ## Optional private music room
 
-The owner deployment uses Node 24, an existing ffprobe installation and Tailscale Serve on the same host. Run npm run build to refresh the portable edition. The room reads it on each /game request. The server binds to loopback and checks the Tailscale host, owner and upload origin. Never expose the local listener directly. The root page accepts multiple audio files up to 96 MiB each. The private library is under the user's local application data, outside the repository. Only the six MP3s explicitly selected for the public soundtrack are checked in. The upload directory is never published automatically. The private server reads dist/room.html. The offline build embeds web/music/ in dist/Krinik-O-Virus.html.
+The owner deployment uses Node 24, an existing ffprobe installation and Tailscale Serve on the same host. Run npm run build to refresh the portable edition. The room reads it on each /game request. The server binds to loopback and checks the Tailscale host, owner and upload origin. Never expose the local listener directly. The root page accepts multiple audio files up to 96 MiB each. The private library is under the user's local application data, outside the repository. Only the eight MP3s explicitly selected for the public soundtrack are checked in. The upload directory is never published automatically. The private server reads dist/room.html. The offline build embeds web/music/ in dist/Krinik-O-Virus.html.
 
 Use node tests/music-room.mjs for an isolated temporary library. It requires ffprobe, Chromium, Playwright and a built portable file. Use node tests/music-browser.mjs for the player interaction suite. Both tests use silent samples.
 
 ## Colony setup
 
-The optional start argument roster contains 2–4 records. Each has role (human or ai), colour number color (1–8), team (1–4), level and temper (each 1–5). Use at most one human in a command session. Omit the human to follow an AI-only party. A browser can bind several human seats to separate devices. The CLI accepts start followed by a JSON object on one line. The colonies and teamScores fields include all seats and alliances.
+The optional start argument roster contains 2–4 records. Each has role (human or ai), colour number color (1–8), team (1–4), level (1–7) and temper (1–5). Use at most one human in a command session. Omit the human to follow an AI-only party. A browser can bind several human seats to separate devices. The CLI accepts start followed by a JSON object on one line. The colonies and teamScores fields include all seats and alliances.
 
-start accepts last, time, kills, growth and survival. teamScores is in ticks at 60 Hz for survival. Run node tests/roster-browser.mjs for local seats, unavailable devices and all-AI play. The game room service uses the separate rooms/worker.mjs and D1. A room contains temporary seat claims, starting settings, game time and an ordered input log. It stops accepting requests after two hours. Expired records are purged on the next room creation.
+start accepts last, time, kills, growth and survival. Omit minutes for last. The four timed modes default to five minutes. Use e.g. `start 6 growth 3 4 9` for nine minutes or pass `minutes: 9` in the JS or MCP call. The snapshot reports limitSeconds, zero for last. The relay advertises supportsMinutes. Older relays allow the default only. teamScores is in ticks at 60 Hz for survival. Run node tests/roster-browser.mjs for local seats, unavailable devices and all-AI play. The game room service uses the separate rooms/worker.mjs and D1. A room contains temporary seat claims, starting settings, game time and an ordered input log. It stops accepting requests after two hours. Expired records are purged on the next room creation.
 
 ## Optional boosts
 
 Pass `boosts: true` to `start` in the JS API or MCP. In the interactive CLI use `start {"seed":1,"mode":"time","boosts":true}`. The command default is off. A snapshot contains `boosts: null` when off. Otherwise `boosts.effects` lists each active colony and kind once, with coordinates, seconds left and zero-based owner index. `boosts.active` retains the most recent live effect for older callers. `boosts.item` is the available pickup with a null owner. Both singular fields are null when empty. Use the usual flag commands.
 
 After building, run `node tests/boost-browser.mjs` for pickup, stacking, pause and expiry. Use `node tests/online-browser.mjs --local --boosts` for two browsers against the in-memory worker, `--local --legacy` for a missing boost capability, and `--local` for a normal room. Deploy the room worker before updating the game. Rooms compare the source stamp on join, including re-entry. Older clients can still play together. Refresh both clients after an update before creating a new invitation.
+
+## 1.2.0 acceptance
+
+[Local runs and exact commands](../testcases/reports/2026-12-28_120.md) · [AI decision matrix](../testcases/reports/2026-12-28_120_play.md) · [Balance study](../testcases/reports/2026-12-28_120_duels.md).
+
+Run `node tests/online-browser.mjs --local --waiting` to leave a shared start after the host confirms. Intelligence defaults to 4, temperament to 3. Upgrade the room worker before using levels 6–7. The old relay accepts at most level 5. The private HTML, web files and portable edition must share the generated gameBuild.
