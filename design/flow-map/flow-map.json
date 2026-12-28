@@ -313,10 +313,10 @@
      "click": ".musicEntry:nth-child(2) > button"
     },
     {
-     "wait": "#player[data-size=large]"
+     "wait": "#player[data-size=small]"
     }
    ],
-   "note": "Название над серединой разделителя. Звёзды в плеере и списке выровнены по оптическому центру.",
+   "note": "При выборе композиции слева выезжает маленькая карточка. Коснитесь её, чтобы открыть плеер.",
    "file": "design/flow-map/screens/musicPreview.webp",
    "x": 380,
    "y": 10884

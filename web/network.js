@@ -26,7 +26,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
   function newSession(){
     reset()
     return session={auth:crypto.randomUUID(),room:null,ready:[],orders:[],index:0,tick:0,stamp:0,guest:null,
-      paused:false,started:false,revision:0,requests:Promise.resolve(),failures:0}
+      paused:false,started:false,revision:0,requests:Promise.resolve(),outbox:[],failures:0}
   }
   function receive(s,res){
     if(session!==s)return
@@ -70,13 +70,23 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     }
   }
   function request(s,op,data={}){
-    const run=async()=>{
+    const run=async(op,data)=>{
       if(s!==session && op!=='leave')return
       const res=await fetch(roomURL,{method:'POST',headers:{'Content-Type':'text/plain'},
         body:JSON.stringify({op,room:s.room,auth:s.auth,visit:s.visit,cursor:s.orders.length,...data,
           build:op==='create'||op==='join'?gameBuild.source:undefined}),
         credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(['create','invite','join'].includes(op)?18000:7000)})
-      if(!res.ok)throw Object.assign(Error('Room unavailable'),{status:res.status})
+      if(!res.ok){
+        const status=res.status
+        // A proxy can throttle us temporarily. The room's own history
+        // limit is permanent and must not keep the retry queue alive.
+        const full=status===429 && (await res.json().catch(()=>null))?.historyFull===true
+        const retryable=status>=500 || status===408 || status===425 || (status===429 && !full)
+        const after=res.headers.get('Retry-After')
+        const delay=after===null?(status===429?1000:0):
+          /^\d+$/.test(after)?Number(after)*1000:Math.max(0,Date.parse(after)-Date.now())
+        throw Object.assign(Error('Room unavailable'),{status,retryable,delay})
+      }
       const reply=await res.json()
       if(s!==session)return
       receive(s,reply)
@@ -84,7 +94,28 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
       s.failures=0
       return reply
     }
-    const result=s.requests.then(run)
+    // Every move starts at its predecessor's destination. Keep the same key
+    // through a lost request OR reply. After a second failure, the next poll
+    // or command drains the pending moves in order before sending anything new.
+    const result=s.requests.then(async()=>{
+      if(op==='order')s.outbox.push(data)
+      if(op==='order'||op==='poll'||op==='pause'){
+        while(s.outbox.length && s===session){
+          const item=s.outbox[0]
+          for(let attempt=0;attempt<2;attempt++){
+            try{await run('order',item);break}
+            catch(error){
+              // A paused or closed room will not accept this chain.
+              if(error.status && !error.retryable){s.outbox.length=0;throw error}
+              if(error.delay>0)await new Promise(resolve=>setTimeout(resolve,error.delay))
+              if(attempt===1)throw error
+            }
+          }
+          s.outbox.shift()
+        }
+      }
+      if(op!=='order')return run(op,data)
+    })
     s.requests=result.catch(()=>{})
     return result
   }
@@ -170,12 +201,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
   function order(user,kind,point,end){
     const s=session
     const data={seat:user.seat,kind,point:{x:point.x,y:point.y},end,key:crypto.randomUUID()}
-    return request(s,'order',data).catch(async e=>{
-      if(!e.status && s===session){
-        try{await request(s,'order',data);return}catch(err){e=err}
-      }
-      failure(s,e)
-    })
+    return request(s,'order',data).catch(e=>failure(s,e))
   }
   function advance(m){
     const s=session

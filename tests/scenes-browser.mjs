@@ -43,7 +43,8 @@ async function settled(p,scene){
 try{
   const blocked=await open(true)
   await blocked.hover('#player')
-  await blocked.click('#vinyl')
+  assert.equal(await blocked.getAttribute('#player','data-size'),'small')
+  await blocked.click('#openPlayer')
   await settled(blocked,'menu')
   await blocked.close()
   const preview=await open(false,true)

@@ -1,6 +1,9 @@
 // Short-lived command relay. Each seat has its own invitation and device token.
 // The simulation and all assets stay in the browsers.
 const lifetime=2*60*60*1000
+// Four simultaneous 5 Hz drags over ten minutes plus taps and releases.
+// Bound the serialized history as well, leaving room for other D1 columns.
+const maxOrders=16000,maxBodyBytes=1900000
 const token=()=>crypto.randomUUID()
 const idOk=s=>typeof s==='string' && /^[a-f0-9-]{36}$/.test(s)
 const buildOk=s=>s===undefined || (typeof s==='string' && /^[0-9a-f]{64}$/.test(s))
@@ -8,9 +11,22 @@ const at=(r,now)=>Math.floor(Math.max(0,(r.paused??now)-r.start)*.06)
 const integer=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi
 function check(value,status=400){if(!value)throw status}
 
+// Cached releases used 'kills' for the old timed Hunt. A guest already has
+// to match the host's source stamp. Never offer this rule to a newer room.
+const legacyHuntBuilds=new Set([
+  '00fb7a89c7a5bb1930e9a9e1a1ff7d7737763a7933bbf64c4cb7fa76d261aed7', // 1.1.0 (42)
+  '8799025c0a9072f8717a27f905451820edda94f60ce37b6f0207c4c7ccfd78f0', // 1.2.0 (71)
+  'caa5da2562cd3114aaf55c07472942dad4dae1b8a9d3a6939a938156b3e18430', // 1.3.0 (74)
+  '15b2a94aac338d3ed4aa9179900e89f55a765a2a00bca8b8225f4517396e71da', // 1.4.0 (77)
+  '24928a4e0bf34361cd5056c15301c203f5b88d5926802cbc9462f15c40a3e531'  // 1.4.0 (78)
+])
+
 function validateStart(r,b) {
-  check(!r.start && ['last','time','domination','ctf','growth','survival','hunt'].includes(b.mode))
-  const timed=['time','growth','survival','hunt'].includes(b.mode)
+  // The original invitation protocol predates build stamps and custom timers.
+  const unstamped=r.build===undefined && b.minutes===undefined && Object.values(r.seats).some(p=>p.ready)
+  const legacy=b.mode==='kills' && (unstamped || legacyHuntBuilds.has(r.build))
+  const timed=legacy || ['time','growth','survival','hunt'].includes(b.mode)
+  check(!r.start && (timed || ['last','domination','ctf'].includes(b.mode)))
   check(b.minutes===undefined || (timed && integer(b.minutes,1,10)))
   check(b.boosts===undefined || typeof b.boosts==='boolean')
   if(b.boosts)check(Object.values(r.seats).every(p=>p.supportsBoosts),409)
@@ -18,7 +34,7 @@ function validateStart(r,b) {
   const list=b.players
   check(Array.isArray(list)&&integer(list.length,2,4))
   for(const p of list){
-    check(integer(p.seat,0,3)&&integer(p.team,1,4)&&integer(p.color,1,8))
+    check(p&&integer(p.seat,0,3)&&integer(p.team,1,4)&&integer(p.color,1,8))
     check(integer(p.level,1,7)&&integer(p.temper,1,5))
     check(['human','guest','ai'].includes(p.role))
     if(p.role==='guest')check(r.seats[p.seat]?.ready,409)
@@ -100,12 +116,13 @@ function change(r,b,now) {
       const player=r.match.players.find(p=>p.seat===b.seat)
       check(player&&(host?player.role==='human':guest===String(player.seat)),403)
       check(idOk(b.key)&&['add','remove','move'].includes(b.kind))
-      if(r.orders.some(e=>e.key===b.key))return
-      check(r.orders.length<2500,429)
+      if(r.orders.some(e=>(Array.isArray(e)?e[0]:e.key)===b.key))return
+      check(r.orders.length<maxOrders,429)
       const pos=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=r.match.w&&p.y>=0&&p.y<=r.match.h
       check(pos(b.point)&&(b.kind!=='move'||pos(b.end)))
-      const point=p=>({x:p.x,y:p.y})
-      r.orders.push({tick:at(r,now)+1,seat:player.seat,kind:b.kind,point:point(b.point),end:b.end?point(b.end):null,key:b.key})
+      // Compact only the private log. Existing rooms may still have object entries.
+      r.orders.push([b.key,at(r,now)+1,player.seat,b.kind,b.point.x,b.point.y,
+        ...(b.kind==='move'?[b.end.x,b.end.y]:[])])
       break
     }
     case 'pause':
@@ -130,6 +147,11 @@ function change(r,b,now) {
     default:throw 400
   }
 }
+function readOrder(entry){
+  if(!Array.isArray(entry))return entry
+  const [key,tick,seat,kind,x,y,ex,ey]=entry
+  return {key,tick,seat,kind,point:{x,y},end:kind==='move'?{x:ex,y:ey}:null}
+}
 function view(r,b,now){
   const host=r.host===b.auth
   const cursor=integer(b.cursor,0,r.orders.length)?b.cursor:0
@@ -141,7 +163,7 @@ function view(r,b,now){
     left:Object.keys(r.seats).filter(k=>r.seats[k].left).map(Number),
     ticket:host&&b.op==='invite'?r.seats[b.seat].ticket:undefined,
     awaiting:r.awaiting??[],match:r.match??null,tick:r.start?at(r,now):0,paused:!!r.paused,
-    cursor,orders:r.orders.slice(cursor)}
+    cursor,orders:r.orders.slice(cursor).map(readOrder)}
 }
 export async function exchange(db,b) {
   check(b&&idOk(b.auth))
@@ -162,13 +184,17 @@ export async function exchange(db,b) {
     check(!r.closed||b.op==='poll',410)
     change(r,b,now)
     if(b.op!=='poll'){
+      const body=JSON.stringify(r)
+      if(b.op==='order')check(new TextEncoder().encode(body).length<=maxBodyBytes,429)
       const res=await db.prepare('UPDATE rooms SET revision=revision+1,body=? WHERE id=? AND revision=?')
-        .bind(JSON.stringify(r),r.id,row.revision).run()
+        .bind(body,r.id,row.revision).run()
       if(!res.meta.changes)continue
     }
     return view(r,b,now)
   }
-  throw 409
+  // Contention is temporary. Reserve 409 for actual room state conflicts
+  // so an ordered drag retries this command before sending its successor.
+  throw 503
 }
 
 export default {
@@ -182,7 +208,14 @@ export default {
       check(Number(req.headers.get('content-length'))<=4096,413)
       const body=await req.text()
       check(body.length<=4096,413)
-      return reply(await exchange(env.DB,JSON.parse(body)))
-    }catch(error){return reply({error:'Room request failed'},typeof error==='number'?error:400)}
+      let payload
+      try{payload=JSON.parse(body)}catch{throw 400}
+      return reply(await exchange(env.DB,payload))
+    }catch(error){
+      // Input and access checks carry their own status. Storage failures
+      // must remain retryable and never expose provider diagnostics.
+      if(error===429)return reply({error:'Room request failed',historyFull:true},429)
+      return reply({error:'Room request failed'},typeof error==='number'?error:503)
+    }
   }
 }

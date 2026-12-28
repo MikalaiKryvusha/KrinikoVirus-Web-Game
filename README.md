@@ -118,9 +118,9 @@ Play in landscape on desktop, tablet or phone. Use the top-right button for full
 
 The six battle tracks are [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3) and [Containment Protocol](web/music/containment_protocol.mp3).
 
-Open **Settings → Music** and tap the note beside a track to listen. The player opens at the top left. Tap **ⓘ** for help. Battle tracks with more stars play more often. Tap the last lit star again to clear the rating and turn the track off. Give it a new rating to bring it back.
+Open **Settings → Music**. Tap the note beside a track to start it. A small record slides in at the top left. Tap the note beside the playing track to pause it. Tap **ⓘ** for help. Battle tracks with more stars play more often. Tap the last lit star again to clear the rating and turn the track off. Give it a new rating to bring it back.
 
-Tap the record to pause, skip or rate a track. The player hides after six seconds of inactivity. During a battle or on the results screen, press **M** to bring it back.
+Tap the record to open the player. You can pause, skip or rate the track there. The player hides after six seconds of inactivity. During a battle or on the results screen, press **M** to bring it back.
 
 ### Development and offline play
 
@@ -250,7 +250,7 @@ Tap the record to pause, skip or rate a track. The player hides after six second
 
 В бою звучит одна из шести композиций — [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3) и [Containment Protocol](web/music/containment_protocol.mp3).
 
-Откройте **«Настройки» → «Музыка»** и коснитесь ноты рядом с композицией, чтобы послушать её. Слева вверху откроется плеер. Кнопка **ⓘ** открывает справку. Боевые композиции с высокой оценкой звучат чаще. Коснитесь последней подсвеченной звезды ещё раз. Все звёзды погаснут, и композиция отключится. Чтобы вернуть её, поставьте оценку.
+Откройте **«Настройки» → «Музыка»**. Коснитесь ноты, чтобы включить композицию. Слева вверху появится маленькая пластинка. Нота у звучащей композиции ставит её на паузу. Кнопка **ⓘ** открывает подсказку. Боевые композиции с высокой оценкой звучат чаще. Коснитесь последней подсвеченной звезды ещё раз. Все звёзды погаснут, и композиция отключится. Чтобы вернуть её, поставьте оценку.
 
 Коснитесь пластинки, чтобы открыть плеер. В нём можно приостановить музыку, сменить композицию или поставить оценку. Если шесть секунд не трогать плеер, он скроется. Во время боя и на экране результатов нажмите **M**, чтобы вернуть плеер.
 

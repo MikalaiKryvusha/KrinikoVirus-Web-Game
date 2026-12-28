@@ -22,6 +22,10 @@ A unit’s team field is the colony index. Each player’s team is the alliance 
 
 Each timed mode stores a separate host preference of 1–10 minutes. The match carries limitSeconds. Guests and replays use the same room configuration. The brief state holds tick zero and shows the selected win condition and START. Offline confirmation enters play directly. The room holds an awaiting list for the host device and each invited seat. The last confirmation schedules a shared start. Manual resume cannot override the awaiting list. No field hint area exists.
 
+Room orders use a per-session queue. A lost move retains its key and its place on the next attempt. The relay reads historical objects and compact arrays, returning the same public objects to both clients. See [legacy Hunt](bugs/32_DONE_legacy_hunt.md), [delivery order](bugs/33_DONE_drag_retry.md) and [limits](bugs/35_DONE_room_history.md).
+
+The menu canvas runs behind all panels until a match owns the field. The system reduced-motion preference still applies. The record slides horizontally at a fixed scale. A tap or explicit keyboard or controller action opens the full controls. A closed card retains its size while inert so dismissal never changes its scale.
+
 The host retains an invitation when a guest leaves before the match. The guest can reopen the same fragment in the current tab. The guest device key and join sequence persist for reloads. Each invitation retains the last departed sequence per device. A separate visit ID prevents delayed commands, including leave, from affecting a newer visit. See [retry scenarios](bugs/11_DONE_guest_retry.md).
 
 The host sets kv.boosts for local setup and sends the selected rule to guests, who see it before confirmation. The relay compares the source stamp on join and re-entry. Old rooms accept old clients. A rewind rebuilds the separate pickup and fear streams from the seed. Pickups resolve after contact among survivors. Each colony has one slot per kind in boosts.effects. Repeats extend the deadline and reset the countdown ring. Wave and BioBomb use the contact grid for short pushes. Command sessions opt in via start.

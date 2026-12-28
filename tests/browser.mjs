@@ -122,6 +122,10 @@ try {
   await p.click('#action')
   await state(p,'play')
   assert.deepEqual(await p.locator('#field').boundingBox(),{x:0,y:0,width:1280,height:800})
+  // The incoming record crosses x=12. Exercise the exposed two-pixel strip
+  // beside its final left edge, then verify all ten slots as before.
+  await p.waitForFunction(()=>document.getElementById('player').getBoundingClientRect().left===14)
+  assert.equal(await p.evaluate(()=>document.elementFromPoint(12,14).id),'field')
   for(const [x,y] of [[640,24],[8,780],[12,14],[1278,797],[270,630],[300,100],[980,45],[750,150],[540,220],[200,300]]) await p.mouse.click(x,y)
   assert.equal(await p.locator('#flags,#flagCount').count(),0)
   assert.equal(await p.locator('#hint').count(),0)

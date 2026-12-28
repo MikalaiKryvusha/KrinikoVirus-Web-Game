@@ -3,13 +3,13 @@ import assert from 'node:assert/strict'
 import {serve} from '../tools/serve.mjs'
 const require=createRequire(import.meta.url)
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
-const server=await serve()
+const server=process.argv.includes('--public')?null:await serve()
 const browser=await chromium.launch()
 try{
   const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,locale:'ru-RU'})
   const errors=[]
   p.on('pageerror',e=>errors.push(e.message))
-  await p.goto('http://127.0.0.1:'+server.address().port+'/')
+  await p.goto(server?'http://127.0.0.1:'+server.address().port+'/':'https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/')
   await p.waitForSelector('#play')
   // Sample both colony positions without depending on the music overlay.
   const sample=()=>p.locator('#field').evaluate(canvas=>{
@@ -19,14 +19,16 @@ try{
       return data.reduce((s,n,i)=>s+n*(i+1),0)
     })
   })
-  const check=async moving=>{
+  const check=async (moving,target='#play')=>{
     await p.waitForTimeout(500)
     const before=await sample()
-    const box=await p.locator('#play').boundingBox()
+    const box=await p.locator(target).boundingBox()
+    assert.ok(box,target)
     await p.waitForTimeout(850)
     const after=await sample()
-    assert.deepEqual(await p.locator('#play').boundingBox(),box)
-    assert.deepEqual(before.map((n,i)=>n!==after[i]),[moving,moving])
+    assert.deepEqual(await p.locator(target).boundingBox(),box)
+    assert.deepEqual(before.map((n,i)=>n!==after[i]),[moving,moving],target)
+    console.log(target,moving?'moving':'still')
   }
   await check(true)
   if(process.argv.includes('--capture'))await p.screenshot({path:'.work/moving-menu.png'})
@@ -36,16 +38,28 @@ try{
   await p.setViewportSize({width:390,height:844})
   await check(true)
   await p.tap('#settings')
-  await check(false)
+  await check(true,'#musicSettings')
+  await p.tap('#musicSettings')
+  await p.tap('#musicInfo')
+  await check(true,'#musicInfo')
+  await p.tap('#closeMusic')
   await p.tap('#done')
+  await p.tap('#help')
+  await check(true,'#helpModes')
+  await p.tap('#action')
+  await p.tap('#author')
+  await check(true,'#closeAuthor')
+  await p.tap('#closeAuthor')
   await p.tap('#play')
+  await check(true,'#time')
   await p.tap('#time')
+  await check(true,'#begin')
   await p.tap('#begin')
   await p.tap('#action')
   await p.tap('#pause')
-  await check(false)
+  await check(false,'#back')
   await p.tap('#back')
   await check(true)
   assert.deepEqual(errors,[])
   console.log('Both menu edges move, controls stay fixed. Reduced motion, rotation, settings, pause and return passed.')
-}finally{await browser.close();server.close()}
+}finally{await browser.close();server?.close()}

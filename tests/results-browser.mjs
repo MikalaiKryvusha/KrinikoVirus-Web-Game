@@ -60,7 +60,7 @@ async function finish(outcome,width,height){
   await page.waitForTimeout(360)
   assert.equal(await page.innerText('#trackTitle'),'Cold Logic of War')
   async function check(size){
-    await page.waitForSelector('#player[data-size='+size+']',{state:'attached'})
+    await page.waitForSelector(size==='gone'?'#player[inert]':'#player:not([inert])[data-size='+size+']',{state:'attached'})
     await page.waitForTimeout(300)
     const boxes=await page.evaluate(()=>{
       const box=id=>document.getElementById(id).getBoundingClientRect()
@@ -81,6 +81,10 @@ async function finish(outcome,width,height){
   if(outcome==='result'){
     await check('gone')
     await page.waitForSelector('#player',{state:'hidden'})
+    const compact=await page.locator('#player').evaluate(el=>el.getBoundingClientRect().width)
+    await page.keyboard.press('m')
+    await check('small')
+    assert.equal(await page.locator('#player').evaluate(el=>el.getBoundingClientRect().width),compact)
     await page.keyboard.press('m')
   }else{
     await page.tap('#openPlayer')

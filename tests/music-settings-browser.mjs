@@ -13,6 +13,42 @@ const server=live?null:await serve()
 const root=live?'https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/':'http://127.0.0.1:'+server.address().port+'/'
 const browser=await chromium.launch()
 const errors=[]
+// Observe the actual motion, including the idle exit after six seconds.
+async function slide(){
+  const p=await browser.newPage({viewport:{width:844,height:390},hasTouch:true,isMobile:true})
+  p.on('pageerror',err=>errors.push(err.message))
+  await p.goto(root+'?lang=ru')
+  await p.tap('#settings')
+  await p.tap('#musicSettings')
+  await p.waitForTimeout(350)
+  await p.evaluate(()=>{
+    const el=document.querySelector('#player')
+    window.samples=[]
+    function readFrame(){
+      const {x,y,width,height}=el.getBoundingClientRect()
+      window.samples.push({x,y,width,height,out:el.inert})
+      if(window.samples.length<1000)requestAnimationFrame(readFrame)
+    }
+    requestAnimationFrame(readFrame)
+  })
+  await p.locator('.musicEntry > button').nth(1).tap()
+  await p.waitForSelector('#player.playing[data-size=small]:not([inert])')
+  await p.waitForSelector('#player',{state:'hidden',timeout:8500})
+  const frames=await p.evaluate(()=>window.samples)
+  const moving=frames.filter(f=>f.x<0 && f.x+f.width>2)
+  for(const out of [false,true]){
+    const path=moving.filter(f=>f.out===out)
+    assert.ok(path.length>3,'missing slide '+out)
+    assert.ok(path.every((f,i)=>!i || (out?f.x<=path[i-1].x:f.x>=path[i-1].x)))
+    console.log(out?'exit':'entry',path.length,'frames')
+  }
+  for(const key of ['y','width','height']){
+    const values=moving.map(f=>f[key])
+    assert.ok(Math.max(...values)-Math.min(...values)<.1,key+' changed during travel')
+  }
+  console.log('Fixed slide geometry',moving[0].y,moving[0].width,moving[0].height)
+  await p.close()
+}
 async function check(width,height,locale,offline=false,reduce=false){
   const p=await browser.newPage({viewport:{width,height},locale,hasTouch:true,isMobile:width<1000,
     reducedMotion:reduce?'reduce':'no-preference',offline})
@@ -32,6 +68,8 @@ async function check(width,height,locale,offline=false,reduce=false){
   const before=await layout()
   assert.equal(await p.isVisible('#player'),false)
   await row.locator('button').first().tap()
+  await p.waitForSelector('#player.playing[data-size=small]')
+  await p.tap('#openPlayer')
   await p.waitForSelector('#player.playing[data-size=large]')
   await p.waitForTimeout(330)
   assert.equal(await p.innerText('#trackTitle'),'Cold Iron Maneuver')
@@ -69,14 +107,34 @@ async function check(width,height,locale,offline=false,reduce=false){
   if(process.argv.includes('--capture'))await p.screenshot({path:'.work/preview-'+width+'.png'})
   assert.deepEqual(geometry.blocked,[])
   assert.deepEqual(await layout(),before)
-  await p.tap('#musicInfo')
   const tip=p.locator('#musicHelp')
+  // Record the whole transition. A busy runner can miss a 160 ms animation
+  // if it only asks for the list of animations still running after a tap.
+  await tip.evaluate(el=>{
+    window.tipMotion=[]
+    for(const type of ['transitionrun','transitionend'])el.addEventListener(type,event=>{
+      if(event.propertyName==='opacity')window.tipMotion.push([type,getComputedStyle(el).opacity])
+    })
+  })
+  async function motion(target){
+    if(!reduce)await p.waitForFunction(()=>window.tipMotion.length>=2)
+    const events=await p.evaluate(()=>window.tipMotion.splice(0))
+    assert.deepEqual(events.map(([type])=>type),reduce?[]:['transitionrun','transitionend'])
+    if(!reduce)assert.equal(events[1][1],target)
+  }
+  await p.tap('#musicInfo')
   await tip.waitFor()
+  const highlight=()=>p.locator('#musicInfo').evaluate(el=>{
+    const css=getComputedStyle(el)
+    return [el.offsetWidth===el.offsetHeight && css.borderRadius==='50%',css.backgroundColor]
+  })
   assert.equal(await tip.getAttribute('role'),'tooltip')
   assert.equal(await p.locator(':modal').count(),0)
-  const motion=()=>tip.evaluate(d=>d.getAnimations().length)
-  assert.equal((await motion())>0,!reduce)
+  await motion('1')
   await p.waitForTimeout(230)
+  const active=await highlight()
+  assert.equal(active[0],true)
+  assert.notEqual(active[1],'rgba(0, 0, 0, 0)')
   assert.equal(await p.getAttribute('#musicInfo','aria-label'),strings[locale].musicGuide)
   assert.ok(await tip.evaluate(el=>{
     const b=document.getElementById('musicInfo')
@@ -88,9 +146,15 @@ async function check(width,height,locale,offline=false,reduce=false){
   assert.equal(await p.isVisible('#player.playing'),true)
   if(process.argv.includes('--capture'))await p.screenshot({path:'.work/music-info-'+width+'.png'})
   await p.touchscreen.tap(6,6)
-  assert.equal((await motion())>0,!reduce)
   await tip.waitFor({state:'hidden'})
+  await motion('0')
   assert.equal(await p.isVisible('#library'),true)
+  await p.tap('#musicInfo')
+  await tip.waitFor()
+  await p.tap('#musicInfo')
+  await tip.waitFor({state:'hidden'})
+  await p.waitForTimeout(200)
+  assert.deepEqual(await highlight(),[true,'rgba(0, 0, 0, 0)'])
   await p.tap('#musicInfo')
   await p.keyboard.press('Escape')
   await tip.waitFor({state:'hidden'})
@@ -98,6 +162,8 @@ async function check(width,height,locale,offline=false,reduce=false){
   await tip.waitFor()
   await p.locator('.musicEntry').nth(2).locator('button').first().tap()
   await tip.waitFor({state:'hidden'})
+  await p.waitForSelector('#player.playing[data-size=small]')
+  await p.tap('#openPlayer')
   await p.waitForSelector('#player.playing[data-size=large]')
   assert.equal(await p.innerText('#trackTitle'),'Siege at Sector Four')
   await p.tap('#vinyl')
@@ -115,6 +181,7 @@ async function check(width,height,locale,offline=false,reduce=false){
   await p.close()
 }
 try{
+  await slide()
   await check(844,390,'ru')
   await check(1280,800,'en')
   await check(390,844,'ar',!live,true)

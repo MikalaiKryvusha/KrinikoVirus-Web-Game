@@ -4,6 +4,13 @@
 
 ## Entries
 
+### EXP-0017 · 2026-12-28 · ❌→✅ · #room #drag
+class: room-clock
+
+**Lesson:** Two clients may agree on an incorrect final position. Drop intermediate commands and responses, force a revision race and inject a storage exception. Check the replayed position against the user's release point.
+**Repro:** `node --test tests/rooms.test.mjs`.
+**Mechanization:** mechanized: [ordered retries, old clients and long-history checks](tests/rooms.test.mjs).
+
 ### EXP-0016 · 2026-12-28 · ❌→✅ · #music #browser
 class: overlay-layout
 

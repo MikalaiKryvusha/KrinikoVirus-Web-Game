@@ -1141,12 +1141,12 @@ function gamepad(dt){
     }
     if(state==='play'||$('player').hasAttribute('data-results')){
       if(hit(3))music.reveal()
-      if($('player').dataset.size==='large' && (hit(3)||hit(14)||hit(15)||hit(0))){
+      if(music.expanded() && (hit(3)||hit(14)||hit(15)||hit(0))){
         const row=[$('vinyl'),...$('cardStars').children,$('skip')]
         const n=(Math.max(0,row.indexOf(document.activeElement))+Number(!!hit(15))-Number(!!hit(14))+row.length)%row.length
         if(hit(0))row[n].click()
         // Clearing the last eligible track removes the stars synchronously.
-        if($('player').dataset.size==='large'){
+        if(music.expanded()){
           focus([$('vinyl'),...$('cardStars').children,$('skip')][n])
           music.arm()
         }else if(state!=='play')focus($('action').hidden?$('back'):$('action'))
@@ -1154,7 +1154,7 @@ function gamepad(dt){
       }
       // Held buttons do not produce another hit. Keep focus in the player
       // until it closes, even on frames without a new navigation command.
-      if(state!=='play' && $('player').dataset.size==='large')continue
+      if(state!=='play' && music.expanded())continue
     }
     if(state==='play'){
       const user=hasControl(preferred)
@@ -1202,7 +1202,8 @@ function frame(now) {
   const dt=clamp((now-lastTime)/1000,0,.1)
   lastTime=now
   gamepad(dt)
-  if(state==='home'&&!m&&!stillMenu.matches&&!document.hidden){
+  // Menu panels share the background clock. A live or paused match owns its canvas.
+  if(!m&&!stillMenu.matches&&!document.hidden){
     menuTime+=dt
     if(now-lastMenuFrame>=1000/30-1){
       paintMenu(ctx,bg,menuTime)
