@@ -193,7 +193,28 @@ try{
   }else await guest.click('#action')
   for(const p of [host,guest])await p.waitForSelector('#stage[data-state=play]')
   await host.touchscreen.tap(420,220)
+  // Read only the guest's flag commands from the host's reply. The first
+  // move must already have crossed the network before the guest releases.
+  const guestOrder=kind=>host.waitForResponse(async r=>{
+    if(!r.url().endsWith('/room')||!r.ok())return false
+    const data=await r.json()
+    return data.orders?.some(o=>o.seat===1&&o.kind===kind)
+  })
+  const added=guestOrder('add')
   await guest.mouse.click(830,490)
+  await added
+  // The relay schedules kickoff 1.2 seconds after both confirmations.
+  // A tick-one order is visible only once the guest simulation has advanced.
+  await guest.waitForFunction(t=>document.getElementById('clock').textContent!==t,(minutes??0)+':00')
+  const moved=guestOrder('move')
+  await guest.mouse.down()
+  await guest.mouse.move(700,470)
+  await moved
+  const released=guestOrder('move')
+  await guest.mouse.move(660,460)
+  await guest.mouse.up()
+  await released
+  console.log('Host received the held flag move and its final position')
   await guest.waitForFunction(time=>document.getElementById('clock').textContent===time,!minutes?'0:18':boosts?'9:48':'0:53')
   for(const [p,slot] of [[host,'mine'],[guest,'theirs']]){
     assert.equal(await p.locator('#hud .local').count(),1)

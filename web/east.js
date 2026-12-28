@@ -1,5 +1,9 @@
 export const east = {
   ar: {
+    musicGuide:'إعدادات الموسيقى',
+    musicFrequency:'كلما زاد عدد النجوم، تكرر تشغيل المقطوعة أكثر.',
+    musicDisable:'اضغط على آخر نجمة مضيئة مرة أخرى لإزالة كل النجوم وتعطيل المقطوعة. قيّمها من جديد لإعادة تفعيلها.',
+    musicListen:'اضغط على النوتة لتشغيل المقطوعة أو إيقافها مؤقتًا. اسحب شريط التمرير لضبط مستوى صوت الموسيقى.',
     author:'المطوّر', authorName:'Mikalai Kryvusha', authorAlias:'المعروف باسم Kot Krinik',
     authorProfile:'صفحة المطوّر على GitHub', gameRepo:'مستودع اللعبة', versionLabel:'إصدار اللعبة', close:'إغلاق',
     boosts:'التعزيزات', basics:'الأساسيات',
@@ -69,7 +73,7 @@ export const east = {
     hunger:'الجوع',pull:'الجذب',
     rule1:'تتكاثر الفيروسات قرب موقع النمو الذهبي ما دام مضيئًا.',
     hungerInfo:'بعيدًا عن مواقع النمو تموت الفيروسات جوعًا بالتدريج.',
-    rule2:'المس الميدان لوضع علم. المسه مجددًا لإزالته. لنقله اضغط عليه مطولًا واسحبه ثم أفلته.',
+    rule2:'المس الميدان لوضع علم. المسه مجددًا لإزالته. يمكنك سحبه فورًا، وسيجذب الفيروسات أثناء تحريكه.',
     pullInfo:'تجذب كل أعلامك الفيروسات معًا. جذب الأعلام القريبة أقوى وقد يجذب العلم البعيد عددًا قليلًا فقط.',
     rule3:'تتحرك الفيروسات عشوائيًا وتجذبها أعلامها. إذا اصطدم فيروسان متعاديان بلا حماية يموت كلاهما.',
     teamInfo:'المستعمرات التي تحمل رقم الفريق نفسه حليفة. لا يهاجم بعضها بعضًا وتتشارك الفوز.',
@@ -78,6 +82,10 @@ export const east = {
     loading:'جارٍ التحميل…', loadError:'تعذّر تحميل اللعبة'
   },
   ko: {
+    musicGuide:'음악 설정',
+    musicFrequency:'별이 많을수록 곡이 더 자주 재생됩니다.',
+    musicDisable:'마지막으로 켜진 별을 다시 누르면 별이 모두 사라지고 곡이 재생 목록에서 제외됩니다. 별을 다시 주면 곡이 목록에 돌아옵니다.',
+    musicListen:'음표를 눌러 곡을 듣거나 일시 정지하세요. 슬라이더로 음악 음량을 조절하세요.',
     author:'제작자', authorName:'Mikalai Kryvusha', authorAlias:'별명 Kot Krinik',
     authorProfile:'제작자 GitHub', gameRepo:'게임 저장소', versionLabel:'게임 버전', close:'닫기',
     boosts:'부스트', basics:'기본 규칙',
@@ -147,7 +155,7 @@ export const east = {
     hunger:'굶주림',pull:'인력',
     rule1:'황금빛 증식 지점이 빛나는 동안 근처 바이러스가 증식합니다.',
     hungerInfo:'증식 지점에서 멀어지면 바이러스가 차츰 굶어 죽습니다.',
-    rule2:'화면을 눌러 깃발을 놓고 다시 눌러 제거합니다. 길게 누르고 끌어서 옮깁니다.',
+    rule2:'화면을 눌러 깃발을 놓고 다시 눌러 제거하세요. 바로 끌어서 옮길 수 있습니다. 이동 중에도 깃발이 바이러스를 끌어당깁니다.',
     pullInfo:'모든 깃발이 동시에 바이러스를 끌어당깁니다. 가까울수록 강하게 당겨 먼 깃발에는 일부만 갈 수 있습니다.',
     rule3:'바이러스는 무작위로 움직이며 자기 깃발에 끌립니다. 보호받지 않는 적대 바이러스 둘이 충돌하면 둘 다 죽습니다.',
     teamInfo:'팀 번호가 같은 군체는 동맹입니다. 서로 공격하지 않고 함께 승리합니다.',
@@ -156,6 +164,10 @@ export const east = {
     loading:'불러오는 중…', loadError:'게임을 불러오지 못했습니다'
   },
   it: {
+    musicGuide:'Impostazioni musica',
+    musicFrequency:'I brani con più stelle si ascoltano più spesso.',
+    musicDisable:'Tocca di nuovo l’ultima stella accesa per togliere tutte le stelle e disattivare il brano. Assegna un nuovo voto per riattivarlo.',
+    musicListen:'Tocca la nota per ascoltare il brano o metterlo in pausa. Regola il volume della musica con il cursore.',
     author:'Autore', authorName:'Mikalai Kryvusha', authorAlias:'noto come Kot Krinik',
     authorProfile:'GitHub dell’autore', gameRepo:'Repository del gioco', versionLabel:'Versione del gioco', close:'Chiudi',
     boosts:'Bonus', basics:'Basi',
@@ -225,7 +237,7 @@ export const east = {
     hunger:'Fame',pull:'Attrazione',
     rule1:'I virus si moltiplicano vicino al punto di crescita dorato finché brilla.',
     hungerInfo:'Lontano dai punti di crescita, i virus muoiono di fame poco alla volta.',
-    rule2:'Tocca il campo per piantare una bandiera. Toccala di nuovo per rimuoverla. Tieni premuto e trascina per spostarla.',
+    rule2:'Tocca il campo per piantare una bandiera. Toccala di nuovo per rimuoverla. Puoi trascinarla subito. La bandiera attira i virus anche mentre la sposti.',
     pullInfo:'Le bandiere attirano i virus tutte insieme. Quelle vicine hanno più forza. Solo pochi virus potrebbero raggiungere una bandiera lontana.',
     rule3:'I virus si muovono a caso, attratti dalle proprie bandiere. Se due virus nemici senza protezione si scontrano, muoiono entrambi.',
     teamInfo:'Le colonie con lo stesso numero di squadra sono alleate. Non si attaccano e vincono insieme.',
@@ -234,6 +246,10 @@ export const east = {
     loading:'Caricamento…', loadError:'Impossibile caricare il gioco'
   },
   pl: {
+    musicGuide:'Ustawienia muzyki',
+    musicFrequency:'Utwory z większą liczbą gwiazdek grają częściej.',
+    musicDisable:'Dotknij ponownie ostatniej podświetlonej gwiazdki, aby usunąć wszystkie gwiazdki i wyłączyć utwór. Oceń go ponownie, aby go włączyć.',
+    musicListen:'Dotknij nuty, aby odtworzyć utwór lub go wstrzymać. Suwakiem ustaw głośność muzyki.',
     author:'Autor', authorName:'Mikalai Kryvusha', authorAlias:'znany jako Kot Krinik',
     authorProfile:'GitHub autora', gameRepo:'Repozytorium gry', versionLabel:'Wersja gry', close:'Zamknij',
     boosts:'Bonusy', basics:'Podstawy',
@@ -303,7 +319,7 @@ export const east = {
     hunger:'Głód',pull:'Przyciąganie',
     rule1:'Dopóki złoty punkt wzrostu świeci, wirusy w jego pobliżu się mnożą.',
     hungerInfo:'Z dala od punktów wzrostu wirusy stopniowo giną z głodu.',
-    rule2:'Dotknij pola, aby ustawić flagę. Dotknij jej ponownie, aby ją usunąć. Przytrzymaj i przeciągnij, aby ją przenieść.',
+    rule2:'Dotknij pola, aby ustawić flagę. Dotknij jej ponownie, aby ją usunąć. Możesz ją od razu przeciągnąć. Flaga przyciąga wirusy również w ruchu.',
     pullInfo:'Wszystkie flagi przyciągają naraz. Bliższe działają silniej. Do dalekiej flagi może dotrzeć tylko kilka wirusów.',
     rule3:'Wirusy poruszają się losowo i przyciągają je własne flagi. Gdy zderzą się dwa wrogie wirusy bez ochrony, oba giną.',
     teamInfo:'Kolonie o tym samym numerze drużyny są sojusznikami. Nie atakują się i wygrywają razem.',
@@ -312,6 +328,10 @@ export const east = {
     loading:'Wczytywanie…', loadError:'Nie udało się wczytać gry'
   },
   nl: {
+    musicGuide:'Muziekinstellingen',
+    musicFrequency:'Nummers met meer sterren hoor je vaker.',
+    musicDisable:'Tik nogmaals op de laatste verlichte ster om alle sterren te wissen en het nummer uit te schakelen. Geef het opnieuw sterren om het weer in te schakelen.',
+    musicListen:'Tik op de muzieknoot om een nummer af te spelen of te pauzeren. Pas het volume aan met de schuifregelaar.',
     author:'Maker', authorName:'Mikalai Kryvusha', authorAlias:'ook bekend als Kot Krinik',
     authorProfile:'GitHub van de maker', gameRepo:'Broncode van het spel', versionLabel:'Spelversie', close:'Sluiten',
     boosts:'Boosts', basics:'Basis',
@@ -381,7 +401,7 @@ export const east = {
     hunger:'Honger',pull:'Aantrekking',
     rule1:'Zolang een gouden groeipunt oplicht, vermenigvuldigen virussen zich in de buurt.',
     hungerInfo:'Ver van groeipunten sterven virussen geleidelijk van de honger.',
-    rule2:'Tik op het veld om een vlag te plaatsen. Tik er nogmaals op om die te verwijderen. Houd de vlag vast en sleep om ze te verplaatsen.',
+    rule2:'Tik op het veld om een vlag te plaatsen. Tik er nogmaals op om die te verwijderen. Je kunt de vlag meteen slepen. Ook tijdens het slepen trekt ze virussen aan.',
     pullInfo:'Alle vlaggen trekken tegelijk. Nabije vlaggen trekken harder. Soms gaan maar een paar virussen naar een verre vlag.',
     rule3:'Virussen bewegen willekeurig en worden aangetrokken door hun eigen vlaggen. Als twee onbeschermde vijanden botsen, sterven ze allebei.',
     teamInfo:'Kolonies met hetzelfde teamnummer zijn bondgenoten. Ze vallen elkaar niet aan en winnen samen.',
@@ -390,6 +410,10 @@ export const east = {
     loading:'Laden…', loadError:'Het spel kon niet worden geladen'
   },
   ro: {
+    musicGuide:'Setări muzică',
+    musicFrequency:'Piesele cu mai multe stele se aud mai des.',
+    musicDisable:'Atinge din nou ultima stea aprinsă pentru a șterge toate stelele și a dezactiva piesa. Acordă-i din nou stele pentru a o reactiva.',
+    musicListen:'Atinge nota muzicală pentru a asculta piesa sau a o pune pe pauză. Reglează volumul muzicii cu glisorul.',
     author:'Autor', authorName:'Mikalai Kryvusha', authorAlias:'cunoscut ca Kot Krinik',
     authorProfile:'Profilul GitHub al autorului', gameRepo:'Codul sursă al jocului', versionLabel:'Versiunea jocului', close:'Închide',
     boosts:'Bonusuri', basics:'Reguli de bază',
@@ -459,7 +483,7 @@ export const east = {
     hunger:'Foame',pull:'Atracție',
     rule1:'Cât timp punctul auriu de creștere strălucește, virușii din apropiere se înmulțesc.',
     hungerInfo:'Departe de punctele de creștere, virușii mor treptat de foame.',
-    rule2:'Atinge terenul pentru a pune un steag. Atinge-l din nou pentru a-l scoate. Ține-l apăsat și trage-l pentru a-l muta.',
+    rule2:'Atinge terenul pentru a pune un steag. Atinge-l din nou pentru a-l scoate. Îl poți trage imediat. Steagul atrage virușii și în timpul deplasării.',
     pullInfo:'Toate steagurile atrag simultan. Cele apropiate atrag mai puternic. Uneori doar câțiva viruși ajung la un steag îndepărtat.',
     rule3:'Virușii se mișcă aleatoriu, atrași de steagurile lor. Când doi viruși inamici fără protecție se ciocnesc, mor amândoi.',
     teamInfo:'Coloniile cu același număr de echipă sunt aliate. Nu se atacă și câștigă împreună.',
@@ -468,6 +492,10 @@ export const east = {
     loading:'Se încarcă…', loadError:'Jocul nu a putut fi încărcat'
   },
   sv: {
+    musicGuide:'Musikinställningar',
+    musicFrequency:'Låtar med fler stjärnor spelas oftare.',
+    musicDisable:'Tryck på den sista tända stjärnan igen för att ta bort alla stjärnor och stänga av låten. Ge den ett nytt betyg för att slå på den igen.',
+    musicListen:'Tryck på noten för att spela eller pausa låten. Justera musikvolymen med reglaget.',
     author:'Skapare', authorName:'Mikalai Kryvusha', authorAlias:'även känd som Kot Krinik',
     authorProfile:'Skaparens GitHub', gameRepo:'Spelets källkod', versionLabel:'Spelversion', close:'Stäng',
     boosts:'Bonusar', basics:'Grunder',
@@ -537,7 +565,7 @@ export const east = {
     hunger:'Hunger',pull:'Dragningskraft',
     rule1:'Så länge den gyllene tillväxtpunkten lyser förökar sig virus i närheten.',
     hungerInfo:'Långt från tillväxtpunkterna svälter virusen ihjäl efter hand.',
-    rule2:'Tryck på fältet för att sätta en flagga. Tryck igen för att ta bort den. Håll och dra för att flytta flaggan.',
+    rule2:'Tryck på fältet för att sätta en flagga. Tryck igen för att ta bort den. Du kan dra flaggan direkt. Den drar till sig virus även när du flyttar den.',
     pullInfo:'Alla flaggor drar samtidigt. Närmare flaggor drar starkare. Ibland når bara några få virus en avlägsen flagga.',
     rule3:'Virus rör sig slumpmässigt och dras till sina egna flaggor. När två oskyddade fiendevirus krockar dör båda.',
     teamInfo:'Kolonier med samma lagnummer är allierade. De angriper inte varandra och vinner tillsammans.',
@@ -546,6 +574,10 @@ export const east = {
     loading:'Läser in…', loadError:'Det gick inte att läsa in spelet'
   },
   cs: {
+    musicGuide:'Nastavení hudby',
+    musicFrequency:'Skladby s více hvězdičkami hrají častěji.',
+    musicDisable:'Dalším klepnutím na poslední rozsvícenou hvězdičku zrušíš všechny hvězdičky a skladbu vypneš. Novým hodnocením ji zase zapneš.',
+    musicListen:'Klepnutím na notu skladbu přehraješ nebo pozastavíš. Hlasitost hudby upravíš posuvníkem.',
     author:'Autor', authorName:'Mikalai Kryvusha', authorAlias:'známý jako Kot Krinik',
     authorProfile:'GitHub autora', gameRepo:'Repozitář hry', versionLabel:'Verze hry', close:'Zavřít',
     boosts:'Bonusy', basics:'Základy',
@@ -615,7 +647,7 @@ export const east = {
     hunger:'Hlad',pull:'Přitažlivost',
     rule1:'Dokud zlatý bod růstu svítí, viry v jeho blízkosti se množí.',
     hungerInfo:'Daleko od bodů růstu viry postupně umírají hlady.',
-    rule2:'Klepnutím na plochu umístíš vlajku. Dalším klepnutím ji odstraníš. Podržením a přetažením ji přesuneš.',
+    rule2:'Klepnutím na plochu umístíš vlajku. Dalším klepnutím ji odstraníš. Vlajku můžeš hned přetáhnout. Přitahuje viry i během přesouvání.',
     pullInfo:'Všechny vlajky přitahují viry současně. Bližší působí silněji. K daleké vlajce může dorazit jen několik virů.',
     rule3:'Viry se pohybují náhodně a přitahují je vlastní vlajky. Když se srazí dva nepřátelské viry bez ochrany, oba zahynou.',
     teamInfo:'Kolonie se stejným číslem týmu jsou spojenci. Neútočí na sebe a vítězí společně.',

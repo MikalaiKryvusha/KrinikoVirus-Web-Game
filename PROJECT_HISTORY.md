@@ -2,6 +2,8 @@
 
 ### 2026-12-28 · 1.5.0
 
+[AI] 2026-12-28 20:17 +03:00. [Build 105](testcases/reports/2026-12-28_150_public.md) includes the smaller Queen with fine golden rays, seven illustrated lessons, live flag attraction during drags, centred results, a timed player overlay, an anchored music hint, English track titles, equal menu buttons and a compact language selector. The [19:39–20:14 corrections](GOAL.md) supersede the earlier descriptions. Saved version 7 of the room service was deployed before the game.
+
 [OWNER] 19:14 +03:00. «Релизим 1.5.0». «Обновляем сопроводительную документацию». <!-- attribution-ok: current chat, 2026-12-28 19:14 +03:00 -->
 
 [AI] [Release notes](releases/1.5.0.md). The release title is Krinik-O-Virus 1.5. No codename was requested. Seven playable modes include Domination, Capture the Flag and Queen Hunt. The owner clarified at 19:21 that Hunt belongs in the game and at 19:29 that the in-game guide must include new modes. The 19:35 direction keeps the Queen large with a light shimmering gold aura.

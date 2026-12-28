@@ -1,5 +1,7 @@
 # Krinik-O-Virus — File map
 
+- web/main.js handles pointer capture and queues live drag positions through web/network.js. web/match.js applies each legal position. tests/drag-browser.mjs compares the swarm with a planted flag and tests/online-browser.mjs checks delivery during the drag. tests/music-settings-browser.mjs covers the library, preview, tooltip and English track titles. tests/results-browser.mjs checks automatic dismissal and panel centring.
+
 - web/match.js owns Hunt selection, scoring and transfer. web/paint.js draws the Queen in the match and the illustrated Modes guide. web/main.js shows the Hunter in the HUD. tests/hunt.test.mjs, tests/hunt-browser.mjs and tests/guide-modes-browser.mjs exercise these paths. rooms/worker.mjs advertises supportsHunt separately from supportsObjectives.
 
 - web/objectives.js tracks the two control points, the neutral flag carrier and each team's score. web/match.js resolves these after movement, contact and pickups. web/main.js draws one meter per alliance and includes objective state in the pause digest. web/paint.js places the gold light at the centre of the moving fabric. tests/objectives.test.mjs and tests/objectives-browser.mjs exercise the two score races.

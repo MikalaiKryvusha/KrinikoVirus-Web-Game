@@ -1,0 +1,3 @@
+# Live flag movement · 1.5.0
+
+[AI] [Owner request at 19:58](../GOAL.md). A short tap still removes a flag. A drag starts on deliberate movement without waiting for the old 330 ms timeout. A stationary hold lifts the marker without removing it. Drag a flag and compare the actual colony trajectory before release with one on the same map attracted by a planted flag at the destination. Check a different position as a negative control. Cancel a touch and expect the original position back. Verify drag at capacity, nearest selection, crossing a second flag, and release. In a room confirm that moves reach the other client during the gesture and that both paused simulations agree after release and replay.

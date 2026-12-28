@@ -1,6 +1,6 @@
 import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
-import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, score, DEFAULT_MINUTES, MAX_MINUTES, clamp } from './match.js'
+import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, flagGeometry, prepareTexture, illustrate } from './paint.js'
@@ -494,6 +494,7 @@ function menuHistory(next){
   else history.replaceState({kvMenu:next},'')
 }
 function backAction(){
+  if(music.dismissHelp())return
   if(!$('roomPanel').hidden)return $('roomBack').click()
   if(state==='setup')return $('cancel').click()
   if(state==='library')return $('closeMusic').click()
@@ -929,25 +930,61 @@ function moveCursor(player,dx,dy,dt){
   cursor.y=clamp(cursor.y+dy*dt*480,0,m.h)
   return cursor
 }
-const HOLD_MS=330
+// A deliberate drag picks up immediately. A quiet press lifts the pole
+// after a short delay, so an ordinary tap can still remove it.
+const HOLD_MS=140,DRAG_PX=6,ROOM_MOVE_MS=200
 const gestures=new Map()
 function activeGesture(user){
-  for(const g of gestures.values())if(g.user===user)return true
+  for(const g of gestures.values())if(g.user.id===user.id)return true
   return false
+}
+function heldFlag(g){
+  // A replay can replace every object in the match while a pointer is down.
+  const flags=m.players[g.user.id].flags
+  if(flags.includes(g.source))return g.source
+  return flags.find(f=>!g.others.some(q=>q.x===f.x&&q.y===f.y))
 }
 function previews(){
   if(!gestures.size)return null
   const views=[]
-  for(const g of gestures.values())if(g.held)views.push({...g.point,color:g.user.color})
+  for(const g of gestures.values())if(g.held){
+    const source=heldFlag(g)
+    if(source)views.push({...g.point,source,color:g.user.color})
+  }
   return views
 }
-function cancelGesture(id){
+function lift(g){
+  if(g.held)return
+  g.held=true
+  clearTimeout(g.timer)
+  tone(370,570,.09)
+}
+function sendDrag(g,final=false){
+  // Coalesce fast pointer events. Never drop the last position on release.
+  if(g.sent.x===g.point.x && g.sent.y===g.point.y)return
+  if(!final && (g.pending || performance.now()<g.nextSend))return
+  g.pending=true
+  g.nextSend=performance.now()+ROOM_MOVE_MS
+  net.order(g.user,'move',g.sent,g.point).finally(()=>{g.pending=false})
+  g.sent=g.point
+}
+function dragTo(g,end){
+  if(!validFlagMove(m,g.others,null,end))return false
+  if(!net.active() && !moveFlag(m,g.user.id,g.source,end))return false
+  g.point=end
+  return true
+}
+function cancelGesture(id,commit=false){
   if(id===undefined){
     for(const key of gestures.keys())cancelGesture(key)
     return
   }
   const gesture=gestures.get(id)
   if(!gesture)return
+  // A paused room already froze its command stream at the last accepted sample.
+  if(!commit && gesture.moved && m && !net.isPaused() && m.winner===null){
+    if(dragTo(gesture,gesture.origin) && net.active())sendDrag(gesture,true)
+  }
   clearTimeout(gesture.timer)
   gestures.delete(id)
   if(field.hasPointerCapture(id))field.releasePointerCapture(id)
@@ -999,30 +1036,33 @@ field.onpointerdown=e=>{
   const hit=flagAt(user,p,e.pointerType!=='mouse')
   if(!hit) {command(user,p,null);return}
   field.setPointerCapture(e.pointerId)
-  const gesture={user,id:e.pointerId,source:hit,x:e.clientX,y:e.clientY,point:p,held:false,moved:false}
+  const origin={...hit}
+  const gesture={user,source:hit,x:e.clientX,y:e.clientY,point:origin,origin,held:false,moved:false,
+    others:user.flags.filter(q=>q!==hit),sent:origin,nextSend:0}
   gestures.set(e.pointerId,gesture)
-  gesture.timer=setTimeout(()=>{
-    gesture.held=true
-    tone(370,570,.09)
-  },HOLD_MS)
+  gesture.timer=setTimeout(()=>lift(gesture),HOLD_MS)
+}
+function followPointer(g,e){
+  if(!g.moved && Math.hypot(e.clientX-g.x,e.clientY-g.y)<DRAG_PX)return
+  lift(g)
+  g.moved=true
+  return dragTo(g,position(e))
 }
 field.onpointermove=e=>{
-  const gesture=gestures.get(e.pointerId)
-  if(!gesture)return
-  gesture.point=position(e)
-  if(Math.hypot(e.clientX-gesture.x,e.clientY-gesture.y)>9)gesture.moved=true
+  const g=gestures.get(e.pointerId)
+  if(g)followPointer(g,e)
 }
 field.onpointerup=e=>{
-  const gesture=gestures.get(e.pointerId)
-  if(!gesture)return
-  const {held,moved,source,user}=gesture
-  const end=position(e)
-  cancelGesture(e.pointerId)
-  if(state!=='play'||!user.count||!user.flags.includes(source))return
-  if(!held && !moved) command(user,source,source)
-  if(held && moved) {
-    const movedFlag=net.active()?(net.order(user,'move',source,end),true):moveFlag(m,user.id,source,end)
-    if(movedFlag)tone(460,750)
+  const g=gestures.get(e.pointerId)
+  if(!g)return
+  const user=m.players[g.user.id],source=heldFlag(g)
+  if(state!=='play'||!user.count||!source)return cancelGesture(e.pointerId)
+  const valid=followPointer(g,e)
+  cancelGesture(e.pointerId,true)
+  if(!g.held)command(user,source,source)
+  else if(g.moved){
+    if(net.active())sendDrag(g,true)
+    if(valid)tone(460,750)
     else tone(145,84)
   }
 }
@@ -1045,6 +1085,7 @@ window.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && music.dismissHelp())return
   if(e.key==='Escape' && CSS.supports('selector(select:open)') && document.querySelector('select:open'))return
   if((state==='play'||$('player').hasAttribute('data-results')) && e.code==='KeyM' && !e.repeat)music.reveal()
   if(!$('roomPanel').hidden){if(e.key==='Escape')$('roomBack').click();return}
@@ -1122,7 +1163,7 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done','quickLang'],library:['musicVolume','uploadLink','closeMusic'],
+    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','uploadLink','closeMusic'],
       help:['action','helpBasics','helpModes','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
     const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
     if(!items.length)continue // Waiting for the room to acknowledge START.
@@ -1180,7 +1221,10 @@ function frame(now) {
   if(state==='play') {
     accumulator+=dt
     const kills=m.players.reduce((n,p)=>n+p.kills,0)
-    if(net.active()){net.advance(m);accumulator=0}
+    if(net.active()){
+      for(const g of gestures.values())if(g.moved && heldFlag(g))sendDrag(g)
+      net.advance(m);accumulator=0
+    }
     else while(accumulator>=STEP){step(m);accumulator-=STEP}
     for(const id of cursors.keys())if(!m.players[id].count)cursors.delete(id)
     if(kills<m.players.reduce((n,p)=>n+p.kills,0) && m.ticks%6===0) tone(100,50,.08)

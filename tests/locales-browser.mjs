@@ -43,6 +43,10 @@ try{
   assert.equal(codes.length,15)
   assert.deepEqual(codes.slice(0,2),['en','ru'])
   const p=await open(568,320,'ru-RU')
+  assert.deepEqual(await p.evaluate(()=>{
+    const lang=document.getElementById('quickLanguage'),fs=document.getElementById('fullscreen')
+    return [lang.offsetWidth,lang.offsetHeight,lang.offsetTop-fs.offsetTop,fs.offsetLeft-lang.offsetLeft-lang.offsetWidth]
+  }),[52,28,0,4])
   for(const id of ['quickLang','lang']){
     assert.deepEqual(await p.locator('#'+id+' option').evaluateAll(opts=>opts.map(o=>o.value)),codes)
   }
@@ -83,6 +87,7 @@ try{
     assert.equal(await p.getAttribute('html','dir'),code==='ar'?'rtl':'ltr')
     assert.equal(await p.textContent('#play'),t.play)
     assert.ok(await p.evaluate(()=>new Set(['help','settings','author'].map(id=>document.getElementById(id).offsetTop)).size===1),'menu row '+code)
+    assert.ok(await p.evaluate(()=>new Set(['help','settings','author'].map(id=>document.getElementById(id).offsetWidth)).size===1),'equal widths '+code)
     assert.equal(await p.inputValue('#lang'),code)
     await check('home',code)
     await author(p,code)

@@ -17,6 +17,6 @@ export function silence(seconds=18) {
   return wav
 }
 
-export const examples=['Вселенная в капле','Броуновское утро','Линия соприкосновения'].map((title,i)=>({
+export const examples=['Cold Iron Maneuver','Siege at Sector Four','Vector of Conquest'].map((title,i)=>({
   title,id:String(i+1).repeat(64)
 }))

@@ -110,12 +110,23 @@ export function createMusic({get,read,save,words}) {
   get('discMark').innerHTML=note
   const player=get('player'), card=get('musicCard'), open=get('openPlayer')
   const list=get('musicList'), volume=get('musicVolume'), files=get('audioFiles')
+  // The hint belongs to the info button. Outside input still reaches its target.
+  const info=get('musicInfo')
+  function dismissHelp(){
+    if(info.getAttribute('aria-expanded')!=='true')return false
+    info.setAttribute('aria-expanded','false')
+    return true
+  }
+  info.onclick=()=>{if(!dismissHelp())info.setAttribute('aria-expanded','true')}
+  document.addEventListener('pointerdown',e=>{
+    if(state==='library' && !e.target.closest('#musicInfo,#musicHelp'))dismissHelp()
+  },true)
   const hosted=location.protocol!=='file:' && location.pathname==='/game'
   get('uploadLink').hidden=!hosted
   const mixer=musicMixer()
   let voice=mixer.channel(),audio=voice.audio
   const items=[], ratings=new Map(), failed=new Set()
-  let current=null, state='home',compactTimer,hideTimer,hover=false,serial=0
+  let current=null, state='home',compactTimer,hideTimer,serial=0
   let muted=read('musicPaused')==='yes',loading=false,error=''
   let blocked=false
   let scene='menu',lastBattle=null
@@ -149,7 +160,6 @@ export function createMusic({get,read,save,words}) {
     if(name==='gone'){
       clearTimeout(compactTimer)
       clearTimeout(hideTimer)
-      hover=false
     }
     player.inert=name==='gone'
     player.dataset.size=name
@@ -158,9 +168,10 @@ export function createMusic({get,read,save,words}) {
   }
   function arm(delay=3000){
     clearTimeout(compactTimer);clearTimeout(hideTimer)
-    if(hover || !current || player.dataset.size==='gone')return
+    // Inactivity always dismisses the overlay, even with a stationary pointer.
+    if(!current || player.dataset.size==='gone')return
     compactTimer=setTimeout(()=>mode('small'),delay)
-    if(!results())hideTimer=setTimeout(()=>mode('gone'),6000)
+    hideTimer=setTimeout(()=>mode('gone'),6000)
   }
   function expand() {
     if(!current) return
@@ -188,15 +199,16 @@ export function createMusic({get,read,save,words}) {
   // entry at an old pointer position. It must not pin the player open.
   const canHover=matchMedia('(any-hover: hover)')
   player.onpointerenter=e=>{
-    if(canHover.matches && e.pointerType==='mouse' && current){hover=true;expand()}
+    if(canHover.matches && e.pointerType==='mouse' && current)expand()
   }
+  player.onpointermove=e=>{if(e.pointerType==='mouse' && player.dataset.size==='large')arm()}
   player.onpointerleave=e=>{
-    if(e.pointerType==='mouse'){hover=false;arm(1000)}
+    if(e.pointerType==='mouse' && player.dataset.size==='large')arm(1000)
   }
   player.addEventListener('pointerdown',()=>arm())
   player.addEventListener('focusin',()=>{if(player.dataset.size==='large')arm()})
   player.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.stopPropagation();hover=false;mode(results()?'small':'gone')}
+    if(e.key==='Escape'){e.stopPropagation();mode('gone')}
   })
 
   function rate(item,n){
@@ -215,7 +227,8 @@ export function createMusic({get,read,save,words}) {
     for(let n=1;n<=5;n++){
       const b=document.createElement('button')
       b.type='button'
-      b.textContent='★'
+      // Centre the filled star at (12,12) independently of the system font baseline.
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><polygon points="12,1 14.47,8.6 22.46,8.6 16,13.3 18.47,20.9 12,16.2 5.53,20.9 8,13.3 1.54,8.6 9.53,8.6"/></svg>'
       b.className=n<=rating(item)?'lit':''
       b.title=words().stars+' '+n+' / 5'
       b.setAttribute('aria-label',b.title)
@@ -238,11 +251,15 @@ export function createMusic({get,read,save,words}) {
       button.innerHTML=note
       button.setAttribute('aria-pressed',String(playing))
       button.title=playing?t.silence:t.listening
-      button.setAttribute('aria-label',(playing?t.silence:t.listening)+' · '+item.title)
-      button.onclick=()=>toggle(item)
+      const name=displayTitle(item)
+      button.setAttribute('aria-label',(playing?t.silence:t.listening)+' · '+name)
+      button.onclick=()=>{
+        toggle(item)
+        if(!muted)expand()
+      }
       const title=document.createElement('span')
-      title.textContent=displayTitle(item)
-      title.title=item.title
+      title.textContent=title.title=name
+      title.dir='auto'
       const stars=document.createElement('div')
       stars.className='starGroup'
       drawStars(stars,item)
@@ -256,7 +273,7 @@ export function createMusic({get,read,save,words}) {
   function render(){
     const t=words()
     const playing=current && !audio.paused
-    player.hidden=!results() && state!=='play' && !(state==='home' && current)
+    player.hidden=state!=='play' && !(current && (results() || state==='home' || state==='library'))
     player.classList.toggle('playing',Boolean(playing))
     player.classList.toggle('empty',!current)
     const title=current ? displayTitle(current) : error ? t[error] : t.chooseMusic
@@ -390,7 +407,8 @@ export function createMusic({get,read,save,words}) {
   function show(nextState){
     const before=state
     state=nextState
-    if(state!=='play'){hover=false;mode('gone')}
+    if(state!=='library')dismissHelp()
+    if(state!=='play')mode('gone')
     player.toggleAttribute('data-results',results())
     if(state==='library'||state==='setup')refresh()
     const target=state==='brief'?scene:state==='library'?'library':
@@ -413,9 +431,9 @@ export function createMusic({get,read,save,words}) {
   }
   function reveal(){
     if(!current)return false
-    if(player.dataset.size==='large'){hover=false;mode(results()?'small':'gone')}
+    if(player.dataset.size==='large')mode('gone')
     else expand()
     return true
   }
-  return {show,render,reveal,arm}
+  return {show,render,reveal,arm,dismissHelp}
 }

@@ -78,6 +78,8 @@ After building, run `node tests/boost-browser.mjs` for pickup, stacking, pause a
 
 ## 1.5.0 acceptance
 
+Run `node tests/music-settings-browser.mjs`, `node tests/results-browser.mjs`, `node tests/locales-browser.mjs` and `node tests/drag-browser.mjs` after the build. The [music and menu cases](../testcases/TC_music_settings.md) cover all 15 catalogues. The [flag cases](../testcases/TC_drag.md) compare a moving flag with a planted one and check delivery before release.
+
 Start Hunt with `node tools/cli.mjs "start 101 hunt 4 3 1" "place 640 360" "advance 20"`. The snapshot reports the current Queen's rounded x and y, zero-based player index and team. Each colony reports all kills in kills and its Hunter points in metric. The allied sum appears in teamScores. The network relay must advertise supportsHunt. The retired kills mode is no longer a valid start command.
 
 After `npm run build`, run `npm test`, `npm run browser`, `node tests/hunt-browser.mjs`, `node tests/guide-modes-browser.mjs` and `node tests/objectives-browser.mjs`. Verify rooms with `node tests/online-browser.mjs --local --boosts --hunt` and repeat with --domination and --ctf in place of --hunt. The worker must be updated before Pages. Recheck both downloads after publishing. [Release notes](../releases/1.5.0.md).

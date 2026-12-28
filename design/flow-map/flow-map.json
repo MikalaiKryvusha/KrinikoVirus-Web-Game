@@ -18,6 +18,7 @@
   {
    "id": "home",
    "name": "Главное меню",
+   "note": "Три равные кнопки под кнопкой «Играть». Выбор языка рядом с кнопкой полного экрана.",
    "address": "/",
    "wait": "#play",
    "file": "design/flow-map/screens/home.webp",
@@ -214,8 +215,7 @@
    ],
    "width": 844,
    "height": 390,
-   "address": "/game",
-   "note": "Макет с тишиной для проверки плеера.",
+   "address": "/",
    "file": "design/flow-map/screens/record.webp",
    "x": 380,
    "y": 4444
@@ -245,8 +245,7 @@
    ],
    "width": 844,
    "height": 390,
-   "address": "/game",
-   "note": "Макет с тишиной для проверки плеера.",
+   "address": "/",
    "file": "design/flow-map/screens/expanded.webp",
    "x": 1890,
    "y": 4444
@@ -267,11 +266,60 @@
    ],
    "width": 844,
    "height": 390,
-   "address": "/game",
-   "note": "Макет с тишиной для проверки плеера.",
+   "address": "/",
    "file": "design/flow-map/screens/collection.webp",
    "x": 3400,
    "y": 4444
+  },
+  {
+   "id": "musicHelp",
+   "name": "Настройки музыки",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#settings"
+    },
+    {
+     "click": "#musicSettings"
+    },
+    {
+     "click": "#musicInfo"
+    },
+    {
+     "wait": "#musicInfo[aria-expanded=true]"
+    }
+   ],
+   "note": "Под кнопкой ⓘ всплывает подсказка. Список остаётся доступным. Коснитесь экрана за пределами подсказки, чтобы скрыть её.",
+   "file": "design/flow-map/screens/musicHelp.webp",
+   "x": 1890,
+   "y": 10884
+  },
+  {
+   "id": "musicPreview",
+   "name": "Прослушивание в настройках",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#settings"
+    },
+    {
+     "click": "#musicSettings"
+    },
+    {
+     "click": ".musicEntry:nth-child(2) > button"
+    },
+    {
+     "wait": "#player[data-size=large]"
+    }
+   ],
+   "note": "Название над серединой разделителя. Звёзды в плеере и списке выровнены по оптическому центру.",
+   "file": "design/flow-map/screens/musicPreview.webp",
+   "x": 380,
+   "y": 10884
   },
   {
    "id": "squads",
@@ -588,6 +636,16 @@
    "label": "Музыка"
   },
   {
+   "from": "collection",
+   "to": "musicHelp",
+   "label": "Справка"
+  },
+  {
+   "from": "collection",
+   "to": "musicPreview",
+   "label": "Прослушать"
+  },
+  {
    "from": "modesPage",
    "to": "setup",
    "label": "Выбор"
@@ -768,6 +826,21 @@
      0
     ]
    ]
+  },
+  {
+   "name": "Настройки музыки",
+   "places": [
+    [
+     "musicPreview",
+     0,
+     0
+    ],
+    [
+     "musicHelp",
+     1,
+     0
+    ]
+   ]
   }
  ],
  "library": {
@@ -867,7 +940,7 @@
     "name": "Карточка плеера",
     "layer": "Музыка",
     "selector": "#player",
-    "address": "/game",
+    "address": "/",
     "steps": [
      {
       "click": "#play"
@@ -946,10 +1019,15 @@
    "name": "Королева и обучение",
    "y": 9476,
    "height": 1028
+  },
+  {
+   "name": "Настройки музыки",
+   "y": 10884,
+   "height": 878
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 11004
+  "height": 12262
  }
 }

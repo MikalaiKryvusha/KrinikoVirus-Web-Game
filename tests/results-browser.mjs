@@ -60,26 +60,31 @@ async function finish(outcome,width,height){
   await page.waitForTimeout(360)
   assert.equal(await page.innerText('#trackTitle'),'Cold Logic of War')
   async function check(size){
-    await page.waitForSelector('#player[data-size='+size+']')
+    await page.waitForSelector('#player[data-size='+size+']',{state:'attached'})
     await page.waitForTimeout(300)
     const boxes=await page.evaluate(()=>{
       const box=id=>document.getElementById(id).getBoundingClientRect()
-      const a=box('player')
-      return ['heading','stats','action','back'].map(id=>{
+      const a=document.querySelector('#overlay .panel').getBoundingClientRect()
+      const offset=[a.left+a.width/2-innerWidth/2,a.top+a.height/2-innerHeight/2]
+      const fits=['heading','stats','action','back'].map(id=>{
         const b=box(id)
-        return [id,b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1,
-          a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom]
+        return [id,b.left>=0&&b.top>=0&&b.right<=innerWidth+1&&b.bottom<=innerHeight+1]
       })
+      return {offset,fits}
     })
     await page.screenshot({path:'.work/results-'+outcome+'-'+size+'.png'})
-    assert.ok(boxes.every(([,fits,clear])=>fits&&clear),JSON.stringify(boxes))
+    console.log(outcome,size,'centre offset',boxes.offset)
+    assert.ok(boxes.fits.every(([,fits])=>fits),JSON.stringify(boxes))
+    assert.ok(boxes.offset.every(n=>Math.abs(n)<1),JSON.stringify(boxes))
   }
   await check('small')
   if(outcome==='result'){
-    await page.waitForTimeout(6100)
-    await check('small')
+    await check('gone')
+    await page.waitForSelector('#player',{state:'hidden'})
+    await page.keyboard.press('m')
+  }else{
+    await page.tap('#openPlayer')
   }
-  await page.tap('#openPlayer')
   await check('large')
   if(outcome==='result'){
     await page.setViewportSize({width:960,height:414})
@@ -90,6 +95,13 @@ async function finish(outcome,width,height){
   await page.waitForSelector('#player:not(.playing)')
   await page.tap('#vinyl')
   await page.waitForSelector('#player.playing')
+  if(outcome==='tied'){
+    await page.mouse.move(50,40)
+    await check('small')
+    await check('gone')
+    await page.waitForSelector('#player',{state:'hidden'})
+    assert.equal(await page.locator('#player.playing').count(),1)
+  }
   if(outcome==='win'||outcome==='lose'){
     await page.waitForSelector('#player[data-size=small]')
     await clearRating(page,outcome==='win'?1:2)
@@ -100,7 +112,7 @@ async function finish(outcome,width,height){
   console.log(outcome,width,height,'music, buttons and restart passed')
 }
 try{
-  for(const args of [['win',844,390],['lose',390,844],['tied',1280,800],['result',568,320]])await finish(...args)
+  for(const args of [['lose',854,533],['win',844,390],['lose',390,844],['tied',1280,800],['result',568,320]])await finish(...args)
   assert.deepEqual(errors,[])
 }finally{
   await browser.close()

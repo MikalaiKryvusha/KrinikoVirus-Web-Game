@@ -108,7 +108,7 @@ Choose one of seven intelligence levels and five personalities for each AI. A Go
 
 ### Controls and compatibility
 
-Click or tap to plant a flag. Select it again to remove it, or hold and drag to move it. On a gamepad, move the cursor with the left stick and press **A** to plant or remove a flag. Press **Start** to pause.
+Click or tap to plant a flag. Tap it again to remove it. You can drag a flag straight away. It attracts viruses as you move it. On a gamepad, move the cursor with the left stick and press **A** to plant or remove a flag. Press **Start** to pause.
 
 Play in landscape on desktop, tablet or phone. Use the top-right button for fullscreen. Choose from 15 languages in the main menu or in Settings. The game remembers your choice. Open **Author** to check the game version and build number or visit the author's GitHub profile and the game repository.
 
@@ -118,7 +118,9 @@ Play in landscape on desktop, tablet or phone. Use the top-right button for full
 
 The six battle tracks are [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3) and [Containment Protocol](web/music/containment_protocol.mp3).
 
-The record appears at the top left when a track starts. Tap it to open the player and pause, skip or rate the track. During a battle, press M or resume the game after a pause to bring the player back. On the results screen the record stays visible. Higher ratings favour a battle track. Tap the last highlighted star again to remove a track from rotation.
+Open **Settings → Music** and tap the note beside a track to listen. The player opens at the top left. Tap **ⓘ** for help. Battle tracks with more stars play more often. Tap the last lit star again to clear the rating and turn the track off. Give it a new rating to bring it back.
+
+Tap the record to pause, skip or rate a track. The player hides after six seconds of inactivity. During a battle or on the results screen, press **M** to bring it back.
 
 ### Development and offline play
 
@@ -238,7 +240,7 @@ The record appears at the top left when a track starts. Tap it to open the playe
 
 ### Управление и устройства
 
-Нажмите на поле мышью или коснитесь экрана, чтобы поставить флаг. Повторное нажатие снимает его. Для переноса удерживайте флаг, перетащите и отпустите. На геймпаде левый стик управляет курсором, кнопка **A** ставит и снимает флаг, **Start** ставит игру на паузу.
+Нажмите на поле мышью или коснитесь экрана, чтобы поставить флаг. Повторное нажатие снимает его. Флаг можно тянуть сразу. Вирусы потянутся за ним ещё до того, как вы отпустите его. На геймпаде левый стик управляет курсором, кнопка **A** ставит и снимает флаг, **Start** ставит игру на паузу.
 
 Играйте на компьютере, планшете или телефоне в альбомной ориентации. Кнопка вверху справа разворачивает игру на весь экран. Выберите один из 15 языков в главном меню или в настройках. Игра запомнит ваш выбор. В разделе **«Автор»** можно посмотреть версию игры и номер сборки, перейти на страницу автора в GitHub и в репозиторий игры.
 
@@ -248,7 +250,9 @@ The record appears at the top left when a track starts. Tap it to open the playe
 
 В бою звучит одна из шести композиций — [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3) и [Containment Protocol](web/music/containment_protocol.mp3).
 
-В начале композиции вверху слева появляется пластинка. Коснитесь её, чтобы открыть плеер. В нём можно приостановить музыку, сменить композицию или поставить оценку. Во время боя нажмите M или продолжите игру после паузы, чтобы вернуть плеер. На экране результатов пластинка остаётся на виду. Боевые композиции с высокой оценкой звучат чаще. Чтобы исключить композицию из списка воспроизведения, ещё раз коснитесь последней подсвеченной звезды.
+Откройте **«Настройки» → «Музыка»** и коснитесь ноты рядом с композицией, чтобы послушать её. Слева вверху откроется плеер. Кнопка **ⓘ** открывает справку. Боевые композиции с высокой оценкой звучат чаще. Коснитесь последней подсвеченной звезды ещё раз. Все звёзды погаснут, и композиция отключится. Чтобы вернуть её, поставьте оценку.
+
+Коснитесь пластинки, чтобы открыть плеер. В нём можно приостановить музыку, сменить композицию или поставить оценку. Если шесть секунд не трогать плеер, он скроется. Во время боя и на экране результатов нажмите **M**, чтобы вернуть плеер.
 
 ### Разработка и игра без интернета
 

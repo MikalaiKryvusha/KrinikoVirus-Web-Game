@@ -1,8 +1,15 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout -->
 
 ## Entries
+
+### EXP-0016 · 2026-12-28 · ❌→✅ · #music #browser
+class: overlay-layout
+
+**Lesson:** Compare the same panel before, during and after a floating widget appears. Testing for non-overlap alone missed a 59 px displacement and a permanently visible record.
+**Repro:** `node tests/results-browser.mjs` and `node tests/music-settings-browser.mjs`.
+**Mechanization:** mechanized: [panel centre and idle dismissal](tests/results-browser.mjs) and [fixed controls during preview](tests/music-settings-browser.mjs).
 
 ### EXP-0015 · 2026-12-28 · ❌→✅ · #browser #rendering
 class: marker-visibility

@@ -12,7 +12,7 @@
    "address": "/",
    "file": "design/flow-map/library/start.webp",
    "measure": {
-    "width": 430,
+    "width": 496,
     "height": 64,
     "radius": "18px",
     "background": "rgba(0, 0, 0, 0)"
@@ -27,7 +27,7 @@
    "file": "design/flow-map/library/modes.webp",
    "measure": {
     "width": 700,
-    "height": 406,
+    "height": 558,
     "radius": "18px",
     "background": "rgba(0, 0, 0, 0)"
    }
@@ -54,10 +54,10 @@
    "address": "/",
    "file": "design/flow-map/library/tally.webp",
    "measure": {
-    "width": 256,
-    "height": 41,
-    "radius": "17px",
-    "background": "rgba(4, 20, 32, 0.55)"
+    "width": 217,
+    "height": 33,
+    "radius": "14px",
+    "background": "rgba(0, 0, 0, 0)"
    }
   },
   {
@@ -107,7 +107,7 @@
    "name": "Карточка плеера",
    "layer": "Музыка",
    "selector": "#player",
-   "address": "/game",
+   "address": "/",
    "file": "design/flow-map/library/player.webp",
    "measure": {
     "width": 390,
@@ -167,13 +167,13 @@
     "h3": {
      "fontSize": "17px",
      "weight": "700",
-     "lineHeight": "20.4px",
+     "lineHeight": "22.95px",
      "typeface": "Segoe UI"
     },
     "text": {
-     "fontSize": "16px",
-     "weight": "500",
-     "lineHeight": "normal",
+     "fontSize": "14px",
+     "weight": "650",
+     "lineHeight": "18.48px",
      "typeface": "Segoe UI"
     },
     "small": {
@@ -219,13 +219,13 @@
     "h3": {
      "fontSize": "17px",
      "weight": "700",
-     "lineHeight": "20.4px",
+     "lineHeight": "22.95px",
      "typeface": "Segoe UI"
     },
     "text": {
-     "fontSize": "16px",
-     "weight": "500",
-     "lineHeight": "normal",
+     "fontSize": "14px",
+     "weight": "650",
+     "lineHeight": "18.48px",
      "typeface": "Segoe UI"
     },
     "small": {

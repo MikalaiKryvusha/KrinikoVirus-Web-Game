@@ -1,6 +1,10 @@
 // Player-facing strings. Keep the keys and palette order in sync with text.js.
 export const world={
   zh:{
+    musicGuide:'音乐设置',
+    musicFrequency:'星级越高，曲目播放得越频繁。',
+    musicDisable:'再次轻点最后一颗亮起的星星，即可清空所有星星并停用该曲目。重新评分即可恢复播放。',
+    musicListen:'轻点音符可播放或暂停曲目。拖动滑块可调整音乐音量。',
     loading:'加载中…',loadError:'无法加载游戏',
     author:'作者',authorName:'Mikalai Kryvusha',authorAlias:'aka Kot Krinik',
     authorProfile:'作者的 GitHub',gameRepo:'游戏代码仓库',versionLabel:'游戏版本',close:'关闭',
@@ -68,7 +72,7 @@ export const world={
     hunger:'饥饿',pull:'吸引力',
     rule1:'金色生长点发光时，附近的病毒会繁殖。',
     hungerInfo:'远离生长点的病毒会陆续饿死。',
-    rule2:'轻触场地插旗，再次轻触旗帜即可移除。按住旗帜拖动后松开即可移动。',
+    rule2:'轻触场地插旗，再次轻触旗帜即可移除。可以直接拖动旗帜，移动时旗帜也会吸引病毒。',
     pullInfo:'所有旗帜同时吸引病毒，越近的旗帜吸引力越强。远处的旗帜可能只吸引少量病毒。',
     rule3:'病毒随机移动，同时受己方旗帜吸引。两个没有保护的敌对病毒相撞时，双方都会死亡。',
     teamInfo:'队伍编号相同的群落是盟友，彼此不会攻击，共享胜利。',
@@ -76,6 +80,10 @@ export const world={
     ok:'知道了',empty:'战场',pad:'摇杆移动光标 · A 切换旗帜 · Start 暂停'
   },
   es:{
+    musicGuide:'Ajustes de música',
+    musicFrequency:'Las pistas con más estrellas suenan más a menudo.',
+    musicDisable:'Toca de nuevo la última estrella iluminada para quitar todas las estrellas y desactivar la pista. Vuelve a puntuarla para activarla.',
+    musicListen:'Toca la nota para escuchar o pausar una pista. Desliza el control para ajustar el volumen de la música.',
     loading:'Cargando…',loadError:'No se pudo cargar el juego',
     author:'Autor',authorName:'Mikalai Kryvusha',authorAlias:'aka Kot Krinik',
     authorProfile:'GitHub del autor',gameRepo:'Repositorio del juego',versionLabel:'Versión del juego',close:'Cerrar',
@@ -143,7 +151,7 @@ export const world={
     hunger:'Hambre',pull:'Atracción',
     rule1:'Los virus se multiplican cerca del punto de crecimiento dorado mientras brilla.',
     hungerInfo:'Lejos de los puntos de crecimiento, los virus mueren de hambre poco a poco.',
-    rule2:'Toca el campo para colocar una bandera. Tócala de nuevo para quitarla. Mantenla pulsada y arrástrala para moverla.',
+    rule2:'Toca el campo para colocar una bandera. Tócala de nuevo para quitarla. Puedes arrastrarla enseguida. La bandera atrae a los virus mientras la mueves.',
     pullInfo:'Todas las banderas atraen a la vez. Las más cercanas tienen más fuerza. Una bandera lejana puede atraer solo a unos pocos virus.',
     rule3:'Los virus se mueven al azar y sus banderas los atraen. Si dos virus enemigos sin protección chocan, ambos mueren.',
     teamInfo:'Las colonias con el mismo número de equipo son aliadas. No se atacan y comparten la victoria.',
@@ -151,6 +159,10 @@ export const world={
     ok:'Entendido',empty:'Campo de batalla',pad:'Palanca · cursor     A · bandera     Start · pausa'
   },
   fr:{
+    musicGuide:'Réglages de la musique',
+    musicFrequency:'Les morceaux les mieux notés passent plus souvent.',
+    musicDisable:'Touchez à nouveau la dernière étoile allumée pour retirer toutes les étoiles et désactiver le morceau. Donnez-lui une nouvelle note pour le réactiver.',
+    musicListen:'Touchez la note de musique pour écouter un morceau ou le mettre en pause. Réglez le volume avec le curseur.',
     loading:'Chargement…',loadError:'Impossible de charger le jeu',
     author:'Auteur',authorName:'Mikalai Kryvusha',authorAlias:'aka Kot Krinik',
     authorProfile:'GitHub de l’auteur',gameRepo:'Dépôt du jeu',versionLabel:'Version du jeu',close:'Fermer',
@@ -218,7 +230,7 @@ export const world={
     hunger:'Faim',pull:'Attraction',
     rule1:'Les virus se multiplient près du point de croissance doré tant qu’il brille.',
     hungerInfo:'Loin des points de croissance, les virus meurent peu à peu de faim.',
-    rule2:'Touchez le terrain pour planter un drapeau. Touchez-le à nouveau pour le retirer. Maintenez le doigt dessus et faites-le glisser pour le déplacer.',
+    rule2:'Touchez le terrain pour planter un drapeau. Touchez-le à nouveau pour le retirer. Vous pouvez le faire glisser aussitôt. Il attire les virus même en mouvement.',
     pullInfo:'Tous les drapeaux attirent les virus en même temps. Les plus proches attirent davantage. Seuls quelques virus iront parfois vers un drapeau lointain.',
     rule3:'Les virus se déplacent au hasard, attirés par leurs drapeaux. Si deux virus ennemis sans protection se heurtent, ils meurent tous les deux.',
     teamInfo:'Les colonies portant le même numéro sont alliées. Elles ne s’attaquent pas et partagent la victoire.',
@@ -226,6 +238,10 @@ export const world={
     ok:'Compris',empty:'Champ de bataille',pad:'Stick · curseur     A · drapeau     Start · pause'
   },
   de:{
+    musicGuide:'Musikeinstellungen',
+    musicFrequency:'Titel mit mehr Sternen werden öfter gespielt.',
+    musicDisable:'Tippe erneut auf den letzten leuchtenden Stern, um alle Sterne zu entfernen und den Titel auszuschalten. Bewerte ihn erneut, um ihn wieder einzuschalten.',
+    musicListen:'Tippe auf die Note, um den Titel abzuspielen oder anzuhalten. Mit dem Regler stellst du die Lautstärke der Musik ein.',
     loading:'Spiel wird geladen…',loadError:'Das Spiel konnte nicht geladen werden',
     author:'Autor',authorName:'Mikalai Kryvusha',authorAlias:'aka Kot Krinik',
     authorProfile:'GitHub des Autors',gameRepo:'Repository des Spiels',versionLabel:'Spielversion',close:'Schließen',
@@ -293,7 +309,7 @@ export const world={
     hunger:'Hunger',pull:'Anziehung',
     rule1:'Solange der goldene Wachstumspunkt leuchtet, vermehren sich Viren in seiner Nähe.',
     hungerInfo:'Fern von Wachstumspunkten verhungern die Viren nach und nach.',
-    rule2:'Tippe auf das Feld, um eine Flagge zu setzen. Tippe erneut darauf, um sie zu entfernen. Halte und ziehe sie, um sie zu verschieben.',
+    rule2:'Tippe auf das Feld, um eine Flagge zu setzen. Tippe erneut darauf, um sie zu entfernen. Du kannst sie sofort ziehen. Auch beim Verschieben zieht sie Viren an.',
     pullInfo:'Alle Flaggen ziehen gleichzeitig an den Viren. Nahe Flaggen wirken stärker. Einer fernen Flagge folgen manchmal nur wenige Viren.',
     rule3:'Viren bewegen sich zufällig und werden von ihren eigenen Flaggen angezogen. Stoßen zwei ungeschützte Gegner zusammen, sterben beide.',
     teamInfo:'Kolonien mit derselben Teamnummer sind verbündet. Sie greifen einander nie an und gewinnen gemeinsam.',
@@ -301,6 +317,10 @@ export const world={
     ok:'Verstanden',empty:'Spielfeld',pad:'Stick · Cursor     A · Flagge     Start · Pause'
   },
   ja:{
+    musicGuide:'音楽設定',
+    musicFrequency:'星の数が多い曲ほど、よく流れます。',
+    musicDisable:'点灯している最後の星をもう一度タップすると、星がすべて消え、その曲は流れなくなります。星を付け直すと、再び流れます。',
+    musicListen:'音符をタップすると再生と一時停止を切り替えられます。スライダーで音量を調節できます。',
     loading:'読み込み中…',loadError:'ゲームを読み込めませんでした',
     author:'作者',authorName:'Mikalai Kryvusha',authorAlias:'aka Kot Krinik',
     authorProfile:'作者の GitHub',gameRepo:'ゲームのリポジトリ',versionLabel:'ゲームのバージョン',close:'閉じる',
@@ -368,7 +388,7 @@ export const world={
     hunger:'飢え',pull:'引力',
     rule1:'金色の成長地点が光っている間、近くのウイルスが増殖します。',
     hungerInfo:'成長地点から離れると、ウイルスは飢えで少しずつ死んでいきます。',
-    rule2:'フィールドをタップして旗を立て、旗を再びタップして取り除きます。長押ししてドラッグすると移動できます。',
+    rule2:'フィールドをタップして旗を立て、旗を再びタップして取り除きます。旗はすぐにドラッグできます。移動中もウイルスを引き寄せます。',
     pullInfo:'すべての旗が同時にウイルスを引き寄せます。近い旗ほど強く、遠い旗には一部しか向かわないことがあります。',
     rule3:'ウイルスはランダムに動き、自分の旗に引き寄せられます。敵同士が無防備な状態でぶつかると、両方とも死にます。',
     teamInfo:'同じチーム番号のコロニーは味方です。互いに攻撃せず、一緒に勝利します。',
