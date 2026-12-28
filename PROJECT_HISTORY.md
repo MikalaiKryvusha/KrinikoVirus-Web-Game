@@ -1,5 +1,11 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 · 1.4.0
+
+[OWNER] 17:52 +03:00. «1.4.0 с локальными правками релизим». <!-- attribution-ok: current chat, 2026-12-28 17:52 +03:00 -->
+
+[AI] [Release notes](releases/1.4.0.md). The neutral release title is Krinik-O-Virus 1.4. No codename was requested. Build 77 includes the results player and matching corner controls from 42397ef. The [balance study](testcases/reports/2026-12-28_130_balance.md) added tests and observations only.
+
 ### 2026-12-28 · 1.3.0
 
 [OWNER] 17:23 +03:00. «Те изменения, что я прошу - делаем и релизим 1.3.0». «Баланс будешь дальше тестировать после релиза 1.3.0». <!-- attribution-ok: current chat, 2026-12-28 17:23 +03:00 -->

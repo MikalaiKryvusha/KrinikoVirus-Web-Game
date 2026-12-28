@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 1.3.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.3.0/Krinik-O-Virus-1.3.0.html) · One HTML file with all eight tracks.
+[Download 1.4.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.4.0/Krinik-O-Virus-1.4.0.html) · One HTML file with all eight tracks.
 
 ### Key features
 
@@ -106,7 +106,7 @@ Play in landscape on desktop, tablet or phone. Use the top-right button for full
 
 The six battle tracks are [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3) and [Containment Protocol](web/music/containment_protocol.mp3).
 
-The record appears briefly at the top left when a track starts. Tap it to pause, skip or rate the track. Press M or resume the game after a pause to bring it back. Higher ratings favour a battle track. Set its rating to zero to leave it out.
+The record appears at the top left when a track starts. Tap it to open the player and pause, skip or rate the track. During a battle, press M or resume the game after a pause to bring the player back. On the results screen the record stays visible. Higher ratings favour a battle track. Tap the last highlighted star again to remove a track from rotation.
 
 ### Development and offline play
 
@@ -138,7 +138,7 @@ The record appears briefly at the top left when a track starts. Tap it to pause,
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 1.3.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.3.0/Krinik-O-Virus-1.3.0.html) · Игра и все восемь композиций в одном HTML-файле.
+[Скачать 1.4.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.4.0/Krinik-O-Virus-1.4.0.html) · Игра и все восемь композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -224,7 +224,7 @@ The record appears briefly at the top left when a track starts. Tap it to pause,
 
 В бою звучит одна из шести композиций — [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3) и [Containment Protocol](web/music/containment_protocol.mp3).
 
-В начале композиции вверху слева появляется пластинка. Коснитесь её, чтобы приостановить музыку, сменить композицию или поставить оценку. Чтобы вновь открыть плеер, нажмите M или продолжите игру после паузы. Боевые композиции с высокой оценкой звучат чаще. Нулевая оценка исключает её из списка воспроизведения.
+В начале композиции вверху слева появляется пластинка. Коснитесь её, чтобы открыть плеер. В нём можно приостановить музыку, сменить композицию или поставить оценку. Во время боя нажмите M или продолжите игру после паузы, чтобы вернуть плеер. На экране результатов пластинка остаётся на виду. Боевые композиции с высокой оценкой звучат чаще. Чтобы исключить композицию из списка воспроизведения, ещё раз коснитесь последней подсвеченной звезды.
 
 ### Разработка и игра без интернета
 

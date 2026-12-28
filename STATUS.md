@@ -1,6 +1,6 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-28 17:45 +03:00. Local build **1.3.0 (77)** adds the [persistent music widget on results and equal pause/fullscreen buttons](testcases/reports/2026-12-28_130_results.md). The public release below remains build 74. No later version has been authorized. Keep the published tag intact.
+[AI] 2026-12-28 17:52 +03:00. The owner authorized [1.4.0 (77)](PROJECT_HISTORY.md) with the [persistent music widget on results and equal pause/fullscreen buttons](testcases/reports/2026-12-28_130_results.md). Release verification in progress.
 
 [AI] [Balance discussion, full matrix and post-release play](testcases/reports/2026-12-28_130_balance.md). First discuss two-team Hunt, early growth and Immunity under pursuit. No rules changed. The warning pilot used only the visible cue. The new user-interface checks are `node tests/results-browser.mjs`, `node tests/music-browser.mjs` and `npm run browser`. The two-client smoke is `node tests/online-browser.mjs --local --boosts`.
 

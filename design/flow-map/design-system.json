@@ -96,8 +96,8 @@
    "address": "/",
    "file": "design/flow-map/library/fullscreen.webp",
    "measure": {
-    "width": 44,
-    "height": 44,
+    "width": 28,
+    "height": 28,
     "radius": "50%",
     "background": "rgba(5, 23, 41, 0.4)"
    }
