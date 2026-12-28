@@ -1,0 +1,255 @@
+// [TESTED: 2026-12-28 · Chromium, testcases/reports/2026-12-28_160.md]
+// Observe the public album at the transfer and playback boundaries.
+// The control cases delay real MP3s. No game state is injected.
+import {createRequire} from 'node:module'
+import {readFileSync,statSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {serve} from '../tools/serve.mjs'
+import {soundtrack} from '../web/soundtrack.js'
+
+const require=createRequire(import.meta.url)
+const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
+const live=process.argv.includes('--public')
+const server=live?null:await serve()
+const root=live?'https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/':'http://127.0.0.1:'+server.address().port+'/'
+const browser=await chromium.launch({args:['--mute-audio']})
+const errors=[]
+const bytes=soundtrack.map(t=>statSync('web/'+t.url).size)
+async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments}={}){
+  const p=await browser.newPage({viewport:{width:853,height:533},locale:'en',hasTouch:true,isMobile:true})
+  p.setDefaultTimeout(live?90000:12000)
+  p.on('pageerror',err=>errors.push(err.message))
+  const names=[],inFlight=new Set()
+  let peak=0,release
+  const gate=new Promise(resolve=>{release=resolve})
+  if(fragments){
+    const mp3=readFileSync('web/'+soundtrack[1].url)
+    await p.route('**/cold_iron_maneuver.mp3',async route=>{
+      fragments.push(route.request().headers().range??'initial')
+      if(fragments.length===1)return route.fulfill({contentType:'audio/mpeg',body:mp3.subarray(0,12345)})
+      if(fragments.length===2)return route.fulfill({status:206,contentType:'audio/mpeg',
+        headers:{'Content-Range':'bytes 12345-45677/'+mp3.length},body:mp3.subarray(12345,45678)})
+      if(fragments.length===3)return route.abort('failed')
+      await route.continue()
+    })
+  }
+  if(damaged){
+    let attempts=0
+    await p.route('**/siege_at_sector_four.mp3',async route=>{
+      attempts++
+      if(attempts===1)return route.fulfill({contentType:'audio/mpeg',body:Buffer.alloc(64)})
+      if(attempts===2)return route.fulfill({contentType:'audio/mpeg',body:Buffer.alloc(bytes[2])})
+      if(attempts===3)return route.abort('failed')
+      await route.continue()
+    })
+  }
+  if(slow){
+    const cdp=await p.context().newCDPSession(p)
+    await p.route('**/glass_slide_skirmish.mp3',async route=>{
+      await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:0,downloadThroughput:48000,uploadThroughput:-1})
+      await route.continue()
+    })
+  }
+  p.on('request',req=>{
+    if(!req.url().endsWith('.mp3'))return
+    names.push(req.url().split('/').pop())
+    inFlight.add(req)
+    peak=Math.max(peak,inFlight.size)
+  })
+  for(const event of ['requestfinished','requestfailed'])p.on(event,r=>inFlight.delete(r))
+  if(hold!==undefined||fail!==undefined||disconnected)await p.route('**/music/*.mp3',async route=>{
+    const index=soundtrack.findIndex(t=>route.request().url().endsWith(t.url))
+    if(disconnected)return route.abort('internetdisconnected')
+    if(index===fail){fail=undefined;return route.abort('failed')}
+    if(index===hold)await gate
+    await route.continue()
+  })
+  await p.addInitScript(({muted,exclude})=>{
+    if(muted)localStorage.setItem('kv.musicPaused','yes')
+    for(const id of exclude)localStorage.setItem('kv.stars.'+id,'0')
+    window.album=[]
+    const make=URL.createObjectURL.bind(URL)
+    URL.createObjectURL=blob=>{
+      const url=make(blob)
+      album.push({url,bytes:blob.size})
+      return url
+    }
+    window.Audio=class extends Audio{
+      constructor(){super();window.latest=this}
+    }
+  },{muted,exclude:exclude?[exclude].flat():[]})
+  await p.goto(root+'?lang=en',{waitUntil:'domcontentloaded'})
+  await p.waitForSelector('#play')
+  async function loaded(n){await p.waitForFunction(n=>album.length>=n,n)}
+  async function playing(index){
+    await p.waitForFunction(size=>!latest.paused && latest.currentTime>.05 &&
+      album.find(item=>item.url===latest.src)?.bytes===size,bytes[index])
+  }
+  async function finish(attempts=8){
+    release()
+    await loaded(8)
+    const data=await p.evaluate(()=>({
+      ready:performance.getEntriesByName('menu-ready')[0].startTime,
+      first:Math.min(...performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.mp3')).map(r=>r.startTime)),
+      sizes:album.map(t=>t.bytes)
+    }))
+    assert.ok(Number.isFinite(data.first)&&data.first>=data.ready,JSON.stringify(data))
+    assert.deepEqual(data.sizes.sort(),[...bytes].sort())
+    assert.equal(peak,1,'MP3 transfers overlapped')
+    assert.equal(names.length,attempts)
+    console.log('Album',data.sizes.length,'peak',peak,'requests',names.length,'first request after menu',Math.round(data.first-data.ready),'ms')
+  }
+  return {p,release,names,loaded,playing,finish,reconnect:async()=>{
+    disconnected=false
+    await p.evaluate(()=>window.dispatchEvent(new Event('online')))
+  }}
+}
+async function battle(p){
+  for(const id of ['play','time','begin','action'])await p.tap('#'+id)
+  await p.waitForSelector('#stage[data-state=play]')
+}
+try{
+  if(!live && process.argv.includes('--slow')){
+    const {p,playing,names}=await open({slow:true})
+    p.setDefaultTimeout(95000)
+    await playing(0)
+    const ms=await p.evaluate(()=>performance.getEntriesByName(new URL('music/glass_slide_skirmish.mp3',location.href).href)[0].duration)
+    assert.ok(ms>60000,'Expected a real transfer longer than 60 seconds')
+    assert.equal(names.filter(n=>n==='glass_slide_skirmish.mp3').length,1)
+    console.log('Continuous slow download succeeded in',Math.round(ms),'ms without restarting')
+    await p.close()
+  }
+  {
+    const {p,finish,playing,names}=await open({muted:true})
+    await finish()
+    assert.ok(await p.evaluate(()=>latest.paused))
+    await p.context().setOffline(true)
+    await p.tap('#settings')
+    await p.tap('#musicSettings')
+    for(let i=0;i<8;i++){
+      await p.locator('.musicEntry > button').nth(i).tap()
+      await playing(i)
+    }
+    assert.equal(names.length,8)
+    console.log('All eight songs played with networking disabled')
+    await p.close()
+  }
+  if(!live){
+    {
+      const {p,loaded,finish,playing}=await open({hold:1,exclude:soundtrack.slice(1,7).map(t=>t.id)})
+      await loaded(1)
+      await battle(p)
+      assert.equal(await p.isVisible('#player'),false)
+      await finish()
+      await p.keyboard.press('m')
+      await p.evaluate(async()=>{
+        const buttons=Array.from({length:16},()=>({pressed:false}))
+        Object.defineProperty(navigator,'getGamepads',{value:()=>[{index:0,buttons,axes:[0,0]}]})
+        for(const pressed of [true,false,true,false]){
+          buttons[3].pressed=pressed
+          await new Promise(requestAnimationFrame)
+        }
+      })
+      assert.equal(await p.isVisible('#player'),false)
+      await p.tap('#pause')
+      await p.tap('#action')
+      await p.waitForSelector('#stage[data-state=play]')
+      await p.waitForTimeout(1100)
+      assert.equal(await p.isVisible('#player'),false)
+      assert.equal(await p.locator('#cardStars .lit').count(),0)
+      assert.ok(await p.evaluate(()=>latest.paused && latest.currentTime===0))
+      await p.tap('#pause')
+      await p.tap('#back')
+      await playing(0)
+      console.log('All battle ratings zero: silent with no card after download, shortcuts and resume. Menu music returned.')
+      await p.close()
+    }
+    {
+      const fragments=[]
+      const {p,finish,playing}=await open({fragments,muted:true})
+      await finish(11)
+      assert.deepEqual(fragments,['initial','bytes=12345-','bytes=45678-','bytes=45678-'])
+      await p.tap('#settings')
+      await p.tap('#musicSettings')
+      await p.locator('.musicEntry > button').nth(1).tap()
+      await playing(1)
+      console.log('Resumed from the first missing byte',fragments)
+      await p.close()
+    }
+    {
+      const {p,finish,names}=await open({damaged:true,muted:true})
+      p.setDefaultTimeout(40000)
+      await finish(11)
+      assert.equal(names.filter(n=>n==='siege_at_sector_four.mp3').length,4)
+      console.log('Truncated, wrong and interrupted responses were retried until complete')
+      await p.close()
+    }
+    {
+      const {p,loaded,release,finish}=await open({hold:1,fail:1})
+      await loaded(7)
+      await p.tap('#settings')
+      await p.tap('#musicSettings')
+      const note=p.locator('.musicEntry > button').nth(1)
+      await note.tap()
+      assert.equal(await note.getAttribute('aria-pressed'),'true')
+      await note.tap()
+      assert.equal(await note.getAttribute('aria-pressed'),'false')
+      release()
+      await finish(9)
+      await p.waitForTimeout(500)
+      assert.ok(await p.evaluate(()=>latest.paused && localStorage.getItem('kv.musicPaused')==='yes'))
+      console.log('Second tap cancelled a pending retry')
+      await p.close()
+    }
+    for(const fail of [undefined,1]){
+      const {p,playing,reconnect,names}=await open({disconnected:true,fail})
+      await p.waitForFunction(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.mp3')).length>=8)
+      assert.equal(names.length,8)
+      await battle(p)
+      await reconnect()
+      await playing(fail===1?2:1)
+      console.log('Recovered from a fully offline first pass during play, failed again:',fail??'none')
+      await p.close()
+    }
+    {
+      const {p,loaded,playing,finish}=await open({hold:3,exclude:soundtrack[1].id})
+      await loaded(3)
+      await battle(p)
+      await playing(2)
+      await finish()
+      await playing(2)
+      console.log('The only downloaded eligible battle track kept playing')
+      await p.close()
+    }
+    {
+      const {p,loaded,release,playing,finish}=await open({hold:1})
+      await loaded(1)
+      await battle(p)
+      await p.waitForFunction(()=>document.querySelector('#clock').textContent==='4:59')
+      assert.ok(await p.evaluate(()=>!latest.src))
+      release()
+      await playing(1)
+      await finish()
+      console.log('Battle started before music, first ready battle track joined it')
+      await p.close()
+    }
+    {
+      const {p,loaded,release,finish,names}=await open({hold:1,fail:3})
+      await loaded(1)
+      await p.tap('#settings')
+      await p.tap('#musicSettings')
+      const note=p.locator('.musicEntry > button').last()
+      await note.tap()
+      assert.equal(await p.textContent('#trackTitle'),'Cold Logic of War')
+      await note.tap()
+      release()
+      await finish(9)
+      assert.equal(names[2],'cold_logic_of_war.mp3')
+      assert.equal(names.at(-1),'vector_of_conquest.mp3')
+      assert.ok(await p.evaluate(()=>latest.paused))
+      console.log('Priority, cancelled preview and retry after interrupted download passed')
+      await p.close()
+    }
+  }
+  assert.deepEqual(errors,[])
+}finally{await browser.close();server?.close()}

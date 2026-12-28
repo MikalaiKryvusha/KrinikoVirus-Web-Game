@@ -182,11 +182,50 @@ $('boosts').onclick=()=>{
   save('boosts',boosts?'on':'off')
   netNotice('')
 }
+// Mode cards are actions, not persistent switches. Use one focus target for
+// mouse, keyboard, touch and controller. A stationary pointer on entry is idle.
+let modePress=null
+const modeList=$('modes')
+$('choose').addEventListener('focusout',e=>e.target.classList.remove('pad'))
+modeList.onpointerdown=e=>{
+  const button=e.target.closest('button')
+  if(!button || !e.isPrimary || e.button!==0)return
+  modePress={button,id:e.pointerId,x:e.clientX,y:e.clientY,swiped:false}
+  button.focus({preventScroll:true})
+}
+modeList.onpointermove=e=>{
+  if(e.pointerType==='mouse' && !e.buttons){
+    e.target.closest('button')?.focus({preventScroll:true})
+  }else if(modePress?.id===e.pointerId && Math.hypot(e.clientX-modePress.x,e.clientY-modePress.y)>8){
+    modePress.swiped=true
+    modePress.button.blur()
+  }
+}
+modeList.onpointercancel=e=>{
+  if(modePress?.id===e.pointerId){modePress.button.blur();modePress=null}
+}
+// A horizontal fling can consume the next tap. Keep vertical list scrolling.
+modeList.addEventListener('touchmove',e=>{
+  if(!modePress || !e.cancelable || e.touches.length!==1)return
+  const {clientX,clientY}=e.touches[0]
+  const dx=Math.abs(clientX-modePress.x),dy=Math.abs(clientY-modePress.y)
+  if(portrait.matches?dy>dx:dx>dy)e.preventDefault()
+},{passive:false})
 for(const id of modes){
   const button=document.createElement('button')
   button.id=id
   button.innerHTML=icon(id)+'<strong></strong><span></span><small></small>'
-  button.onclick=()=>{mode=id;save('mode',mode);labels();show('setup');tone(320)}
+  button.onpointerleave=e=>{
+    if(e.pointerType==='mouse' && !button.classList.contains('pad'))button.blur()
+  }
+  button.onclick=e=>{
+    if(e.detail && modePress?.swiped){button.blur();return}
+    mode=id
+    save('mode',mode)
+    labels()
+    show('setup')
+    tone(320)
+  }
   $('modes').append(button)
 }
 let audio, sound=read('sound')!=='off'
@@ -392,7 +431,6 @@ function labels() {
   $('speaker').innerHTML=icon(sound?'sound':'muted')
   $('sound').setAttribute('aria-pressed',String(sound))
   for(const id of modes){
-    $(id).setAttribute('aria-pressed',String(id===mode))
     $(id).querySelector('strong').textContent=t[modeText[id]]
     $(id).querySelector('span').textContent=t[id+'Hint']
     $(id).querySelector('small').textContent=matchMinutes[id]?matchMinutes[id]+':00':id==='last'?'∞':'★'+OBJECTIVE_TARGET
@@ -554,7 +592,7 @@ window.addEventListener('popstate',event=>{
 let edgeTouch
 window.addEventListener('touchstart',event=>{
   edgeTouch=null
-  if(event.touches.length!==1 || state==='play' || event.target.closest('input,select,.scrollPane,button,a'))return
+  if(event.touches.length!==1 || state==='play' || event.target.closest('input,select,.scrollPane,button,a,#player'))return
   const {clientX,clientY}=event.touches[0]
   const x=portrait.matches?clientY:clientX
   const rtl=document.documentElement.dir==='rtl'
@@ -631,7 +669,11 @@ function show(next) {
     const first=author?$('closeAuthor'):$('action').hidden?$('back'):$('action')
     if(padUse)focus(first)
     else first.focus({preventScroll:true})
-  } else if(!m) focus($(state==='home'?'play':state==='choose'?mode:state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
+  } else if(state==='choose'){
+    modePress=null
+    document.querySelector('.pad')?.classList.remove('pad')
+    $('choose').focus({preventScroll:true})
+  } else if(!m) focus($(state==='home'?'play':state==='setup'?'begin':state==='library'?'musicVolume':'lang'))
   lastTime=performance.now()
 }
 function personName(p){
@@ -1132,10 +1174,19 @@ function gamepad(dt){
     if(state==='help'&&!$('basics').hidden&&axis(3))$('lesson').scrollTop+=axis(3)*dt*320
     if(!keys.some(Boolean)&&!axis(0)&&!axis(1))continue
     padUse=true;preferred='pad'+index
+    if(state==='choose' && !hit(1)){
+      // Holding the button that opened the list must not also select a mode.
+      if(![0,9,12,13,14,15].some(hit))continue
+      const active=document.activeElement
+      if(!modeList.contains(active) && active!==$('modeBack')){
+        focus($(modes[0]))
+        continue
+      }
+      if(hit(9)){active.click();continue}
+    }
     if(hit(9)||hit(1)){
       if(state==='setup' && hit(9))start()
       else if(state==='home' && hit(9))show('choose')
-      else if(state==='choose' && hit(9))$(mode).click()
       else backAction()
       continue
     }

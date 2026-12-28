@@ -126,7 +126,7 @@ async function match(mode,boosts,offline){
   await p.goto(offline?pathToFileURL(resolve('dist/Krinik-O-Virus.html')).href:url)
   await p.click('#play')
   assert.equal(await p.locator('#kills').count(),0)
-  assert.equal(await p.getAttribute('#domination','aria-pressed'),'true')
+  assert.equal(await p.locator('#modes button:is([aria-pressed=true],:focus)').count(),0)
   await p.click('#'+mode)
   assert.equal(await p.isVisible('#minutes'),false)
   if(boosts)await p.click('#boosts')

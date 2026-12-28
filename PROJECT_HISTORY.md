@@ -1,6 +1,30 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 · Profile and 1.6.0
+
+[AI] 22:02 +03:00. Added three-minute inactivity timeouts and automatic retries for the packaged soundtrack. Partial downloads resume within the current page. The mode list starts neutral. Both sizes of the music player dismiss on a left swipe.
+
+[OWNER] 21:44 +03:00. «Чини, суди, выпускаем релиз, и мягко закрывай чат по ритуалу. На сегодня будет все, конец работ.» <!-- attribution-ok: current chat, 2026-12-28 21:44 +03:00 -->
+
+[OWNER] 2026-12-28 21:20 +03:00. «Чини эти баги по музыке и выпускай 1.5.1 версию» <!-- attribution-ok: current chat, 2026-12-28 21:20 +03:00 -->
+
+[OWNER] 2026-12-28 21:33 +03:00. «Делаем версию 1.6.0, все же много фичей собиралось, и выпускаем 1.6.0» <!-- attribution-ok: current chat, 2026-12-28 21:33 +03:00 -->
+
+[AI] 1.6.0 superseded 1.5.1 before publication. [New music, retry, swipe and mode-selection decisions](GOAL.md). [Report](testcases/reports/2026-12-28_160.md).
+
+[OWNER] 21:22 +03:00. «И добавь проект Krinik-O-Virus в мой личный README в список проектов, которыми горжусь, ниже сразу за сборкой Krinik Oblivion Mod Pack» <!-- attribution-ok: current chat, 2026-12-28 21:22 +03:00 -->
+
+[AI] 21:26 +03:00. Verified [the two profile entries](https://github.com/MikalaiKryvusha/MikalaiKryvusha/commit/010fd7aa193a40a569a4052bfa80f2288fe9bd3f) between Krinik Oblivion Mod Pack and KCCP. Both play links opened the corresponding language. GitHub accepted the direct profile push with a pull-request rule warning. Use the pull-request workflow for future profile changes.
+
 ### 2026-12-28 · 1.5.0
+
+[AI] 2026-12-28 21:04 +03:00. [1.5.0 (113)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.5.0) is live. The [game](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/) and both downloads passed [public verification](testcases/reports/2026-12-28_150_public.md). [Release history](PROJECT_HISTORY.md) · [notes](releases/1.5.0.md) · [KUIPS](design/flow-map.html) · [copy review](homeworks/04_release_150_copy.md). Follow [the latest decisions](GOAL.md) on live flag attraction, compact player motion, music help and menu animation.
+
+[OWNER] 2026-12-28 20:48 +03:00. «Новую версию соберём и зарелизим после ревью и фиксов по находкам ревью» <!-- attribution-ok: current chat, 2026-12-28 20:48 +03:00 -->
+
+[OWNER] 2026-12-28 20:19 +03:00. «Рестируй, запускай строгое ревью». «И если все окей будет по результатам тестов и ревью - выпускаем релиз» <!-- attribution-ok: current chat, 2026-12-28 20:19 +03:00 -->
+
+[AI] Seven rounds completed. The final reviewer found no confirmed defects. The tag and both downloads point to the reviewed build. Strict independent review applies to subsequent code changes in this chat.
 
 [AI] 2026-12-28 21:04 +03:00. Published [Krinik-O-Virus 1.5](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.5.0) after seven independent review rounds. The preliminary tag advanced from 26d30ac to d7357ac before the release. Build 113 includes the compact horizontal record, circular hint highlight, animated menu background and fixes for room retries, long histories and old invitations. The room service runs version 8. [Public verification](testcases/reports/2026-12-28_150_public.md) covers the Pages tree, both assets, saved preferences, three network modes and the bilingual README.
 

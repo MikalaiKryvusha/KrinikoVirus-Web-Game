@@ -1,16 +1,8 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-28 21:04 +03:00. [1.5.0 (113)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.5.0) is live. The [game](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/) and both downloads passed [public verification](testcases/reports/2026-12-28_150_public.md). [Release history](PROJECT_HISTORY.md) · [notes](releases/1.5.0.md) · [KUIPS](design/flow-map.html) · [copy review](homeworks/04_release_150_copy.md). Follow [the latest decisions](GOAL.md) on live flag attraction, compact player motion, music help and menu animation.
+[AI] 2026-12-28 22:09 +03:00. Release candidate 1.6.0 (126) passed seven rounds of [strict review and targeted checks](testcases/reports/2026-12-28_160.md). [Release history and owner instructions](PROJECT_HISTORY.md) · [notes](releases/1.6.0.md) · [KUIPS](design/flow-map.html) · [copy review](homeworks/05_release_160_copy.md). The previous release is [1.5.0 (113)](testcases/reports/2026-12-28_150_public.md).
 
 The existing public Sites room service now runs version 8 with supportsHunt and supportsObjectives, legacy support and ordered retries. The DB binding, migration and access are unchanged. Version 6 was never deployed. Use gh for GitHub operations.
-
-## Review
-
-[OWNER] 2026-12-28 20:48 +03:00. «Новую версию соберём и зарелизим после ревью и фиксов по находкам ревью» <!-- attribution-ok: current chat, 2026-12-28 20:48 +03:00 -->
-
-[OWNER] 2026-12-28 20:19 +03:00. «Рестируй, запускай строгое ревью». «И если все окей будет по результатам тестов и ревью - выпускаем релиз» <!-- attribution-ok: current chat, 2026-12-28 20:19 +03:00 -->
-
-[AI] Seven rounds completed. The final reviewer found no confirmed defects. The tag and both downloads point to the reviewed build. Strict independent review applies to subsequent code changes in this chat.
 
 ## Where to continue
 

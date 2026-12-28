@@ -1,5 +1,13 @@
 # Plan 02 — Music player and private upload
 
+## 1.6.0 · Ready tracks and startup
+
+[AI] [Owner request at 21:19](../GOAL.md) · [browser delivery](../researches/07_music_fades.md) · [startup defect](../bugs/40_DONE_home_player.md). Let players start immediately and hear an available recording even when the network is slow.
+
+- [x] Start the public soundtrack after the menu is ready. Finish one transfer before starting the next. Keep all eight tracks for replay, including tracks with zero stars.
+- [x] Choose battle music from completed, eligible tracks. Before the first one finishes, allow play and give the needed track priority. Keep menu and results themes separate. Prevent stale downloads from interrupting a new scene or resuming paused music.
+- [x] Verify delayed fullscreen startup and repeat playback without renewing the idle timer, network loss and recovery, selection before completion and left swipe. See [acceptance cases](../testcases/TC_music_160.md) and [the release run](../testcases/reports/2026-12-28_160.md) for downloaded offline play and both links.
+
 ## 2026-12-28 · Screen transitions
 
 [OWNER] 14:16 +03:00 · «В настройках музыки убрать кнопку "С устройства"». Remove the visible control and controller stop from the library. Keep the private upload link on the hosted edition.

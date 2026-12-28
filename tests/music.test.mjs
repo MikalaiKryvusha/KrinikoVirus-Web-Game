@@ -3,6 +3,17 @@ import { strict as assert } from 'node:assert'
 import { chooseTrack, sceneTracks, displayTitle } from '../web/music.js'
 import { examples } from './music-fixture.mjs'
 import { soundtrack } from '../web/soundtrack.js'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+
+test('download lengths and digests match all eight shipped recordings',()=>{
+  assert.equal(soundtrack.length,8)
+  for(const item of soundtrack){
+    const bytes=readFileSync('web/'+item.url)
+    assert.equal(item.bytes,bytes.length,item.id)
+    assert.equal(item.sha256,createHash('sha256').update(bytes).digest('hex'),item.id)
+  }
+})
 
 test('zero excludes, high stars increase frequency, a recent song rests',()=>{
   const [a,b,c]=examples

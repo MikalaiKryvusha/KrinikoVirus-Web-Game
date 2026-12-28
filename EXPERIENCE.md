@@ -4,6 +4,13 @@
 
 ## Entries
 
+### EXP-0018 · 2026-12-28 · ❌→✅ · #music #browser
+class: overlay-layout
+
+**Lesson:** A late playing event can restart the presentation timer. Wait past dismissal, induce a real media wait and resume, then check whether the player remains offscreen.
+**Repro:** `node tests/home-player-browser.mjs`.
+**Mechanization:** mechanized: [fullscreen and repeated resume](tests/home-player-browser.mjs), [failed transfer and user cancellation](tests/music-queue-browser.mjs).
+
 ### EXP-0017 · 2026-12-28 · ❌→✅ · #room #drag
 class: room-clock
 

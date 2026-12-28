@@ -1,4 +1,6 @@
 import {createRequire} from 'node:module'
+import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {serve} from '../tools/serve.mjs'
 import {soundtrack} from '../web/soundtrack.js'
@@ -19,7 +21,7 @@ async function open(block=false,exclude=false){
     window.Audio=class extends Audio{
       constructor(){super();voices.push(this)}
       play(){
-        if(block){block=false;return Promise.reject(new DOMException('Denied','NotAllowedError'))}
+        if(block){block=false;window.denied=true;return Promise.reject(new DOMException('Denied','NotAllowedError'))}
         return super.play()
       }
     }
@@ -34,14 +36,23 @@ async function open(block=false,exclude=false){
   await p.waitForSelector('#play')
   return p
 }
-const playing=p=>p.evaluate(()=>voices.filter(a=>!a.paused).map(a=>[a.src.split('/').pop(),a.volume]))
+const playing=p=>p.evaluate(()=>voices.filter(a=>!a.paused).map(a=>[a.src,a.volume]))
+// A blob URL no longer carries the filename. Verify the actual playing bytes.
+const files=new Map(soundtrack.map(t=>[createHash('sha256').update(readFileSync('web/'+t.url)).digest('hex'),t]))
 async function settled(p,scene){
   await p.waitForFunction(()=>voices.filter(a=>!a.paused).length===1 && voices.at(-1).volume>=.549)
-  const [[file]]=await playing(p)
-  assert.ok(sceneTracks(soundtrack,scene).some(t=>t.url==='music/'+file),scene+' '+file)
+  const [[url]]=await playing(p)
+  assert.ok(url.startsWith('blob:'))
+  const hash=await p.evaluate(async url=>{
+    const data=await (await fetch(url)).arrayBuffer()
+    const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
+    return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+  },url)
+  assert.ok(sceneTracks(soundtrack,scene).includes(files.get(hash)),scene+' '+hash)
 }
 try{
   const blocked=await open(true)
+  await blocked.waitForFunction(()=>window.denied)
   await blocked.hover('#player')
   assert.equal(await blocked.getAttribute('#player','data-size'),'small')
   await blocked.click('#openPlayer')
