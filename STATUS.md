@@ -1,10 +1,8 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-28 16:46 +03:00. [Play 1.2.0 (71)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Public release](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.2.0) · [Production verification](testcases/reports/2026-12-28_120_public.md) · [Local trials](testcases/reports/2026-12-28_120.md) · [AI matrix and play log](testcases/reports/2026-12-28_120_play.md) · [Balance discussion](testcases/reports/2026-12-28_120_duels.md) · [KUIPS](design/flow-map.html).
+[AI] 2026-12-28 16:55 +03:00. [Play 1.2.0 (71)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Release](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.2.0) · [Production verification](testcases/reports/2026-12-28_120_public.md) · [Local trials](testcases/reports/2026-12-28_120.md) · [AI matrix and play log](testcases/reports/2026-12-28_120_play.md) · [Balance](testcases/reports/2026-12-28_120_duels.md) · [KUIPS](design/flow-map.html).
 
-[OWNER] 2026-12-28 16:21 +03:00 · «Комит, пуш». «Все делаем по релизу 1.2.0 на публику». 16:40 · «Да, делаем релиз». [AI] [Release notes](releases/1.2.0.md). Tag v1.2.0 is d789183, Pages is 62f0943 and room service version 5 is live. Both public downloads launched successfully.
-
-[AI] 2026-12-28 16:32 +03:00. [README review and Topics proposal](testcases/reports/2026-12-28_readme.md). The approved task levels and Game Design Integrity live in AGENT_GUIDE.md. The entry recitation happens once per session. After the permission change, an exclusive write probe at .git/index.lock and git add --dry-run succeeded. The probe removed its own lock on close and the index remained byte-identical. Both remote branches were reachable.
+[AI] The [epic](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/1) and [milestone](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) are closed. All 16 issues have results. Game source bca6ba3, tag v1.2.0 at d789183, Pages 62f0943, public room service version 5, verification a598d11. [History](PROJECT_HISTORY.md) contains the delivery instructions. No active bug files or pending deployment.
 
 ## Current game
 
@@ -16,14 +14,10 @@
 
 ## Where to continue
 
-[OWNER] 2026-12-28 16:13 +03:00 · «И запускай строгое ревью в этом чате». Apply /strict-code-review throughout the current thread. A fresh reviewer checks each completed change and the exact code diff before a commit. Repeat after confirmed fixes until a clean round. This order applies to this chat only.
-
-[OWNER] 2026-12-28 14:31 +03:00 · «по фичам заводи issues в гитхаб на версию 1.2.0, и в новом чате реализуем и тестируем это всё, и "полируем" плейтестами твоими для версии 1.2.0». The prior review order covered this thread. The transfer to the new Full Auto chat was explicitly requested.
-
 [OWNER] 2026-12-28 15:24 +03:00 · «Погоняй плейтесты, поищи имбаланс». «Обсудим».
 
-1. Discuss the Hunt kill tie, early growth advantage and Immunity in concentrated clashes. No balance change on those findings without a decision. Keep [Survival](interviews/interview_004_survival.md) and [boost scope](interviews/interview_006_boosts.md) provisional.
-2. The [epic](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/1) and [milestone](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) refer to the 1.2.0 scope. The owner's later instruction expanded the AI matrix to 35 combinations. See [the copy review](homeworks/01_release_120_copy.md).
-3. Keep physical phones, physical controllers, cross-engine sync, native-speaker review and remote latency separate from the recorded browser observations. Check fresh invitations and both launch buttons after each update.
+1. Start with `git status --short --branch` and the [balance findings](testcases/reports/2026-12-28_120_duels.md). Discuss which question to tackle first. In a two-team Hunt without boosts, kills tie and survivor count decides the result. Inspect the first-growth advantage and Immunity in concentrated clashes separately. Preserve the current rules until the owner decides.
+2. To reproduce, run `node tests/duels-120.mjs kills 24` and `node tests/duels-120.mjs pickup 12`. For the complete AI matrix use `node tests/ai-study.mjs 10`. Keep [Survival](interviews/interview_004_survival.md) and [boost scope](interviews/interview_006_boosts.md) provisional. [Copy proofreading](homeworks/01_release_120_copy.md) remains open.
+3. For a new game build run `npm run build`, `npm test`, `npm run browser`, then `node tests/online-browser.mjs --local --boosts`. The KAIF hook counts files named on the command line and may still list imported modules. Use the linked run reports. Keep physical devices, cross-engine sync and real remote latency distinct from local emulation.
 
-KNOWLEDGE: Browser checks use Chromium in separate local profiles. The private music room reads dist/room.html. Use the generated dist/Krinik-O-Virus.html for the offline game.
+KNOWLEDGE: The browser builds share web/version.js. The private music room reads dist/room.html. Use dist/Krinik-O-Virus.html for offline play. The private story downloads are in dist/instagram/ on this machine. Preserve that directory and its existing Tailscale Serve route. Public posters live in design/social/. See EXP-0014 in EXPERIENCE.md for the byte-exact release archive.

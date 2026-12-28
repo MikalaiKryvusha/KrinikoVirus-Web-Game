@@ -1,5 +1,17 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 16:55 +03:00 · Release handover
+
+[AI] The [milestone](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) closed after all 15 feature issues and the parent epic received results. GitHub confirmed 16 closed and zero open. The public verification commit is a598d11. The source branch and the deployed game agree on build 71.
+
+[OWNER] 2026-12-28 16:21 +03:00 · «Комит, пуш». «Все делаем по релизу 1.2.0 на публику». 16:40 · «Да, делаем релиз». [AI] [Release notes](releases/1.2.0.md). Tag v1.2.0 is d789183, Pages is 62f0943 and room service version 5 is live. Both public downloads launched successfully.
+
+[AI] 2026-12-28 16:32 +03:00. [README review and Topics proposal](testcases/reports/2026-12-28_readme.md). The approved task levels and Game Design Integrity live in AGENT_GUIDE.md. The entry recitation happens once per session. After the permission change, an exclusive write probe at .git/index.lock and git add --dry-run succeeded. The probe removed its own lock on close and the index remained byte-identical. Both remote branches were reachable.
+
+[OWNER] 2026-12-28 16:13 +03:00 · «И запускай строгое ревью в этом чате». Apply /strict-code-review throughout the current thread. A fresh reviewer checks each completed change and the exact code diff before a commit. Repeat after confirmed fixes until a clean round. This order applies to this chat only.
+
+[OWNER] 2026-12-28 14:31 +03:00 · «по фичам заводи issues в гитхаб на версию 1.2.0, и в новом чате реализуем и тестируем это всё, и "полируем" плейтестами твоими для версии 1.2.0». The prior review order covered this thread. The transfer to the new Full Auto chat was explicitly requested.
+
 ### 2026-12-28 16:46 +03:00 · Public release 1.2.0 (71)
 
 [OWNER] 16:21 and 16:40 +03:00 · «Все делаем по релизу 1.2.0 на публику». «Да, делаем релиз».

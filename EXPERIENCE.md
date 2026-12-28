@@ -1,8 +1,18 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol -->
 
 ## Entries
+
+### EXP-0014 · 2026-12-28 16:55 +03:00 · #release #git
+class: archive-eol
+
+**Lesson:** Windows line ending conversion affected a ZIP made with git archive. Compare every uncompressed entry with its Git blob and the downloaded artifact with the upload. See the [release report](testcases/reports/2026-12-28_120_public.md).
+**Mechanization:** mechanized: `git -c core.autocrlf=false archive --format=zip --output=dist/game-web.zip v1.2.0:web` preserves line endings. Substitute the intended tag and output for a new release. Verify the 1.2.0 release ZIP with the command below. Check Pages separately with `git diff --exit-code --quiet v1.2.0:web 'origin/gh-pages^{tree}'`.
+
+```powershell
+python.exe -c "import subprocess as sp, zipfile as z; a=z.ZipFile('dist/release-1.2.0/Krinik-O-Virus-1.2.0-web.zip'); files=sp.check_output(['git','ls-tree','-r','--name-only','v1.2.0:web']).decode().splitlines(); assert sorted(files)==sorted(n for n in a.namelist() if not n.endswith('/')); assert all(a.read(n)==sp.check_output(['git','show','v1.2.0:web/'+n]) for n in files); print(len(files))"
+```
 
 ### EXP-0013 · 2026-12-28 15:50 +03:00 · #movement #combat
 class: enemy-contact
