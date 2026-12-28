@@ -96,3 +96,43 @@ test('no growth site or pickup ever appears under the score',()=>{
   console.log('Checked',sites,'growth sites and',items,'pickups above',SCORE_DEPTH)
   assert.ok(sites>300 && items>100)
 })
+
+test('a late order of the other side never strands a flag or doubles it',()=>{
+  const pair=[1,2].map(i=>({role:'human',team:i,color:i,level:4,temper:3}))
+  const fresh=()=>createMatch(1333,750,1,'last',false,3,3,pair)
+  const point={x:640,y:360},first={seat:0,kind:'add',point},second={seat:1,kind:'add',point}
+  // Seat 1 sees its pole beside the first one and taps it.
+  const seen=fresh()
+  for(const o of [first,second])applyOrder(seen,o)
+  const [pole]=seen.players[1].flags
+  assert.notDeepEqual({...pole},point)
+  const tap={seat:1,kind:'remove',point:{...pole}}
+  // An earlier removal by seat 0 arrives late and frees the exact place.
+  const replay=fresh()
+  for(const o of [first,{seat:0,kind:'remove',point},second,tap])applyOrder(replay,o)
+  assert.deepEqual(replay.players.map(p=>p.flags.length),[0,0])
+  const twice=fresh()
+  for(const o of [first,second,second])applyOrder(twice,o)
+  assert.deepEqual(twice.players.map(p=>p.flags.length),[1,1])
+})
+
+test('a very low field still gets growth sites with a place',()=>{
+  for(let seed=1;seed<=60;seed++){
+    const m=createMatch(4000,224,seed,'last',false)
+    m.ticks=179
+    step(m)
+    assert.equal(m.sites.length,1)
+    assert.ok(Number.isFinite(m.sites[0].x)&&Number.isFinite(m.sites[0].y),'seed '+seed)
+  }
+})
+
+test('four computer players share the thinking between ticks',()=>{
+  const m=createMatch(1280,760,4,'last',true,7,3,[1,2,3,4].map(i=>({role:'ai',team:i,color:i,level:7,temper:3})))
+  let most=0
+  for(let i=0;i<600;i++){
+    step(m)
+    most=Math.max(most,m.players.filter(p=>p.plan?.tick===m.ticks).length)
+  }
+  assert.equal(most,1)
+  assert.ok(m.players.every(p=>p.turns>=8))
+})

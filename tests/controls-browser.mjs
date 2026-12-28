@@ -126,6 +126,23 @@ try{
     await p.waitForSelector('#musicTrack',{state:'hidden'})
     await p.close()
   }
+  // The very rim of the screen belongs to the field.
+  const rim=await browser.newPage({viewport:{width:1280,height:720}})
+  rim.on('pageerror',e=>errors.push(e.message))
+  await rim.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
+  await rim.route('**/match.js*',async route=>{
+    const source=await (await route.fetch()).text()
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+  })
+  await rim.goto(url)
+  await rim.click('#play');await rim.click('#last');await rim.click('#begin');await rim.click('#action')
+  for(const [x,y] of [[0,300],[1279,500],[500,719]]){
+    const before=await rim.evaluate(()=>match.players[0].flags.length)
+    await rim.mouse.click(x,y)
+    assert.equal(await rim.evaluate(()=>match.players[0].flags.length),before+1,'click at '+[x,y])
+  }
+  console.log('Clicks on three rims plant flags')
+  await rim.close()
   assert.deepEqual(errors,[])
 }finally{
   await browser.close()
