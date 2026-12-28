@@ -38,13 +38,15 @@ const SHIELD_SECONDS=3
 // Count the open water a swarm would reach before any rival, starting from
 // a given place. Walls, corners and a nearby enemy all shrink it, so one
 // measure covers the options a position keeps. Nearer water counts more.
-const COLUMNS=14,ROWS=8
+const COLUMNS=14,ROWS=8,OUTLINE=240
 function openWater(m,hostile,radius){
   const cells=[]
+  // A crowd is dense. A few hundred of its viruses outline it well enough.
+  const stride=Math.ceil(hostile.length/OUTLINE)
   for(let i=0;i<COLUMNS;i++)for(let j=0;j<ROWS;j++){
     const x=(i+.5)*m.w/COLUMNS,y=(j+.5)*m.h/ROWS
     let rival=Infinity
-    for(const u of hostile)rival=Math.min(rival,(u.x-x)**2+(u.y-y)**2)
+    for(let k=0;k<hostile.length;k+=stride)rival=Math.min(rival,(hostile[k].x-x)**2+(hostile[k].y-y)**2)
     cells.push({x,y,rival:Math.sqrt(rival)})
   }
   return (p,travelled)=>{

@@ -102,7 +102,7 @@ try{
   }
   // Drive the real frame loop on a controlled clock. The browser only gets
   // the seed, a gamepad and a mouse click. No mutable game state is exposed.
-  for(const [seed,kind] of [[1,'rush'],[40,'immunity'],[16,'wave'],[17,'reserve'],[4,'berserk'],[5,'biobomb'],[8,'fertility'],[2,'budding'],[12,'phobia']]){
+  for(const [seed,kind] of [[1,'rush'],[40,'immunity'],[31,'wave'],[15,'reserve'],[24,'berserk'],[6,'biobomb'],[8,'fertility'],[2,'budding'],[14,'phobia']]){
     const offline=kind==='reserve'||kind==='biobomb'
     const p=await browser.newPage({viewport:{width:1280,height:720},locale:'ru-RU',offline})
     p.on('pageerror',e=>errors.push(e.message))
@@ -162,18 +162,22 @@ try{
       // The exact arrival depends on rounding pointer coordinates. Sample
       // every frame until the second pickup rather than missing a short pulse.
       const receipt=await p.evaluate(same=>{
-        for(let i=0;i<168;i++){
+        let before=null
+        for(let i=0;i<240;i++){
           window.advance(1)
-          const list=document.querySelector('#boostList')
-          if(same?parseInt(list.innerText)>20:list.querySelectorAll('li').length===2)return i+1
+          const list=document.querySelector('#boostList'),now=parseInt(list.innerText)
+          if(same?now>20:list.querySelectorAll('li').length===2)return {frames:i+1,before,now}
+          before=now
         }
         return null
       },seed===1)
       console.log('Second pickup after frames',receipt)
       assert.ok(receipt)
+      // A repeated pickup adds its full twenty seconds to the time left.
+      if(seed===1)assert.ok(receipt.before>0 && Math.abs(receipt.now-receipt.before-20)<=1,JSON.stringify(receipt))
       assert.equal(await p.locator('#boostList li').count(),seed===1?1:2)
       if(seed===1){
-        assert.ok(parseInt(await badge.innerText())>=33)
+        assert.equal(parseInt(await badge.innerText()),receipt.now)
         assert.ok(await ring()>.95)
       }else{
         assert.ok(await p.isVisible('#effect-0-wave'))

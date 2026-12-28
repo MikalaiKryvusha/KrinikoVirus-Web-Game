@@ -1,8 +1,36 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path -->
 
 ## Entries
+
+### EXP-0023 · 2026-12-29 · ❌→✅ · #browser #tests
+class: scripted-path
+
+**Lesson:** A browser check that waits a fixed number of frames encodes one path of the swarm. Any change of spacing or of the computer player breaks it. Follow the event and assert the rule. Pick maps by a headless search when a pickup has to be reachable. Several test servers may run together only while web/ matches its build stamp.
+**Repro:** `node tests/hunt-browser.mjs`, `node tests/boost-browser.mjs`.
+**Mechanization:** mechanized: both scripts follow events since 2.0.0.
+
+### EXP-0022 · 2026-12-29 · ✅ · #layout
+class: optical-centre
+
+**Lesson:** An inline SVG without a size overflows a small grid cell and pushes its ink off centre. Compare the centroid of the drawn ink with the drawn circle, not with the layout box, because a composited layer can snap by half a pixel.
+**Repro:** `node tests/centre-browser.mjs`.
+**Mechanization:** mechanized: the same script.
+
+### EXP-0021 · 2026-12-29 · ❌→✅ · #movement
+class: crowd-jitter
+
+**Lesson:** One almost full correction per pair throws a dense crowd back and forth. Three passes of a quarter correction over the same pairs keep the radius and calm the core sixfold, at the same cost.
+**Repro:** the table in testcases/reports/2026-12-29_200.md.
+**Mechanization:** subject-lesson
+
+### EXP-0020 · 2026-12-29 · ❌→✅ · #ai
+class: forward-model
+
+**Lesson:** Tuning weights of a utility score hit a ceiling, every ablation stayed inside the noise. A forward model of whole groups with the constants of the game foretold sizes within x1.23 and chose the better move in 24 of 24 boost duels without a rule about boosts. Validate the model against real play first, then let it decide. Look on until a fight settles. Judge strength on at least 80 matches a pair, 24 matches carry ±20 points.
+**Repro:** `node --test tests/mind.test.mjs`, `node tools/ai-log.mjs --mode last --levels 7,4 --seeds 1-10 --explain 25`.
+**Mechanization:** mechanized: tests/mind.test.mjs and tools/ai-log.mjs.
 
 ### EXP-0019 · 2026-12-28 · ❌→✅ · #music #browser
 class: overlay-layout
