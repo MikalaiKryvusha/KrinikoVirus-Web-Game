@@ -1,7 +1,7 @@
 import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT } from './match.js'
 import { WAVE_RADIUS } from './boostrules.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
-import { ZONE_RADIUS } from './objectives.js'
+import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
 const colors = palette
 function paintBoost(c,m,time,width){
@@ -33,10 +33,10 @@ function disk(c,x,y,r,fill,line,width=1) {
   if (fill) { c.fillStyle=fill; c.fill() }
   if (line) { c.strokeStyle=line; c.lineWidth=width; c.stroke() }
 }
-function glow(c,x,y,r,color) {
+function glow(c,x,y,r,color,end=color.slice(0,7)+'00') {
   const g=c.createRadialGradient(x,y,0,x,y,r)
   g.addColorStop(0,color)
-  g.addColorStop(1,color.slice(0,7)+'00')
+  g.addColorStop(1,end)
   disk(c,x,y,r,g)
 }
 function layer(w,h=w) {
@@ -286,7 +286,9 @@ export function paintMenu(c,scene,time){
 // [NOT-TESTED]
 export function fitField(m,width,height){
   const scale=Math.min(width/m.w,height/m.h)
-  return {scale,x:(width-m.w*scale)/2,y:(height-m.h*scale)/2,width:m.w*scale,height:m.h*scale}
+  const x=(width-m.w*scale)/2,y=(height-m.h*scale)/2
+  // Rounding the size of a field can leave a sliver under two pixels.
+  return {scale,x,y,width:m.w*scale,height:m.h*scale,margins:Math.max(x,y)>2}
 }
 
 const objectiveScale=(m,width)=>Math.max(1,m.w/Math.max(1,width)*.64)
@@ -322,6 +324,7 @@ const REPLANT=30
 let banners=[],bannersAt=0
 // A flag planted right beside others looks to the less crowded side. Flags
 // that already stand keep their direction, the newcomer adapts to them.
+// The white flag travels with its carrier, so it adapts to all of them.
 function chooseSide(f,standing,current){
   if(f.edge)return f.edge
   const near=standing.filter(o=>o!==f && Math.abs(o.x-f.x)<20 && Math.abs(o.y-f.y)<26)
@@ -337,8 +340,15 @@ function trackBanners(shown){
   const spare=new Set(banners)
   const claim=b=>{if(b)spare.delete(b);return b}
   for(const f of shown)f.banner=claim(banners.find(b=>b.source===f.source && spare.has(b)))
-  for(const f of shown)f.banner??=claim(banners.find(b=>spare.has(b) && b.owner===f.owner && Math.hypot(b.x-f.x,b.y-f.y)<REPLANT))
-  const planted=f=>f.banner && !f.held && !f.banner.held && Math.hypot(f.banner.x-f.x,f.banner.y-f.y)<REPLANT
+  // A replay leaves equal flags in new objects. Pair the closest ones first,
+  // so that neighbours never trade their directions.
+  const pairs=[]
+  for(const f of shown)if(!f.banner)for(const b of spare)if(b.owner===f.owner){
+    const gap=Math.hypot(b.x-f.x,b.y-f.y)
+    if(f.white||gap<REPLANT)pairs.push({f,b,gap})
+  }
+  for(const {f,b} of pairs.sort((p,q)=>p.gap-q.gap))if(!f.banner && spare.has(b))f.banner=claim(b)
+  const planted=f=>f.banner && !f.white && !f.held && !f.banner.held && Math.hypot(f.banner.x-f.x,f.banner.y-f.y)<REPLANT
   const standing=shown.filter(planted)
   for(const f of standing)if(f.edge)f.banner.side=f.edge
   for(const [i,f] of shown.entries()){
@@ -347,13 +357,13 @@ function trackBanners(shown){
     if(!standing.includes(f)){
       // A lifted flag keeps its direction until it is set down.
       b.side=f.held?f.edge||b.side||1:chooseSide(f,standing,b.side||1)
-      if(!f.held)standing.push(f)
+      if(!f.held && !f.white)standing.push(f)
     }
     // Swing the cloth round its pole instead of flipping it.
     b.facing=quietObjectives.matches||!b.facing?b.side:
       Math.max(-1,Math.min(1,b.facing+Math.sign(b.side-b.facing)*Math.min(Math.abs(b.side-b.facing),2*change*COVER_FADE_MS/TURN_MS)))
     f.side=b.side
-    Object.assign(b,{source:f.source,owner:f.owner,x:f.x,y:f.y,held:f.held})
+    Object.assign(b,{source:f.source,owner:f.owner,x:f.x,y:f.y,held:f.held,white:f.white})
   }
   for(const [i,f] of shown.entries()){
     const b=f.banner
@@ -384,14 +394,15 @@ function banner(c,f,clock){
   if(b.alpha>.995)draw(c)
   else{
     const zoom=c.getTransform().a,w=Math.ceil(88*zoom),h=Math.ceil(56*zoom)
-    if(sheet?.width!==w || sheet.height!==h)sheet=layer(w,h)
+    // Lifted flags are larger. Grow the sheet once and share it.
+    if(!sheet || sheet.width<w || sheet.height<h)sheet=layer(Math.max(w,sheet?.width??0),Math.max(h,sheet?.height??0))
     const s=sheet.getContext('2d')
     s.setTransform(1,0,0,1,0,0)
     s.clearRect(0,0,w,h)
     s.setTransform(zoom,0,0,zoom,44*zoom,48*zoom)
     draw(s)
     c.globalAlpha=b.alpha
-    c.drawImage(sheet,-44,-48,w/zoom,h/zoom)
+    c.drawImage(sheet,0,0,w,h,-44,-48,w/zoom,h/zoom)
   }
   c.restore()
 }
@@ -492,13 +503,14 @@ function goldenRays(c,time,size,tint=null){
     return
   }
   // Without WebGL 2, or before the first idle moment, five plain rays do.
-  glow(c,0,0,size*.9,'#ffb31799')
+  const gold=(rgb,a)=>rgba(tint?rgb.map((v,i)=>v+(tint.rgb[i]-v)*tint.strength):rgb,a)
+  glow(c,0,0,size*.9,gold([255,179,23],.6),gold([255,179,23],0))
   for(let i=0;i<5;i++){
     c.save()
     c.rotate(.23+i*Math.PI/5)
     c.scale(1,.095)
     c.globalAlpha=.31+.09*Math.sin(time*2.1+i*2.4)
-    glow(c,0,0,size*(1+.13*Math.sin(i*4)),'#ffdf89cf')
+    glow(c,0,0,size*(1+.13*Math.sin(i*4)),gold([255,223,137],.81),gold([255,223,137],0))
     c.restore()
   }
 }
@@ -521,8 +533,10 @@ function ease(m,name,goal){
   return look.value
 }
 const rgba=([r,g,b],a=1)=>'rgba('+[r,g,b].map(Math.round)+','+a+')'
+const teamColour=(m,team)=>channels(colors[m.players.find(q=>q.team===team).color-1])
 function lookOf(m,p){
-  const owner=m.players.find(q=>q.team===p.team)
+  // A zone under dispute looks white, whoever owned it before the fight.
+  const owner=!p.contested && m.players.find(q=>q.team===p.team)
   const look=ease(m,p.name,[...channels(owner?colors[owner.color-1]:'#ffffff'),owner?1:0,p.contested?1:0])
   return {ink:a=>rgba(look,a),owned:look[3],battle:look[4]}
 }
@@ -531,7 +545,40 @@ function lookOf(m,p){
 function lightTint(m,name,player){
   const last=matchLooks.get(m)?.[name]?.value
   const look=ease(m,name,player===null?[...(last??[255,190,80]).slice(0,3),0]:[...channels(colors[m.players[player].color-1]),1])
-  return {colour:rgba(look),strength:TINT*look[3]}
+  return {colour:rgba(look),rgb:look.slice(0,3),strength:TINT*look[3]}
+}
+// A capture fills a ring outside the dashes, clockwise from the top, in the
+// colour of the team that takes the zone. An arc that is complete or gives
+// way to another team fades out where it stands.
+// [NOT-TESTED]
+const TAKE_RADIUS=44
+const takeLooks=new WeakMap()
+function paintTaking(c,m,p){
+  let looks=takeLooks.get(m)
+  if(!looks)takeLooks.set(m,looks={})
+  const now=performance.now(),share=(p.claim??0)/CLAIM_TICKS
+  const look=looks[p.name]??={at:now,team:null,share:0,alpha:0,echo:null}
+  const k=quietObjectives.matches?1:1-Math.exp(-3*Math.min(200,now-look.at)/LOOK_FADE_MS)
+  look.at=now
+  if(look.share && (p.claimant!==look.team || share<look.share-.5)){
+    look.echo={team:look.team,share:look.share>.9?1:look.share,alpha:look.alpha}
+    look.alpha=0
+  }
+  look.team=p.claimant
+  look.share=share
+  look.alpha+=((share?1:0)-look.alpha)*k
+  if(look.echo && (look.echo.alpha*=1-k)<.02)look.echo=null
+  c.save()
+  c.lineCap='round'
+  for(const arc of [look.echo,share?look:null])if(arc){
+    const ink=teamColour(m,arc.team)
+    disk(c,0,0,TAKE_RADIUS,null,'rgba(2,19,36,'+.42*arc.alpha+')',5)
+    c.beginPath()
+    c.arc(0,0,TAKE_RADIUS,-Math.PI/2,-Math.PI/2+2*Math.PI*arc.share)
+    c.lineWidth=8;c.strokeStyle=rgba(ink,.24*arc.alpha);c.stroke()
+    c.lineWidth=3;c.strokeStyle=rgba(ink,.95*arc.alpha);c.stroke()
+  }
+  c.restore()
 }
 const TURN_SECONDS=30
 const ringAngle=time=>quietObjectives.matches?0:time*2*Math.PI/TURN_SECONDS
@@ -541,8 +588,9 @@ function paintRings(c,m,time,width){
     c.save()
     c.translate(p.x,p.y)
     c.scale(scale,scale)
+    paintTaking(c,m,p)
     // Leave a gap for the team label, whatever the angle of the dashes.
-    if(p.team){
+    if(p.team && !p.contested){
       c.beginPath()
       c.rect(-40,-40,80,80)
       c.roundRect(-25,17,50,26,12)
@@ -592,7 +640,7 @@ function paintObjective(c,m,time,width){
       c.fillStyle=col
       c.font='bold 25px system-ui'
       c.fillText(p.name,0,0)
-      if(p.team){
+      if(p.team && !p.contested){
         c.fillStyle='#061425'
         c.beginPath()
         c.roundRect(-23,19,46,22,10)
@@ -625,8 +673,11 @@ function paintCarrier(c,m,time,q){
   c.restore()
 }
 function paintWhiteFlag(c,m,time,q){
-  const f=m.objective.flag
   marker(c,q,0,quietObjectives.matches?0:time,whiteCloth)
+  flagTeam(c,m.objective.flag,q)
+}
+// The number of the team that carries the white flag, on its cloth.
+function flagTeam(c,f,q){
   if(!f.team)return
   c.save()
   c.textAlign='center';c.textBaseline='middle'
@@ -665,7 +716,8 @@ export function illustrate(canvas,topic){
     if(topic==='mode-hunt'){
       for(const [x,team] of [[78,1],[402,0]]){
         swarm(team,x,62,15)
-        paintQueen(c,scene,{team,x,y:62})
+        // Separate scenes, so that each light takes its own colour at once.
+        paintQueen(c,{...scene},{team,x,y:62})
       }
       arrow(158,64);arrow(322,64)
       virus(1,229,64,42);virus(0,251,64,38)
@@ -892,8 +944,7 @@ export function paint(c, m, bg, cursors, previews, view) {
   // The backdrop covers the canvas, including any margin around the field.
   const left=view?view.x/view.scale:0,top=view?view.y/view.scale:0
   c.drawImage(bg,-left,-top,m.w+2*left,m.h+2*top)
-  // Rounding the size of a field can leave a sliver under two pixels.
-  if(view && Math.max(view.x,view.y)>2)paintMargins(c,m,left,top)
+  if(view?.margins)paintMargins(c,m,left,top)
   if(m.objective?.points)paintObjective(c,m,time,width)
   if(m.mode==='survival')paintOvergrowth(c,m,time)
   for(const u of m.units) {
@@ -926,19 +977,27 @@ export function paint(c, m, bg, cursors, previews, view) {
   for(const p of m.sites)growthMarker(c,p,time)
   if(m.boosts)paintBoost(c,m,time,width)
   if(m.objective?.points)paintRings(c,m,time,width)
-  const neutral=m.objective?.flag && flagGeometry(m.objective.flag,m,width,height)
-  if(neutral)paintCarrier(c,m,time,neutral)
-  // A lifted flag is drawn last, above every planted one.
+  // The white flag stands above the planted ones. A lifted flag is drawn last.
   const flags=[]
   for(const p of m.players)for(const source of p.flags){
     const held=previews?.find(view=>view.source===source)
     flags.push({...flagGeometry(held??source,m,width,height),source,owner:p.id,color:p.color-1,scale:held?1.55:1,held:!!held})
   }
-  flags.sort((a,b)=>a.scale-b.scale)
+  const source=m.objective?.flag
+  if(source)flags.push({...flagGeometry(source,m,width,height),source,owner:'white',color:0,scale:1,held:false,white:true})
+  const depth=f=>f.held?2:f.white?1:0
+  flags.sort((a,b)=>depth(a)-depth(b))
   trackBanners(flags)
-  for(const f of flags)if(f.scale===1)banner(c,f,time)
-  if(neutral)paintWhiteFlag(c,m,time,neutral)
-  for(const f of flags)if(f.scale!==1)banner(c,f,time)
+  const white=flags.find(f=>f.white)
+  if(white)paintCarrier(c,m,time,{...white,side:white.banner.facing})
+  for(const f of flags){
+    banner(c,f,f.white&&quietObjectives.matches?0:time)
+    if(f.white){
+      c.globalAlpha=f.banner.alpha
+      flagTeam(c,source,{...f,side:f.banner.facing})
+      c.globalAlpha=1
+    }
+  }
   for(const cursor of cursors||[]) {
     disk(c,cursor.x,cursor.y,18,null,colors[cursor.color-1],3)
     disk(c,cursor.x,cursor.y,3,'white')

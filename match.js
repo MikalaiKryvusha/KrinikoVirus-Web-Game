@@ -132,7 +132,7 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
     sightings:{sites:[],items:[]},objective:createObjective(mode,players,w,h),
     siteRandom:randomSource(Math.imul(seed,2654435761)),spawned:0,winner:null,effects:[],
     grid:new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
-    chain:new Int32Array(CAP*players.length)}
+    chain:new Int32Array(CAP*players.length),pairs:[]}
   if(boosts){
     // Items never draw from the site or movement streams, including on retries.
     const random=randomSource(seed^0xb0057)
@@ -212,9 +212,11 @@ export function outcome(m) {
       if(winner!==null)return -1
       winner=Number(id)
     }
-    // Both new modes end at the score target. A surviving team still
-    // needs to secure the objective. Total extinction leaves a draw.
-    return winner??(team===null?-1:null)
+    // The last team on the field wins Capture the Flag at once. In
+    // Domination it still needs the target. Total extinction is a draw.
+    if(winner!==null)return winner
+    if(team===null)return -1
+    return m.mode==='ctf'&&!contested?team:null
   }
   if(contested && (!m.limitSeconds||m.ticks<m.limitSeconds/STEP))return null
   if(m.mode==='last')return team??-1
@@ -325,27 +327,40 @@ function lose(m, u, collision) {
 }
 
 // Share the contact grid. A soft personal space lets a crowd spread around
-// its flag. Each near pair moves apart equally, preserving the centre.
+// its flag. Each near pair moves apart equally, preserving the centre. One
+// full push per tick threw a dense crowd back and forth. Several gentle passes
+// over the same pairs settle at the same size, and the crowd stays calm.
+// [NOT-TESTED]
+const PERSONAL_SPACE=12
+const SPREAD_PASSES=3
+const SPREAD_PUSH=.25
+// Neighbours that may come into range between the passes.
+const SPREAD_REACH=PERSONAL_SPACE+2
 function spread(m) {
-  const { grid, chain, units }=m
+  const { grid, chain, units, pairs }=m
   grid.fill(-1)
   const stride=Math.ceil(m.w/16)+2
+  let size=0
   for (let i=0;i<units.length;i++) {
     const u=units[i]
     const key=(1+Math.floor(u.y/16))*stride+1+Math.floor(u.x/16)
     for (let y=-1;y<=1;y++) for (let x=-1;x<=1;x++) {
       for (let j=grid[key+y*stride+x];j>=0;j=chain[j]) {
-        const v=units[j]
-        if (u.team!==v.team) continue
-        const dx=u.x-v.x, dy=u.y-v.y, d2=dx*dx+dy*dy
-        if (d2>=144 || !d2) continue
-        const move=.47*(12/Math.sqrt(d2)-1)
-        u.x+=dx*move; u.y+=dy*move
-        v.x-=dx*move; v.y-=dy*move
+        if (u.team!==units[j].team || dist2(u,units[j])>=SPREAD_REACH**2) continue
+        pairs[size++]=i
+        pairs[size++]=j
       }
     }
     chain[i]=grid[key]
     grid[key]=i
+  }
+  for(let pass=0;pass<SPREAD_PASSES;pass++)for(let k=0;k<size;k+=2){
+    const u=units[pairs[k]],v=units[pairs[k+1]]
+    const dx=u.x-v.x, dy=u.y-v.y, d2=dx*dx+dy*dy
+    if (d2>=PERSONAL_SPACE**2 || !d2) continue
+    const move=SPREAD_PUSH*(PERSONAL_SPACE/Math.sqrt(d2)-1)
+    u.x+=dx*move; u.y+=dy*move
+    v.x-=dx*move; v.y-=dy*move
   }
   for(const u of units) {
     u.x=clamp(u.x,8,m.w-8)

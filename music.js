@@ -525,6 +525,8 @@ export function createMusic({get,read,save,words}) {
       mixer.unlock()
       await audio.play()
       if(serial!==token)return
+      // Coming back to a song that was still fading fires no playing event.
+      voice.playing=!audio.paused
       mixer.fade(1,FADE_IN_MS)
       render()
     } catch(e) {
