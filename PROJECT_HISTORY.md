@@ -2,6 +2,8 @@
 
 ### 2026-12-28 · 1.5.0
 
+[AI] 2026-12-28 21:04 +03:00. Published [Krinik-O-Virus 1.5](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.5.0) after seven independent review rounds. The preliminary tag advanced from 26d30ac to d7357ac before the release. Build 113 includes the compact horizontal record, circular hint highlight, animated menu background and fixes for room retries, long histories and old invitations. The room service runs version 8. [Public verification](testcases/reports/2026-12-28_150_public.md) covers the Pages tree, both assets, saved preferences, three network modes and the bilingual README.
+
 [AI] 2026-12-28 20:17 +03:00. [Build 105](testcases/reports/2026-12-28_150_public.md) includes the smaller Queen with fine golden rays, seven illustrated lessons, live flag attraction during drags, centred results, a timed player overlay, an anchored music hint, English track titles, equal menu buttons and a compact language selector. The [19:39–20:14 corrections](GOAL.md) supersede the earlier descriptions. Saved version 7 of the room service was deployed before the game.
 
 [OWNER] 19:14 +03:00. «Релизим 1.5.0». «Обновляем сопроводительную документацию». <!-- attribution-ok: current chat, 2026-12-28 19:14 +03:00 -->
