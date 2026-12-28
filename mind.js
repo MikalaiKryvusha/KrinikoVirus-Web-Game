@@ -1,4 +1,4 @@
-import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS } from './boostrules.js'
+import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, WAVE_RADIUS } from './boostrules.js'
 import { CLAIM_TICKS, ZONE_RADIUS, TICKS_PER_SECOND } from './objectives.js'
 
 // The imagination of a strong player. Instead of adding up preferences it
@@ -14,6 +14,7 @@ const BIRTH=.095,HUNGER=Math.LN2/38,BUDDING=.0144
 const FIGHT_RATE=.7
 const PUSH=45
 const QUIET_SECONDS=7
+const MOST_GROUPS=4
 const ANSWER=.5,ANSWER_COST=1.2
 const CLAIM_SECONDS=CLAIM_TICKS/TICKS_PER_SECOND
 const SITE_LASTS=50
@@ -41,7 +42,16 @@ export function groupsOf(m){
       const g=own[best]
       g.n++;g.x+=u.x;g.y+=u.y
     }
-    for(const g of own)if(g.n){g.x/=g.n;g.y/=g.n;groups.push(g)}
+    const filled=own.filter(g=>g.n)
+    for(const g of filled){g.x/=g.n;g.y/=g.n}
+    // A few large groups tell the story. Fold the rest into their neighbours,
+    // so ten flags cost no more thought than four.
+    filled.sort((a,b)=>b.n-a.n||a.x-b.x||a.y-b.y)
+    for(const g of filled.splice(MOST_GROUPS)){
+      const host=filled.reduce((a,b)=>span(b,g)<span(a,g)?b:a),n=host.n+g.n
+      host.x=(host.x*host.n+g.x*g.n)/n;host.y=(host.y*host.n+g.y*g.n)/n;host.n=n
+    }
+    groups.push(...filled)
   }
   return groups
 }
@@ -56,9 +66,14 @@ export function imagine(world,route,reply){
   const points=o?.points?.map(p=>({...p,claim:p.progress*CLAIM_SECONDS}))
   const flag=o?.flag&&{x:o.flag.x,y:o.flag.y,player:o.flag.player}
   const gained={}
-  const hunted=m.players.map(()=>0)
-  let queen=m.queen?.player??null
-  let leg=0,wait=0,item=m.boosts?.item??null,mine=null
+  // Nobody knows which virus falls next, so the Queen is a matter of odds.
+  // Each loss of her colony hands a part of the role to the one who dealt it.
+  const hunted=m.players.map(()=>0),role=m.players.map(p=>p.id===m.queen?.player?1:0)
+  const pass=(from,to,lost)=>{
+    const part=role[from]*Math.min(1,lost/Math.max(1,count[from]))
+    role[from]-=part;role[to]+=part
+  }
+  let leg=0,wait=0,mine=null
   const has=(player,kind,t)=>left(player,kind)>t || player===id && mine?.kind===kind && t<mine.until
   // Like a quiescence search in chess. Never stop in the middle of a fight or
   // on the last second of a shield, look on until the swarms part.
@@ -74,7 +89,17 @@ export function imagine(world,route,reply){
     // The edge of the swarm touches a pickup or a zone long before its centre.
     if(target && span(lead,target)-(stop.reach?.85*swarmRadius(lead.n):0)<(stop.reach??18)){
       wait+=dt
-      if(stop.kind&&!mine){mine={kind:stop.kind,until:t+BOOST_SECONDS};item=null}
+      if(stop.kind&&!mine){
+        mine={kind:stop.kind,until:t+BOOST_SECONDS}
+        // The bomb takes a third of the exposed rivals around the pickup.
+        if(stop.kind==='biobomb')for(const g of groups){
+          if(g.team===team||has(g.player,'immunity',t))continue
+          const r=swarmRadius(g.n),near=Math.min(1,Math.max(0,(WAVE_RADIUS+r-span(g,stop))/(2*Math.min(r,WAVE_RADIUS))))
+          const lost=g.n*near*Math.min(1,(WAVE_RADIUS/Math.max(1,r))**2)/3
+          g.n-=lost;kills[id]+=lost
+          if(m.queen){hunted[id]+=lost*role[id];pass(g.player,id,lost)}
+        }
+      }
       if(wait>=(stop.stay??0) && leg<route.length-1){leg++;wait=0}
     }
     for(const g of groups){
@@ -106,6 +131,11 @@ export function imagine(world,route,reply){
       const births=count[g.player]>=m.capacity?0:g.n*rate*dt
       const hungry=has(g.player,'reserve',t)?0:g.n*(1-fed)*HUNGER*dt
       g.n+=births-hungry
+      if(m.queen&&role[g.player]){
+        // A starved Queen leaves the role to a rival.
+        const heirs=m.players.filter(p=>p.team!==g.team&&count[p.id]>=1)
+        for(const p of heirs)pass(g.player,p.id,hungry/heirs.length)
+      }
       born[g.player]+=births
     }
     // Contact costs both sides the same, unless a shield or fear forbids it.
@@ -135,11 +165,10 @@ export function imagine(world,route,reply){
       const lossB=safeB?0:clash*(has(b.player,'berserk',t)?.8:1)
       a.n-=lossA;b.n-=lossB
       kills[a.player]+=lossB;kills[b.player]+=lossA
-      if(queen===a.player)hunted[queen]+=lossB
-      else if(queen===b.player)hunted[queen]+=lossA
-      // The Queen falls with her share of the losses.
-      if(queen===a.player&&lossA>a.n*.5)queen=b.player
-      else if(queen===b.player&&lossB>b.n*.5)queen=a.player
+      if(m.queen){
+        hunted[a.player]+=lossB*role[a.player];hunted[b.player]+=lossA*role[b.player]
+        pass(a.player,b.player,lossA);pass(b.player,a.player,lossB)
+      }
     }
     count.fill(0)
     for(const g of groups){if(g.n<.5)g.n=0;count[g.player]+=g.n}
@@ -180,13 +209,17 @@ function value({m,team,count,kills,born,hunted,gained,risk}){
   for(const p of m.players){
     if(p.team===team)own+=count[p.id]
     else theirs+=count[p.id]
-    const gain=m.mode==='hunt'?hunted[p.id]:kills[p.id]+born[p.id]
+    // Count the score on the board too. It decides when the match ends.
+    const gain=m.mode==='hunt'?p.huntScore+hunted[p.id]:p.kills+p.born+kills[p.id]+born[p.id]
     side[p.team]=(side[p.team]??0)+gain
   }
   for(const t in side)if(Number(t)===team)points=side[t];else rival=Math.max(rival,side[t])
   // Growth multiplies, so compare sizes by their ratio. Temperament sets what
   // matters more, the losses of the rival or the own colony.
   const power=(1-.45*risk)*Math.log(own+6)-(1+.75*risk)*Math.log(theirs+6)
+  // A match for points ends when one team is left, and the board names the
+  // winner, even if that team has died out.
+  if((own<1||theirs<1) && (m.mode==='hunt'||m.mode==='time'))return points>rival?3:points<rival?-3:0
   if(own<1)return -4
   switch(m.mode){
     case 'domination':

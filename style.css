@@ -797,19 +797,21 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 }
 
 /* Results and pause. One block per team, the deciding value on the right. */
+#overlay:has(#stats:not([hidden])) .panel {width:min(620px,90cqw)}
 #stats {display:grid;gap:4px;margin-bottom:16px;font-size:15px;font-variant-numeric:tabular-nums}
 .statHead,.statTeam {
   display:grid;align-items:center;column-gap:8px;padding:0 14px 0 8px;
-  grid-template-columns:22px 22px minmax(0,1.7fr) repeat(var(--columns),minmax(0,1fr)) minmax(0,1.1fr);
+  grid-template-columns:22px 22px minmax(0,1.7fr) repeat(var(--columns),minmax(0,1fr)) minmax(0,1.35fr);
 }
 .statHead {font-size:12px;color:var(--soft);opacity:.8}
 .statHead span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .statTeam {position:relative;min-height:38px;row-gap:2px;padding-block:5px;color:var(--soft)}
-.statTeam>* {position:relative}
+.statTeam span {position:relative}
+.statTeam [role=row] {display:contents}
 .statTeam .statName {color:var(--unit);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .statTeam .fallen {opacity:.62}
 #stats .statName {text-align:start;grid-column:3}
-#stats .statResult {grid-column:-2;text-align:end}
+#stats .statResult {grid-column:-2;text-align:end;white-space:nowrap}
 .statTeam .statResult {grid-row:1/span var(--rows);color:var(--points);font-size:22px;font-weight:800;line-height:1}
 .statCrown,.statTeam .sideNumber {grid-row:1/span var(--rows)}
 .statCrown {grid-column:1;display:grid}
