@@ -1,5 +1,11 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 · Krinik-O-Virus 1.6.1
+
+[OWNER] 22:44 +03:00. «Выпускаем релиз 1.6.1» <!-- attribution-ok: current chat, 2026-12-28 22:44 +03:00 -->
+
+[AI] GitHub published [1.6.1 (130)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.6.1) at 22:44:27 Minsk. Commit f4686a8 and Pages 10358ac share the same web tree. The menu waits for the first recording and the player waits for playback. [Release checks](testcases/reports/2026-12-28_161.md) · [Bug 44](bugs/44_DONE_menu_start.md). The [new chat rule](HOUSE_RULES.md#opening-a-new-project-chat) was recorded in fdf1063.
+
 ## First task in the new chat · 2026-12-28 22:18 +03:00
 
 [OWNER] «Открывай новый чат! Чини там это и выпускай 1.6.1 с фиксом!» [Exact startup instructions](GOAL.md). <!-- attribution-ok: current chat, 2026-12-28 22:17 +03:00 -->
