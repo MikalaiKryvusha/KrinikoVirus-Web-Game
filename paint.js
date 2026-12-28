@@ -183,7 +183,7 @@ function cell(team) {
   c.beginPath();c.arc(-6,-6,125,3.54,4.55);c.stroke()
   return el
 }
-const art=[cell(0),cell(1)]
+export const art=[cell(0),cell(1)]
 const tiny=[]
 // Rasterize once for all protected cells. Keep the centre transparent.
 let bubble
@@ -532,6 +532,26 @@ function ease(m,name,goal){
   look.value=look.value.map((v,i)=>v+(goal[i]-v)*k)
   return look.value
 }
+// Centre a short label by the weight of its ink, whatever the system font.
+const inkCentres=new Map()
+function centredText(c,text,x,y){
+  const key=c.font+' '+text
+  let at=inkCentres.get(key)
+  if(!at){
+    const size=96,g=layer(size).getContext('2d',{willReadFrequently:true})
+    g.font=c.font;g.textAlign='center';g.textBaseline='middle'
+    g.fillText(text,size/2,size/2)
+    const {data}=g.getImageData(0,0,size,size)
+    let mass=0,sx=0,sy=0
+    for(let i=3;i<data.length;i+=4)if(data[i]){
+      const k=(i-3)/4
+      mass+=data[i];sx+=data[i]*(k%size+.5);sy+=data[i]*(Math.floor(k/size)+.5)
+    }
+    at=mass?{x:sx/mass-size/2,y:sy/mass-size/2}:{x:0,y:0}
+    inkCentres.set(key,at)
+  }
+  c.fillText(text,x-at.x,y-at.y)
+}
 const rgba=([r,g,b],a=1)=>'rgba('+[r,g,b].map(Math.round)+','+a+')'
 const teamColour=(m,team)=>channels(colors[m.players.find(q=>q.team===team).color-1])
 function lookOf(m,p){
@@ -598,7 +618,9 @@ function paintRings(c,m,time,width){
     }
     // The left ring turns clockwise, the right one the other way.
     c.rotate(i?-ringAngle(time):ringAngle(time))
-    c.setLineDash([3,5.9])
+    // Thirteen long dashes with round ends close the circle without a seam.
+    c.lineCap='round'
+    c.setLineDash([9,68*Math.PI/13-9])
     disk(c,0,0,34,null,'#021324b0',4)
     disk(c,0,0,34,null,lookOf(m,p).ink(1),2.2)
     c.restore()
@@ -639,14 +661,14 @@ function paintObjective(c,m,time,width){
       disk(c,0,0,ZONE_RADIUS,ink(.1+.21*owned),col,2)
       c.fillStyle=col
       c.font='bold 25px system-ui'
-      c.fillText(p.name,0,0)
+      centredText(c,p.name,0,0)
       if(p.team && !p.contested){
         c.fillStyle='#061425'
         c.beginPath()
         c.roundRect(-23,19,46,22,10)
         c.fill();c.strokeStyle=col;c.lineWidth=1.5;c.stroke()
         c.fillStyle=col;c.font='bold 15px system-ui'
-        c.fillText('◆ '+p.team,0,30)
+        centredText(c,'◆ '+p.team,0,30)
       }
       c.restore()
     }
@@ -682,7 +704,7 @@ function flagTeam(c,f,q){
   c.save()
   c.textAlign='center';c.textBaseline='middle'
   c.fillStyle='#102236';c.font='bold 13px system-ui'
-  c.fillText(f.team,q.x+q.side*17,q.y-26)
+  centredText(c,String(f.team),q.x+q.side*16.5,q.y-27)
   c.restore()
 }
 

@@ -69,6 +69,8 @@ function placeSite(m) {
   for (let i = 0; i < 80; i++) {
     const margin = m.ticks === FIRST_SITE ? m.w*.36 : 95
     const spot = { x: margin + random() * (m.w - 2*margin), y: 95 + random() * (m.h - 190) }
+    // A very low field lies under the score as a whole. Any spot will do then.
+    p ??= spot
     if (underScore(m,spot)) continue
     p = spot
     if (m.sites.every(q => dist2(p,q) > 280 ** 2)) break
@@ -294,11 +296,14 @@ function botTurn(m,player) {
   const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings,objective:objectiveView(m),queen:queenView(m)},
     RADIUS,CRUISE,player.id,STEP,plan)
   player.plan=plan
+  // Browsers differ in the last bit of sines and arctangents. Rounded goals
+  // keep a room identical in all of them.
+  const exact=p=>({x:Math.round(p.x*1000)/1000,y:Math.round(p.y*1000)/1000})
   if(target){
     // Reuse the nearest pole for each goal, release the rest and only then
     // plant what is missing. Every change is an ordinary player command.
     const spare=player.flags.slice(),moves=[],missing=[]
-    for(const goal of [target,...(plan.extra??[])]){
+    for(const goal of [target,...(plan.extra??[])].map(exact)){
       const old=nearest(goal,spare)
       if(old){spare.splice(spare.indexOf(old),1);moves.push([old,goal])}
       else missing.push(goal)
@@ -631,7 +636,9 @@ export function step(m) {
   for (const e of m.effects) e.age += STEP
   m.effects = m.effects.filter(e => e.age < DEATH_SECONDS)
   updateSites(m)
-  for(const p of m.players)if(p.role==='ai' && p.count && m.ticks>=p.nextBot)botTurn(m,p)
+  // One plan per tick. Four strong players thinking at once would drop a frame.
+  const thinker=m.players.find(p=>p.role==='ai' && p.count && m.ticks>=p.nextBot)
+  if(thinker)botTurn(m,thinker)
   const n = m.units.length, weights = []
   for (let i=0; i<n; i++) {
     const u = m.units[i], player = m.players[u.team]

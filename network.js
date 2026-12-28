@@ -9,13 +9,11 @@ const same=(a,b)=>a.x===b.x&&a.y===b.y
 export function applyOrder(m,o){
   const player=m.players.find(p=>p.seat===o.seat)
   if(!player?.count || player.role==='ai')return
-  const old=player.flags.find(p=>same(p,o.point))
-  if(o.kind==='move'){
-    // The pole may stand beside the requested point if another was there.
-    const close=old??nearest(o.point,player.flags)
-    if(close && Math.max(Math.abs(close.x-o.point.x),Math.abs(close.y-o.point.y))<=POLE_SHIFT)
-      moveFlag(m,player.id,close,o.end)
-  }
+  // The pole may stand beside the requested point if another was there. A
+  // late order of the other side can free that place again, so accept both.
+  const close=nearest(o.point,player.flags)
+  const old=close && Math.max(Math.abs(close.x-o.point.x),Math.abs(close.y-o.point.y))<=POLE_SHIFT?close:null
+  if(o.kind==='move'){if(old)moveFlag(m,player.id,old,o.end)}
   else if(o.kind==='remove'&&old)flag(m,player.id,old,0)
   else if(o.kind==='add'&&!old)flag(m,player.id,o.point,0)
 }

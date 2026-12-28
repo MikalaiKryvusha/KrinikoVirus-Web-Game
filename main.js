@@ -10,12 +10,16 @@ import { gameBuild } from './version.js'
 
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
+// One crown serves the winner, the Hunter and two mode symbols. Pass the
+// place for the centre of its inked area, 11.25 units below its own top.
+const crownPath=(cx,cy,scale)=>'M'+[[2,5.2],[7.2,9],[12,1.8],[16.8,9],[22,5.2],[19.7,17],[4.3,17]]
+  .map(([x,y])=>(cx+(x-12)*scale).toFixed(2)+' '+(cy+(y-11.25)*scale).toFixed(2)).join('L')+'Z'
 const icons = {
   author:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0 M4 21a8 6 0 0 1 16 0',
   close:'M6 6 18 18 M6 18 18 6',
   external:'M6 18 18 6 M7 6H18V17',
   left:'M15 5l-7 7 7 7',
-  last:'M3 7l4 4 5-7 5 7 4-4-2 11H5z M6 21h12',
+  last:crownPath(12,12,1),
   time:'M9 2h6 M12 2v3 M18 7l2-2 M12 6a8 8 0 1 1-8 8 8 8 0 0 1 8-8 M12 14l4-4',
   // Straight 45-degree blades. Leave a gap in the rear blade at the crossing.
   kills:'M15.9 18.9L3.5 6.5 2 2l4.5 1.5 12.4 12.4 '+
@@ -25,7 +29,7 @@ const icons = {
   growth:'M12 21v-9 Q12 2 22 3 Q21 13 12 13 M12 17 Q2 17 2 8 Q12 8 12 17',
   domination:'M3 8a4 4 0 1 1 8 0 4 4 0 1 1-8 0 M13 16a4 4 0 1 1 8 0 4 4 0 1 1-8 0 M6 16v3h3 M18 8V5h-3',
   ctf:'M5 22V3 M5 4c5-5 9 5 16 0v10c-7 5-11-5-16 0',
-  hunt:'M12 2V6 M12 18v4 M2 12h4 M18 12h4 M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M8 10l2 2 2-3 2 3 2-2-1 5H9Z',
+  hunt:'M12 2V6 M12 18v4 M2 12h4 M18 12h4 M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 '+crownPath(12,12,.42),
   survival:'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M6 12h3l2-4 3 8 1-4h3',
   expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
   shrink:'M4 9h5V4 M20 9h-5V4 M9 20v-5H4 M15 20v-5h5',
@@ -703,29 +707,71 @@ async function refreshSnapshot(){
     panel.dataset.tick=tick
   }
 }
+// One block per team. Its colonies stand together and the value that decides
+// the match stands once, on the right. The winners come first, with a crown
+// and a soft golden light. The pause menu shows the same table without them.
+// [NOT-TESTED]
+const CROWN='<svg viewBox="0 0 24 20" aria-hidden="true"><path d="'+crownPath(12,10,1)+'"/></svg>'
 function scoreboard(){
   const stats=$('stats')
-  stats.replaceChildren()
-  function line(values,color){
-    for(const [i,value] of values.entries()){
-      const el=document.createElement('span')
-      el.textContent=value
-      if(color && i===0){el.className='statName';el.style.setProperty('--unit',color)}
-      stats.append(el)
+  const teams=new Map()
+  for(const p of m.players)teams.set(p.team,[...teams.get(p.team)??[],p])
+  const totals=teamScores(m),alive=team=>teams.get(team).reduce((n,p)=>n+p.count,0)
+  const allied=[...teams.values()].some(list=>list.length>1)
+  // Survival of the colony or its size decides two of the modes.
+  const byCount=m.mode==='last'||m.mode==='growth'
+  const seconds=value=>(value*STEP).toFixed(1)+t.seconds
+  const show=m.mode==='survival'?seconds:String
+  const columns=[
+    ...(!byCount||allied?[[t.total,p=>p.count]]:[]),
+    [t.kills,p=>p.kills],
+    // Allies share one score in the objective modes. Elsewhere show each part.
+    ...(allied&&!byCount&&!m.objective?[[m.mode==='survival'?t.bestRun:t.points,p=>show(metric(m,p))]]:[])
+  ]
+  const result=team=>byCount?alive(team):totals.get(team)
+  const order=[...teams.keys()]
+  if(m.winner!==null)order.sort((a,b)=>(b===m.winner)-(a===m.winner)||result(b)-result(a)||a-b)
+  const cell=(text,className='')=>{
+    const el=document.createElement('span')
+    el.className=className
+    el.textContent=text
+    el.setAttribute('role','cell')
+    return el
+  }
+  const head=document.createElement('div')
+  head.className='statHead'
+  head.setAttribute('role','row')
+  // With allies the same value can stand twice, for a colony and its team.
+  const unit=byCount?t.total:m.mode==='survival'?t.bestRun:t.points
+  head.append(cell(''),cell(''),cell(t.player,'statName'),...columns.map(([label])=>cell(label)),
+    cell(columns.some(([label])=>label===unit)?t.team:unit,'statResult'))
+  for(const el of head.children)el.setAttribute('role','columnheader')
+  stats.setAttribute('role','table')
+  stats.setAttribute('aria-label',t.teamResult)
+  stats.style.setProperty('--columns',columns.length)
+  stats.dataset.seats=m.players.length
+  stats.replaceChildren(head,...order.map(team=>{
+    const row=document.createElement('div'),list=teams.get(team),won=team===m.winner
+    row.className='statTeam'+(won?' winner':'')
+    row.dataset.team=team
+    row.setAttribute('role','row')
+    row.style.setProperty('--unit',palette[list[0].color-1])
+    row.style.setProperty('--rows',list.length)
+    const crown=cell('','statCrown'),badge=cell('','sideNumber'),total=cell(show(result(team)),'statResult')
+    if(won){crown.innerHTML=CROWN;crown.title=t.win;crown.setAttribute('aria-label',t.win)}
+    badge.innerHTML=teamNumber(team)
+    badge.title=t.team+' '+team
+    row.append(crown,badge)
+    for(const p of list){
+      const name=cell(personName(p),'statName'+(p.count?'':' fallen'))
+      name.style.setProperty('--unit',palette[p.color-1])
+      row.append(name,...columns.map(([,value])=>cell(value(p))))
     }
-  }
-  const format=value=>m.mode==='survival'?(value*STEP).toFixed(1)+t.seconds:value
-  line([t.player,t.team,t.total,t.kills,m.mode==='survival'?t.bestRun:t.points])
-  for(const p of m.players){
-    const points=m.objective||m.hunt?metric(m,p):m.mode==='survival'?format(p.longest):score(p)
-    line([personName(p),p.team,p.count,p.kills,points],palette[p.color-1])
-  }
-  const totals=[...teamScores(m)].map(([side,n])=>side+' · '+format(n))
-  const el=document.createElement('small')
-  el.textContent=t.teamResult+'   '+totals.join('     /     ')
-  el.style.gridColumn='1/-1'
-  stats.append(el)
+    row.append(total)
+    return row
+  }))
 }
+const teamNumber=team=>'<svg viewBox="0 0 16 16" role="img"><title>'+team+'</title><path d="'+teamDigits[team-1]+'"/></svg>'
 // Fixed ink shapes keep the team digits centred in a 16-unit circle
 // independently of the fallback font and its baseline.
 const teamDigits=[
@@ -763,7 +809,7 @@ function setupHud(){
     el.title=personName(p)+' · '+t.team+' '+p.team
     const number=document.createElement('span')
     number.className='sideNumber'
-    number.innerHTML='<svg viewBox="0 0 16 16" role="img"><title>'+p.team+'</title><path d="'+teamDigits[p.team-1]+'"/></svg>'
+    number.innerHTML=teamNumber(p.team)
     const tag=document.createElement('span')
     tag.className='seatName'
     tag.textContent=m.players.length<=2?personName(p):''
@@ -967,7 +1013,11 @@ function hud() {
         counter.classList.toggle('hunter',active)
         counter.title=personName(p)+' · '+t.team+' '+p.team+(active?' · '+t.hunter+' · '+t.queen:'')
       }
-      set('points'+p.id,(active?'♛':'★')+p.huntScore)
+      const points=$('points'+p.id),shown=(active?'crown':'star')+p.huntScore
+      if(points.dataset.shown!==shown){
+        points.dataset.shown=shown
+        points.innerHTML=(active?CROWN:'★')+p.huntScore
+      }
     }
     if(m.mode==='survival'){
       set('points'+p.id,Math.floor(p.longest*STEP))
@@ -986,8 +1036,10 @@ function hud() {
       number.textContent=value
       meter.setAttribute('aria-valuenow',value)
     }
-    // The carrying team shows the white flag itself. Zones keep their rate.
-    const label=rate?m.objective.flag?'flag':'+'+rate:value?'−':''
+    // The carrying team shows the white flag itself, an owner the letters of
+    // the zones that pay it. A disputed zone pays nobody.
+    const zones=m.objective.points?.filter(p=>p.team===Number(id)&&!p.contested).map(p=>p.name).join('')
+    const label=rate?zones??'flag':value?'−':''
     if(speed.dataset.shown!==label){
       speed.dataset.shown=label
       if(label==='flag')speed.innerHTML='<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M2 13V1.5"/><path d="M2 2c3-1.4 5 1.2 8.6 0v5.4C7 8.6 5 6 2 7.4z"/></svg>'
