@@ -14,8 +14,7 @@ const spawnChance = [6,26,46,68].map(mean=>1-Math.exp(-STEP/mean))
 export const RADIUS = 82
 export const GROWTH_WAIT = 2
 export const HALF_LIFE = 38
-export const CONTACT_HALF_LIFE = 3
-const combatRisk = 1 - 2 ** (-STEP / CONTACT_HALF_LIFE)
+const CONTACT_DISTANCE = 8.5
 const danger = 1 - 2 ** (-STEP / HALF_LIFE)
 const birth = 1 - Math.exp(-0.095 * STEP)
 export const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2
@@ -64,7 +63,7 @@ function spawn(m, team, p, spread) {
   const r = Math.sqrt(m.random()) * spread
   m.units.push({ team, x: clamp(p.x + Math.round(r * Math.cos(a)*1e6)/1e6, 8, m.w - 8),
     y: clamp(p.y + Math.round(r * Math.sin(a)*1e6)/1e6, 8, m.h - 8), vx: 0, vy: 0,
-    phase: m.random() * 6.28, alive: true, contact: -1 })
+    phase: m.random() * 6.28, alive: true })
   m.players[team].count++
 }
 
@@ -224,7 +223,9 @@ function spread(m) {
   }
 }
 
-// Each virus gets one contact at most per tick, independent of crowd density.
+// Opponents die on first contact. A dead neighbour can still be in the grid
+// until the next rebuild, so skip it to keep each exchange one for one.
+// [TESTED: 2026-12-28 · Hunt in Chromium, testcases/reports/2026-12-28_contact.md]
 function collide(m) {
   const {grid,chain,units,players,ticks}=m
   grid.fill(-1)
@@ -240,18 +241,15 @@ function collide(m) {
     search: for(let y=-1;y<=1;y++) for(let x=-1;x<=1;x++){
       for(let j=grid[key+y*stride+x];j>=0;j=chain[j]){
         const v=units[j]
-        if(v.contact===ticks || players[v.team].team===alliance || dist2(u,v)>=8.5**2)continue
-        v.contact=u.contact=ticks
-        if(m.random()<combatRisk){
-          players[u.team].kills++
-          players[v.team].kills++
-          lose(m,u,true)
-          lose(m,v,true)
-        }
+        if(!v.alive || players[v.team].team===alliance || dist2(u,v)>CONTACT_DISTANCE**2)continue
+        players[u.team].kills++
+        players[v.team].kills++
+        lose(m,u,true)
+        lose(m,v,true)
         break search
       }
     }
-    if(u.contact!==ticks){chain[i]=grid[key];grid[key]=i}
+    if(u.alive){chain[i]=grid[key];grid[key]=i}
   }
 }
 

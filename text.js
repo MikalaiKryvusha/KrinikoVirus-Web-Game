@@ -38,7 +38,7 @@ export const strings = {
     total: 'Вирусы', growth: 'Точка роста', limit: 'Уже 10 флагов. Снимите один из них.',
     rule1: 'Выберите цвет и команду. Союзники не атакуют друг друга. У золотых точек вирусы размножаются, вдали от них постепенно гибнут.',
     rule2: 'Коснитесь поля, чтобы поставить флаг. Коснитесь ещё раз, чтобы снять. Для переноса удерживайте флаг, перетащите и отпустите. Все ваши флаги тянут колонию одновременно. Ближний флаг притягивает сильнее. До далёкого может не добраться никто.',
-    rule3: 'Вирусы могут пережить короткое столкновение. Затяжная схватка опасна для обоих. Соберите силы и перехватите соперника у новой точки роста.',
+    rule3: 'Когда два вируса из враждующих команд сталкиваются, оба сразу гибнут. Соберите силы и перехватите соперника у новой точки роста.',
     controls: 'Геймпад · Стик перемещает курсор, A ставит и снимает флаг, Start открывает паузу.',
     ok: 'Понятно', empty: 'Поле битвы', pad: 'Стик · курсор     A · флаг     Start · пауза'
   },
@@ -81,7 +81,7 @@ export const strings = {
     total: 'Viruses', growth: 'Growth site', limit: '10 flags in play. Remove one first.',
     rule1: 'Pick a colour and a team. Allies never attack each other. Viruses multiply near golden sites and gradually die far from them.',
     rule2: 'Tap the field to plant a flag. Tap again to remove it. Hold, drag and release to move it. All your flags pull at once. Nearby flags pull harder. A distant flag might attract nobody.',
-    rule3: 'Viruses can survive a brief encounter. Prolonged contact puts both at risk. Build up your numbers and intercept your opponent at a new site.',
+    rule3: 'When two viruses from opposing teams collide, both die immediately. Build up your numbers and intercept your opponent at a new site.',
     controls: 'Gamepad · Move with the stick, toggle a flag with A and pause with Start.',
     ok: 'Got it', empty: 'Battlefield', pad: 'Stick · move     A · flag     Start · pause'
   }
