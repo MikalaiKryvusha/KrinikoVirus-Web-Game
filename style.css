@@ -14,14 +14,20 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 #stage { height:100dvh }
 #player {
   z-index:1; position:absolute; left:max(14px,env(safe-area-inset-left)); top:var(--top);
-  width:390px; height:108px; transform-origin:left top; transform:scale(.56);
-  transition:transform .23s ease, left .23s ease, top .23s ease, opacity .23s ease;
+  width:390px; height:108px; transform-origin:left top; --zoom:.56; scale:var(--zoom);
+  --away:calc(-100% * var(--zoom) - max(36px,env(safe-area-inset-left)));
+  translate:0; transition:translate .46s cubic-bezier(.22,.7,.25,1);
   --disc:72px; --rating:43px; touch-action:manipulation;
 }
-#stage #player[data-size=gone] { transform:translateX(calc(-100% - 64px)); pointer-events:none; opacity:0; transition:transform .32s ease-in, opacity .24s ease-in, visibility 0s .33s; visibility:hidden }
-#player[data-size=gone] .record { animation-play-state:paused }
-#player[data-size=large] { transform:scale(1) }
-#player[data-size=empty] { width:46px; height:46px; transform:none; --disc:43px }
+#player[inert] { translate:var(--away); pointer-events:none; visibility:hidden }
+#player[inert] .record { animation-play-state:paused }
+@media(prefers-reduced-motion:no-preference) {
+  #player[inert] { transition:translate .46s cubic-bezier(.55,0,.8,.42),visibility 0s .46s }
+  #player.resizing { transition:scale .23s ease }
+  @starting-style { #player:not([inert]) { translate:var(--away) } }
+}
+#player[data-size=large] { --zoom:1 }
+#player[data-size=empty] { width:46px; height:46px; --zoom:1; --disc:43px }
 #player[data-size=empty] .trackText { display:none }
 #player[data-size=empty] #musicCard { padding:0; border:0; background:none; box-shadow:none; backdrop-filter:none }
 #player[data-size=empty] #discMark { width:21px; height:21px; left:-2px; bottom:-1px }
@@ -66,9 +72,9 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 #uploadLink { display:grid; place-items:center; flex:1; min-height:46px; color:var(--mint); font-weight:650; font-size:15px; line-height:1.15 }
 #library h2 { font-size:25px; margin-bottom:12px; text-align:center }
 #library { --info-top:10px; --info-right:12px }
-#musicInfo { position:absolute; top:var(--info-top); right:var(--info-right); width:44px; min-height:44px; color:var(--mint) }
+#musicInfo { position:absolute; top:var(--info-top); right:var(--info-right); width:44px; height:44px; min-height:44px; border-radius:50%; color:var(--mint); background:transparent }
 #musicInfo svg { width:26px; height:26px }
-#musicInfo:hover,#musicInfo[aria-expanded=true] { background:#68ffe016 }
+#musicInfo[aria-expanded=true] { background:#68ffe022 }
 /* The tip follows the button inside the rotated library. No backdrop or focus trap. */
 #musicHelp {
   position:absolute; z-index:2; top:calc(var(--info-top) + 48px); right:var(--info-right);
@@ -96,7 +102,8 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 /* Player size never changes the geometry of the screen underneath. */
 #stage[data-state=library] #musicCard { background:#082334ee; border-radius:18px }
 @container (max-height:620px) {
-  #stage[data-state=library] #player[data-size=large] { top:6px; transform:scale(.78) }
+  #stage[data-state=library] #player { top:max(6px,env(safe-area-inset-top)) }
+  #stage[data-state=library] #player[data-size=large] { --zoom:.78 }
 }
 #musicPercent { color:var(--mint); text-align:right }
 #musicList { overflow:auto; max-height:37cqh; overscroll-behavior:contain }
@@ -107,7 +114,7 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 .musicActions { margin-top:10px }
 .musicActions button { flex:1; font-size:16px; min-height:46px; padding:0 6px }
 @container (max-height:520px) {
-  #player:not([data-size=large]):not([data-size=empty]) { transform:scale(.5) }
+  #player:not([data-size=large]):not([data-size=empty]) { --zoom:.5 }
   #preferences { padding:12px 22px }
   #preferences button:not(.primary),#preferences .primary { margin:7px auto; min-height:43px }
   #library { padding:12px 20px }
@@ -117,7 +124,7 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
   #musicList { max-height:calc(94cqh - 193px) }
   .musicActions button,#uploadLink { font-size:14px }
 }
-@container(max-width:490px) { #player[data-size=large] { transform:scale(.83) } }
+@container(max-width:490px) { #player[data-size=large] { --zoom:.83 } }
 @media(prefers-reduced-motion:reduce) { #player {transition:none} #player.playing .record {animation:none} }
 #stage { container-type:size }
 @media(orientation:portrait) {
@@ -411,7 +418,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #stats small {color:var(--mint);white-space:pre-wrap}
 /* Fit the table and both actions on short screens, centred on both axes. */
 @container (max-height:440px) {
-  #player[data-results][data-size=large] {transform:scale(.8)}
+  #player[data-results][data-size=large] {--zoom:.8}
   #overlay:has(#stats:not([hidden])) .panel {padding-block:6px}
   #overlay:has(#stats:not([hidden])) h2 {margin-bottom:4px;font-size:21px}
   #stats {row-gap:2px;margin-bottom:4px}
@@ -433,7 +440,8 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #hud .tallyPoints { display:inline; font-size:10px; color:var(--gold) }
 #hud { border-radius:14px; gap:8px; padding:4px 9px; top:max(6px,env(safe-area-inset-top)) }
 #hud #clock {font-size:14px}
-#stage[data-state=play] #player[data-size=small] {transform:scale(.45);top:max(6px,env(safe-area-inset-top))}
+#stage[data-state=play] #player {top:max(6px,env(safe-area-inset-top))}
+#stage[data-state=play] #player[data-size=small] {--zoom:.45}
 @container (max-width:780px) {
   #hud { gap:5px; padding:3px 7px }
   #hud .count {column-gap:3px}
@@ -442,7 +450,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
   #hud .count .sideNumber {width:14px;height:14px}
   #hud .count svg {width:10px;height:10px}
   #hud #clock {font-size:13px}
-  #stage[data-state=play] #player[data-size=small] {transform:scale(.4)}
+  #stage[data-state=play] #player[data-size=small] {--zoom:.4}
 }
 
 #choose { width:min(80cqw,750px); margin:auto; padding:24px; border-radius:28px; background:#051524e8; border:1px solid var(--edge) }

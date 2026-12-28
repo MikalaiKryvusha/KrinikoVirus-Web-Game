@@ -157,25 +157,32 @@ export function createMusic({get,read,save,words}) {
   volume.oninput=()=>{setVolume();save('musicVolume',volume.value)}
 
   function mode(name) {
+    // Keep the last scale throughout a slide. Only an explicit opening or
+    // the idle collapse resizes the card while it is on screen.
+    const away=name==='gone'
+    player.classList.toggle('resizing',!player.inert && !away && player.dataset.size!==name)
     if(name==='gone'){
       clearTimeout(compactTimer)
       clearTimeout(hideTimer)
     }
-    player.inert=name==='gone'
-    player.dataset.size=name
-    card.inert=name!=='large'
-    open.hidden=name==='large'
+    player.inert=away
+    if(!away){
+      player.dataset.size=name
+      card.inert=name!=='large'
+      open.hidden=name==='large'
+    }
   }
+  const expanded=()=>!player.inert && player.dataset.size==='large'
   function arm(delay=3000){
     clearTimeout(compactTimer);clearTimeout(hideTimer)
     // Inactivity always dismisses the overlay, even with a stationary pointer.
-    if(!current || player.dataset.size==='gone')return
+    if(!current || player.inert)return
     compactTimer=setTimeout(()=>mode('small'),delay)
     hideTimer=setTimeout(()=>mode('gone'),6000)
   }
   function expand() {
     if(!current) return
-    if(player.dataset.size!=='large'){
+    if(!expanded()){
       mode('large')
       player.classList.add('opening')
       setTimeout(()=>player.classList.remove('opening'),230)
@@ -184,7 +191,7 @@ export function createMusic({get,read,save,words}) {
   }
   function announce(){
     if(!current || (!results() && !['home','play'].includes(state)))return
-    if(player.dataset.size!=='large')mode('small')
+    if(!expanded())mode('small')
     arm()
   }
   open.onclick=()=>{
@@ -195,15 +202,9 @@ export function createMusic({get,read,save,words}) {
       else { current=pool()[0]??null;render();expand() }
     }else expand()
   }
-  // On touch-only screens a resize of the card can synthesize mouse
-  // entry at an old pointer position. It must not pin the player open.
-  const canHover=matchMedia('(any-hover: hover)')
-  player.onpointerenter=e=>{
-    if(canHover.matches && e.pointerType==='mouse' && current)expand()
-  }
-  player.onpointermove=e=>{if(e.pointerType==='mouse' && player.dataset.size==='large')arm()}
+  player.onpointermove=e=>{if(e.pointerType==='mouse' && expanded())arm()}
   player.onpointerleave=e=>{
-    if(e.pointerType==='mouse' && player.dataset.size==='large')arm(1000)
+    if(e.pointerType==='mouse' && expanded())arm(1000)
   }
   player.addEventListener('pointerdown',()=>arm())
   player.addEventListener('focusin',()=>{if(player.dataset.size==='large')arm()})
@@ -255,7 +256,7 @@ export function createMusic({get,read,save,words}) {
       button.setAttribute('aria-label',(playing?t.silence:t.listening)+' · '+name)
       button.onclick=()=>{
         toggle(item)
-        if(!muted)expand()
+        if(!muted && current){mode('small');arm()}
       }
       const title=document.createElement('span')
       title.textContent=title.title=name
@@ -431,9 +432,12 @@ export function createMusic({get,read,save,words}) {
   }
   function reveal(){
     if(!current)return false
-    if(player.dataset.size==='large')mode('gone')
+    // Recall a hidden record at compact size, just like a new track.
+    // M and the controller can then activate the visible card.
+    if(player.inert){mode('small');arm()}
+    else if(expanded())mode('gone')
     else expand()
     return true
   }
-  return {show,render,reveal,arm,dismissHelp}
+  return {show,render,reveal,arm,expanded,dismissHelp}
 }
