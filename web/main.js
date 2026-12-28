@@ -902,6 +902,9 @@ function position(e) {
   return portrait.matches ? {x:y*m.w,y:(1-x)*m.h} : {x:x*m.w,y:y*m.h}
 }
 field.oncontextmenu=e=>e.preventDefault()
+// Mark the canvas as a click target so mobile Chromium keeps nearby
+// taps on the field. The pointer handlers below own the flag gesture.
+field.onclick=e=>e.preventDefault()
 field.onpointerdown=e=>{
   if(e.button!==0||state!=='play') return
   const user=hasControl(e.pointerType==='mouse'?'mouse':'touch')
@@ -958,7 +961,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape' && CSS.supports('selector(select:open)') && document.querySelector('select:open'))return
-  if(state==='play' && e.code==='KeyM' && !e.repeat)music.reveal()
+  if((state==='play'||$('player').hasAttribute('data-results')) && e.code==='KeyM' && !e.repeat)music.reveal()
   if(!$('roomPanel').hidden){if(e.key==='Escape')$('roomBack').click();return}
   if(e.key==='Escape' && !fullscreenActive())backAction()
   if(e.key===' ' && state==='play' && !e.target.closest('button,input,a')) { e.preventDefault();pause() }
@@ -1009,7 +1012,7 @@ function gamepad(dt){
       else backAction()
       continue
     }
-    if(state==='play'){
+    if(state==='play'||$('player').hasAttribute('data-results')){
       if(hit(3))music.reveal()
       if($('player').dataset.size==='large' && (hit(3)||hit(14)||hit(15)||hit(0))){
         const row=[$('vinyl'),...$('cardStars').children,$('skip')]
@@ -1018,6 +1021,8 @@ function gamepad(dt){
         focus([$('vinyl'),...$('cardStars').children,$('skip')][n])
         music.arm();continue
       }
+    }
+    if(state==='play'){
       const user=hasControl(preferred)
       if(!user)continue
       const cursor=moveCursor(user,axis(0),axis(1),dt)

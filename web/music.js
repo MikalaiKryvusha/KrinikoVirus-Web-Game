@@ -119,6 +119,7 @@ export function createMusic({get,read,save,words}) {
   let muted=read('musicPaused')==='yes',loading=false,error=''
   let blocked=false
   let scene='menu',lastBattle=null
+  const results=()=>['win','lose','tied','result'].includes(state)
   const pool=()=>sceneTracks(items,scene)
   const rating=item=>ratings.get(item.id)??3
   const remember=(item,value)=>{
@@ -159,7 +160,7 @@ export function createMusic({get,read,save,words}) {
     clearTimeout(compactTimer);clearTimeout(hideTimer)
     if(hover || !current || player.dataset.size==='gone')return
     compactTimer=setTimeout(()=>mode('small'),delay)
-    hideTimer=setTimeout(()=>mode('gone'),6000)
+    if(!results())hideTimer=setTimeout(()=>mode('gone'),6000)
   }
   function expand() {
     if(!current) return
@@ -171,7 +172,7 @@ export function createMusic({get,read,save,words}) {
     arm()
   }
   function announce(){
-    if(!current || !['home','play'].includes(state))return
+    if(!current || (!results() && !['home','play'].includes(state)))return
     if(player.dataset.size!=='large')mode('small')
     arm()
   }
@@ -192,7 +193,7 @@ export function createMusic({get,read,save,words}) {
   player.addEventListener('pointerdown',()=>arm())
   player.addEventListener('focusin',()=>{if(player.dataset.size==='large')arm()})
   player.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.stopPropagation();hover=false;mode('gone')}
+    if(e.key==='Escape'){e.stopPropagation();hover=false;mode(results()?'small':'gone')}
   })
 
   function rate(item,n){
@@ -252,7 +253,7 @@ export function createMusic({get,read,save,words}) {
   function render(){
     const t=words()
     const playing=current && !audio.paused
-    player.hidden=state!=='play' && !(state==='home' && current)
+    player.hidden=!results() && state!=='play' && !(state==='home' && current)
     player.classList.toggle('playing',Boolean(playing))
     player.classList.toggle('empty',!current)
     const title=current ? displayTitle(current) : error ? t[error] : t.chooseMusic
@@ -387,9 +388,10 @@ export function createMusic({get,read,save,words}) {
     const before=state
     state=nextState
     if(state!=='play'){hover=false;mode('gone')}
+    player.toggleAttribute('data-results',results())
     if(state==='library'||state==='setup')refresh()
     const target=state==='brief'?scene:state==='library'?'library':
-      ['win','lose','tied','result'].includes(state)?'results':
+      results()?'results':
       ['play','pause'].includes(state)?'battle':'menu'
     const changed=target!==scene
     scene=target
@@ -397,7 +399,7 @@ export function createMusic({get,read,save,words}) {
       failed.clear()
       if(items.length && (!current || !rating(current) || !pool().includes(current)))next()
     }
-    if(state==='play' && before!=='play')announce()
+    if(results() || (state==='play' && before!=='play'))announce()
     render()
   }
   if(!hosted)for(const track of soundtrack)add(track)
@@ -408,7 +410,7 @@ export function createMusic({get,read,save,words}) {
   }
   function reveal(){
     if(!current)return false
-    if(player.dataset.size==='large'){hover=false;mode('gone')}
+    if(player.dataset.size==='large'){hover=false;mode(results()?'small':'gone')}
     else expand()
     return true
   }
