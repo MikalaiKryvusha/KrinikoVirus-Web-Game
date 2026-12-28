@@ -1,0 +1,98 @@
+// Spacing of flags and the clear area under the score. See bug 50 and issue 23.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {createMatch,step,flag,moveFlag,underScore,SCORE_DEPTH,STEP} from '../web/match.js'
+import {applyOrder} from '../web/network.js'
+
+const roster=(role,n=4)=>Array.from({length:n},(_,i)=>({role,team:i+1,color:i+1,level:7-i,temper:3}))
+const match=(role,seed=3,mode='last',boosts=false)=>createMatch(1280,720,seed,mode,false,3,3,roster(role),boosts)
+const all=m=>m.players.flatMap(p=>p.flags)
+function closest(m){
+  let best=Infinity
+  const flags=all(m)
+  for(let i=0;i<flags.length;i++)for(let j=0;j<i;j++)best=Math.min(best,Math.hypot(flags[i].x-flags[j].x,flags[i].y-flags[j].y))
+  return best
+}
+
+test('four flags at one place stand beside each other, also in a corner of the field',()=>{
+  for(const [x,y] of [[640,360],[0,0],[1280,720],[1280,0]]){
+    const m=match('manual')
+    for(let id=0;id<4;id++)assert.equal(flag(m,id,{x,y},0),'add')
+    assert.deepEqual(m.players[0].flags,[{x,y}])
+    assert.ok(closest(m)>=5,'gap '+closest(m))
+    for(const f of all(m)){
+      assert.ok(Math.hypot(f.x-x,f.y-y)<=22 && f.x>=0 && f.y>=0 && f.x<=1280 && f.y<=720)
+    }
+  }
+})
+
+test('a dragged flag passes over others without landing on them',()=>{
+  const m=match('manual')
+  flag(m,0,{x:640,y:360});flag(m,1,{x:500,y:360})
+  const [held]=m.players[1].flags
+  for(let x=501;x<=780;x++){
+    assert.ok(moveFlag(m,1,held,{x,y:360}))
+    assert.ok(closest(m)>=5)
+  }
+  assert.deepEqual(m.players[1].flags,[{x:780,y:360}])
+})
+
+test('room orders keep hold of a flag that was set beside the requested place',()=>{
+  const m=match('manual')
+  m.players.forEach((p,i)=>{p.seat=i;p.role='human'})
+  applyOrder(m,{seat:0,kind:'add',point:{x:640,y:360}})
+  applyOrder(m,{seat:1,kind:'add',point:{x:300,y:300}})
+  applyOrder(m,{seat:1,kind:'move',point:{x:300,y:300},end:{x:640,y:360}})
+  assert.notDeepEqual(m.players[1].flags,[{x:640,y:360}])
+  // The client still names the point under the finger.
+  applyOrder(m,{seat:1,kind:'move',point:{x:640,y:360},end:{x:900,y:500}})
+  assert.deepEqual(m.players[1].flags,[{x:900,y:500}])
+  assert.deepEqual(m.players[0].flags,[{x:640,y:360}])
+  // A stale order for a distant place moves nothing.
+  applyOrder(m,{seat:1,kind:'move',point:{x:100,y:100},end:{x:200,y:200}})
+  assert.deepEqual(m.players[1].flags,[{x:900,y:500}])
+})
+
+test('computer players never stack poles and replay identically',()=>{
+  const run=seed=>{
+    const m=match('ai',seed,'time',true)
+    let gap=Infinity,shared=0
+    while(m.ticks<50/STEP&&m.winner===null){
+      step(m)
+      const near=closest(m)
+      gap=Math.min(gap,near)
+      if(near<15)shared++
+    }
+    return {gap,shared,flags:all(m),count:m.players.map(p=>p.count)}
+  }
+  let shared=0
+  for(let seed=1;seed<=6;seed++){
+    const r=run(seed)
+    assert.ok(r.gap>=5,'seed '+seed+' gap '+r.gap)
+    shared+=r.shared
+    if(seed===1)assert.deepEqual(run(seed),r)
+  }
+  assert.ok(shared>0,'the trial must contain flags at a common place')
+})
+
+test('no growth site or pickup ever appears under the score',()=>{
+  let sites=0,items=0
+  for(const [w,h] of [[1472,679],[1265,791],[1155,866]])for(let seed=1;seed<=60;seed++){
+    const m=createMatch(w,h,seed,'time',false,3,3,roster('manual',2),true)
+    m.units.forEach(u=>{u.x=u.team?w*.6:w*.4;u.y=300})
+    let last=null,count=0
+    for(let i=0;i<3600;i++){
+      // Placement needs a few survivors on both sides, never a full crowd.
+      if(i%120===0){
+        m.units=[0,1].flatMap(id=>m.units.filter(u=>u.team===id).slice(0,14))
+        for(const p of m.players)p.count=m.units.filter(u=>u.team===p.id).length
+      }
+      step(m)
+      if(m.spawned>count){count=m.spawned;sites++;assert.ok(!underScore(m,m.sites.at(-1)),[w,h,seed].join())}
+      if(m.boosts.item&&m.boosts.item!==last){last=m.boosts.item;items++;assert.ok(!underScore(m,last),[w,h,seed].join())}
+      if(m.winner!==null)break
+    }
+  }
+  console.log('Checked',sites,'growth sites and',items,'pickups above',SCORE_DEPTH)
+  assert.ok(sites>300 && items>100)
+})

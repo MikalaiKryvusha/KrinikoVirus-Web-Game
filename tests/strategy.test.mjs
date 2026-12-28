@@ -5,12 +5,12 @@ import {decide,skill} from '../web/ai.js'
 import {readiness} from '../web/strategy.js'
 import {createSession} from '../tools/play.mjs'
 
-function trial(level=7){
+function trial(level=7,size=240){
   const m=createMatch(1280,720,3,'growth',true,level,3,null,true,2)
   m.units=m.units.filter(u=>u.team===0).slice(0,40)
   m.players[0].count=40
-  m.players[1].count=240
-  for(let i=0;i<240;i++)m.units.push({team:1,x:800+i%15,y:355+i%10,vx:0,vy:0,alive:true})
+  m.players[1].count=size
+  for(let i=0;i<size;i++)m.units.push({team:1,x:800+i%15,y:355+i%10,vx:0,vy:0,alive:true})
   m.sites=[{x:800,y:360,life:60},{x:510,y:360,life:60},{x:420,y:140,life:60}]
   m.boosts.item={x:650,y:345,kind:'budding',until:1080}
   m.nextSite=Infinity
@@ -22,20 +22,44 @@ function plan(m){
   return out
 }
 
-test('seven levels increase route depth and allow a second real pole',()=>{
+// Copy a colony in place until it has the wanted size.
+function grow(m,id,size){
+  const own=m.units.filter(u=>u.team===id)
+  for(let i=m.players[id].count;i<size;i++)m.units.push({...own[i%own.length]})
+  m.players[id].count=size
+  return m
+}
+test('seven levels increase route depth and send only the surplus to further poles',()=>{
   const results=skill.map((_,i)=>plan(trial(i+1)))
   assert.deepEqual(results.map(p=>p.path.length),[1,1,1,2,2,3,3])
-  assert.deepEqual(results.map(p=>!!p.secondary),[false,false,false,false,false,true,true])
-  assert.deepEqual(results.at(-1).path.map(p=>p.type),['item','site','attack'])
-  const m=trial()
+  // One site feeds about 170 viruses. A strong player keeps them together.
+  assert.equal(plan(trial(7,190)).extra.length,0)
+  assert.equal(results.at(-1).extra.length,1)
+  const crowded=skill.map((_,i)=>plan(grow(trial(i+1),1,600)).extra.length)
+  assert.deepEqual(crowded.slice(0,2),[0,0])
+  assert.ok(crowded.every((n,i)=>!i||n>=crowded[i-1]),'poles by level '+crowded)
+  assert.ok(crowded.at(-1)>=2)
+  // The novice nearly always uses one pole and now and then grabs a second.
+  const novice=trial(1)
+  const slips=Array.from({length:14},(_,turns)=>{novice.players[1].turns=turns;return plan(novice).extra.length})
+  assert.equal(slips.filter(Boolean).length,2)
+  // Three different kinds of goals in one plan, starting with the pickup.
+  assert.equal(results.at(-1).path[0].type,'item')
+  assert.deepEqual(results.at(-1).path.map(p=>p.type).sort(),['attack','item','site'])
+  // The simulation plants exactly the planned poles and releases old ones.
+  const m=grow(trial(),1,600)
   m.players[1].nextBot=1
   step(m)
-  assert.deepEqual(m.players[1].flags,[{x:650,y:345},{x:800,y:360}])
+  const bot=m.players[1]
+  assert.equal(bot.flags.length,1+bot.plan.extra.length)
+  assert.ok(bot.flags.some(f=>f.x===650&&f.y===345))
+  for(const goal of bot.plan.extra)assert.ok(bot.flags.some(f=>Math.hypot(f.x-goal.x,f.y-goal.y)<1e-6))
   m.sites=[]
   m.boosts.item=null
-  m.players[1].nextBot=2
+  bot.nextBot=2
   step(m)
-  assert.equal(m.players[1].flags.length,1)
+  assert.equal(bot.flags.length,1+bot.plan.extra.length)
+  assert.ok(bot.plan.extra.length<=2)
 })
 
 test('only observed intervals inform readiness, the novice waits and remembers nothing',()=>{

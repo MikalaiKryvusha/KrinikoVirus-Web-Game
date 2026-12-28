@@ -1,4 +1,3 @@
-// [TESTED: 2026-12-28 · Chromium, testcases/reports/2026-12-28_161.md]
 // Observe the public album at the transfer and playback boundaries.
 // The control cases delay real MP3s. No game state is injected.
 import {createRequire} from 'node:module'
@@ -15,13 +14,17 @@ const root=live?'https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/':'http
 const browser=await chromium.launch({args:['--mute-audio']})
 const errors=[]
 const bytes=soundtrack.map(t=>statSync('web/'+t.url).size)
-async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments,corruptTheme,stall}={}){
+async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments,corruptTheme,stall,lateModule}={}){
   const p=await browser.newPage({viewport:{width:853,height:533},locale:'en',hasTouch:true,isMobile:true})
   p.setDefaultTimeout(stall?205000:live||slow?95000:12000)
   p.on('pageerror',err=>errors.push(err.message))
   const names=[],inFlight=new Set()
   let peak=0,release
   const gate=new Promise(resolve=>{release=resolve})
+  if(lateModule)await p.route('**/soundtrack.js*',async route=>{
+    await new Promise(resolve=>setTimeout(resolve,700))
+    await route.continue()
+  })
   if(corruptTheme){
     const mp3=readFileSync('web/'+soundtrack[0].url)
     await p.route('**/glass_slide_skirmish.mp3',async route=>{
@@ -30,8 +33,9 @@ async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments
       if(corruptTheme.length===2)return route.abort('failed')
       if(corruptTheme.length===3)return route.fulfill({status:206,contentType:'audio/mpeg',
         headers:{'Content-Range':'bytes 12345-'+(mp3.length-1)+'/'+mp3.length},body:Buffer.alloc(mp3.length-12345)})
-      assert.equal(await p.isVisible('#boot'),true)
-      assert.equal(await p.isVisible('#play'),false)
+      assert.equal(await p.isVisible('#boot'),false)
+      assert.equal(await p.isVisible('#play'),true)
+      assert.equal(await p.isVisible('#player'),false)
       await route.continue()
     })
   }
@@ -94,19 +98,25 @@ async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments
       return url
     }
     window.Audio=class extends Audio{
-      constructor(){super();window.latest=this}
+      constructor(){
+        super()
+        window.latest=this
+        this.addEventListener('playing',()=>window.played.push(this.src))
+      }
     }
+    window.played=[]
   },{muted,exclude:exclude?[exclude].flat():[]})
   await p.goto(root+'?lang=en',{waitUntil:'domcontentloaded'})
   if(disconnected){
-    await p.waitForFunction(()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('.mp3')))
-    assert.ok(await p.isVisible('#boot'))
-    assert.equal(await p.isVisible('#play'),false)
-    assert.deepEqual(names,['glass_slide_skirmish.mp3'])
+    await p.waitForFunction(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.mp3')).length>=8)
+    assert.equal(await p.isVisible('#boot'),false)
+    assert.equal(await p.isVisible('#play'),true)
+    assert.equal(await p.isVisible('#player'),false)
+    assert.equal(names[0],'glass_slide_skirmish.mp3')
     disconnected=false
     await p.evaluate(()=>window.dispatchEvent(new Event('online')))
   }
-  await p.waitForSelector('#play')
+  await p.waitForSelector('#play',{timeout:live?60000:5000})
   async function loaded(n){await p.waitForFunction(n=>album.length>=n,n)}
   async function playing(index){
     await p.waitForFunction(size=>!latest.paused && latest.currentTime>.05 &&
@@ -117,20 +127,20 @@ async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments
     await loaded(8)
     const data=await p.evaluate(()=>({
       ready:performance.getEntriesByName('menu-ready')[0].startTime,
-      first:album[0],transfers,
+      transfers,
       sizes:album.map(t=>t.bytes)
     }))
-    assert.equal(data.first.bytes,bytes[0])
-    assert.ok(data.first.at<=data.ready)
+    assert.equal(data.transfers[0].url,soundtrack[0].url)
+    assert.equal(data.transfers[0].menu,false)
     for(const {url,priority,menu} of data.transfers){
       const theme=url===soundtrack[0].url
       assert.equal(priority,theme?'high':'low')
-      assert.equal(menu,!theme,url)
+      if(!theme)assert.equal(menu,true,url)
     }
     assert.deepEqual(data.sizes.sort(),[...bytes].sort())
     assert.equal(peak,1,'MP3 transfers overlapped')
     assert.equal(names.length,attempts)
-    console.log('Album',data.sizes.length,'peak',peak,'requests',names.length,'theme ready before menu by',Math.round(data.ready-data.first.at),'ms')
+    console.log('Album',data.sizes.length,'peak',peak,'requests',names.length,'menu ready at',Math.round(data.ready),'ms')
   }
   return {p,release,names,loaded,playing,finish}
 }
@@ -175,6 +185,7 @@ try{
   {
     const {p,finish,playing,names}=await open({muted:true})
     await finish()
+    if(!live)assert.ok(await p.evaluate(()=>performance.measure('loader','boot-visible','menu-ready').duration<2500))
     assert.ok(await p.evaluate(()=>latest.paused))
     await p.context().setOffline(true)
     await p.tap('#settings')
@@ -189,12 +200,37 @@ try{
   }
   if(!live){
     {
+      const {p,finish,playing}=await open({lateModule:true})
+      await playing(0)
+      await finish()
+      console.log('Delayed soundtrack module still issued a single high-priority theme request')
+      await p.close()
+    }
+    {
+      const {p,names,release,playing,finish}=await open({hold:0})
+      await battle(p)
+      await p.waitForFunction(()=>document.querySelector('#clock').textContent==='4:59')
+      assert.deepEqual(names,['glass_slide_skirmish.mp3'])
+      assert.equal(await p.isVisible('#boot'),false)
+      assert.equal(await p.isVisible('#player'),false)
+      assert.deepEqual(await p.evaluate(()=>played),[])
+      release()
+      await playing(1)
+      await finish()
+      assert.ok(await p.evaluate(()=>!played.includes(album[0].url)))
+      await p.tap('#pause')
+      await p.tap('#back')
+      await playing(0)
+      console.log('Battle clock advanced without the menu file. Late theme waited for return home.')
+      await p.close()
+    }
+    {
       const corruptTheme=[]
       const {p,finish,playing}=await open({corruptTheme})
       await playing(0)
       await finish(11)
       assert.deepEqual(corruptTheme,['initial','bytes=12345-','bytes=12345-','initial'])
-      console.log('Menu remained closed through range retry and wrong digest',corruptTheme)
+      console.log('Menu remained usable through range retry and wrong digest',corruptTheme)
       await p.close()
     }
     {
@@ -219,7 +255,8 @@ try{
       await p.waitForTimeout(1100)
       assert.equal(await p.isVisible('#player'),false)
       assert.equal(await p.locator('#cardStars .lit').count(),0)
-      assert.ok(await p.evaluate(()=>latest.paused && latest.currentTime===0))
+      // The one element keeps the position of the menu song it played last.
+      assert.ok(await p.evaluate(()=>latest.paused && latest.volume===0))
       await p.tap('#pause')
       await p.tap('#back')
       await playing(0)
@@ -289,7 +326,8 @@ try{
       await loaded(1)
       await battle(p)
       await p.waitForFunction(()=>document.querySelector('#clock').textContent==='4:59')
-      assert.ok(await p.evaluate(()=>!latest.src))
+      // Nothing eligible has arrived. The menu song has already faded away.
+      assert.ok(await p.evaluate(()=>latest.paused && latest.volume===0))
       assert.equal(await p.isVisible('#player'),false)
       release()
       await playing(1)

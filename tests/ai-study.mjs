@@ -21,7 +21,7 @@ for(const boosts of [false,true])for(let level=1;level<=7;level++)for(let temper
       const point=ai.plan?.path[0]
       if(!point||!ai.count)continue
       assert.ok(ai.flags.some(q=>dist2(q,point)<1e-8))
-      if(ai.plan.secondary)assert.ok(ai.flags.some(q=>dist2(q,ai.plan.secondary)<1e-8))
+      for(const goal of ai.plan.extra)assert.ok(ai.flags.some(q=>dist2(q,goal)<1e-8))
       const kind=point.type
       if(ai.flags.length>1)stats.splits++
       if(ai.plan.path.length===3)stats.deep++

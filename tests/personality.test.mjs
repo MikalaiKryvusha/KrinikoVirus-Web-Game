@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,CRUISE,RADIUS,STEP,step} from '../web/match.js'
+import {createMatch,CRUISE,flag,RADIUS,STEP,step} from '../web/match.js'
 import {decide,skill} from '../web/ai.js'
 
 // Same map and information for both axes. Test a range of population
@@ -116,10 +116,46 @@ test('all levels recognize every pickup, skill controls timing and tactical use'
   assert.equal(choose(m),grow[0])
   pickup.item.kind='budding'
   assert.equal(choose(m),pickup.item)
-  m.mode='survival'
-  assert.notEqual(choose(m),pickup.item)
+  // Survival counts 1 to 20 viruses. A colony inside that range skips births
+  // and welcomes twenty seconds without hunger.
+  const small=duel(7,3,100,11)
+  small.mode='survival'
+  small.boosts={effects:[{},{}],item:pickup.item}
+  assert.notEqual(choose(small),pickup.item)
   pickup.item.kind='reserve'
-  assert.equal(choose(m),pickup.item)
+  assert.equal(choose(small),pickup.item)
+})
+
+// A rival sits on the near site, a free one is further away. The better move
+// of each case was measured over 24 seconds of play, see
+// testcases/reports/2026-12-29_170.md.
+test('strong players know what every boost does for them and for a rival',()=>{
+  const near={x:700,y:360},far={x:330,y:560},start={x:480,y:300}
+  const kinds=['rush','reserve','immunity','berserk','fertility','budding','phobia']
+  const goes=(level,mine,theirs,owner,kind)=>{
+    const m=createMatch(1280,720,1,'last',true,level,3,null,true),size=[theirs,mine]
+    m.units=[near,start].flatMap((c,team)=>m.units.filter(u=>u.team===team).slice(0,size[team])
+      .map((u,i)=>Object.assign(u,{x:c.x+5.5*Math.sqrt(i)*Math.cos(i*2.4),y:c.y+5.5*Math.sqrt(i)*Math.sin(i*2.4)})))
+    m.players.forEach((p,i)=>{p.count=size[i]})
+    flag(m,0,near)
+    if(kind)m.boosts.effects[owner][kind]={kind,owner,start:0,from:0,until:20/STEP}
+    m.sites=[{...near},{...far}]
+    const goal=choose(m)
+    return goal===m.sites[0]?'take':goal===m.sites[1]?'free':'other'
+  }
+  for(const level of [6,7])for(const [mine,theirs] of [[90,90],[60,110]]){
+    const where=[level,mine,theirs].join()
+    assert.equal(goes(level,mine,theirs),'free',where)
+    for(const kind of kinds){
+      const taking=kind==='phobia'||kind==='immunity'
+      assert.equal(goes(level,mine,theirs,1,kind),taking?'take':'free','own '+kind+' '+where)
+      assert.equal(goes(level,mine,theirs,0,kind),'free','rival '+kind+' '+where)
+    }
+  }
+  // A shield on both sides cancels out. Weak players miss the chance.
+  const correct=level=>['phobia','immunity'].filter(kind=>goes(level,60,110,1,kind)==='take').length
+  assert.equal(correct(7),2)
+  assert.equal(correct(1),0)
 })
 
 test('farmers weigh a detour, shielded defenders and time already banked',()=>{

@@ -36,7 +36,7 @@ async function finish(outcome,width,height){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,locale:'ru-RU'})
   page.setDefaultTimeout(7500)
   page.on('pageerror',e=>errors.push(e.message))
-  await page.route('**/match.js',async route=>{
+  await page.route('**/match.js*',async route=>{
     const response=await route.fetch()
     const source=(await response.text()).replace('export function createMatch(', 'function initialMatch(')
     await route.fulfill({response,body:source+`

@@ -14,6 +14,93 @@ export const skill = [
 ]
 export const appetite = [-.67,-.32,0,.32,.67]
 
+// Fall straight back while there is open water behind the swarm. Near a
+// wall or a corner compare the ways around the threat, using only visible
+// units and flags. Foresight extends the look ahead, so a strong player
+// turns before the wall, while a novice turns once the way back is blocked.
+//
+// Walls and above all corners are traps. The stronger the player, the more
+// they cost. Once a swarm is pinned, a flag on the rim flattens it against
+// the wall to about half its depth, and strong players slip out that way.
+// [NOT-TESTED]
+const HEADINGS=24
+// One growth site feeds about this many viruses. The rest go hungry.
+const SITE_FEEDS=170
+const FIGHT_SECONDS=4
+// Count the open water a swarm would reach before any rival, starting from
+// a given place. Walls, corners and a nearby enemy all shrink it, so one
+// measure covers the options a position keeps. Nearer water counts more.
+const COLUMNS=14,ROWS=8
+function openWater(m,hostile,radius){
+  const cells=[]
+  for(let i=0;i<COLUMNS;i++)for(let j=0;j<ROWS;j++){
+    const x=(i+.5)*m.w/COLUMNS,y=(j+.5)*m.h/ROWS
+    let rival=Infinity
+    for(const u of hostile)rival=Math.min(rival,(u.x-x)**2+(u.y-y)**2)
+    cells.push({x,y,rival:Math.sqrt(rival)})
+  }
+  return (p,travelled)=>{
+    // Two walls at once leave a single way out. Price that beyond the area.
+    const near=(v,size)=>Math.max(0,1-Math.min(v,size-v)/(2*radius))
+    const a=near(p.x,m.w),b=near(p.y,m.h)
+    let free=0,all=0
+    for(const c of cells){
+      const d=Math.hypot(c.x-p.x,c.y-p.y),weight=1/(1+(d/(2*radius))**2)
+      all+=weight
+      if(d+travelled<c.rival)free+=weight
+    }
+    return free/all-.15*(a+b+2*a*b)
+  }
+}
+function retreatPoint(m,origin,threat,range,radius,hostile,water,rivals,foresight,previous){
+  const {x,y}=origin
+  const away=Math.hypot(x-threat.x,y-threat.y)>1e-6
+    ? Math.atan2(y-threat.y,x-threat.x) : Math.atan2(m.h/2-y,m.w/2-x)
+  const body=radius*.7
+  const room=Math.max(range,radius*(.6+1.6*foresight))
+  const bx=x+Math.cos(away)*room,by=y+Math.sin(away)*room
+  if(bx>=body&&bx<=m.w-body&&by>=body&&by<=m.h-body)
+    return {x:x+Math.cos(away)*range,y:y+Math.sin(away)*range}
+  const length=Math.max(range,radius*(1.4+1.4*foresight))
+  const freedom=water()
+  let best,score=-Infinity
+  function consider(angle,margin){
+    const goal={x:Math.max(margin,Math.min(m.w-margin,x+Math.cos(angle)*length)),
+      y:Math.max(margin,Math.min(m.h-margin,y+Math.sin(angle)*length))}
+    const gx=goal.x-x,gy=goal.y-y,far=Math.hypot(gx,gy)
+    // A flag under the swarm pulls nobody out of a trap.
+    if(far<radius)return
+    const dx=gx/far,dy=gy/far
+    // Clearance along the whole path, then at its end.
+    let path=Infinity,end=Infinity
+    for(const u of hostile){
+      const a=u.x-x,b=u.y-y
+      const along=Math.max(0,Math.min(far,a*dx+b*dy))
+      path=Math.min(path,(a-along*dx)**2+(b-along*dy)**2)
+      end=Math.min(end,(u.x-goal.x)**2+(u.y-goal.y)**2)
+    }
+    let value=2*Math.sqrt(path)+Math.sqrt(end)
+    for(const r of rivals)
+      value-=foresight*Math.max(0,length-Math.hypot(goal.x-r.aim.x,goal.y-r.aim.y))
+    // The strongest players value the ways onward as much as the distance.
+    value+=foresight*5*radius*freedom(goal,far)
+    // Hold a chosen side. Dithering between two exits loses both.
+    if(previous?.type==='retreat'){
+      const px=previous.x-x,py=previous.y-y,d=Math.hypot(px,py)
+      if(d>1)value+=radius*.3*(px*dx+py*dy)/d
+    }
+    if(value>score){best=goal;score=value}
+  }
+  const rim=radius*(.7-.6*foresight)
+  const pinned=foresight>.4 && Math.min(x,m.w-x,y,m.h-y)<1.2*radius
+  for(let i=0;i<HEADINGS;i++){
+    const angle=away+i*2*Math.PI/HEADINGS
+    consider(angle,body)
+    if(pinned)consider(angle,rim)
+  }
+  return best??origin
+}
+
 // Compare the payoff at the destination with staying on the current
 // objective. Temperament changes the cost of a contested route.
 function pickupValue(kind,mode,risk,hunger,nearby,exposed,hasSite){
@@ -31,6 +118,66 @@ function pickupValue(kind,mode,risk,hunger,nearby,exposed,hasSite){
   }
 }
 
+// Each further pole draws off a stream of viruses. How many poles a level
+// handles at once, and how large a group it needs for each kind of errand.
+const POLES=[1,1,2,2,3,3,4]
+const HASTY=[7,5,4]
+function split(first,options,{m,self,origin,level,foresight,radius,distance,rivals,remaining}){
+  if(!first)return []
+  const chosen=[first.point],extra=[]
+  const apart=p=>chosen.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>radius)
+  const add=p=>{chosen.push(p);extra.push({x:p.x,y:p.y})}
+  const errands=options.filter(o=>['site','item','point','flag','escort'].includes(o.type) && o!==first).sort((a,b)=>b.score-a.score)
+  // A novice now and then grabs a second goal without counting its viruses.
+  if(level<=3 && (self.turns??0)%HASTY[level-1]===HASTY[level-1]-1){
+    const o=errands.find(o=>apart(o.point))
+    if(o)add(o.point)
+    return extra
+  }
+  const limit=POLES[level-1]-1
+  if(!limit || m.mode==='survival')return extra
+  let crew=self.count
+  // One site feeds about 170 viruses. A strong planner sends out only the
+  // surplus, a weaker one splits too soon and slows its own growth.
+  const reserve=SITE_FEEDS*(.35+.65*foresight)
+  const cost={item:14,site:45,point:28,flag:35,escort:35}
+  if(first.type==='retreat'){
+    if(level>=6 && crew>=50){
+      const a=Math.atan2(first.point.y-origin.y,first.point.x-origin.x)
+      const goal=[1,-1].map(k=>({x:origin.x+Math.cos(a+k*1.9)*1.8*radius,y:origin.y+Math.sin(a+k*1.9)*1.8*radius}))
+        .filter(p=>p.x>20&&p.y>20&&p.x<m.w-20&&p.y<m.h-20)
+        .sort((p,q)=>Math.min(...rivals.map(r=>Math.hypot(r.x-q.x,r.y-q.y)))-Math.min(...rivals.map(r=>Math.hypot(r.x-p.x,r.y-p.y))))[0]
+      // A second lane draws part of the pursuit away from the main group.
+      if(goal)add(goal)
+    }
+    return extra
+  }
+  if(first.type==='attack' && level>=6 && crew>=SITE_FEEDS+40 && first.value>.3){
+    // Close the open side of a weaker swarm, then its other flank.
+    const r=rivals.find(r=>r.id===first.point.team)??rivals.find(r=>Math.hypot(r.x-first.point.x,r.y-first.point.y)<2*radius)
+    if(r){
+      const a=Math.atan2(r.y-origin.y,r.x-origin.x)
+      for(const k of level===7&&crew>=220?[1,-1]:[(m.h/2-r.y)*Math.cos(a)-(m.w/2-r.x)*Math.sin(a)>0?1:-1]){
+        const p={x:r.x+Math.cos(a+k*.9)*1.2*radius,y:r.y+Math.sin(a+k*.9)*1.2*radius}
+        if(extra.length<limit && p.x>0&&p.y>0&&p.x<m.w&&p.y<m.h && apart(p)){add(p);crew-=50}
+      }
+    }
+  }
+  for(const o of errands){
+    if(extra.length>=limit)break
+    // Viruses beyond the capacity of the first site starve without another.
+    const hungry=o.type==='site'?.5*foresight*Math.max(0,Math.min(1,crew/SITE_FEEDS-1)):0
+    if(!apart(o.point) || o.score+hungry<.5-.35*foresight || o.eta>Math.min(remaining,o.deadline) || o.danger>o.eta)continue
+    if(distance(o.point)>radius*(2+3*foresight) && o.type!=='point')continue
+    if(crew-cost[o.type]<reserve*(o.type==='item'||o.type==='point'?.35:1))continue
+    // Do not feed a small stream to a strong group already waiting there.
+    if(o.contested && level>=5 && o.type==='item')continue
+    add(o.point)
+    crew-=cost[o.type]
+  }
+  return extra
+}
+
 export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const self=m.players[id]
   if(!self?.count)return
@@ -44,7 +191,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const enemy=u=>m.players[u.team].team!==self.team
   const intent={last:.25,time:.05,domination:-.15,ctf:-.25,growth:-.5,survival:-1.3,
     hunt:m.queen?.player===id ? .55 : 0}[m.mode]
-  const pressure=count=>1.8*(self.count-count)/(self.count+count)+risk*1.25+(1-hunger)*.9+intent
+  const pressure=(theirs,ours=self.count)=>1.8*(ours-theirs)/(ours+theirs)+risk*1.25+(1-hunger)*.9+intent
   const active=m.boosts?.effects
   // Everyone sees the same timers. Early levels give them less weight.
   const awareness=.15+.85*foresight
@@ -58,6 +205,19 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   // Growth sites reveal positions only. Break ties spatially so even the
   // order in which the markers appeared cannot influence the decision.
   const sites=m.sites.slice().sort((a,b)=>a.x-b.x||a.y-b.y)
+  // A colony on a growth site multiplies while the attack is on its way, and
+  // the attackers starve in open water. Strong players plan for the sizes on
+  // arrival, a novice compares the numbers it sees now.
+  const resident=[]
+  if(foresight)for(const u of m.units)if(sites.some(s=>(u.x-s.x)**2+(u.y-s.y)**2<radius**2))
+    resident[u.team]=(resident[u.team]??0)+1
+  function onArrival(team,travel){
+    const {count}=m.players[team],share=Math.min(resident[team]??0,SITE_FEEDS)/count
+    const breeding=share*.095*(at(team,'fertility',0)?1.25:1)+(at(team,'budding',0)?.014:0)
+    const hungry=team===id||share?(1-share)*(at(team,'reserve',0)?0:.018):0
+    const change=Math.exp((breeding-hungry)*Math.min(20,Math.max(0,travel)+FIGHT_SECONDS))
+    return Math.min(m.capacity,count*(1+foresight*(change-1)))
+  }
   function edge(other,travel){
     if(!active)return 0
     const shield=at(id,'immunity',travel)
@@ -74,6 +234,9 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const growthDue=readiness(m.sightings?.sites,m.ticks,level)
   const itemDue=active&&!m.boosts.item?readiness(m.sightings?.items,m.ticks,level):0
   const options=[]
+  const hostile=m.units.filter(enemy)
+  let map
+  const water=()=>map??=openWater(m,hostile,radius)
   function consider(p,value,type='hold',details={}){
     const keep=self.flags.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<25)
     const inertia=level===1?.4:level===2?.24:.12
@@ -93,8 +256,28 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   }
   // When there is no safe target, a cautious colony may wait or fall
   // back instead of always rushing the only enemy on the board.
-  if(m.mode==='survival' && self.count>=10)consider({x,y},.85)
-  else if(risk<0 || remaining<30)consider({x,y},.08)
+  // Waiting beside a wall invites a trap. Better planners wait further in.
+  const clear=1.6*radius*Math.max(0,foresight-.3)
+  const post={x:Math.max(clear,Math.min(m.w-clear,x)),y:Math.max(clear,Math.min(m.h-clear,y))}
+  // Survival rewards 1 to 20 viruses. Feed when few, then leave the site in
+  // time. A weak planner leaves late and outgrows the limit.
+  const few=8,many=12+Math.round(14*(1-foresight))
+  if(m.mode==='survival' && self.count>few){
+    let quiet=post
+    const near=sites.find(s=>Math.hypot(s.x-post.x,s.y-post.y)<1.7*radius)
+    if(near && foresight>.2){
+      const a=Math.atan2(post.y-near.y,post.x-near.x)
+      let best=-Infinity
+      for(let i=0;i<16;i++){
+        const p={x:near.x+Math.cos(a+i*Math.PI/8)*1.9*radius,y:near.y+Math.sin(a+i*Math.PI/8)*1.9*radius}
+        if(p.x<radius*.5||p.x>m.w-radius*.5||p.y<radius*.5||p.y>m.h-radius*.5||sites.some(s=>Math.hypot(s.x-p.x,s.y-p.y)<1.6*radius))continue
+        const v=water()(p,distance(p))-distance(p)/(6*radius)
+        if(v>best){best=v;quiet=p}
+      }
+    }
+    // Leaving a site in time comes first. Elsewhere a useful pickup may win.
+    consider(quiet,near && self.count>=many?1.9:.85)
+  }else if(risk<0 || remaining<30)consider(post,.08)
   if(!sites.length && !m.boosts?.item && Math.max(growthDue,itemDue)>.25 && m.mode!=='survival'){
     const centre={x:m.w/2,y:m.h/2}
     consider(centre,Math.max(growthDue,itemDue)*(.86-.48*risk),'stage')
@@ -103,18 +286,19 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const d=distance(u)
     const travel=eta(d-radius)
     const danger=at(u.team,'immunity',travel)
-    const attack=pressure(m.players[u.team].count)+edge(u.team,travel)
-    if(danger && foresight>=.75)consider({x,y},.1)
+    // Biophobia drives rivals away before contact. It wins ground, not kills.
+    const chase=at(id,'phobia',travel)?-1.2*awareness:0
+    const attack=pressure(onArrival(u.team,travel),onArrival(id,travel))+edge(u.team,travel)+chase
+    if(danger && foresight>=.75)consider(post,.1)
     const rival=rivals.find(r=>r.id===u.team)
     const aim=rival?.aim
     const shifting=aim&&Math.hypot(aim.x-rival.x,aim.y-rival.y)>15
     const intercept=shifting && level>=3 && d>radius*1.5
       ? {x:u.x+(aim.x-u.x)*foresight,y:u.y+(aim.y-u.y)*foresight,team:u.team}:u
     consider(intercept,attack,'attack',{danger:left(u.team,'immunity')})
-    if(d>0 && d<radius*(2-risk) && (attack<0 || (danger&&foresight>=.75))){
-      const retreat=radius*(1-risk)/d
-      consider({x:Math.min(m.w,Math.max(0,x+(x-u.x)*retreat)),
-        y:Math.min(m.h,Math.max(0,y+(y-u.y)*retreat))},.45-attack*.45,'retreat')
+    if(d<radius*(2-risk) && (attack<0 || (danger&&foresight>=.75))){
+      const point=retreatPoint(m,origin,u,radius*(1-risk),radius,hostile,water,rivals,foresight,self.plan?.path?.[0])
+      consider(point,.45-attack*.45,'retreat')
     }
   }
   // Area effects need an enemy near the pickup, which may be on the
@@ -160,7 +344,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       opponents++
       danger=Math.max(danger,left(u.team,'immunity'))
       if(!(seen & (1<<u.team))){
-        enemySize+=m.players[u.team].count
+        enemySize+=onArrival(u.team,travel)
         opposition=Math.min(opposition,edge(u.team,travel))
         if(at(u.team,'fertility',travel))opposition+=risk*awareness*.4
       }
@@ -177,8 +361,15 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const shelter=at(id,'immunity',travel)?Math.max(0,-risk):0
     const incoming=predicted(site).length?foresight*(.42*risk-.17):0
     const flexibility=(itemDue+growthDue)*foresight*Math.min(1,travel/18)*.12
-    const value=growth-cost+awareness*(farm+defend+shelter)+contest*(pressure(enemySize)-.44+opposition)
-    consider(site,value+incoming-flexibility,'site',{residents,danger})
+    // With Biophobia even a small swarm walks in and the defenders bounce off.
+    // Immunity clears the site as well, unless a defender shares it. Taking
+    // the birthplace of a rival is worth more than a free one.
+    const evict=opponents>0 && (at(id,'phobia',travel+1) || at(id,'immunity',travel+1) && danger<=travel)
+    const dispute=evict ? awareness*1.35+(1-awareness)*(pressure(enemySize)-.44)
+      : contest*(pressure(enemySize,onArrival(id,travel))-.44+opposition)
+    const value=growth-cost+awareness*(farm+defend+shelter)+dispute
+    const diet=m.mode==='survival'?(self.count<=few?1:self.count>=many?-1.5:0):0
+    consider(site,value+incoming-flexibility+diet,'site',{residents,danger})
   }
   const objective=m.objective
   if(m.queen){
@@ -186,7 +377,10 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     if(q.team!==self.team){
       const danger=left(q.player,'immunity')
       const rebuild=self.count<45&&sites.length
-      consider(q,1.65+risk*.32-(rebuild?.9:0)-(danger>eta(distance(q))?foresight:0),'attack',{danger})
+      const theirs=m.players[q.player].count
+      // Rushing the Queen with a smaller swarm only feeds her Hunter.
+      const outnumbered=Math.max(0,(theirs-self.count)/(theirs+self.count))
+      consider(q,1.65+risk*.32-(rebuild?.9:0)-3*foresight*outnumbered-(danger>eta(distance(q))?foresight:0),'attack',{danger})
     }else if(q.player!==id){
       consider(q,1.3,'escort')
     }
@@ -200,7 +394,10 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       const reserved=allies.some(p=>p!==self&&p.flags.some(f=>Math.hypot(f.x-point.x,f.y-point.y)<28))
       const incoming=rivals.some(r=>Math.hypot(r.aim.x-point.x,r.aim.y-point.y)<radius)
       const urgency=!owned && point.team!==null && objective.scores[point.team]>=objective.target-15
-      const value=owned?(incoming?1.35:.52):1.57+risk*.24+(urgency?.6:0)
+      // An empty zone turns neutral after five seconds. Strong players keep
+      // a stream flowing to it, novices walk away and lose the income.
+      const guard=owned && m.units.some(u=>u.team===id && (u.x-point.x)**2+(u.y-point.y)**2<ZONE_RADIUS**2)
+      const value=owned?(incoming?1.35:.52+(guard?0:foresight*.75)):1.57+risk*.24+(urgency?.6:0)
       const rebuild=self.count<60&&sites.length&&!urgency?.95:0
       consider(point,value-rebuild-(reserved?.65:0),'point',{eta:travel})
     }
@@ -221,8 +418,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     }
   }
   const route=routePlan(options,{origin,level,risk,remaining,radius,cruise,left:kind=>left(id,kind),mode:m.mode,count:self.count})
-  if(trace)Object.assign(trace,{tick:m.ticks,rivals,growthDue,itemDue,
-    path:route.path.map(({type,point})=>({type,x:point.x,y:point.y})),
-    secondary:route.secondary?{x:route.secondary.x,y:route.secondary.y}:null})
+  const extra=split(route.path[0],options,{m,self,origin,level,foresight,radius,distance,rivals,remaining})
+  if(trace)Object.assign(trace,{tick:m.ticks,rivals,growthDue,itemDue,extra,
+    path:route.path.map(({type,point})=>({type,x:point.x,y:point.y}))})
   return route.path[0]?.point
 }

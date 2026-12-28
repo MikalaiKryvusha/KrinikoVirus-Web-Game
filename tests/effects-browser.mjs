@@ -13,7 +13,7 @@ try{
     p.on('pageerror',e=>errors.push(e.message))
     // Give each team a deterministic effect fixture at kickoff. Keep this
     // hook in the test server, outside the shipped game.
-    await p.route('**/match.js',async route=>{
+    await p.route('**/match.js*',async route=>{
       const response=await route.fetch()
       const source=(await response.text()).replace('export function createMatch(', 'function originalMatch(')
       await route.fulfill({response,body:source+`

@@ -1,9 +1,9 @@
 import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
-import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, clamp } from './match.js'
+import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, SMALL_LIMIT, clamp } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language, languageNames } from './text.js'
-import { backdrop, paint, paintMenu, flagGeometry, prepareTexture, illustrate } from './paint.js'
+import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
 import { OBJECTIVE_TARGET, TICKS_PER_SECOND, DECAY_SECONDS } from './objectives.js'
 import { gameBuild } from './version.js'
@@ -499,10 +499,17 @@ function resize() {
   field.width=w
   field.height=h
   bg=backdrop(field.width,field.height,!m)
-  if (m) {
-    ctx.setTransform(field.width/m.w,0,0,field.height/m.h,0,0)
-    paint(ctx,m,bg,cursors.values(),previews())
-  } else paintMenu(ctx,bg,menuTime)
+  // Until START an offline field can still take the new shape of the screen.
+  if(state==='brief' && reshape)reshape()
+  else if(m)drawMatch()
+  else paintMenu(ctx,bg,menuTime)
+}
+// Derive the transform for every frame. A rematch can bring a field of
+// another shape without any change in the size of the canvas.
+function drawMatch(){
+  const view=fitField(m,field.width,field.height)
+  ctx.setTransform(view.scale,0,0,view.scale,view.x,view.y)
+  paint(ctx,m,bg,cursors.values(),previews(),view)
 }
 new ResizeObserver(resize).observe(field)
 
@@ -740,6 +747,7 @@ function setupHud(){
   }
   $('hud').dataset.boosts=String(!!m.boosts)
   $('hud').dataset.seats=m.players.length
+  $('hud').dataset.mode=m.mode
   const teams=new Map()
   for(const [i,p] of m.players.entries()){
     if(!teams.has(p.team)){
@@ -777,7 +785,11 @@ function setupHud(){
       points.id='points'+i
       points.className='tallyPoints'
       points.title=t.points
-      losses.append(points)
+      const slot=m.mode==='survival'?document.createElement('span'):losses
+      if(slot!==losses){slot.className='runTime';losses.append(slot)}
+      slot.append(points)
+      if(m.mode==='survival')slot.insertAdjacentHTML('beforeend',
+        '<svg class="overgrown" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.2 1h5.6L15 5.2v5.6L10.8 15H5.2L1 10.8V5.2z"/><path d="M5 8h6"/></svg>')
     }
     el.append(number,count,losses)
     teams.get(p.team).append(el)
@@ -807,7 +819,10 @@ function setupHud(){
     }
   }
 }
+// Rebuilds an offline match that is still waiting for START.
+let reshape=null
 function beginMatch(roster,seed,w,h,rule,withBoosts,minutes){
+  reshape=null
   m=createMatch(w,h,seed,rule,true,3,3,roster,withBoosts,minutes)
   cursors=new Map()
   for(const p of m.players)if(p.control?.startsWith('pad')){
@@ -817,23 +832,34 @@ function beginMatch(roster,seed,w,h,rule,withBoosts,minutes){
   accumulator=0
   show('brief')
   resize()
-  paint(ctx,m,bg,cursors.values(),null)
+  drawMatch()
   hud()
+}
+// Every field has the same area. Its shape follows the screen.
+function fieldSize(){
+  const ratio=field.clientWidth/field.clientHeight
+  const h=Math.round(Math.sqrt(1000000/ratio))
+  return [Math.round(h*ratio),h]
 }
 function start() {
   lobby.sync(padList())
   if($('begin').disabled)return
-  const ratio=field.clientWidth/field.clientHeight
-  const h=Math.round(Math.sqrt(1000000/ratio)), w=Math.round(h*ratio)
   const roster=lobby.roster()
   if(roster.some(p=>p.role==='guest')){
     $('begin').disabled=true
     $('boosts').disabled=$('minutes').disabled=true
-    net.start(roster,w,h,mode,boosts,matchMinutes[mode]).catch(error=>{
+    net.start(roster,...fieldSize(),mode,boosts,matchMinutes[mode]).catch(error=>{
       lobby.render()
       netNotice(['boostsUnavailable','defaultTimeOnly','objectivesUnavailable'].includes(error.code)?error.code:'networkError')
     }).finally(()=>{$('boosts').disabled=$('minutes').disabled=false})
-  }else beginMatch(roster,Date.now(),w,h,mode,boosts,matchMinutes[mode])
+  }else{
+    const seed=Date.now()
+    const begin=()=>{
+      beginMatch(roster,seed,...fieldSize(),mode,boosts,matchMinutes[mode])
+      reshape=begin
+    }
+    begin()
+  }
 }
 function home(){
   const fromAuthor=state==='author'
@@ -943,7 +969,11 @@ function hud() {
       }
       set('points'+p.id,(active?'♛':'★')+p.huntScore)
     }
-    if(m.mode==='survival')set('points'+p.id,Math.floor(p.longest*STEP)+t.seconds)
+    if(m.mode==='survival'){
+      set('points'+p.id,Math.floor(p.longest*STEP))
+      // Past the limit the time stands still until the colony shrinks.
+      $(id).closest('.count').classList.toggle('tooMany',p.count>SMALL_LIMIT)
+    }
     $(id).closest('.count').classList.toggle('out',!p.count)
   }
   for(const [id,meter] of scoreMeters){
@@ -956,11 +986,39 @@ function hud() {
       number.textContent=value
       meter.setAttribute('aria-valuenow',value)
     }
-    const label=rate?'+'+rate:value?'−':''
-    if(speed.textContent!==label)speed.textContent=label
+    // The carrying team shows the white flag itself. Zones keep their rate.
+    const label=rate?m.objective.flag?'flag':'+'+rate:value?'−':''
+    if(speed.dataset.shown!==label){
+      speed.dataset.shown=label
+      if(label==='flag')speed.innerHTML='<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M2 13V1.5"/><path d="M2 2c3-1.4 5 1.2 8.6 0v5.4C7 8.6 5 6 2 7.4z"/></svg>'
+      else speed.textContent=label
+    }
   }
+  if(m.ticks%VEIL_TICKS===0)veilScore()
   const sec=timed?Math.ceil(m.limitSeconds-m.ticks*STEP):Math.floor(m.ticks*STEP)
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))
+}
+// Let the game show through the score and the active boosts. A whole block
+// fades while viruses or flags are under any part of it.
+// [NOT-TESTED]
+const VEIL_TICKS=6
+function veilScore(){
+  const poles=m.players.flatMap(p=>p.flags)
+  if(m.objective?.flag)poles.push(m.objective.flag)
+  const blocks=[...$('hud').querySelectorAll('.hudTeam,#clock')].map(el=>[el,[el,...el.querySelectorAll('.teamMeter')]])
+  if(m.boosts)for(const row of $('boostList').children)blocks.push([row,[...row.children]])
+  for(const [el,parts] of blocks){
+    const boxes=parts.map(part=>{
+      const r=part.getBoundingClientRect()
+      const a=position({clientX:r.left,clientY:r.top}),b=position({clientX:r.right,clientY:r.bottom})
+      return {l:Math.min(a.x,b.x),r:Math.max(a.x,b.x),t:Math.min(a.y,b.y),b:Math.max(a.y,b.y)}
+    })
+    // A virus is about nine units wide on each side, a flag stands 40 high.
+    const hidden=boxes.some(z=>
+      poles.some(f=>f.x>z.l-34 && f.x<z.r+34 && f.y>z.t && f.y-40<z.b) ||
+      m.units.some(u=>u.x>z.l-9 && u.x<z.r+9 && u.y>z.t-9 && u.y<z.b+9))
+    el.classList.toggle('veiled',hidden)
+  }
 }
 function hasControl(id){
   return m?.players.find(p=>p.control===id && p.count>0)
@@ -1032,17 +1090,16 @@ function cancelGesture(id,commit=false){
   if(field.hasPointerCapture(id))field.releasePointerCapture(id)
 }
 function flagAt(user,p,touch) {
-  const width=field.clientWidth,height=field.clientHeight
-  const sx=width/m.w, sy=height/m.h
+  const {width,height,scale}=fitField(m,field.clientWidth,field.clientHeight)
   let best=Infinity, hit
   for(const q of user.flags) {
     const f=flagGeometry(q,m,width,height)
-    const dx=(p.x-f.x)*f.side, dy=p.y-f.y
-    const base=Math.hypot((p.x-q.x)*sx,(p.y-q.y)*sy)
-    const shape=Math.hypot((dx-clamp(dx,-4,34))*sx,(dy-clamp(dy,-42,0))*sy)
-    const distance=touch ? Math.min(base,Math.hypot(dx*sx,dy*sy),shape+13) :
+    const dx=(p.x-f.x)*(flagSide(q)??f.side), dy=p.y-f.y
+    const base=Math.hypot(p.x-q.x,p.y-q.y)*scale
+    const shape=Math.hypot(dx-clamp(dx,-4,34),dy-clamp(dy,-42,0))*scale
+    const distance=touch ? Math.min(base,Math.hypot(dx,dy)*scale,shape+13) :
       (shape===0 ? 0 : base)
-    if(distance<best && distance<=(touch?36:Math.max(26*sx,21))) {
+    if(distance<best && distance<=(touch?36:Math.max(26*scale,21))) {
       best=distance; hit=q
     }
   }
@@ -1051,7 +1108,9 @@ function flagAt(user,p,touch) {
 function command(user,p,hit=flagAt(user,p,false)) {
   if(state!=='play' || activeGesture(user)) return
   let action
-  if(net.active()){
+  // The margin around a refitted field is not part of the match.
+  if(!hit && !(p.x>=0 && p.y>=0 && p.x<=m.w && p.y<=m.h))action='invalid'
+  else if(net.active()){
     action=hit?'remove':user.flags.length>=10?'limit':'add'
     if(action!=='limit')net.order(user,action,hit??p)
   }else action=flag(m,user.id,hit??p,0)
@@ -1063,7 +1122,10 @@ function command(user,p,hit=flagAt(user,p,false)) {
 function position(e) {
   const box=field.getBoundingClientRect()
   const x=(e.clientX-box.left)/box.width, y=(e.clientY-box.top)/box.height
-  return portrait.matches ? {x:y*m.w,y:(1-x)*m.h} : {x:x*m.w,y:y*m.h}
+  const [across,down]=portrait.matches?[y,1-x]:[x,y]
+  const width=field.clientWidth,height=field.clientHeight
+  const view=fitField(m,width,height)
+  return {x:(across*width-view.x)/view.scale,y:(down*height-view.y)/view.scale}
 }
 field.oncontextmenu=e=>e.preventDefault()
 // Mark the canvas as a click target so mobile Chromium keeps nearby
@@ -1088,7 +1150,9 @@ function followPointer(g,e){
   if(!g.moved && Math.hypot(e.clientX-g.x,e.clientY-g.y)<DRAG_PX)return
   lift(g)
   g.moved=true
-  return dragTo(g,position(e))
+  // Follow a finger that leaves the field along the nearest edge.
+  const p=position(e)
+  return dragTo(g,{x:clamp(p.x,0,m.w),y:clamp(p.y,0,m.h)})
 }
 field.onpointermove=e=>{
   const g=gestures.get(e.pointerId)
@@ -1252,7 +1316,7 @@ function finishMatch(){
 function frame(now) {
   const dt=clamp((now-lastTime)/1000,0,.1)
   lastTime=now
-  gamepad(dt)
+  if(!$('boot'))gamepad(dt)
   // Menu panels share the background clock. A live or paused match owns its canvas.
   if(!m&&!stillMenu.matches&&!document.hidden){
     menuTime+=dt
@@ -1280,7 +1344,7 @@ function frame(now) {
     else while(accumulator>=STEP){step(m);accumulator-=STEP}
     for(const id of cursors.keys())if(!m.players[id].count)cursors.delete(id)
     if(kills<m.players.reduce((n,p)=>n+p.kills,0) && m.ticks%6===0) tone(100,50,.08)
-    paint(ctx,m,bg,cursors.values(),previews())
+    drawMatch()
     hud()
     if(m.winner!==null)finishMatch()
   }

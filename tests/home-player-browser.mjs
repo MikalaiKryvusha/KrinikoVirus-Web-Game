@@ -1,5 +1,4 @@
-// [TESTED: 2026-12-28 · Chromium, testcases/reports/2026-12-28_161.md]
-// Home card lifetime and real media events. See testcases/TC_music_161.md.
+// Home card lifetime and real media events. See testcases/TC_music_161.md and bug 45.
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
 import {pathToFileURL} from 'node:url'
@@ -48,16 +47,29 @@ async function trial(name){
         }
       }
     },name)
+    let release
+    const hold=new Promise(resolve=>{release=resolve})
     if(name==='slow')await p.route('**/glass_slide_skirmish.mp3',async route=>{
-      await new Promise(resolve=>setTimeout(resolve,3800))
+      await hold
       await route.continue()
     },{times:1})
     await p.goto(offline?pathToFileURL('dist/Krinik-O-Virus.html').href:url,{waitUntil:'domcontentloaded'})
     if(name==='slow'){
       await p.waitForTimeout(1000)
-      assert.ok(await p.isVisible('#boot'))
+      assert.equal(await p.isVisible('#boot'),true)
       assert.equal(await p.isVisible('#play'),false)
+      await p.waitForSelector('#play',{timeout:3500})
+      const elapsed=await p.evaluate(()=>performance.measure('loader','boot-visible','menu-ready').duration)
+      console.log('Loader with a stalled theme',elapsed,'ms')
+      // Allow for browser timer scheduling, not a second wait after the limit.
+      assert.ok(elapsed>=2950 && elapsed<3200)
+      assert.equal(await p.isVisible('#boot'),false)
       assert.equal(await p.isVisible('#player'),false)
+      assert.deepEqual(await p.evaluate(()=>appearances),[])
+      await p.tap('#fullscreen')
+      await p.waitForSelector('#fullscreen[aria-pressed=true]')
+      assert.equal(await p.isVisible('#player'),false)
+      release()
     }
     await p.waitForSelector('#play')
     if(name==='blocked'||offline||live && name!=='paused'){
@@ -87,7 +99,7 @@ async function trial(name){
     const start=await p.evaluate(()=>performance.now())
     const until=t=>p.waitForFunction(([start,t])=>performance.now()-start>=t,[start,t])
     if(name!=='idle'||denied){
-      if(!denied)await p.tap('#fullscreen')
+      if(!denied && name!=='slow')await p.tap('#fullscreen')
       await p.waitForSelector('#fullscreen[aria-pressed=true]')
       // Fullscreen locks the host window. Only change the emulated screen.
       const cdp=await p.context().newCDPSession(p)

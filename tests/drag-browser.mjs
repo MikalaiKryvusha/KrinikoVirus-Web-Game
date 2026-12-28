@@ -15,7 +15,7 @@ async function trial(kind){
     const raf=requestAnimationFrame
     window.requestAnimationFrame=f=>f.name==='frame'?(window.nextFrame=f,1):raf(f)
   })
-  await p.route('**/paint.js',async route=>{
+  await p.route('**/paint.js*',async route=>{
     const response=await route.fetch()
     const body=(await response.text()).replace(/export function paint\([^)]*\) \{/,s=>s+'window.observed=m;')
     await route.fulfill({response,body})

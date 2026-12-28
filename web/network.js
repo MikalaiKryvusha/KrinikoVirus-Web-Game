@@ -1,4 +1,4 @@
-import { createMatch, step, flag, moveFlag, DEFAULT_MINUTES } from './match.js'
+import { createMatch, step, flag, moveFlag, nearest, DEFAULT_MINUTES, POLE_SHIFT } from './match.js'
 import { gameBuild } from './version.js'
 
 const roomURL='https://krinik-o-virus-rooms.alivebatch128.chatgpt.site/room'
@@ -10,7 +10,12 @@ export function applyOrder(m,o){
   const player=m.players.find(p=>p.seat===o.seat)
   if(!player?.count || player.role==='ai')return
   const old=player.flags.find(p=>same(p,o.point))
-  if(o.kind==='move')moveFlag(m,player.id,old,o.end)
+  if(o.kind==='move'){
+    // The pole may stand beside the requested point if another was there.
+    const close=old??nearest(o.point,player.flags)
+    if(close && Math.max(Math.abs(close.x-o.point.x),Math.abs(close.y-o.point.y))<=POLE_SHIFT)
+      moveFlag(m,player.id,close,o.end)
+  }
   else if(o.kind==='remove'&&old)flag(m,player.id,old,0)
   else if(o.kind==='add'&&!old)flag(m,player.id,o.point,0)
 }

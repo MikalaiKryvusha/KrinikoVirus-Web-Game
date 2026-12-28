@@ -5,6 +5,7 @@ import {createMatch,step,teamScores,outcome,flag} from '../web/match.js'
 import {createSession,observe} from '../tools/play.mjs'
 import {roomFixture} from './room-fixture.mjs'
 import {exchange} from '../rooms/worker.mjs'
+import {CLAIM_TICKS,VACANT_TICKS} from '../web/objectives.js'
 
 const run=(m,ticks)=>{for(let i=0;i<ticks;i++)step(m)}
 const unit=(team,x,y=360)=>({team,x,y,alive:true,vx:0,vy:0,phase:0})
@@ -25,10 +26,15 @@ function place(m,id,x,y=360){
   return u
 }
 
+// A capture needs half a second alone in the zone.
+const claim=m=>run(m,CLAIM_TICKS)
+
 test('one point pays one per second, both allies together earn two without a reset',()=>{
   const m=trial('domination',[3,1,3]),o=m.objective
   const [a,b]=o.points
   place(m,0,a.x)
+  run(m,CLAIM_TICKS-1)
+  assert.equal(a.team,null)
   step(m)
   assert.equal(a.team,3)
   run(m,59)
@@ -36,92 +42,152 @@ test('one point pays one per second, both allies together earn two without a res
   step(m)
   assert.equal(o.scores[3],1)
   place(m,2,b.x)
-  step(m)
+  claim(m)
   assert.equal(o.rates[3],2)
   run(m,600)
   assert.equal(teamScores(m).get(3),21)
   assert.deepEqual(observe(m).teamScores,{1:0,3:21})
-  assert.equal(a.team,3)
-  assert.equal(b.team,3)
-  run(m,2370)
+  run(m,2354)
+  assert.equal(m.winner,null)
+  step(m)
   assert.equal(m.winner,3)
   assert.equal(o.scores[3],100)
 })
 
-test('ownership persists without troops, capture switches income, only zero sites drain',()=>{
+test('an empty zone pays for five more seconds, then turns white and pays nobody',()=>{
+  const m=trial('domination'),o=m.objective,[a]=o.points
+  const u=place(m,0,a.x)
+  claim(m)
+  u.y=200
+  run(m,VACANT_TICKS-1)
+  assert.equal(a.team,1)
+  // One visit restarts the five seconds.
+  u.y=360
+  step(m)
+  u.y=200
+  run(m,VACANT_TICKS-1)
+  assert.equal(a.team,1)
+  assert.deepEqual(o.rates,{1:1,2:0})
+  step(m)
+  assert.equal(a.team,null)
+  assert.deepEqual(o.rates,{1:0,2:0})
+  const {[1]:earned}=o.scores
+  run(m,240)
+  assert.equal(o.scores[1],earned)
+  run(m,60)
+  assert.equal(o.scores[1],earned-1)
+})
+
+test('a rival captures an empty zone, only teams without zones drain',()=>{
   const m=trial('domination'),o=m.objective,[a,b]=o.points
   const u=place(m,0,a.x)
-  step(m)
+  claim(m)
   u.x=b.x
-  run(m,601)
-  assert.equal(o.scores[1],20)
+  claim(m)
+  assert.deepEqual(o.rates,{1:2,2:0})
   const rival=place(m,1,a.x)
-  step(m)
+  claim(m)
   assert.deepEqual(o.rates,{1:1,2:1})
-  run(m,300)
-  assert.deepEqual(o.scores,{1:25,2:5})
   u.y=240
   rival.x=b.x
-  step(m)
+  claim(m)
+  assert.equal(b.team,2)
   assert.deepEqual(o.rates,{1:0,2:2})
+  const {[1]:left}=o.scores
   run(m,299)
-  assert.equal(o.scores[1],25)
+  assert.equal(o.scores[1],left)
   step(m)
-  assert.equal(o.scores[1],24)
-  assert.equal(o.scores[2],15)
+  assert.equal(o.scores[1],left-1)
 })
 
 test('both teams fill their meters at exactly the same instant',()=>{
   const m=trial('domination')
   place(m,0,m.objective.points[0].x)
   place(m,1,m.objective.points[1].x)
-  run(m,6000)
+  claim(m)
+  run(m,5999)
   assert.equal(outcome(m),null)
   step(m)
   assert.equal(m.winner,-1)
   assert.deepEqual(m.objective.scores,{1:100,2:100})
 })
 
-test('allies share a zone, hostile presence contests only that zone, leaving restores control',()=>{
+test('allies share a zone, a rival contests only that zone, leaving restores control',()=>{
   const m=trial('domination',[1,1,2]),o=m.objective,[a,b]=o.points
   assert.equal(a.team,null)
   assert.equal(a.contested,false)
   place(m,0,a.x-20)
   place(m,1,a.x,340)
   place(m,2,b.x)
-  step(m)
+  claim(m)
   assert.equal(a.team,1)
   assert.equal(a.contested,false)
   assert.deepEqual(o.rates,{1:1,2:1})
   const u=place(m,2,a.x+20)
-  step(m)
+  claim(m)
   assert.equal(a.team,null)
   assert.ok(a.contested)
   assert.equal(b.contested,false)
   assert.deepEqual(o.rates,{1:0,2:1})
-  run(m,120)
-  assert.deepEqual(o.scores,{1:0,2:2})
+  const {[1]:kept}=o.scores
+  run(m,60)
+  assert.equal(o.scores[1],kept)
   u.y=450
-  step(m)
+  run(m,2*CLAIM_TICKS)
   assert.equal(a.team,1)
   assert.equal(a.contested,false)
   assert.deepEqual(o.rates,{1:1,2:1})
 })
 
+test('brief contacts at the rim never make the colour of a zone flicker',()=>{
+  const m=trial('domination'),o=m.objective,[a]=o.points
+  place(m,0,a.x-20)
+  claim(m)
+  const rival=place(m,1,a.x+20)
+  let changes=0,last=[a.team,a.contested].join()
+  for(let i=0;i<600;i++){
+    // In and out every tenth of a second, the way a crowded edge jitters.
+    rival.y=i%12<6?360:480
+    step(m)
+    const now=[a.team,a.contested].join()
+    if(now!==last)changes++
+    last=now
+  }
+  assert.equal(changes,0)
+  assert.equal(a.team,1)
+  // A lone passer-by cannot turn an owned zone either.
+  m.units.find(u=>u.team===0&&u.y===360).y=200
+  rival.y=360
+  run(m,CLAIM_TICKS-1)
+  assert.equal(a.team,1)
+  step(m)
+  assert.equal(a.team,2)
+})
+
+test('the planner sees how long an owned zone has been empty and nothing internal',()=>{
+  const m=trial('domination'),[a]=m.objective.points
+  const u=place(m,0,a.x)
+  claim(m)
+  u.y=200
+  run(m,150)
+  assert.deepEqual(observe(m).objective.points[0],{name:'A',x:a.x,y:a.y,team:1,contested:false,idle:2.5})
+})
+
 test('a fractional lead drains to zero and is not restored on recapture',()=>{
   const m=trial('domination'),o=m.objective
   const unitA=place(m,0,o.points[0].x)
-  run(m,119)
+  run(m,CLAIM_TICKS+20)
   unitA.y=200
   const unitB=place(m,1,o.points[0].x)
-  step(m)
-  assert.equal(o.gains[1],59)
+  claim(m)
+  assert.equal(o.gains[1],50)
   run(m,600)
   assert.equal(o.scores[1],0)
   assert.equal(o.gains[1],0)
   unitB.y=100
   unitA.y=360
-  run(m,60)
+  claim(m)
+  run(m,59)
   assert.equal(o.scores[1],0)
   step(m)
   assert.equal(o.scores[1],1)

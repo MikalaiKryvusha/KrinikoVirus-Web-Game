@@ -66,6 +66,8 @@ async function zoneSignals(){
   const samples=await p.evaluate(async()=>{
     const {paint}=await import('./paint.js')
     const {createMatch,step}=await import('./match.js')
+    const {CLAIM_TICKS}=await import('./objectives.js')
+    const run=n=>{for(let i=0;i<n;i++)step(m)}
     const m=createMatch(960,540,101,'domination',false)
     m.random=()=>.5
     const canvas=document.createElement('canvas')
@@ -74,29 +76,38 @@ async function zoneSignals(){
     const c=canvas.getContext('2d')
     const bg=canvas.cloneNode()
     const [a,b]=m.objective.points
-    function sample(){
-      c.fillStyle='#061524';c.fillRect(0,0,m.w,m.h)
-      paint(c,m,bg)
+    // Colours ease in real time. Paint until they settle, keep an early look.
+    let early
+    async function sample(){
+      early=null
+      for(const end=performance.now()+1700;performance.now()<end;await new Promise(requestAnimationFrame)){
+        c.fillStyle='#061524';c.fillRect(0,0,m.w,m.h)
+        paint(c,m,bg)
+        early??=Array.from(c.getImageData(a.x,a.y-28,1,1).data)
+      }
       const pixel=(p,offset)=>Array.from(c.getImageData(p.x,p.y+offset,1,1).data)
       return [pixel(a,-28),pixel(a,46),pixel(b,-28)]
     }
-    const neutral=sample()
+    const neutral=await sample()
     const left=m.units.find(u=>u.team===0),right=m.units.find(u=>u.team===1)
     Object.assign(left,{x:a.x-20,y:a.y})
     Object.assign(right,{x:b.x+20,y:b.y})
-    step(m)
-    const owned=sample()
+    run(CLAIM_TICKS)
+    const owned=await sample(),turning=early
     right.x=a.x+20
-    step(m)
-    const contested=sample()
-    for(let i=0;i<90;i++)step(m)
-    const pulse=sample()
-    return {neutral,owned,contested,pulse}
+    // Compare the warmest and the whitest moment of the slow golden cycle.
+    run(180-m.ticks)
+    const contested=await sample()
+    run(90)
+    const pulse=await sample()
+    return {neutral,owned,turning,contested,pulse}
   })
   await p.screenshot({path:'.work/contested-zone.png'})
   await p.close()
   console.log('Control point signals',samples)
-  const {neutral,owned,contested,pulse}=samples
+  const {neutral,owned,turning,contested,pulse}=samples
+  // The first painted frame after a capture is still close to white.
+  assert.ok(turning[0]>owned[0][0]+60,'colour eases from '+turning+' to '+owned[0])
   assert.ok(neutral[0].slice(0,3).every(n=>n>210))
   assert.ok(owned[0][1]>owned[0][0]&&owned[2][0]>owned[2][1])
   assert.deepEqual(contested[0],neutral[0])

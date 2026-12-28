@@ -22,6 +22,7 @@ async function open(block=false,exclude=false){
       constructor(){super();voices.push(this)}
       play(){
         if(block){block=false;window.denied=true;return Promise.reject(new DOMException('Denied','NotAllowedError'))}
+        window.plays=(window.plays??0)+1
         return super.play()
       }
     }
@@ -37,18 +38,30 @@ async function open(block=false,exclude=false){
   return p
 }
 const playing=p=>p.evaluate(()=>voices.filter(a=>!a.paused).map(a=>[a.src,a.volume]))
+// Issue 19. One audio element serves the menu, settings, battle and results.
+const single=async(p,where)=>assert.equal(await p.evaluate(()=>voices.length),1,'one player for the whole game, '+where)
 // A blob URL no longer carries the filename. Verify the actual playing bytes.
 const files=new Map(soundtrack.map(t=>[createHash('sha256').update(readFileSync('web/'+t.url)).digest('hex'),t]))
 async function settled(p,scene){
-  await p.waitForFunction(()=>voices.filter(a=>!a.paused).length===1 && voices.at(-1).volume>=.549)
-  const [[url]]=await playing(p)
-  assert.ok(url.startsWith('blob:'))
-  const hash=await p.evaluate(async url=>{
-    const data=await (await fetch(url)).arrayBuffer()
-    const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',data))
-    return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
-  },url)
-  assert.ok(sceneTracks(soundtrack,scene).includes(files.get(hash)),scene+' '+hash)
+  // The previous song still sounds on the same element while it fades out.
+  const names=sceneTracks(soundtrack,scene)
+  const digest=()=>p.evaluate(async()=>{
+    const [a]=voices.filter(v=>!v.paused)
+    if(!a || a.volume<.549 || !a.src.startsWith('blob:'))return null
+    const src=a.src
+    window.digests??={}
+    digests[src]??=await (async()=>{
+      const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',await (await fetch(src)).arrayBuffer()))
+      return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
+    })()
+    return a.src===src?digests[src]:null
+  })
+  let hash
+  for(const end=Date.now()+7500;Date.now()<end;await p.waitForTimeout(60)){
+    hash=await digest()
+    if(names.includes(files.get(hash)))return
+  }
+  assert.fail(scene+' '+files.get(hash)?.title)
 }
 try{
   const blocked=await open(true)
@@ -57,6 +70,7 @@ try{
   await blocked.click('#fullscreen')
   await blocked.waitForSelector('#player.playing[data-size=small]:not([inert])')
   await settled(blocked,'menu')
+  await single(blocked,'after a denied start')
   await blocked.close()
   const preview=await open(false,true)
   await preview.click('#settings')
@@ -67,8 +81,9 @@ try{
   await preview.click('#done')
   await preview.waitForTimeout(1200)
   assert.deepEqual(await playing(preview),[])
+  await single(preview,'preview')
   await preview.close()
-  for(const [seed,outcome] of [[1,'win'],[3,'lose'],[10,'tied'],[1,'result']]){
+  for(const [seed,outcome] of [[1,'win'],[3,'lose'],[10,'tied'],[9,'result']]){
     const p=await open()
     await p.click('#play')
     await p.click('#survival')
@@ -77,14 +92,20 @@ try{
     await p.evaluate(n=>Date.now=()=>n,seed)
     await p.click('#begin')
     await settled(p,'menu')
+    await p.evaluate(()=>{
+      window.trace=[]
+      const a=voices[0],sample=()=>{trace.push([a.src,a.volume]);if(trace.length<130)setTimeout(sample,15)}
+      sample()
+    })
     await p.click('#action')
-    await p.waitForFunction(()=>voices.at(-1).currentTime>.08)
+    await p.waitForFunction(()=>new Set(trace.map(([src])=>src)).size===2 && voices.at(-1).currentTime>.08 && trace.length>=130)
     if(outcome==='win'){
-      const a=await playing(p)
-      await p.waitForTimeout(310)
-      const b=await playing(p)
-      console.log('transition',a,b)
-      assert.ok(a.length===2&&b.length===2&&a[0][1]>b[0][1]&&a[1][1]<b[1][1])
+      // Out, swap at silence, then back in. The levels never jump.
+      const trace=await p.evaluate(()=>window.trace)
+      const swap=trace.findIndex(([src],i)=>i && src!==trace[i-1][0])
+      console.log('transition',trace.length,'samples, swap at volume',trace[swap-1][1],'→',trace[swap][1])
+      assert.ok(swap>5 && trace[swap][1]<=.05 && trace[swap-1][1]<=.12)
+      for(let i=1;i<trace.length;i++)assert.ok(Math.abs(trace[i][1]-trace[i-1][1])<.2,'level jump '+trace[i-1]+' '+trace[i])
     }
     await settled(p,'battle')
     if(outcome==='lose'){
@@ -101,6 +122,16 @@ try{
     console.log(seed,result,await p.textContent('#clock'))
     assert.equal(result,outcome)
     await settled(p,'results')
+    await p.evaluate(()=>{window.loopProbe=voices.at(-1);window.plays=0})
+    await p.waitForSelector('#player',{state:'hidden',timeout:8500})
+    for(let i=0;i<2;i++){
+      await p.evaluate(()=>{loopProbe.currentTime=loopProbe.duration-.45})
+      await p.waitForFunction(()=>loopProbe.currentTime>.15 && loopProbe.currentTime<2 && !loopProbe.paused)
+      assert.equal(await p.evaluate(()=>voices.at(-1)===loopProbe && loopProbe.volume>.5),true)
+      assert.equal(await p.isVisible('#player'),false)
+    }
+    assert.equal(await p.evaluate(()=>plays),0,'a repeat never asks the browser for permission')
+    console.log(outcome,'results wrapped twice without another play request')
     await p.click('#action')
     assert.equal(await p.textContent('#clock'),'1:00')
     await p.click('#action')
@@ -115,6 +146,7 @@ try{
       await p.waitForTimeout(1200)
       assert.deepEqual(await playing(p),[])
     }else await settled(p,'menu')
+    await single(p,outcome)
     await p.close()
   }
   assert.deepEqual(errors,[])

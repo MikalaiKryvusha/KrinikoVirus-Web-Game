@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 
 import { soundtrack } from '../web/soundtrack.js'
 import { syncVersion } from './version.mjs'
@@ -12,13 +12,29 @@ const inline=names=>names.map(name=>
 const catalogue=inline(['east','world','text'])
 const fieldModules=['boostrules','objectives','strategy','ai','match','boostart','paint']
 const script=inline(['version',...fieldModules,'music','lobby','network','main'])
+// All modules share one scope offline. Parse the result now, so that a name
+// declared in two of them fails the build and not the player's browser.
+const AsyncFunction=(async()=>{}).constructor
+new AsyncFunction(catalogue+'\nconst catalogue={strings,language}\nconst soundtrack=[];\n'+script)
+// GitHub Pages lets browsers keep each file for ten minutes. A release key on
+// every module and the stylesheet stops an update from mixing two versions.
+{
+  const entry=load('index.html'),key='?v='+build.version
+  const imports=JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(entry)[1]).imports
+  for(const file of readdirSync('web').filter(name=>name.endsWith('.js'))){
+    if(imports['./'+file]!=='./'+file+key)throw Error('web/index.html: import map needs '+file+key)
+    if(!entry.includes('<link rel="modulepreload" href="'+file+key+'">'))throw Error('web/index.html: modulepreload needs '+file+key)
+  }
+  if(!entry.includes('href="style.css'+key+'"'))throw Error('web/index.html: style.css needs '+key)
+}
 const page=playlist=>load('index.html')
   .replace('src="icon.svg"','src="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
   .replace('href="icon.svg"','href="data:image/svg+xml,'+encodeURIComponent(load('icon.svg'))+'"')
-  .replace(/  <link rel="modulepreload"[^>]+>\n/g,'')
-  .replace('<link rel="stylesheet" href="style.css" media="print" id="skin">',()=>'<style>'+load('style.css')+'</style>')
+  .replace(/  <script type="importmap">[\s\S]*?<\/script>\r?\n/,'')
+  .replace(/  <link rel="modulepreload"[^>]+>\r?\n/g,'')
+  .replace(/<link rel="stylesheet" href="style\.css[^"]*" media="print" id="skin">/,()=>'<style>'+load('style.css')+'</style>')
   .replace("const catalogue=await import('./text.js')",()=>catalogue+'\nconst catalogue={strings,language}')
-  .replace("import('./music.js').then(m=>m.prepareTheme())","null")
+  .replace("import('./music.js').then(m=>{themeReady=m.startTheme?.(menuVisible)})","Promise.resolve()")
   .replace("await import('./main.js')",()=>"const soundtrack="+JSON.stringify(playlist)+";\n"+script)
 mkdirSync('dist',{recursive:true})
 // Standalone design preview. Keep it outside web/ and the game downloads.

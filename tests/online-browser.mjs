@@ -73,7 +73,7 @@ try{
     await host.waitForFunction(link=>document.querySelector('#inviteLink').value===link,link)
     // Load the real client with a different stamp. It must not claim
     // the invitation. Reloading the current game can still use the link.
-    await guest.route('**/version.js',async route=>{
+    await guest.route('**/version.js*',async route=>{
       const response=await route.fetch()
       const body=(await response.text()).replace(/[a-f0-9]{64}/,'0'.repeat(64))
       await route.fulfill({response,body})

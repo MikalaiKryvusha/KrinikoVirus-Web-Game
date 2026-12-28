@@ -35,9 +35,9 @@ try{
   assert.equal(await p.locator('.musicEntry .musicNote').count(),3)
   assert.ok(await p.locator('#library').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
   await p.locator('#musicVolume').fill('37')
-  assert.equal(await p.evaluate(()=>testAudio.volume),.37)
+  // The slider sets the ceiling. The element rises to it once a song plays.
   await p.locator('.musicEntry').first().locator('button').first().tap()
-  await p.waitForFunction(()=>testAudio.currentTime>.1)
+  await p.waitForFunction(()=>testAudio.currentTime>.1 && testAudio.volume===.37)
   await p.tap('#closeMusic')
   await p.tap('#done')
   await p.tap('#play')
@@ -74,8 +74,11 @@ try{
   assert.ok(ratedIndex>=0)
   await p.tap('#cardStars button:nth-child(5)')
   assert.equal(await p.locator('#cardStars .lit').count(),5)
+  const earlier=await p.evaluate(()=>testAudio.src)
   await p.tap('#skip')
   await p.waitForFunction(t=>document.querySelector('#trackTitle').textContent!==t,first)
+  // The title changes at once. The same element swaps songs after the fade.
+  await p.waitForFunction(src=>testAudio.src!==src,earlier)
   const second=await p.innerText('#trackTitle')
   await p.waitForFunction(()=>testAudio.readyState>=2 && Number.isFinite(testAudio.duration))
   await p.evaluate(()=>{testAudio.currentTime=testAudio.duration-.12})

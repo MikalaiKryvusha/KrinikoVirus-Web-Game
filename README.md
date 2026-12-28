@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 1.6.1 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.1/Krinik-O-Virus-1.6.1.html) · One HTML file with all eight tracks.
+[Download 1.7.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.7.0/Krinik-O-Virus-1.7.0.html) · One HTML file with all eight tracks.
 
 ### Key features
 
@@ -56,7 +56,7 @@ Viruses multiply near golden growth sites. You can see the flags and the golden 
 
 - **Last standing.** Keep at least one allied colony alive and eliminate every rival team.
 - **Harvest.** Score the most points before time runs out. Each birth and enemy kill earns one point.
-- **Domination.** Send a virus to A or B. Holding one zone earns your team one point per second. Holding both earns two. A captured zone keeps scoring after you leave. While rivals share a zone, its white ring glows gold and white and nobody scores from it. With neither zone, your team loses one point every five seconds.
+- **Domination.** Send a virus to A or B. Holding one zone earns your team one point per second. Holding both earns two. Leave some viruses there. After five seconds without them the zone turns white and stops paying. While rivals share a zone, its white ring glows gold and white and nobody scores from it. With neither zone, your team loses one point every five seconds.
 - **Capture the Flag.** A virus picks up the white flag on contact. Its team earns one point per second. The flag drops when the carrier dies. Teams without it lose one point every five seconds.
 - **Hunt.** The large virus with a golden halo is the Queen. Her colony is the Hunter, marked with a crown on the scoreboard. Only the Hunter earns one point per enemy killed. Kill the Queen to take the role. The team with the most points wins.
 - **Bloom.** Finish with the largest combined population.
@@ -104,7 +104,7 @@ Each player reads the rules and presses **START**. The match begins when every d
 
 Give every occupied seat to the AI to watch a match. If your colony dies, you can still win with an ally, or leave through the pause screen.
 
-Choose one of seven intelligence levels and five personalities for each AI. A Goofball takes a long time to react. A Grandmaster can plan three moves ahead and use two flags to hold a growth site while part of the colony heads for a boost. It remembers when sites and boosts appeared and watches your flags. It cannot see when a growth site will disappear. Personality affects how much the AI will risk.
+Choose one of seven intelligence levels and five personalities for each AI. A Goofball takes a long time to react. A Grandmaster plans up to three moves ahead and leads its colony with up to four flags. One group holds a growth site while others go for a boost, close in on a rival or lure a pursuer away. Trapped against a wall, it presses the swarm flat and slides out along the edge. It remembers when sites and boosts appeared and watches your flags. It cannot see when a growth site will disappear. Personality affects how much the AI will risk.
 
 ### Controls and compatibility
 
@@ -122,7 +122,7 @@ Open **Settings → Music**. Tap the note beside a track to start it. A small re
 
 Tap the record to open the player. You can pause, skip or rate the track there. Swipe left on the record or the open player to hide it and keep listening. The player also hides after six seconds of inactivity. During a battle or on the results screen, press **M** to bring it back.
 
-The game loads and checks the menu theme before opening the main menu. The other seven tracks download one at a time in the background. The record appears when the music starts. If your browser blocks autoplay, tap the fullscreen button to start the music.
+The game downloads the menu theme first and waits up to three seconds for it. If the track needs longer, you can start playing while it downloads. If you stay in the menu, the theme starts as soon as it is ready. The other seven tracks download one at a time in the background. The record appears when the music starts. If your browser blocks autoplay, tap the fullscreen button to start the music.
 
 At the start of a battle the game picks a battle track that has finished downloading. If none is ready, you can start playing straight away. The music joins in when the first eligible track is ready. Clear all the stars from all six battle tracks to play without battle music or the player.
 
@@ -156,7 +156,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 1.6.1 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.6.1/Krinik-O-Virus-1.6.1.html) · Игра и все восемь композиций в одном HTML-файле.
+[Скачать 1.7.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v1.7.0/Krinik-O-Virus-1.7.0.html) · Игра и все восемь композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -192,7 +192,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 - **До победы.** Уничтожьте все вражеские колонии. Команда побеждает, если у неё осталась хотя бы одна живая колония.
 - **Жатва.** Наберите больше очков, чем соперники. Команда получает по очку за каждого выращенного вируса и каждого убитого врага.
-- **Доминирование.** Направьте вирус к точке A или B. За одну точку команда получает очко в секунду, за обе — два. Захваченная точка приносит очки и после ухода роя. Когда внутри встречаются соперники, вокруг белого кольца переливается золотой и белый свет. Пока идёт бой, эта точка никому не приносит очков. Команда без точек теряет по очку каждые пять секунд.
+- **Доминирование.** Направьте вирус к точке A или B. За одну точку команда получает очко в секунду, за обе — два. Оставляйте там часть роя. Если пять секунд на точке нет ваших вирусов, точка белеет и перестаёт приносить очки. Когда внутри встречаются соперники, вокруг белого кольца переливается золотой и белый свет. Пока идёт бой, эта точка никому не приносит очков. Команда без точек теряет по очку каждые пять секунд.
 - **Захват флага.** Вирус поднимает белый флаг при касании. Пока он несёт флаг, его команда получает по очку в секунду. При гибели носителя флаг падает. Команды без флага теряют по очку каждые пять секунд.
 - **Охота.** Крупный вирус с золотым ореолом — Королева. Её колония становится Охотником. У счёта этой колонии появляется корона. Только Охотник получает по очку за каждого убитого врага. Убейте Королеву, чтобы перехватить звание. Побеждает команда с наибольшим числом очков.
 - **Расцвет.** К концу партии у вашей команды должно остаться больше вирусов, чем у соперников.
@@ -240,7 +240,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Можно отдать все занятые места ИИ и посмотреть бой. Если ваша колония погибла, можно дождаться победы союзника или выйти через паузу.
 
-У каждого ИИ семь уровней интеллекта и пять характеров. Глупышка долго раздумывает и часто упускает удачный момент. Гроссмейстер планирует до трёх ходов вперёд. Он может оставить флаг у точки роста, а вторым увлечь часть роя за бустом. Он следит за вашими флагами и запоминает, когда появлялись точки роста и бусты. Когда точка погаснет, он не знает. От характера зависит, насколько охотно ИИ рискует.
+У каждого ИИ семь уровней интеллекта и пять характеров. Глупышка долго раздумывает и часто упускает удачный момент. Гроссмейстер планирует до трёх ходов вперёд и ведёт колонию четырьмя флагами. Одна группа держит точку роста, другая идёт за бустом, окружает соперника или отвлекает погоню. Если рой прижали к стене, Гроссмейстер расплющивает рой о край поля и выскальзывает вдоль стены. Он следит за вашими флагами и запоминает, когда появлялись точки роста и бусты. Когда точка погаснет, он не знает. От характера зависит, насколько охотно ИИ рискует.
 
 ### Управление и устройства
 
@@ -258,7 +258,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Коснитесь пластинки, чтобы открыть плеер. В нём можно приостановить музыку, сменить композицию или поставить оценку. Смахните пластинку или раскрытый плеер влево. Музыка продолжит играть. Если шесть секунд не трогать плеер, он скроется сам. Во время боя и на экране результатов нажмите **M**, чтобы вернуть плеер.
 
-Главное меню открывается, когда игра загрузит и проверит его музыкальную тему. Остальные семь композиций загружаются в фоне по одной. Пластинка появится, когда зазвучит музыка. Если браузер запрещает автоматическое воспроизведение, коснитесь кнопки полного экрана.
+Игра начинает загрузку с темы меню и ждёт её до трёх секунд. Если музыка ещё не готова, можно начать партию, пока файл загружается. Если вы остались в меню, музыка зазвучит сразу после загрузки. Остальные семь композиций загружаются в фоне по одной. Пластинка появится, когда зазвучит музыка. Если браузер запрещает автоматическое воспроизведение, коснитесь кнопки полного экрана.
 
 В начале партии игра выбирает музыку из уже загруженных боевых композиций. Если ни одна ещё не готова, бой начнётся сразу, а музыка зазвучит, как только загрузится первая доступная композиция. Уберите все звёзды у шести боевых композиций, чтобы играть без боевой музыки и плеера.
 
