@@ -2,7 +2,7 @@
 > **Created:** 2026-12-28
 > **Parent:** [Reference](../researches/03_author.md)
 > **Status:** Verified locally 2026-12-28 12:29 +03:00. [Report](../testcases/reports/2026-12-28_author.md)
-> **Outbound:** Updated playable GitHub Pages link requested 2026-12-28 12:34 +03:00. Pending at handoff.
+> **Outbound:** Updated playable GitHub Pages link requested 2026-12-28 12:34 +03:00. Verified 1.1.0 (42) at 14:07 +03:00 through both [README launch buttons](../testcases/reports/2026-12-28_110.md).
 
 ## Goal and acceptance
 

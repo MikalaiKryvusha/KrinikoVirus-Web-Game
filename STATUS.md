@@ -1,6 +1,6 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-28 14:02 +03:00. Local candidate 1.1.0 (42) with six tracks. Room service version 4 deployed. The [game](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) still serves 09ad48c. No active autonomous run. The technical folder and repository slug stay unchanged.
+[AI] 2026-12-28 14:07 +03:00. [Play 1.1.0 (42)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru). GitHub Pages d8bd343 serves the web tree from 57f617e. Room service version 4 is live. Both public matches and all six tracks passed the browser checks. No autonomous run, tag or GitHub Release.
 
 ## Current build
 
@@ -16,7 +16,7 @@
 
 [OWNER] 2026-12-28 12:39 +03:00. «Включай режим строгого ревью. Суди код на качество и завершённость задуманного и доделывай игру до 1.1.0». Strict review applies to this chat. [Acceptance checklist](plans/05_boosts.md#110).
 
-1. Complete independent review, update the existing room service and GitHub Pages, then verify both README links, the displayed build and a fresh room. No GitHub Release or tag requested.
+1. Follow up on play feedback. Both README links opened the published build. After switching builds, start a fresh invitation on matching clients.
 2. Balance remains provisional in [Survival](interviews/interview_004_survival.md) and [boost scope](interviews/interview_006_boosts.md). Review pacing after the combat changes. The perk proposal was declined.
 3. Check physical phones, physical controllers, cross-engine sync and real remote latency. Browser emulation and local controllers are separate observations. Native-speaker review remains open.
 4. Repeat high population performance checks on target hardware. The baseline synthetic four-colony case reached about 30 fps in headless Chromium.

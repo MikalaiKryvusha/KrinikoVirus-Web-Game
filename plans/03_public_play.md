@@ -21,5 +21,5 @@
 
 ## 1.1.0 presentation
 
-- [ ] Follow the [layer study](../researches/06_menu_layers.md). Move menu artwork at different depths while keeping controls still. Stop movement in reduced motion, other screens and match play.
-- [ ] Check the two README button outlines for equal insets and centred ink at 520, 460 and 328 pixels. Source is the owner's GitHub screenshot of 2026-12-28 13:27 +03:00.
+- [x] Follow the [layer study](../researches/06_menu_layers.md). Move menu artwork at different depths while keeping controls still. Stop movement in reduced motion, other screens and match play.
+- [x] Check the two README button outlines for equal insets and centred ink at 520, 460 and 328 pixels. Source is the owner's GitHub screenshot of 2026-12-28 13:27 +03:00.

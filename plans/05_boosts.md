@@ -3,7 +3,7 @@
 > **Created:** 2026-12-28
 > **Parent:** [Map boosts](../ideas/02_map_boosts.md) and the request to switch them on or off
 > **Status:** Verified locally 2026-12-28 11:21 +03:00. [Run report](../testcases/reports/2026-12-28_boosts.md)
-> **Outbound:** Website verification pending in [the 1.1.0 report](../testcases/reports/2026-12-28_110.md).
+> **Outbound:** Published and verified on GitHub Pages with room service version 4. [Report](../testcases/reports/2026-12-28_110.md).
 
 ## Goal and acceptance
 
@@ -74,12 +74,12 @@ See [references](../researches/02_boost_guide.md) and [verification](../testcase
 
 - [x] One bottom-left ring per colony and kind. Preserve the remaining ticks on extension, freeze on pause, clear on expiry, elimination and rematch. Check overlap of independent effects, separate owners and an actual repeat via flag input.
 
-- [ ] Rebuild and independently review the inherited combat, menu, version and language changes. Reproduce findings and repeat review after fixes.
+- [x] Rebuild and independently review the inherited combat, menu, version and language changes. Reproduce findings and repeat review after fixes.
 - [x] Strengthen contact under Berserk. Check several opponents in one tick, a second activation, hunger, expiry and ordinary combat with boosts off.
 - [x] BioBomb kills part of the nearby enemy force and pushes survivors away. Check the boundary, score, dead units, allies and the collecting colony, including collisions during knockback.
 - [x] Check the seventh boost on both sides of the growth radius, during and after 1200 steps, with allies and at capacity.
 - [x] Check Budding inside and outside sites. Count a division as one birth, exclude dead parents and prevent exceeding the cap.
 - [x] Exercise nine animated icons in the KUIPS guide, game and timer. Check both HTML exports, fifteen languages, keyboard, touch, RTL and reduced motion.
-- [ ] Verify replay, versions, disabled boosts, failed invitations and retry. Review the delivery diff, publish the compatible room service and web tree, then read the live author card, both links and host/guest state.
+- [x] Verify replay, versions, disabled boosts, failed invitations and retry. Review the delivery diff, publish the compatible room service and web tree, then read the live author card, both links and host/guest state.
 
-INTENT: the inherited pool has four pickups. The two additional requests cover stronger attacks and a selective blast. [AI] Trial balance follows the prior chat proposal, with six seconds and one extra contact per virus, and a third of nearby enemies for the blast.
+INTENT: the inherited pool had four pickups. The published pool has nine. [AI] Berserk saves each virus once per continuous activation. BioBomb rounds one third of the nearby unshielded enemies to the nearest whole number. Longer timed boosts follow the 12:57 decision above.

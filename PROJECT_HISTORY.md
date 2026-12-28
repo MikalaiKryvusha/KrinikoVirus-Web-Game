@@ -81,3 +81,7 @@ The session started 27 December in KUMM and worked on the separate game project.
 ### 2026-12-28 12:36 +03:00 · Local handover
 
 The previous session handed over 1.0.0 (21) as uncommitted changes with 52 passing checks. Its public baseline was 09ad48c. The new session reconstructed the 42 owner messages including queued requests 474 and 485. The target changed to 1.1.0. The earlier smoke and guest checks remain in [report 06](reports/06_confirmation.md). The [candidate report](testcases/reports/2026-12-28_110.md) tracks the new checks.
+
+### 2026-12-28 14:07 +03:00 · Public build 1.1.0 (42)
+
+The [game](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/) now includes active fronts, Harvest, nine boosts, seven illustrated lessons, 15 languages, the Author card, a layered menu and six supplied tracks. The 12 review rounds covered combat, UI, translations, network retries, music and both README sections. Service version 4 precedes Pages d8bd343. See [production verification](testcases/reports/2026-12-28_110.md).
