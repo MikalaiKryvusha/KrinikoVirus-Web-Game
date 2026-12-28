@@ -1018,9 +1018,16 @@ function gamepad(dt){
         const row=[$('vinyl'),...$('cardStars').children,$('skip')]
         const n=(Math.max(0,row.indexOf(document.activeElement))+Number(!!hit(15))-Number(!!hit(14))+row.length)%row.length
         if(hit(0))row[n].click()
-        focus([$('vinyl'),...$('cardStars').children,$('skip')][n])
-        music.arm();continue
+        // Clearing the last eligible track removes the stars synchronously.
+        if($('player').dataset.size==='large'){
+          focus([$('vinyl'),...$('cardStars').children,$('skip')][n])
+          music.arm()
+        }else if(state!=='play')focus($('action').hidden?$('back'):$('action'))
+        continue
       }
+      // Held buttons do not produce another hit. Keep focus in the player
+      // until it closes, even on frames without a new navigation command.
+      if(state!=='play' && $('player').dataset.size==='large')continue
     }
     if(state==='play'){
       const user=hasControl(preferred)

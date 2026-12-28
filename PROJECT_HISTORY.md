@@ -4,7 +4,7 @@
 
 [OWNER] 17:52 +03:00. «1.4.0 с локальными правками релизим». <!-- attribution-ok: current chat, 2026-12-28 17:52 +03:00 -->
 
-[AI] [Release notes](releases/1.4.0.md). The neutral release title is Krinik-O-Virus 1.4. No codename was requested. Build 77 includes the results player and matching corner controls from 42397ef. The [balance study](testcases/reports/2026-12-28_130_balance.md) added tests and observations only.
+[AI] [Release notes](releases/1.4.0.md). The neutral release title is Krinik-O-Virus 1.4. No codename was requested. Build 77 includes the results player and matching corner controls from 42397ef. [Build 78](testcases/reports/2026-12-28_140.md) restores gamepad focus after clearing the results track rating. The [balance study](testcases/reports/2026-12-28_130_balance.md) added tests and observations only.
 
 ### 2026-12-28 · 1.3.0
 

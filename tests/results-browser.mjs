@@ -8,6 +8,30 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../
 const server=await serve()
 const browser=await chromium.launch()
 const errors=[]
+// Rate the sole results track back to zero. A held button spans two
+// frames so the scoreboard must not take focus between presses.
+async function clearRating(page,frames){
+  await page.evaluate(()=>{
+    const pad={index:0,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
+    Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]})
+    window.pressButton=async(index,n)=>{
+      for(const pressed of [true,false]){
+        pad.buttons[index].pressed=pressed
+        for(let i=0;i<n;i++)await new Promise(requestAnimationFrame)
+      }
+    }
+  })
+  const press=i=>page.evaluate(([index,n])=>window.pressButton(index,n),[i,frames])
+  await page.waitForSelector('#player.playing')
+  for(const i of [3,15,15,15])await press(i)
+  assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('#cardStars button:nth-child(3)')),true)
+  await press(0)
+  assert.deepEqual(errors,[])
+  assert.equal(await page.locator('#cardStars button').count(),0)
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'action')
+  await press(0)
+  await page.waitForSelector('#stage[data-state=brief]')
+}
 async function finish(outcome,width,height){
   const page=await browser.newPage({viewport:{width,height},hasTouch:true,locale:'ru-RU'})
   page.setDefaultTimeout(7500)
@@ -66,7 +90,10 @@ async function finish(outcome,width,height){
   await page.waitForSelector('#player:not(.playing)')
   await page.tap('#vinyl')
   await page.waitForSelector('#player.playing')
-  await page.tap('#action')
+  if(outcome==='win'||outcome==='lose'){
+    await page.waitForSelector('#player[data-size=small]')
+    await clearRating(page,outcome==='win'?1:2)
+  }else await page.tap('#action')
   await page.waitForSelector('#stage[data-state=brief]')
   assert.equal(await page.isVisible('#player'),false)
   await page.close()
