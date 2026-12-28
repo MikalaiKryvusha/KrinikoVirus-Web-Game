@@ -1,12 +1,12 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-28 16:32 +03:00. Release candidate 1.2.0 (71). [Run report](testcases/reports/2026-12-28_120.md) · [AI matrix and play log](testcases/reports/2026-12-28_120_play.md) · [Balance discussion](testcases/reports/2026-12-28_120_duels.md) · [KUIPS](design/flow-map.html).
+[AI] 2026-12-28 16:46 +03:00. [Play 1.2.0 (71)](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Public release](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.2.0) · [Production verification](testcases/reports/2026-12-28_120_public.md) · [Local trials](testcases/reports/2026-12-28_120.md) · [AI matrix and play log](testcases/reports/2026-12-28_120_play.md) · [Balance discussion](testcases/reports/2026-12-28_120_duels.md) · [KUIPS](design/flow-map.html).
 
-[OWNER] 2026-12-28 16:21 +03:00 · «Комит, пуш». «Все делаем по релизу 1.2.0 на публику». [AI] Target v1.2.0, game build 71. [Release notes](releases/1.2.0.md). Previous deployment was Pages d8bd343 and room service version 4. Preserve the existing D1 schema, host address and public access.
+[OWNER] 2026-12-28 16:21 +03:00 · «Комит, пуш». «Все делаем по релизу 1.2.0 на публику». 16:40 · «Да, делаем релиз». [AI] [Release notes](releases/1.2.0.md). Tag v1.2.0 is d789183, Pages is 62f0943 and room service version 5 is live. Both public downloads launched successfully.
 
 [AI] 2026-12-28 16:32 +03:00. [README review and Topics proposal](testcases/reports/2026-12-28_readme.md). The approved task levels and Game Design Integrity live in AGENT_GUIDE.md. The entry recitation happens once per session. After the permission change, an exclusive write probe at .git/index.lock and git add --dry-run succeeded. The probe removed its own lock on close and the index remained byte-identical. Both remote branches were reachable.
 
-## Local game
+## Current game
 
 - [Build and controls](tools/README.md) · [Goal](GOAL.md) · [File map](PROJECT_STRUCTURE_EXTERNAL_MAP.md) · [Rules](HOUSE_RULES.md).
 - Timed modes allow 1–10 minutes, default 5. The host chooses. Room state, replay, CLI, MCP and JS share the limit. Last standing has no deadline.
@@ -23,7 +23,7 @@
 [OWNER] 2026-12-28 15:24 +03:00 · «Погоняй плейтесты, поищи имбаланс». «Обсудим».
 
 1. Discuss the Hunt kill tie, early growth advantage and Immunity in concentrated clashes. No balance change on those findings without a decision. Keep [Survival](interviews/interview_004_survival.md) and [boost scope](interviews/interview_006_boosts.md) provisional.
-2. [Epic #1](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/1) and the [milestone](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) are still open. The owner's later instruction expands the AI matrix to 35 combinations. Record external results only when authorized.
-3. Keep physical phones, physical controllers, cross-engine sync, native-speaker review and remote latency separate from the local browser results. On an authorized deployment update the relay before Pages, verify both README links and fresh invitations and record the actual public build.
+2. The [epic](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/1) and [milestone](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/milestone/1) refer to the 1.2.0 scope. The owner's later instruction expanded the AI matrix to 35 combinations. See [the copy review](homeworks/01_release_120_copy.md).
+3. Keep physical phones, physical controllers, cross-engine sync, native-speaker review and remote latency separate from the recorded browser observations. Check fresh invitations and both launch buttons after each update.
 
 KNOWLEDGE: Browser checks use Chromium in separate local profiles. The private music room reads dist/room.html. Use the generated dist/Krinik-O-Virus.html for the offline game.

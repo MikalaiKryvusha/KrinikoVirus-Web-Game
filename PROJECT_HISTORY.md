@@ -1,5 +1,11 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-28 16:46 +03:00 · Public release 1.2.0 (71)
+
+[OWNER] 16:21 and 16:40 +03:00 · «Все делаем по релизу 1.2.0 на публику». «Да, делаем релиз».
+
+[AI] Public service version 5, Pages 62f0943, [v1.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.2.0) at d789183. [Production tests and downloads](testcases/reports/2026-12-28_120_public.md). Two story posters, [Russian](design/social/krinik-o-virus-ru.jpg) and [English](design/social/krinik-o-virus-en.jpg), accompany the release. The owner requested a private download page, matching Instagram captions and 30-second videos with the supplied title theme. Access stays separate from the public game.
+
 ### 2026-12-28 16:12 +03:00 · Documentation and workflow
 
 [AI] [Bilingual README review](testcases/reports/2026-12-28_readme.md). Updated both introductions, tags, feature grids, localized game galleries, gameplay recording and launch checks. Consolidated the entry instructions and applied the owner's approved cadence and proportional verification. Game build unchanged at 1.2.0 (71).
