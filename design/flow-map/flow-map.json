@@ -440,6 +440,65 @@
    "file": "design/flow-map/screens/boostGuide.webp",
    "x": 1890,
    "y": 6960
+  },
+  {
+   "id": "domination",
+   "name": "Доминирование · A и B",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#domination"
+    },
+    {
+     "click": "#begin"
+    },
+    {
+     "click": "#action"
+    }
+   ],
+   "file": "design/flow-map/screens/domination.webp",
+   "x": 380,
+   "y": 8218
+  },
+  {
+   "id": "ctf",
+   "name": "Захват флага · белый флаг",
+   "address": "/",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "click": "#play"
+    },
+    {
+     "click": "#ctf"
+    },
+    {
+     "click": "#begin"
+    },
+    {
+     "click": "#action"
+    }
+   ],
+   "file": "design/flow-map/screens/ctf.webp",
+   "x": 1890,
+   "y": 8218
+  },
+  {
+   "id": "queen",
+   "name": "Королева · эскиз",
+   "address": "/queen.html",
+   "width": 960,
+   "height": 540,
+   "note": "Проверка видимости в плотном рое. Правила Охоты обсуждаются.",
+   "file": "design/flow-map/screens/queen.webp",
+   "x": 3400,
+   "y": 8218
   }
  ],
  "links": [
@@ -487,6 +546,16 @@
    "from": "modesPage",
    "to": "setup",
    "label": "Выбор"
+  },
+  {
+   "from": "modesPage",
+   "to": "domination",
+   "label": "Доминирование"
+  },
+  {
+   "from": "modesPage",
+   "to": "ctf",
+   "label": "Захват флага"
   }
  ],
  "layout": [
@@ -605,6 +674,26 @@
     ],
     [
      "arabic",
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "Цели на поле",
+   "places": [
+    [
+     "domination",
+     0,
+     0
+    ],
+    [
+     "ctf",
+     1,
+     0
+    ],
+    [
+     "queen",
      2,
      0
     ]
@@ -777,10 +866,15 @@
    "name": "Правила и бусты",
    "y": 6960,
    "height": 878
+  },
+  {
+   "name": "Цели на поле",
+   "y": 8218,
+   "height": 1028
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 8338
+  "height": 9746
  }
 }
