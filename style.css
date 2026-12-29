@@ -408,13 +408,13 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 /* Fit the table and both actions on short screens, centred on both axes. */
 @container (max-height:440px) {
   #player[data-results][data-size=large] {--zoom:.8}
-  #overlay:has(#stats:not([hidden])) .panel {padding-block:6px}
-  #overlay:has(#stats:not([hidden])) h2 {margin-bottom:4px;font-size:21px}
+  #stage[data-state=pause] #overlay .panel {padding-block:6px}
+  #stage[data-state=pause] #overlay h2 {margin-bottom:4px;font-size:21px}
   #stats:not([hidden]) ~ #back {margin:0 auto}
 }
 @container (max-height:365px) {
-  #overlay:has(#stats:not([hidden])) .panel {display:grid;grid-template-columns:1fr auto;column-gap:8px}
-  #overlay:has(#stats:not([hidden])) :is(#heading,#stats,#action[hidden] ~ #back) {grid-column:1/-1}
+  #stage[data-state=pause] #overlay .panel {display:grid;grid-template-columns:1fr auto;column-gap:8px}
+  #stage[data-state=pause] #overlay :is(#heading,#stats,#action[hidden] ~ #back) {grid-column:1/-1}
 }
 
 #hud .count { display:grid; grid-template-columns:auto auto; grid-template-rows:auto auto; column-gap:5px; row-gap:1px }
@@ -800,7 +800,7 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 }
 
 /* Results and pause. One block per team, the deciding value on the right. */
-#overlay:has(#stats:not([hidden])) .panel {width:min(620px,90cqw)}
+#stage[data-state=pause] #overlay .panel {width:min(620px,90cqw)}
 #stats {display:grid;gap:4px;margin-bottom:16px;font-size:15px;font-variant-numeric:tabular-nums}
 .statHead,.statTeam {
   display:grid;align-items:center;column-gap:8px;padding:0 14px 0 8px;
@@ -844,4 +844,120 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 }
 @container (max-height:365px) {
   .statTeam {min-height:24px}
+}
+
+/* Final results, KUIPS B. Keep the table in the shared pause dialog.
+   The player floats independently of the centred overlay. [TESTED: 2026-12-29 · testcases/reports/2026-12-29_220.md] */
+#overlay.finished {padding:8px;grid-template-columns:100%;grid-template-rows:100%}
+#overlay.finished .panel[data-tab] {
+  --space:16px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto minmax(0,1fr) auto;gap:0 10px;padding:24px 28px;
+  width:min(700px,94cqw);max-height:100%;font-variant-numeric:tabular-nums;
+  background:linear-gradient(125deg,#0e2b40eb,#071927fa 73%);border-color:#85c9e64c;
+}
+#overlay.finished .panel[data-tab=graphs] {width:min(860px,96cqw);height:min(550px,100%)}
+#overlay.finished :is(#heading,#resultNav,#stats,#analysis,#action[hidden] ~ #back) {grid-column:1/-1}
+#overlay.finished #heading {font-size:30px;margin:0 36px;line-height:1.12}
+#resultNav {margin:4px 0 var(--space)}
+.matchCaption {color:var(--soft);font-size:15px;margin-bottom:var(--space);font-weight:600}
+#resultInfo {position:absolute;inset-inline-end:22px;top:24px;width:40px;padding:0;min-height:40px;color:var(--mint);border-radius:50%}
+#resultInfo svg {width:24px;height:24px}
+#resultNav [role=tablist],.metrics,#legend {display:flex;align-items:center;gap:5px}
+#resultNav [role=tablist] {background:#031525b5;padding:4px;border-radius:14px}
+#resultNav [role=tab] {flex:1}
+#resultNav [role=tab],#analysis button {min-width:0;min-height:39px;font-size:15px;color:var(--soft);padding:4px 10px;border-radius:11px;gap:7px}
+#resultNav [aria-selected=true],#analysis .metrics [aria-pressed=true] {color:var(--mint);background:#74ffe31c;border-color:#65ffdc55}
+#overlay.finished :is(#action,#back) {margin:var(--space) 0 0;min-height:50px;min-width:0}
+#overlay.finished #stats {margin:0;gap:5px;overflow:auto;align-content:start;font-size:16px;font-weight:650}
+.finished .statTeam {padding-block:5px;background:#162f433d;border:1px solid var(--edge);border-radius:15px;color:var(--text)}
+.finished .statTeam.winner {border-color:#f6cb6840}
+.finished .statTeam.winner::before {inset:0;border-radius:inherit;mask:none;background:linear-gradient(95deg,#efae3428,#ffce4d0d,#f9c4471c)}
+.finished .statHead {border-inline:1px solid transparent;font-size:14px}
+.finished .statTeam .statResult {font-size:24px}
+.finished .statTeam .statName {overflow:visible}
+.finished .statTeam .statName button {color:inherit;min-height:37px;width:100%;padding:0 2px;gap:4px;justify-content:start;line-height:1}
+.finished .statName button svg {width:13px;height:13px}
+.finished button:focus-visible,.finished button.pad,#plot:is(:focus-visible,.pad) {outline:2px solid var(--gold);outline-offset:-2px}
+#analysis {min-width:0;min-height:0}
+[data-tab=graphs] #analysis {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(78px,1fr) auto;gap:10px;overflow:auto}
+#analysis .metrics button {font-size:14px;min-height:36px}
+#analysis [data-group] {margin-inline-start:auto;background:#12334a;color:var(--text)}
+#plot {position:relative;cursor:crosshair;touch-action:none}
+#plot svg {width:100%;height:100%;position:absolute;inset:0;fill:var(--soft);font-size:11px;pointer-events:none}
+#plot output {position:absolute;top:0;transform:translateX(-50%);padding:1px 5px;border-radius:6px;background:#26465f;font-size:13px;font-weight:700;pointer-events:none}
+#legend button {flex:1;background:#07192a;border-color:var(--edge);white-space:nowrap}
+/* Keep four long team names and hundredths of a second inside the plot. */
+@container(max-width:900px) {
+  #legend:has(button:nth-child(4)) button {display:grid;grid-template-columns:auto auto;justify-content:center;row-gap:0;line-height:1.2}
+  #legend:has(button:nth-child(4)) strong {grid-column:1/-1}
+}
+#legend strong {color:var(--text);font-size:1.08em}
+#legend span {width:9px;height:9px;flex:none;border-radius:50%;background:var(--unit)}
+#legend .dash {border-radius:2px;transform:rotate(45deg)}
+#legend [aria-pressed=false] {opacity:.55;text-decoration:line-through}
+[data-tab=events] #analysis {display:grid;gap:4px;overflow:auto;max-height:min(37cqh,310px)}
+#analysis [data-event] {justify-content:start;background:#0e293e;color:var(--text);gap:12px;text-align:start}
+#analysis [data-event] bdi {color:var(--soft);min-width:7ch}
+#analysis [data-event]>svg {margin-inline-start:auto;width:17px;color:var(--mint)}
+#analysis .sideNumber {width:22px;height:22px;border-radius:50%;background:var(--unit);flex:none}
+#analysis .sideNumber path {fill:none;stroke:#030d1a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+[dir=rtl] :is([data-person],[data-event])>svg {transform:scaleX(-1)}
+#colonyVeil {position:absolute;inset:0;display:grid;place-items:center;background:#010912b8;backdrop-filter:blur(6px)}
+#colonyVeil section {width:min(440px,93cqw);max-height:95cqh;overflow:auto;padding:20px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;background:#0a2336;border:1px solid #85c9e64c;border-radius:24px;text-align:start}
+#colonyVeil h2 {margin:0;font-size:23px}
+#closeColony {width:38px;min-height:38px;border-radius:50%;padding:0;background:#132f43;color:var(--soft)}
+#colonyVeil dl {grid-column:1/-1;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#colonyVeil dl div {padding:12px;background:#132f45;border-radius:13px;color:var(--soft)}
+#colonyVeil dd {margin:0;font-size:22px;color:var(--text);font-weight:750}
+#colonyVeil small {font-size:14px}
+#colonyVeil .primary {grid-column:1/-1;font-size:17px;min-height:46px}
+#resultTip {position:absolute;top:60px;inset-inline-end:16px;width:min(380px,80cqw);max-height:min(61cqh,300px);overflow:auto;border:1px solid var(--edge);background:#103149;padding:12px 16px;border-radius:16px;font-size:15px;line-height:1.4;text-align:start;box-shadow:0 12px 56px #000b}
+#resultTip p {margin:0}
+#resultTip p+p {margin-top:8px}
+@container(max-height:605px) {
+  #overlay.finished .panel[data-tab] {--space:8px;padding:12px 18px;border-radius:22px;width:min(636px,94cqw)}
+  #overlay.finished .panel[data-tab=graphs] {width:min(734px,96cqw);height:min(100%,465px)}
+  #overlay.finished #heading {font-size:23px}
+  #resultNav {margin-top:1px}
+  #resultNav [role=tablist] {padding:2px}
+  #resultInfo {inset-inline-end:14px;top:12px}
+  .matchCaption {font-size:13px}
+  #overlay.finished #stats {gap:3px;font-size:15px}
+  .finished .statHead {font-size:12px}
+  .finished .statTeam {padding-block:3px;min-height:30px}
+  .finished .statTeam .statResult {font-size:22px}
+  .finished .statTeam .statName button {min-height:30px;font-size:15px}
+  #overlay.finished :is(#action,#back),#colonyVeil .primary {min-height:41px;font-size:16px;border-radius:12px}
+  #resultNav [role=tab],#analysis button,#analysis .metrics button {min-height:31px;font-size:13px;padding:3px 8px}
+  #resultNav [role=tab] svg {width:19px;height:19px}
+  [data-tab=graphs] #analysis {gap:4px}
+  [data-tab=events] #analysis {max-height:calc(100cqh - 193px)}
+  #analysis [data-event] {min-height:36px;font-size:14px}
+  #colonyVeil section {padding:12px 16px;gap:7px}
+  #colonyVeil h2 {font-size:19px}
+  #colonyVeil dl div {padding:6px 10px;font-size:13px}
+  #colonyVeil dd {font-size:18px}
+  #resultTip {font-size:14px;top:48px}
+}
+@container(max-height:369px) {
+  #overlay.finished {padding:4px}
+  #overlay.finished .panel[data-tab] {--space:5px;padding:7px 12px}
+  #overlay.finished #heading {font-size:19px}
+  .matchCaption,.finished .statHead {font-size:11px}
+  #resultInfo {top:5px;inset-inline-end:30px}
+  #overlay.finished #stats {gap:2px;font-size:13px}
+  .finished .statTeam {padding-block:1px;min-height:25px}
+  .finished .statTeam .statName button {min-height:25px;font-size:13px}
+  .finished .statTeam .statResult {font-size:18px}
+  #overlay.finished :is(#action,#back) {min-height:35px;font-size:14px}
+  #resultNav [role=tab],#analysis .metrics button,#legend button {min-height:28px;font-size:12px;padding:2px 6px;gap:4px}
+  [data-tab=events] #analysis {max-height:calc(100cqh - 152px)}
+  #colonyVeil dl div {padding-block:4px}
+  #colonyVeil section {gap:5px;padding:9px 14px}
+}
+@container(max-width:680px) {
+  #analysis .metrics button,#legend button {padding-inline:3px;font-size:12px}
+  #legend button {gap:4px}
+  .finished .statTeam .statName button {font-size:13px}
+  #resultNav [role=tab] {padding-inline:3px}
 }

@@ -212,6 +212,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(s.rewind){
       const c=s.config
       Object.assign(m,createMatch(c.w,c.h,c.seed,c.mode,true,3,3,s.entries,c.boosts??false,c.minutes))
+      m.history?.reset(m)
       s.index=0;s.rewind=false
     }
     // Interpolate the confirmed clock up to a bounded horizon between polls.

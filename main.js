@@ -1,6 +1,8 @@
 import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
-import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, SMALL_LIMIT, clamp, randomSource } from './match.js'
+import { modeSeconds, metric, palette, createMatch, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, SMALL_LIMIT, clamp, randomSource } from './match.js'
+import { MatchHistory, standings } from './history.js'
+import { openResults } from './results.js'
 import { createMusic } from './music.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate } from './paint.js'
@@ -562,6 +564,7 @@ function menuHistory(next){
 }
 function backAction(){
   if(music.dismissHelp())return
+  if(report?.back())return
   if(!$('roomPanel').hidden)return $('roomBack').click()
   if(state==='setup')return $('cancel').click()
   if(state==='library')return $('closeMusic').click()
@@ -578,6 +581,9 @@ window.addEventListener('popstate',event=>{
   if(!Object.hasOwn(menuDepth,target))return
   if(location.hash && !m){openInvitation();return}
   if(m){
+    // Keep the entry that owns the results when Back closes a nested view.
+    // This restores setup for local play and guestPlay for a shared link.
+    if(report?.back()){menuHistory('play');return}
     if((target==='setup'||target==='guestPlay') && state==='pause')pause()
     else if(state==='play')pause()
     else if(state==='brief' && !$('back').hidden)$('back').click()
@@ -621,7 +627,7 @@ window.addEventListener('popstate',event=>{
 let edgeTouch
 window.addEventListener('touchstart',event=>{
   edgeTouch=null
-  if(event.touches.length!==1 || state==='play' || event.target.closest('input,select,.scrollPane,button,a,#player'))return
+  if(event.touches.length!==1 || state==='play' || event.target.closest('input,select,.scrollPane,button,a,#player,[role=slider]'))return
   const {clientX,clientY}=event.touches[0]
   const x=portrait.matches?clientY:clientX
   const rtl=document.documentElement.dir==='rtl'
@@ -650,7 +656,10 @@ window.addEventListener('touchend',event=>{
   else backAction()
 },{passive:true})
 
+let report
 function show(next) {
+  report?.destroy()
+  report=null
   menuHistory(next)
   cancelGesture()
   if(next==='setup')lobby.sync(padList(),preferred)
@@ -694,7 +703,10 @@ function show(next) {
       if(net.guest())$('controlRule').textContent+=(seconds?' · ':'')+t.boosts+(m.boosts?' ✓':' ×')
       $('readyState').textContent=''
       $('action').textContent=t.confirm
-    }else if(!help&&!author)scoreboard()
+    }else if(!help&&!author){
+      scoreboard()
+      if(state!=='pause')report=openResults(m,t,t[modeText[m.mode]],personName,teamNumber,portrait)
+    }
     const first=author?$('closeAuthor'):$('action').hidden?$('back'):$('action')
     if(padUse)focus(first)
     else first.focus({preventScroll:true})
@@ -734,7 +746,7 @@ function scoreboard(){
   const stats=$('stats')
   const teams=new Map()
   for(const p of m.players)teams.set(p.team,[...teams.get(p.team)??[],p])
-  const totals=teamScores(m),alive=team=>teams.get(team).reduce((n,p)=>n+p.count,0)
+  const totals=standings(m)
   const allied=[...teams.values()].some(list=>list.length>1)
   // Survival of the colony or its size decides two of the modes.
   const byCount=m.mode==='last'||m.mode==='growth'
@@ -750,7 +762,7 @@ function scoreboard(){
     // Allies share one score in the objective modes. Elsewhere show each part.
     ...(allied&&!byCount&&!m.objective?[[m.mode==='survival'?t.bestRun:t.points,p=>show(metric(m,p))]]:[])
   ]
-  const result=team=>byCount?alive(team):totals.get(team)
+  const result=team=>totals.get(team)
   const order=[...teams.keys()]
   if(m.winner!==null)order.sort((a,b)=>(b===m.winner)-(a===m.winner)||result(b)-result(a)||a-b)
   const cell=(text,className='')=>{
@@ -791,6 +803,7 @@ function scoreboard(){
       const line=document.createElement('div')
       line.setAttribute('role','row')
       const name=cell(personName(p),'statName'+(p.count?'':' fallen'))
+      name.dataset.colony=p.id
       name.style.setProperty('--unit',palette[p.color-1])
       line.append(...i?[]:[crown,badge],name,...columns.map(([,value])=>cell(value(p))),...i?[]:[total])
       return line
@@ -899,6 +912,7 @@ function beginMatch(roster,seed,w,h,rule,withBoosts,minutes){
   const draw=randomSource(Math.imul(seed,0x45d9f3b))()
   battleImage=battleArt[Math.floor(draw*battleArt.length)]
   m=createMatch(w,h,seed,rule,true,3,3,roster,withBoosts,minutes)
+  m.history=new MatchHistory(m)
   cursors=new Map()
   for(const p of m.players)if(p.control?.startsWith('pad')){
     cursors.set(p.id,{x:w/2,y:h/2,color:p.color})
@@ -1272,7 +1286,8 @@ window.addEventListener('keydown',e=>{
   if(e.key!=='Tab')return
   const panel=!$('roomPanel').hidden?$('roomPanel'):!$('overlay').hidden?$('overlay'):null
   if(!panel)return
-  const items=Array.from(panel.querySelectorAll('button,input,select,a[href]')).filter(el=>el.offsetWidth&&!el.disabled)
+  const items=Array.from(panel.querySelectorAll('button,input,select,a[href],[role=slider]'))
+    .filter(el=>el.offsetWidth&&!el.disabled&&el.tabIndex>=0&&!el.closest('[inert]'))
   if(!items.length)return
   const i=items.indexOf(document.activeElement)
   if(i<0 || (e.shiftKey?i===0:i===items.length-1)){
@@ -1370,11 +1385,13 @@ function gamepad(dt){
     }
     const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','uploadLink','closeMusic'],
       help:['action','helpBasics','helpModes','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
-    const items=(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
+    const items=report?[...$('overlay').querySelectorAll('button,[role=slider]')].filter(el=>el.offsetWidth&&!el.closest('[inert]')&&!el.disabled)
+      :(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
     if(!items.length)continue // Waiting for the room to acknowledge START.
     const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]
     const direction=Number(!!hit(15))-Number(!!hit(14))
-    if(direction && el.type==='range'){
+    if(direction && el.id==='plot')report.move(direction)
+    else if(direction && el.type==='range'){
       el.value=Number(el.value)+direction
       el.oninput()
     }else if(el.tagName==='SELECT' && (direction||hit(0))){
