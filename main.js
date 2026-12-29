@@ -6,6 +6,7 @@ import { openResults } from './results.js'
 import { createMusic } from './music.js'
 import { portrait, dismissHint } from './controls.js'
 import { prepareBlasts, blastShake, paintBlasts } from './blast.js'
+import { isInstant } from './boostrules.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate, teamDigits } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
@@ -1022,7 +1023,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden && state==='play')pause()
 })
 
-// The list survives pause and replay. Each badge is keyed by colony
+// The list shows what a colony carries. It survives pause and replay. Each badge is keyed by colony
 // and kind, with one simulation-clock ring even after a repeat pickup.
 function showBoosts(){
   const list=$('boostList')
@@ -1036,6 +1037,7 @@ function showBoosts(){
     if(!player.count)continue
     for(const effect of Object.values(effects[player.id])){
       const {kind,owner,until,from}=effect
+      if(isInstant(kind))continue
       const id='effect-'+owner+'-'+kind
       let badge=$(id)
       if(!badge){
