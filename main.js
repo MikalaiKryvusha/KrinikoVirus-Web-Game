@@ -5,9 +5,9 @@ import { MatchHistory, standings } from './history.js'
 import { openResults } from './results.js'
 import { createMusic } from './music.js'
 import { strings, language, languageNames } from './text.js'
-import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate } from './paint.js'
+import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate, teamDigits } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
-import { OBJECTIVE_TARGET, TICKS_PER_SECOND, DECAY_SECONDS } from './objectives.js'
+import { OBJECTIVE_TARGET, scoreTargets, isRace, modeInfo, TICKS_PER_SECOND, DECAY_SECONDS } from './objectives.js'
 import { gameBuild } from './version.js'
 import { FrameRate, frameRates } from './frames.js'
 
@@ -60,7 +60,17 @@ if(requestedLanguage && location.protocol!=='file:'){
   history.replaceState(null,'',entryURL)
 }
 const modes=Object.keys(modeSeconds)
-const matchMinutes={}
+const matchMinutes={},matchTargets={}
+for(const id of modes.filter(isRace)){
+  const saved=Number(read('target.'+id))
+  matchTargets[id]=scoreTargets.includes(saved)?saved:OBJECTIVE_TARGET
+}
+for(const n of scoreTargets)$('target').add(new Option('★ '+n,String(n)))
+$('target').onchange=()=>{
+  matchTargets[mode]=Number($('target').value)
+  save('target.'+mode,$('target').value)
+  $(mode).querySelector('small').textContent='★'+matchTargets[mode]
+}
 for(const id of modes)if(modeSeconds[id]){
   const saved=Number(read('minutes.'+id))
   matchMinutes[id]=Number.isInteger(saved)&&saved>=1&&saved<=MAX_MINUTES?saved:DEFAULT_MINUTES
@@ -112,7 +122,7 @@ function openLesson(topic,isMode){
   else selectedTopic=topic
   for(const el of topics)el.setAttribute('aria-pressed',String(el.dataset.t===(isMode?modeText[topic]:topic)))
   const lesson=$('lesson')
-  lesson.lastElementChild.textContent=isMode?[t[topic+'Info'],t[topic+'Tip']].filter(Boolean).join(' '):t[lessons[topic]]
+  lesson.lastElementChild.textContent=isMode?[modeInfo(t,topic,matchTargets[topic]),t[topic+'Tip']].filter(Boolean).join(' '):t[lessons[topic]]
   lesson.scrollTop=0
   illustrate(lesson.firstElementChild,isMode?'mode-'+topic:topic)
 }
@@ -464,10 +474,13 @@ function labels() {
   for(const id of modes){
     $(id).querySelector('strong').textContent=t[modeText[id]]
     $(id).querySelector('span').textContent=t[id+'Hint']
-    $(id).querySelector('small').textContent=matchMinutes[id]?matchMinutes[id]+':00':id==='last'?'∞':'★'+OBJECTIVE_TARGET
+    $(id).querySelector('small').textContent=matchMinutes[id]?matchMinutes[id]+':00':id==='last'?'∞':'★'+matchTargets[id]
   }
   $('ruleName').textContent=t[modeText[mode]]
   $('modeSymbol').innerHTML=icon(mode)
+  $('target').hidden=!isRace(mode)
+  if(isRace(mode))$('target').value=String(matchTargets[mode])
+  $('target').title=t.points
   $('minutes').hidden=!modeSeconds[mode]
   $('minutes').title=t.limitTime
   if(modeSeconds[mode])$('minutes').value=String(matchMinutes[mode])
@@ -503,7 +516,7 @@ function placePicker(el){
   const margin=8,gap=4
   const above=top>height-bottom
   const y=above?top-gap:bottom+gap
-  const minWidth=el.classList.contains('teamCell')?54:el.id==='minutes'?98:160
+  const minWidth=el.classList.contains('teamCell')?54:el.id==='minutes'||el.id==='target'?98:160
   const size=Math.min(width-2*margin,Math.max(minWidth,right-left))
   const x=clamp((left+right-size)/2,margin,width-size-margin)
   const space=(above?y:height-y)-margin
@@ -582,6 +595,7 @@ function menuHistory(next){
   else history.replaceState({kvMenu:next},'')
 }
 function backAction(){
+  if(startingRoom)return
   if(music.dismissHelp())return
   if(report?.back())return
   if(!$('roomPanel').hidden)return $('roomBack').click()
@@ -598,6 +612,7 @@ function backAction(){
 window.addEventListener('popstate',event=>{
   const target=event.state?.kvMenu
   if(!Object.hasOwn(menuDepth,target))return
+  if(startingRoom){history.pushState({kvMenu:'setup'},'');return}
   if(location.hash && !m){openInvitation();return}
   if(m){
     // Keep the entry that owns the results when Back closes a nested view.
@@ -682,7 +697,7 @@ function show(next) {
   menuHistory(next)
   cancelGesture()
   // Freeze the committed positions after cancelling any lifted flag.
-  if(next==='pause' && state==='play'){drawMatch();hud()}
+  if(next==='pause'){drawMatch();hud()}
   if(next==='setup')lobby.sync(padList(),preferred)
   $('action').disabled=false
   $('action').hidden=false
@@ -719,7 +734,7 @@ function show(next) {
       const seconds=m.limitSeconds
       $('heading').textContent=t[modeText[m.mode]]
       $('ruleIcon').innerHTML=icon(m.mode)
-      $('winRule').textContent=t[m.mode+'Info']
+      $('winRule').textContent=modeInfo(t,m.mode,m.objective?.target)
       $('controlRule').textContent=seconds?t.limitTime+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):''
       if(net.guest())$('controlRule').textContent+=(seconds?' · ':'')+t.boosts+(m.boosts?' ✓':' ×')
       $('readyState').textContent=''
@@ -833,14 +848,6 @@ function scoreboard(){
   }))
 }
 const teamNumber=team=>'<svg viewBox="0 0 16 16" role="img"><title>'+team+'</title><path d="'+teamDigits[team-1]+'"/></svg>'
-// Fixed ink shapes keep the team digits centred in a 16-unit circle
-// independently of the fallback font and its baseline.
-const teamDigits=[
-  'M5.8 5.1 8.3 3.1V11.5 M5.9 11.5H10.7',
-  'M5.05 5.7C5.55 2.5 10.65 2.6 10.65 5.6C10.65 7.5 7.05 9.6 5.05 12H10.75',
-  'M4.9 4.75C6.6 3.05 10.1 3.35 10.1 5.65Q10.1 7.75 7.1 7.75C11.6 7.75 11.2 12.25 7.6 12.25Q5.9 12.25 4.7 11.05',
-  'M9.35 12.3V3.9H8.15L4.35 9.6H11.15'
-]
 const scoreMeters=new Map()
 function setupHud(){
   $('hud').replaceChildren()
@@ -919,7 +926,7 @@ function setupHud(){
       meter.innerHTML='<i><em></em></i><strong></strong><small></small>'
       meter.setAttribute('role','progressbar')
       meter.setAttribute('aria-label',t.team+' '+id+' · '+t.points)
-      meter.setAttribute('aria-valuemax',OBJECTIVE_TARGET)
+      meter.setAttribute('aria-valuemax',m.objective.target)
       meter.dataset.team=id
       scoreMeters.set(id,meter)
       group.append(meter)
@@ -928,11 +935,11 @@ function setupHud(){
 }
 // Rebuilds an offline match that is still waiting for START.
 let reshape=null
-function beginMatch(roster,seed,w,h,rule,withBoosts,minutes){
+function beginMatch(roster,seed,w,h,rule,withBoosts,minutes,target){
   reshape=null
   const draw=randomSource(Math.imul(seed,0x45d9f3b))()
   battleImage=battleArt[Math.floor(draw*battleArt.length)]
-  m=createMatch(w,h,seed,rule,true,3,3,roster,withBoosts,minutes)
+  m=createMatch(w,h,seed,rule,true,3,3,roster,withBoosts,minutes,target)
   m.history=new MatchHistory(m)
   cursors=new Map()
   for(const p of m.players)if(p.control?.startsWith('pad')){
@@ -951,21 +958,31 @@ function fieldSize(){
   const h=Math.round(Math.sqrt(1000000/ratio))
   return [Math.round(h*ratio),h]
 }
+let startingRoom=false
 function start() {
+  if(startingRoom)return
   lobby.sync(padList())
   if($('begin').disabled)return
   const roster=lobby.roster()
   if(roster.some(p=>p.role==='guest')){
+    // The relay is committing this exact roster. Freeze all input paths
+    // until the host receives the briefing or can retry after a failure.
+    startingRoom=true
+    $('setup').inert=true
     $('begin').disabled=true
     $('boosts').disabled=$('minutes').disabled=true
-    net.start(roster,...fieldSize(),mode,boosts,matchMinutes[mode]).catch(error=>{
+    net.start(roster,...fieldSize(),mode,boosts,matchMinutes[mode],matchTargets[mode]).catch(error=>{
       lobby.render()
       netNotice(['boostsUnavailable','defaultTimeOnly','objectivesUnavailable'].includes(error.code)?error.code:'networkError')
-    }).finally(()=>{$('boosts').disabled=$('minutes').disabled=false})
+    }).finally(()=>{
+      startingRoom=false
+      $('setup').inert=false
+      $('boosts').disabled=$('minutes').disabled=false
+    })
   }else{
     const seed=Date.now()
     const begin=()=>{
-      beginMatch(roster,seed,...fieldSize(),mode,boosts,matchMinutes[mode])
+      beginMatch(roster,seed,...fieldSize(),mode,boosts,matchMinutes[mode],matchTargets[mode])
       reshape=begin
     }
     begin()
@@ -1097,7 +1114,7 @@ function hud() {
     const {scores,rates,gains,losses}=m.objective
     const value=scores[id],rate=rates[id]
     const amount=value+(gains[id]-losses[id]/DECAY_SECONDS)/TICKS_PER_SECOND
-    meter.firstChild.firstChild.style.transform='scaleX('+clamp(amount/OBJECTIVE_TARGET,0,1)+')'
+    meter.firstChild.firstChild.style.transform='scaleX('+clamp(amount/m.objective.target,0,1)+')'
     const number=meter.children[1],speed=meter.children[2]
     if(number.textContent!==String(value)){
       number.textContent=value
@@ -1106,7 +1123,7 @@ function hud() {
     // The carrying team shows the white flag itself, an owner the letters of
     // the zones that pay it. A disputed zone pays nobody and costs nothing.
     const owned=m.objective.points?.filter(p=>p.team===Number(id))
-    const zones=owned?.filter(p=>!p.contested).map(p=>p.name).join('')
+    const zones=owned?.filter(p=>!p.shared).map(p=>p.name).join('')
     const label=rate?zones??'flag':value&&!owned?.length?'−':''
     if(speed.dataset.shown!==label){
       speed.dataset.shown=label
@@ -1348,8 +1365,9 @@ function checkControls(pads){
 }
 function gamepad(dt){
   const pads=padList()
-  if(!$('roomPanel').hidden){if(!$('joinBox').hidden && !$('guestControl').disabled)guestDevices();return}
-  if(state==='setup')lobby.sync(pads)
+  const inRoom=!$('roomPanel').hidden
+  if(inRoom&&!$('joinBox').hidden&&!$('guestControl').disabled)guestDevices()
+  if(!inRoom&&!startingRoom&&state==='setup')lobby.sync(pads)
   checkControls(pads)
   if(state==='play'){
     const human=hasControl('mouse')
@@ -1361,12 +1379,30 @@ function gamepad(dt){
   for(const {pad,index} of pads){
     const previous=oldButtons.get(index)??[]
     const keys=Array.from(pad.buttons,b=>b.pressed)
-    const hit=i=>keys[i]&&!previous[i]
+    // Missing buttons on nonstandard controllers count as released.
+    const hit=i=>!!keys[i]&&!previous[i]
     const axis=i=>Math.abs(pad.axes[i])>.18?pad.axes[i]:0
     oldButtons.set(index,keys)
+    // Sample all edges, but a preceding controller may have just committed
+    // the roster. A held button must not later confirm a different screen.
+    if(startingRoom||inRoom!==!$('roomPanel').hidden)continue
     if(state==='help'&&!$('basics').hidden&&axis(3))$('lesson').scrollTop+=axis(3)*dt*320
     if(!keys.some(Boolean)&&!axis(0)&&!axis(1))continue
     padUse=true;preferred='pad'+index
+    // Keep room actions within their dialog, even before a guest has joined.
+    if(inRoom){
+      if(hit(1)||hit(9)){$('roomBack').click();continue}
+      const items=[...$('roomPanel').querySelectorAll('button,select')].filter(el=>el.offsetWidth&&!el.disabled)
+      const pos=items.indexOf(document.activeElement)
+      if(!items.length||![0,12,13,14,15].some(hit))continue
+      if(pos<0){focus(items[0]);continue}
+      const el=items[pos],dx=Number(hit(15))-Number(hit(14))
+      if(el.tagName==='SELECT' && dx && el.options.length){
+        el.selectedIndex=(el.selectedIndex+dx+el.options.length)%el.options.length
+      }else if(hit(0) && el.tagName==='BUTTON')el.click()
+      else focus(items[(pos+Number(hit(13))-Number(hit(12))+dx+items.length)%items.length])
+      continue
+    }
     if(state==='choose' && !hit(1)){
       // Holding the button that opened the list must not also select a mode.
       if(![0,9,12,13,14,15].some(hit))continue
@@ -1407,7 +1443,7 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes',...lobby.controls(),'cancel'],preferences:['lang','fps','sound','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','uploadLink','closeMusic'],
+    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes','target',...lobby.controls(),'cancel'],preferences:['lang','fps','sound','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','uploadLink','closeMusic'],
       help:['action','helpBasics','helpModes','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
     const items=report?[...$('overlay').querySelectorAll('button,[role=slider]')].filter(el=>el.offsetWidth&&!el.closest('[inert]')&&!el.disabled)
       :(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
@@ -1464,7 +1500,7 @@ function frame(now) {
     const tick=m.ticks
     net.advance(m)
     if(m.winner!==null)finishMatch()
-    else if(tick!==m.ticks){hud();scoreboard();refreshSnapshot()}
+    else if(tick!==m.ticks){drawMatch();hud();scoreboard();refreshSnapshot()}
   }
   if(state==='play') {
     accumulator+=dt

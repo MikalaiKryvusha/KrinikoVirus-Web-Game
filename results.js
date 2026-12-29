@@ -1,7 +1,7 @@
 // Final match report, mounted only while the result overlay is visible.
 // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_220.md]
 import {palette,clamp} from './match.js'
-import {TICKS_PER_SECOND} from './objectives.js'
+import {TICKS_PER_SECOND,modeInfo} from './objectives.js'
 
 export function openResults(m,t,modeName,personName,teamNumber,portrait){
   const $=id=>document.getElementById(id)
@@ -47,8 +47,8 @@ export function openResults(m,t,modeName,personName,teamNumber,portrait){
   }
   function explain(){
     if(!tip.hidden)return hideTip()
-    const help=view==='summary'?[t.summaryHelp,t[m.mode+'Info']]:view==='events'?[t.eventHelp]:
-      [t.graphHelp,metric==='lost'?t.lossHelp:metric==='score'?t[m.mode+'Info']:'']
+    const help=view==='summary'?[t.summaryHelp,modeInfo(t,m.mode,m.objective?.target)]:view==='events'?[t.eventHelp]:
+      [t.graphHelp,metric==='lost'?t.lossHelp:metric==='score'?modeInfo(t,m.mode,m.objective?.target):'']
     tip.innerHTML=help.filter(Boolean).map(text=>'<p>'+text+'</p>').join('')
     tip.hidden=false
     tip.scrollTop=0

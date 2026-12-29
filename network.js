@@ -1,5 +1,6 @@
 import { createMatch, step, flag, moveFlag, nearest, DEFAULT_MINUTES, POLE_SHIFT } from './match.js'
 import { gameBuild } from './version.js'
+import { OBJECTIVE_TARGET } from './objectives.js'
 
 const roomURL='https://krinik-o-virus-rooms.alivebatch128.chatgpt.site/room'
 const publicGame='https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/'
@@ -38,6 +39,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     s.supportsMinutes=res.supportsMinutes===true
     s.supportsObjectives=res.supportsObjectives===true
     s.supportsHunt=res.supportsHunt===true
+    s.supportsTargets=res.supportsTargets===true
     s.supportsBoosts=res.supportsBoosts===true
     if(s.ready.join()!==res.ready.join()){
       // Leaving only releases the guest device. The host can keep sharing
@@ -51,7 +53,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
       s.config=res.match
       const entries=res.match.players.map(p=>({...p,control:s.bindings[p.seat]||''}))
       s.entries=entries
-      begin(entries,res.match.seed,res.match.w,res.match.h,res.match.mode,res.match.boosts??false,res.match.minutes)
+      begin(entries,res.match.seed,res.match.w,res.match.h,res.match.mode,res.match.boosts??false,res.match.minutes,res.match.target)
     }
     for(const o of res.orders){
       s.orders.push(o)
@@ -144,15 +146,21 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
       if(!s.room){
         s.creating??=request(s,'create').finally(()=>{s.creating=null})
         await s.creating
+        // The host may have replaced this seat while the room was created.
+        if(s!==session || waiting.get(seat)!==promise)return
       }
       const res=await request(s,'invite',{seat})
-      if(!res || s!==session)return
+      if(!res || s!==session || waiting.get(seat)!==promise)return
       poll(s)
       const base=location.hostname==='127.0.0.1'||location.hostname==='localhost'?location.origin+'/':publicGame
       return base+'#join='+s.room+'.'+seat+'.'+res.ticket
     })()
     waiting.set(seat,promise)
-    try{return await promise}catch(e){waiting.delete(seat);throw e}
+    try{return await promise}catch(e){
+      if(waiting.get(seat)!==promise)return
+      waiting.delete(seat)
+      throw e
+    }
   }
   async function join(code,control){
     const [room,seat,ticket]=code.split('.')
@@ -186,7 +194,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     s.ready=s.ready.filter(n=>n!==seat)
     if(s.room)request(s,'revoke',{seat}).catch(e=>failure(s,e))
   }
-  async function start(roster,w,h,mode,boosts=false,minutes){
+  async function start(roster,w,h,mode,boosts=false,minutes,target){
     const s=session
     if(!s||s.started)return
     // Older relays silently drop unknown settings. Never launch a different
@@ -194,11 +202,13 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(boosts&&!s.supportsBoosts)throw Object.assign(Error('Boosts unavailable'),{code:'boostsUnavailable'})
     if(((mode==='domination'||mode==='ctf')&&!s.supportsObjectives)||(mode==='hunt'&&!s.supportsHunt))
       throw Object.assign(Error('Update the room service'),{code:'objectivesUnavailable'})
+    if(target!==undefined && target!==OBJECTIVE_TARGET && !s.supportsTargets)
+      throw Object.assign(Error('Missing score targets'),{code:'objectivesUnavailable'})
     if(minutes!==undefined && minutes!==DEFAULT_MINUTES && !s.supportsMinutes)
       throw Object.assign(Error('Room uses default time'),{code:'defaultTimeOnly'})
     s.bindings=Object.fromEntries(roster.filter(p=>p.role==='human').map(p=>[p.seat,p.control]))
     const players=roster.map(({role,seat,team,color,level,temper})=>({role,seat,team,color,level,temper}))
-    await request(s,'start',{players,w,h,mode,boosts,minutes,confirm:true})
+    await request(s,'start',{players,w,h,mode,boosts,minutes,target,confirm:true})
     poll(s)
   }
   function order(user,kind,point,end){
@@ -211,7 +221,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     if(!s?.started)return
     if(s.rewind){
       const c=s.config
-      Object.assign(m,createMatch(c.w,c.h,c.seed,c.mode,true,3,3,s.entries,c.boosts??false,c.minutes))
+      Object.assign(m,createMatch(c.w,c.h,c.seed,c.mode,true,3,3,s.entries,c.boosts??false,c.minutes,c.target))
       m.history?.reset(m)
       s.index=0;s.rewind=false
     }

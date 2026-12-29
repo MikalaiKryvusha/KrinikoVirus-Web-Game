@@ -88,8 +88,9 @@ export function imagine(world,route,reply){
   // on the last second of a shield, look on until the swarms part.
   let contact=false
   let decided=null
-  for(let t=0;decided===null && (t<seconds || contact&&t<seconds+quiet);t+=STEP_SECONDS){
-    const dt=STEP_SECONDS
+  while(decided===null && (elapsed<seconds || contact&&elapsed<seconds+quiet)){
+    const t=elapsed
+    const dt=Math.min(STEP_SECONDS,(t<seconds?seconds:seconds+quiet)-t)
     // The main group follows the route. Smaller ones close in behind it.
     const lead=groups.reduce((a,g)=>g.player===id&&(!a||g.n>a.n)?g:a,null)
     if(!lead)break
@@ -221,8 +222,8 @@ export function imagine(world,route,reply){
       if(ahead!==undefined)decided=Number(ahead)
     }
   }
-  if(decided!==null)return {count,hunted,gained,worth:decided===team?DECIDED:-DECIDED}
-  return {count,hunted,gained,worth:value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed})}
+  if(decided!==null)return {count,hunted,gained,elapsed,worth:decided===team?DECIDED:-DECIDED}
+  return {count,hunted,gained,elapsed,worth:value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed})}
 }
 
 // What the imagined end is worth, in terms of the way this mode is won.
@@ -275,7 +276,9 @@ function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed}){
 export function foresee(m,id,options,{level,radius,cruise,left,risk}){
   if(options.length<2)return null
   const trust=artOf('trust',level),clarity=artOf('clarity',level),answer=ANSWER*artOf('answer',level)
-  const seconds=Math.min(artOf('look',level),m.limitSeconds?Math.max(1,m.limitSeconds-m.ticks/TICKS_PER_SECOND):Infinity)
+  const seconds=Math.min(artOf('look',level),m.limitSeconds?Math.max(0,m.limitSeconds-m.ticks/TICKS_PER_SECOND):Infinity)
+  // The final tick has no future interval over which to compare actions.
+  if(seconds===0)return null
   const groups=groupsOf(m)
   for(const g of groups){
     let near=420
@@ -309,5 +312,5 @@ export function foresee(m,id,options,{level,radius,cruise,left,risk}){
   }
   // Browsers can differ in the last bit of a logarithm.
   const best=Math.max(...ends.map(e=>e.worth))
-  return {seconds,until:seconds+quiet,count:ends.map(e=>e.count),gain:ends.map(e=>Math.round(trust*Math.max(-2.5,e.worth-best)*1e6)/1e6)}
+  return {seconds,elapsed:ends.map(e=>e.elapsed),until:seconds+quiet,count:ends.map(e=>e.count),gain:ends.map(e=>Math.round(trust*Math.max(-2.5,e.worth-best)*1e6)/1e6)}
 }
