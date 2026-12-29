@@ -5,7 +5,7 @@ import {gameBuild} from './version.js'
 
 // Several variants of one kind take turns by chance. This chance never touches
 // the random streams of the match, so players of a room may hear different ones.
-export const pickupSounds={wave:['wave-1','wave-2','wave-3','wave-4','wave-5'],berserk:['berserk-6'],biobomb:['biobomb-15'],reserve:['reserve-5'],budding:['budding-4']}
+export const pickupSounds={wave:['wave-1','wave-2','wave-3','wave-4','wave-5'],berserk:['berserk-6'],biobomb:['biobomb-11'],reserve:['reserve-5'],budding:['budding-4']}
 // The offline build puts the files right here.
 const packed=/*PACKED SOUNDS*/{}
 const LOUDNESS=.5,WIDTH=.55

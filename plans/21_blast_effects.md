@@ -128,7 +128,10 @@
 [OWNER] 2026-12-29 21:15. «Стимулятор 6, но сердца почти не слышно переделать сердце. И перезвоны музыки такие какие-то вибрирующие сильно, что аж хрипит динамик» · «Почкование 4 нравится, но там тоже чуть-чуть похрипывает динамик» · «Биофобия, звук 10, в конце есть два очень красивых звуов. Попробуй чисто из них сделать мелодии несколько вариантов» <!-- attribution-ok: current chat, 2026-12-29 21:15 +03:00 -->
 
 - [x] Soft tones are never bent any more and lose what lies below 85 Hz. Stimulator 9 to 11 have an audible heart and single clean tones, Budding 4 is the same without the rattle, Biophobia 12 to 16 are melodies on the two last beats of 10.
-- [ ] The owner chooses the sounds of the bomb, Immunity, Caffeine, Stimulator, Budding and Biophobia. Add each to pickupSounds and render.
+[OWNER] 2026-12-29 21:40. «Берем 11 для биобомбы» <!-- attribution-ok: current chat, 2026-12-29 21:40 +03:00 -->
+
+- [x] The bomb plays 11, the first fireball with its three charges. 15 to 17 left the page, their recipes are in commit 9cd030e.
+- [ ] The owner chooses the sounds of Immunity, Caffeine, Stimulator, Budding and Biophobia. Add each to pickupSounds and render.
 
 ## Decisions made without the owner
 

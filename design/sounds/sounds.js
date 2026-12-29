@@ -111,22 +111,6 @@ function realBlast(k,room,{charges,crack,air,rumble:low,tail,cut,seed,hot,late=0
   k.chain(k.boil(tail,{colour:'brown',seed:seed+2,pace:6,depth:.95,calm}),k.filter('lowpass',260,.4),k.filter('highpass',28),k.level([[0,.0001],[.03,2.6*low],[late+.4,1.25*low],[.4*tail,.42*low],[.7*tail,.13*low],[tail,.0001]]),body)
   k.chain(k.boil(tail,{seed:seed+3,pace:8,depth:1,calm}),k.filter('lowpass',620,.4),k.level([[0,.0001],[.03,.6*low],[late+.4,.3*low],[.45*tail,.09*low],[tail,.0001]]),body)
 }
-// A burst of fire without a drum in it. A smooth pressure pulse on its own is
-// exactly a bass drum, the owner heard "a barrel" on 29 December 2026, 21:10.
-// So the strike is nothing but noise in three wide bands that overlap, no band
-// stands out and nothing swings.
-function whoomp(k,{rise,crack,hit,low,mid,flame,tail,seed,punch=1}){
-  const v=hall(k,tail+.4,{dark:900,seed:seed-1}),fire=k.chain(k.level(.9),k.drive(1.5)),strike=k.chain(k.level(.8),k.drive(1.2))
-  // The strike keeps a way of its own, or the roar would flatten it.
-  into(k,fire,v,.3,.42);into(k,strike,v,.5,1.5*punch)
-  const band=(source,from,to,points,bus=fire)=>k.chain(source,k.filter('highpass',from,.5),k.filter('lowpass',to,.5),k.filter('lowpass',1.6*to,.5),k.level(points),bus)
-  band(k.boil(.9,{colour:'white',seed,pace:40,depth:.6,calm:.3}),1100,7500,[[0,.0001],[.0025,crack],[.03,.42*crack],[.16,.12*crack],[.9,.0001]],strike)
-  band(k.boil(1.8,{seed:seed+1,pace:18,depth:.8,calm:.5}),110,1000,[[0,.0001],[rise,1.25*mid],[.14,.8*mid],[.45,.38*mid],[1.8,.0001]])
-  band(k.noise(.4,{colour:'pink',seed:seed+5}),170,3200,[[0,.0001],[rise,hit],[.04+rise,.55*hit],[.13,.16*hit],[.4,.0001]],strike)
-  band(k.boil(tail,{colour:'brown',seed:seed+2,pace:6,depth:.9,calm:.7}),38,300,[[0,.0001],[.012+rise,1.9*low],[.3,1.3*low],[.35*tail,.5*low],[.7*tail,.13*low],[tail,.0001]])
-  into(k,k.chain(k.boil(tail+.5,{seed:seed+3,pace:7,depth:1,calm:.45}),k.filter('lowpass',[[0,1300],[.2,2300],[1.3,950],[tail+.5,160]],.5),k.filter('highpass',70,.5),k.level([[0,.0001],[.012,.3*flame],[.15,.72*flame],[.75,.4*flame],[2,.12*flame],[tail+.5,.0001]]),k.drive(1.4)),v,.35)
-}
-
 // A pulse for Biophobia, a force that pushes outwards in waves. Whatever is
 // connected to it breathes at the given times and is almost silent between.
 function throb(k,room,{times,length,rise,fade,room:wet,weights=[],swell=false}){
@@ -177,19 +161,10 @@ async function tune(k,{speed,score}){
 
 export const sounds={
   biobomb:{name:'БиоБомба',film:'biobomb-1',variants:[
-    {no:11,name:'Огненный шар, самый первый',says:'тот, что понравился, с двоением, только для сравнения',seconds:4.6,make(k){
+    {no:11,name:'Огненный шар',says:'пламя вспухает, ревёт и опадает',seconds:4.6,make(k){
       const v=hall(k,3.4,{dark:800,seed:411})
       realBlast(k,v,{charges:[[0,.6,.03],[.03,.8,.045],[.07,.5,.06]],crack:.35,air:.7,rumble:1,tail:3,cut:1700,seed:412,hot:2,punch:.62})
       into(k,k.chain(k.boil(3.6,{colour:'pink',seed:413,pace:7,depth:1.05}),k.filter('lowpass',[[0,900],[.35,2100],[1.4,900],[3.6,160]],.5),k.filter('highpass',70),k.level([[0,.0001],[.16,1.35],[.8,.55],[2,.16],[3.6,.0001]]),k.drive(1.5)),v,.35)
-    }},
-    {no:15,name:'Огненный шар без бочки',says:'один вдох пламени: вспухает, ревёт и опадает',seconds:4.6,make(k){
-      whoomp(k,{rise:.009,crack:1.5,hit:2.3,low:.8,mid:1,flame:.85,tail:3.2,seed:812})
-    }},
-    {no:16,name:'Огненный удар',says:'резче на входе, как хлопок газа, потом рёв',seconds:4.4,make(k){
-      whoomp(k,{rise:.003,crack:3.4,hit:3.8,low:.75,mid:1.1,flame:.6,tail:3,seed:832,punch:1.25})
-    }},
-    {no:17,name:'Большой пожар',says:'шире и дольше, низ раскатывается под пламенем',seconds:5.6,make(k){
-      whoomp(k,{rise:.02,crack:1.1,hit:1.9,low:1.15,mid:.9,flame:1,tail:4.6,seed:852,punch:.75})
     }}
   ]},
   wave:{name:'Толчок',film:'push-2',variants:[
