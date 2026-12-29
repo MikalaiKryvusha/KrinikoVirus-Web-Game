@@ -26,6 +26,8 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 [OWNER] 2026-12-29 00:57 +03:00. Centre every sign, digit, letter and icon by its optical weight. Measure the centre of the inked area, not the bounding box, and place that point in the middle. tests/centre-browser.mjs measures the marks in the score, the results and on the field. <!-- attribution-ok: current chat, 2026-12-29 00:57 +03:00 -->
 
+[OWNER] 2026-12-29 02:35 +03:00. Work on 2.0.0 runs under strict independent review. Give a fresh reviewer large slices, builds and batches of changes, not every single edit. Verify small edits yourself and collect them into a batch. Repeat until a round is clean. «Не каждую готовую правку, а крупные срезы, билды, пачки» <!-- attribution-ok: current chat, 2026-12-29 02:35 +03:00 -->
+
 ## Stands, environments and devices
 
 This checkout used Node 24 and the existing sibling KUIPS 1.3.1 checkout. Run npm start and open the address it prints. Use npm test and npm run browser. The browser test can use Playwright installed in the project or in KUIPS. No dependencies are required to play. Keep device verification separate from browser emulation.

@@ -1,8 +1,29 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path, skill-scale, rating-noise -->
 
 ## Entries
+
+### EXP-0026 · 2026-12-29 · ✅ · #ai #measurement
+class: rating-noise
+
+**Lesson:** The same brains rated on two sets of maps gave −312…258 and −173…163. Matches on one map are not independent, so the printed error is too small. Compare two brains on the same maps, fit one rating to all pairs of levels at once, and use forty maps for a number that gets published. At the top a single knob hardly matters, ten variants of the Grandmaster all stayed within ±7%.
+**Repro:** `node tools/ai-ladder.mjs --modes last --seeds 6101-6108`, then `--seeds 8001-8010`.
+**Mechanization:** mechanized: tools/ai-ladder.mjs.
+
+### EXP-0025 · 2026-12-29 · ✅ · #ai
+class: skill-scale
+
+**Lesson:** Skills that switch on at a level hide in comparisons all over the code. Keep every curve in one table, let a yes-or-no technique happen with the frequency and the neatness of the level, hold each draw for some seconds and derive it from public numbers so that rooms stay in step. Curves that rise slowly at first and faster near the top give equal steps of strength.
+**Repro:** `node --test tests/skills.test.mjs`, `node tools/ai-log.mjs --levels 7,5,3,1`.
+**Mechanization:** mechanized: tests/skills.test.mjs refuses a comparison of a level with a number.
+
+### EXP-0024 · 2026-12-29 · ❌→✅ · #ai
+class: forward-model
+
+**Lesson:** A constant for the end of a match beside a logarithm for sizes made extinction look better than a small colony. Put decided ends far beyond the range of the running score, and test the most outnumbered position. Fit the speed of a fight on continuations of real matches with frozen flags, staged duels alone gave more than twice the true rate.
+**Repro:** `node --test --test-name-pattern "own end|two swarms" tests/mind.test.mjs`. See [bug 52](bugs/52_DONE_ai_doom.md).
+**Mechanization:** mechanized: the same tests.
 
 ### EXP-0023 · 2026-12-29 · ❌→✅ · #browser #tests
 class: scripted-path
