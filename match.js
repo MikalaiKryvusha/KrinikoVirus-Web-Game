@@ -1,7 +1,7 @@
 import { decide } from './ai.js'
 import { TOP_LEVEL, artOf, often } from './skills.js'
 import { rememberArrival } from './strategy.js'
-import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { PICKUP_RADIUS, blastRadius, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { createObjective, updateObjective, objectiveView, TICKS_PER_SECOND } from './objectives.js'
 export const STEP = 1 / TICKS_PER_SECOND
 export const MAX_FLAGS = 10
@@ -585,20 +585,20 @@ function placeBoost(m){
 // unit through an enemy, or award kills for knockback alone.
 // [TESTED: 2026-12-28 · wave and bomb, testcases/reports/2026-12-28_110.md]
 function pushWave(m,source,owner){
-  const bomb=source.kind==='biobomb'
+  const bomb=source.kind==='biobomb',radius=blastRadius(source.kind)
   const side=m.players[owner].team
   const steps=Math.ceil(WAVE_PUSH/(CONTACT_DISTANCE/2))
   const moving=[],friends=[]
   for(const u of m.units){
     if(!u.alive)continue
     if(m.players[u.team].team===side){
-      if(bomb && dist2(u,source)<(WAVE_RADIUS+CONTACT_DISTANCE)**2)friends.push(u)
+      if(bomb && dist2(u,source)<(radius+CONTACT_DISTANCE)**2)friends.push(u)
       continue
     }
     const d=Math.sqrt(dist2(u,source))
-    if(!d||d>=WAVE_RADIUS)continue
-    const amount=(1-d/WAVE_RADIUS)*WAVE_PUSH/(steps*d)
-    moving.push({u,d,dx:(u.x-source.x)*amount,dy:(u.y-source.y)*amount})
+    if(!d||d>=radius)continue
+    const amount=(1-d/radius)*WAVE_PUSH/(steps*d)
+    moving.push({u,d,x:u.x,y:u.y,dx:(u.x-source.x)*amount,dy:(u.y-source.y)*amount})
   }
   if(!moving.length)return
   if(bomb){
@@ -624,6 +624,8 @@ function pushWave(m,source,owner){
     }
     if(previous.size)collide(m,previous)
   }
+  // The rules move a virus at once. The picture lets it slide with the front.
+  for(const {u,x,y} of moving)if(u.alive)u.shove={x:x-u.x,y:y-u.y,at:m.ticks}
 }
 
 // React to visible changes through the normal flag decision, never by

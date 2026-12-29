@@ -1,4 +1,4 @@
-import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, WAVE_RADIUS } from './boostrules.js'
+import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, BOMB_RADIUS } from './boostrules.js'
 import { CLAIM_TICKS, ZONE_RADIUS, TICKS_PER_SECOND } from './objectives.js'
 import { artOf } from './skills.js'
 
@@ -119,8 +119,8 @@ export function imagine(world,route,reply){
         // The bomb takes a third of the exposed rivals around the pickup.
         if(stop.kind==='biobomb')for(const g of groups){
           if(g.team===team||has(g.player,'immunity',t))continue
-          const r=swarmRadius(g.n),near=Math.min(1,Math.max(0,(WAVE_RADIUS+r-span(g,stop))/(2*Math.min(r,WAVE_RADIUS))))
-          const lost=g.n*near*Math.min(1,(WAVE_RADIUS/Math.max(1,r))**2)/3
+          const r=swarmRadius(g.n),near=Math.min(1,Math.max(0,(BOMB_RADIUS+r-span(g,stop))/(2*Math.min(r,BOMB_RADIUS))))
+          const lost=g.n*near*Math.min(1,(BOMB_RADIUS/Math.max(1,r))**2)/3
           g.n-=lost;kills[id]+=lost
           if(m.queen){hunted[id]+=lost*role[id];pass(g.player,id,lost)}
         }

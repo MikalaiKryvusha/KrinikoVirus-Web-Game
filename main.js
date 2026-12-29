@@ -5,6 +5,7 @@ import { MatchHistory, standings } from './history.js'
 import { openResults } from './results.js'
 import { createMusic } from './music.js'
 import { portrait, dismissHint } from './controls.js'
+import { prepareBlasts, blastShake, paintBlasts } from './blast.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate, teamDigits } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
@@ -533,8 +534,14 @@ function resize() {
 // another shape without any change in the size of the canvas.
 function drawMatch(phase=1){
   const view=fitField(m,field.width,field.height)
-  ctx.setTransform(view.scale,0,0,view.scale,view.x,view.y)
+  const jolt=blastShake(m,phase)
+  if(jolt){
+    const {zoom,x,y}=jolt,{width,height}=field
+    ctx.setTransform(zoom,0,0,zoom,x*view.scale-(zoom-1)*width/2,y*view.scale-(zoom-1)*height/2)
+    ctx.transform(view.scale,0,0,view.scale,view.x,view.y)
+  }else ctx.setTransform(view.scale,0,0,view.scale,view.x,view.y)
   paint(ctx,m,bg,cursors.values(),previews(),view,phase)
+  paintBlasts(ctx,m,phase)
 }
 new ResizeObserver(resize).observe(field)
 
@@ -915,6 +922,7 @@ function beginMatch(roster,seed,w,h,rule,withBoosts,minutes,target){
     cursors.set(p.id,{x:w/2,y:h/2,color:p.color})
   }
   setupHud()
+  if(m.boosts)prepareBlasts()
   accumulator=0
   show('brief')
   resize()

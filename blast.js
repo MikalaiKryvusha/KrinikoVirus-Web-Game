@@ -1,0 +1,221 @@
+// The BioBomb and the Push. The finished frame of the field passes once more
+// through one shader. Shock fronts bend the picture like a lens, the bomb adds
+// a burning cloud, spores and light. Match time drives everything, so a pause
+// freezes the blast. Reduced motion and browsers without WebGL 2 keep the
+// plain rings of paintBoost().
+// [TESTED: 2026-12-29 · tests/blast-browser.mjs, testcases/reports/2026-12-29_blast.md]
+import {STEP,palette} from './match.js'
+import {BOMB_RADIUS,WAVE_RADIUS} from './boostrules.js'
+
+const calmBlasts=matchMedia('(prefers-reduced-motion: reduce)')
+const BLAST_SECONDS={wave:1.4,biobomb:1.8},MOST_BLASTS=4
+// The visible front of the Push goes on past its working radius while it
+// weakens. The thin front of the bomb crosses almost the whole field.
+const PUSH_REACH=1.75*WAVE_RADIUS,BOMB_REACH=640
+// Units of the field at the first instant, seconds until a third is left.
+const SHAKE={biobomb:[6,.17],wave:[3,.13]}
+
+const lensCode=`#version 300 es
+  precision highp float;
+  uniform sampler2D frame;
+  uniform vec2 size;
+  uniform float unit;
+  uniform int count;
+  uniform vec4 blast[${MOST_BLASTS}];
+  uniform vec4 tint[${MOST_BLASTS}];
+  out vec4 pixel;
+  const float TAU=6.2831853;
+  float hash(vec2 p){
+    uvec2 q=uvec2(ivec2(floor(p)))*uvec2(1597334677u,3812015801u);
+    uint n=(q.x^q.y)*1597334677u;
+    n=(n^(n>>16))*2246822519u;
+    return float(n>>8)/16777215.;
+  }
+  float noise(vec2 p){
+    vec2 i=floor(p),u=fract(p);
+    u=u*u*(3.-2.*u);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),u.x),u.y);
+  }
+  float fbm(vec2 p){
+    float a=0.,g=.5;
+    for(int i=0;i<4;i++){a+=noise(p)*g;p=mat2(1.6,-1.2,1.2,1.6)*p+7.;g*=.5;}
+    return a;
+  }
+  float bell(float x){return exp(-x*x);}
+  vec3 scene(vec2 p){return texture(frame,clamp(p,vec2(.5),size-.5)/size).rgb;}
+  void main(){
+    vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);
+    vec2 bend=vec2(0.),rim=vec2(0.);
+    vec3 light=vec3(0.),smoke=vec3(0.);
+    float dark=0.,veil=0.;
+    for(int i=0;i<count;i++){
+      vec2 d=(px-blast[i].xy)/unit;
+      float r=length(d),t=blast[i].z,seed=tint[i].w;
+      vec2 n=d/max(r,1.);
+      if(blast[i].w<.5){
+        // The Push. Three waves of glass roll outwards, each one weaker. They
+        // bend the picture, and a lamp from the upper left shows their shape.
+        float k=t/${BLAST_SECONDS.wave.toFixed(2)},power=pow(1.-k,1.15)*smoothstep(0.,.05,t);
+        float front=mix(8.,${PUSH_REACH.toFixed(1)},1.-pow(1.-k,2.2)),wide=mix(16.,50.,sqrt(k));
+        float height=0.,slope=0.;
+        for(int j=0;j<3;j++){
+          float s=(r-front*(1.-.27*float(j)))/(wide*(1.-.16*float(j))),h=bell(s)*pow(.58,float(j));
+          height+=h;slope-=2.*s*h;
+        }
+        bend+=n*wide*power*(.5*height+.46*slope);
+        rim+=n*wide*power*height*.07;
+        float lamp=dot(n,vec2(-.55,-.835))*slope;
+        vec3 glass=mix(vec3(.6,.93,1.),tint[i].rgb,.28);
+        light+=glass*power*(.4*max(0.,lamp)+.16*height+.2*pow(max(0.,lamp),4.));
+        dark+=power*(.5*max(0.,-lamp)+.1*height);
+        // Air shimmers on the first crest. Its edge melts away outside.
+        float s=(r-front)/wide;
+        light+=glass*power*.26*(.5+noise(n*6.+seed))*smoothstep(-1.1,.55,s)*(1.-smoothstep(.45,1.15,s));
+        light+=vec3(.75,.97,1.)*.75*exp(-11.*t)*bell(r/52.);
+      }else{
+        float k=t/${BLAST_SECONDS.biobomb.toFixed(2)},power=pow(1.-k,1.45);
+        // The front races over the field and gets wider and fainter. Warm haze
+        // trails behind it instead of a drawn line.
+        float front=mix(6.,${BOMB_REACH.toFixed(1)},1.-pow(1.-k,2.4)),wide=mix(9.,40.,k);
+        float s=(r-front)/wide,hump=bell(s),slope=-2.*s*hump;
+        bend+=n*wide*power*(.4*hump+.34*slope);
+        rim+=n*wide*power*hump*.05;
+        float lamp=dot(n,vec2(-.55,-.835))*slope;
+        vec3 warm=mix(vec3(1.,.8,.42),tint[i].rgb,.22);
+        light+=warm*power*(.24*(.45+1.1*noise(n*5.+seed))*smoothstep(-3.4,.3,s)*(1.-smoothstep(.2,1.2,s))+.22*max(0.,lamp));
+        dark+=.3*power*max(0.,-lamp);
+        // The burning cloud fills the deadly radius, cools down and thins out.
+        float ball=${BOMB_RADIUS.toFixed(1)}*(.12+.88*(1.-exp(-6.*t)))*(1.+.16*k);
+        if(r<1.6*ball){
+          // The pattern grows with the cloud and boils in two directions. Holes
+          // open as it cools, until only shreds are left.
+          vec2 q=d/ball;
+          float swirl=fbm(q*1.9+vec2(.8*t,-.6*t)+seed);
+          float f=fbm(q*3.3+vec2(-1.1*t,.9*t)+2.6*swirl+seed+9.);
+          float fine=noise(q*13.+5.*swirl+seed);
+          float torn=.62*smoothstep(.12,.95,t);
+          float dens=smoothstep(.02+torn,.7+torn,1.12*(1.-length(q))+2.5*(f-.45)+.22*(fine-.5));
+          float heat=dens*(.25+1.7*f)*(1.25*exp(-2.5*t)+.6*exp(-10.*t));
+          vec3 fire=mix(vec3(.42,.12,.04),vec3(.96,.4,.07),smoothstep(.1,.36,heat));
+          fire=mix(fire,vec3(1.,.79,.28),smoothstep(.34,.66,heat));
+          fire=mix(fire,vec3(1.,.99,.84),smoothstep(.66,1.1,heat));
+          float burning=smoothstep(.03,.56,heat);
+          // What is left is a sickly green mist.
+          vec3 mist=mix(vec3(.14,.3,.12),vec3(.66,.9,.32),smoothstep(.28,.72,f));
+          float fog=.62*smoothstep(-.15,.85,1.15*(1.-length(q))+1.9*(f-.47))*(1.-exp(-6.*t))*exp(-3.*max(0.,t-.35));
+          float cover=max(fog,.95*burning);
+          smoke=mix(smoke,mix(mist,fire,burning),cover);
+          veil=max(veil,cover);
+        }
+        // Glowing spores fly out of the cloud, each at a speed of its own.
+        float flying=smoothstep(.55*ball,1.05*ball,r)*pow(1.-k,1.4);
+        for(int j=0;j<2;j++){
+          float many=j<1?30.:46.,cell=(atan(d.y,d.x)/TAU+.5)*many,id=floor(cell)+100.*float(j);
+          float one=hash(vec2(id,seed+3.)),two=hash(vec2(id,seed+11.));
+          float a=((mod(id,100.)+.2+.6*one)/many-.5)*TAU,far=mix(120.,400.,two*two);
+          vec2 way=vec2(cos(a),sin(a)),v=d-way*far*(1.-exp(-2.7*t));
+          float along=dot(v,way),across=dot(v,vec2(-way.y,way.x)),thick=mix(2.6,1.3,k)*(.55+.75*one);
+          float tail=along>0.?thick:thick+15.*exp(-3.6*t);
+          float dot_=exp(-across*across/(thick*thick)-along*along/(tail*tail))+.22*exp(-dot(v,v)/(30.*thick*thick));
+          light+=mix(vec3(1.,.72,.24),vec3(.66,.96,.34),two)*flying*dot_*(.55+.6*one);
+        }
+        light+=vec3(1.,.55,.16)*.42*exp(-3.8*t)*bell(r/(1.5*ball+30.));
+        light+=vec3(1.,.95,.8)*.7*exp(-15.*t)*bell(r/100.);
+      }
+    }
+    vec3 c=vec3(scene(px-(bend+rim)*unit).r,scene(px-bend*unit).g,scene(px-(bend-rim)*unit).b);
+    c*=1.-min(dark,.5);
+    c=mix(c,smoke,veil)+light;
+    pixel=vec4(c,1.);
+  }`
+
+// One small context lives as long as the page. Browsers may take it away in
+// the background, then the next blast opens a new one.
+let lens
+function openLens(){
+  if(lens!==undefined)return lens
+  lens=null
+  const el=document.createElement('canvas')
+  const gl=el.getContext('webgl2',{alpha:false,antialias:false,depth:false})
+  if(!gl)return lens
+  const program=gl.createProgram()
+  for(const [type,code] of [[gl.VERTEX_SHADER,`#version 300 es
+    void main(){
+      vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+      gl_Position=vec4(uv*2.-1.,0.,1.);
+    }`],[gl.FRAGMENT_SHADER,lensCode]]){
+    const shader=gl.createShader(type)
+    gl.shaderSource(shader,code)
+    gl.compileShader(shader)
+    gl.attachShader(program,shader)
+  }
+  gl.linkProgram(program)
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return lens
+  gl.useProgram(program)
+  gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
+  for(const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
+    [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,name,value)
+  const at=name=>gl.getUniformLocation(program,name)
+  el.addEventListener('webglcontextlost',()=>{lens=undefined})
+  return lens={el,gl,size:at('size'),unit:at('unit'),count:at('count'),blast:at('blast'),tint:at('tint')}
+}
+// Compile before the first pickup. The match must not stutter on a blast.
+export const prepareBlasts=()=>Boolean(!calmBlasts.matches && openLens())
+
+// Collect the pickups of this match. The simulation forgets them after a
+// second or with the death of the colony, the light goes on.
+const blastLists=new WeakMap()
+function blastsOf(m,phase){
+  if(!m.boosts || !prepareBlasts())return []
+  let list=blastLists.get(m)
+  if(!list)blastLists.set(m,list=[])
+  for(const effects of m.boosts.effects)for(const kind in BLAST_SECONDS){
+    const e=effects[kind]
+    if(e && !list.some(b=>b.from===e.from && b.kind===kind && b.owner===e.owner))
+      list.push({kind,x:e.x,y:e.y,from:e.from,owner:e.owner})
+  }
+  for(const b of list)b.age=Math.max(0,(m.ticks-1+phase-b.from)*STEP)
+  // A room can rewind to a moment before the pickup.
+  const live=list.filter(b=>b.from<=m.ticks && b.age<BLAST_SECONDS[b.kind]).slice(-MOST_BLASTS)
+  blastLists.set(m,live)
+  return live
+}
+
+// A little jolt of the camera. The slight zoom hides the edge of the picture.
+export function blastShake(m,phase=1){
+  let x=0,y=0,strength=0
+  for(const b of blastsOf(m,phase)){
+    const [units,seconds]=SHAKE[b.kind],power=units*Math.exp(-b.age/seconds)
+    if(power<.05)continue
+    x+=power*Math.sin(b.age*74+b.from)
+    y+=power*Math.sin(b.age*91+2*b.from)
+    strength+=power
+  }
+  return strength?{x,y,zoom:1+2.2*strength/Math.min(m.w,m.h)}:null
+}
+
+// Bend the finished frame. `c` still carries the transform of the field.
+export function paintBlasts(c,m,phase=1){
+  const list=blastsOf(m,phase)
+  if(!list.length)return
+  const {el,gl,...at}=lens,{canvas}=c,view=c.getTransform()
+  if(el.width!==canvas.width||el.height!==canvas.height){
+    el.width=canvas.width;el.height=canvas.height
+    gl.viewport(0,0,el.width,el.height)
+  }
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas)
+  gl.uniform2f(at.size,el.width,el.height)
+  gl.uniform1f(at.unit,view.a)
+  gl.uniform1i(at.count,list.length)
+  gl.uniform4fv(at.blast,list.flatMap(b=>[b.x*view.a+view.e,b.y*view.d+view.f,b.age,Number(b.kind==='biobomb')]))
+  gl.uniform4fv(at.tint,list.flatMap(b=>{
+    const colour=palette[m.players[b.owner].color-1]
+    return [...[1,3,5].map(i=>parseInt(colour.slice(i,i+2),16)/255),b.from%97]
+  }))
+  gl.drawArrays(gl.TRIANGLES,0,3)
+  c.save()
+  c.setTransform(1,0,0,1,0,0)
+  c.globalCompositeOperation='copy'
+  c.drawImage(el,0,0)
+  c.restore()
+}
