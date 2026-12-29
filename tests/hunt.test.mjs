@@ -113,7 +113,7 @@ test('Immunity protects the Queen and a BioBomb can pass the role to its owner',
   assert.equal(m.players[0].huntScore,1)
   delete m.boosts.effects[0].immunity
   Object.assign(bomber,{x:145,y:100})
-  Object.assign(a,{x:75,y:100})
+  Object.assign(a,{x:70,y:100})
   m.boosts.item={x:145,y:100,kind:'biobomb',until:120}
   step(m)
   assert.equal(queen.alive,false)

@@ -94,10 +94,10 @@ An unclaimed boost disappears after 18 seconds. The icon pulses for the last fiv
 
 - **Caffeine** makes your colony move 25% faster for 20 seconds.
 - **Autophagy** protects your colony from hunger for 20 seconds. It gives no protection in combat.
-- **Push** knocks nearby enemies away from the pickup.
+- **Push** scatters enemy viruses across the whole field. Your colony and its allies stay in place.
 - **Immunity** protects the colony from enemies for 20 seconds. Your viruses can still starve.
 - **Berserk** lasts 20 seconds. Each virus has a 20% chance to survive its first enemy collision without Immunity. Extending Berserk adds time. A virus that has used its chance gets no second roll.
-- **BioBomb** kills about a third of nearby enemies without Immunity, starting with the closest. The blast pushes back all surviving enemies, including those with shields. It spares your colony and its allies.
+- **BioBomb** kills every enemy at its centre without Immunity. The shock wave throws the others back, including those with shields. It spares your colony and its allies.
 - **Stimulant** increases the chance of a birth at a growth site by 25% for 20 seconds. Only the colony that collected it gets the bonus.
 - **Budding** gives each virus in your colony a chance to split in two anywhere on the field for 20 seconds.
 - **Biophobia** makes enemies recoil from your viruses for 20 seconds.
@@ -242,10 +242,10 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 - **Кофеин**. На 20 секунд скорость движения колонии выше на 25 %.
 - **Аутофагия** на 20 секунд защищает колонию от голода. В бою она не помогает.
-- **Толчок** отбрасывает ближайших врагов от места подбора.
+- **Толчок** разбрасывает вирусы противника по всему полю. Ваша колония и союзники остаются на месте.
 - **Иммунитет** на 20 секунд защищает колонию от врагов. От голода вирусы по-прежнему гибнут.
 - **Берсерк** действует 20 секунд. У каждого вируса есть шанс 20 % пережить первое столкновение с врагом без «Иммунитета». Повторный подбор продлевает действие буста. Второго шанса у вируса, который уже пережил удар, не будет.
-- **БиоБомба** убивает примерно треть врагов без иммунитета в зоне взрыва, начиная с ближайших. Взрыв отбрасывает всех уцелевших врагов, в том числе под щитами. Свои и союзники в безопасности.
+- **БиоБомба** убивает всех врагов в эпицентре, у которых нет иммунитета. Ударная волна отбрасывает остальных, в том числе под щитами. Свои и союзники в безопасности.
 - **Стимулятор** на 20 секунд повышает вероятность рождения вируса у точек роста на 25 %. Буст действует на колонию, которая его подобрала.
 - **Почкование**. В течение 20 секунд каждый вирус вашей колонии может разделиться надвое даже вдали от точек роста.
 - **Биофобия**. На 20 секунд враги начинают отскакивать от вирусов вашей колонии.

@@ -118,6 +118,24 @@ export function paintSparks(c,units,effects,time,ticks){
   c.restore()
 }
 
+// A virus in the air draws a pale streak, longer at speed.
+let gust
+export function paintFlights(c,units){
+  gust??=wheel(48,40,TAU,g=>{
+    const r=g.createLinearGradient(0,0,-15,0)
+    r.addColorStop(0,'#eafcffb0');r.addColorStop(1,'#eafcff00')
+    g.strokeStyle=r;g.lineWidth=3.4;g.lineCap='round'
+    g.beginPath();g.moveTo(-3,0);g.lineTo(-15,0);g.stroke()
+  })
+  c.save()
+  for(const u of units)if(u.flight){
+    const pace=Math.hypot(u.flight.x,u.flight.y)
+    c.globalAlpha=Math.min(1,pace/5)
+    gust(c,Math.atan2(u.flight.y,u.flight.x),u.x,u.y,12+Math.min(16,2.2*pace))
+  }
+  c.restore()
+}
+
 let arrows
 export function paintAuras(c,units,effects,time,ticks){
   c.save()

@@ -1,7 +1,7 @@
 import { decide } from './ai.js'
 import { TOP_LEVEL, artOf, often } from './skills.js'
 import { rememberArrival } from './strategy.js'
-import { PICKUP_RADIUS, blastRadius, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { PICKUP_RADIUS, BOMB_CORE, BLASTS, frontAt, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { createObjective, updateObjective, objectiveView, TICKS_PER_SECOND } from './objectives.js'
 export const STEP = 1 / TICKS_PER_SECOND
 export const MAX_FLAGS = 10
@@ -26,7 +26,8 @@ const CONTACT_DISTANCE = 12
 const PHOBIA_RANGE = 44
 const PHOBIA_SPEED = 75
 const PICKUP_LIFE = 18
-const WAVE_PUSH = 60
+// A thrown virus loses this share of its speed per tick and lands when slow.
+const AIR_DRAG=.035,LANDING=.8,BOUNCE=.35
 const boostKinds = ['rush','reserve','wave','immunity','berserk','biobomb','fertility','budding','phobia']
 const BERSERK_CHANCE = .2
 const PULSE_SECONDS = 1
@@ -149,7 +150,7 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
     m.fear={distance2:new Float64Array(CAP*players.length),
       dx:new Float64Array(CAP*players.length),dy:new Float64Array(CAP*players.length)}
     m.boosts={random,fearRandom:randomSource(seed^0xfea70),combatRandom:randomSource(seed^0xbe75),
-      item:null,effects:players.map(()=>({})),next:Math.round((6+4*random())/STEP),
+      item:null,blasts:[],effects:players.map(()=>({})),next:Math.round((6+4*random())/STEP),
       // Older command clients read one effect. Keep the latest live pickup.
       get active(){
         return this.effects.flatMap(Object.values).reduce((last,e)=>!last||last.from<e.from?e:last,null)
@@ -190,6 +191,7 @@ export function reshapeField(m,w,h){
   if(m.objective?.carrier)Object.assign(white,{x:m.objective.carrier.x,y:m.objective.carrier.y})
   else move(white)
   move(m.boosts?.item)
+  m.boosts?.blasts.forEach(move)
   for(const effects of m.boosts?.effects??[])Object.values(effects).forEach(move)
   for(const p of m.players){
     p.flags.forEach(move)
@@ -517,7 +519,7 @@ function kill(m,victim,killer,hunter){
 // Each actual loss gives one kill to the opposing colony. A shielded
 // attacker can clear several neighbours, regardless of iteration order.
 // [TESTED: 2026-12-28 · protected contact, testcases/reports/2026-12-28_front.md]
-function collide(m,previous=null) {
+function collide(m) {
   const {grid,chain,units,players,ticks}=m
   grid.fill(-1)
   const stride=Math.ceil(m.w/16)+2
@@ -527,17 +529,14 @@ function collide(m,previous=null) {
   for(let offset=0;offset<length;offset++){
     const i=(offset+ticks)%length
     const u=units[i]
-    if(!u.alive)continue
+    // Nobody touches a virus in the air. It fights again after the landing.
+    if(!u.alive||u.flight)continue
     const key=(1+Math.floor(u.y/16))*stride+1+Math.floor(u.x/16)
     const alliance=players[u.team].team
     search: for(let y=-1;y<=1;y++) for(let x=-1;x<=1;x++){
       for(let j=grid[key+y*stride+x];j>=0;j=chain[j]){
         const v=units[j]
         if(!v.alive || players[v.team].team===alliance || dist2(u,v)>CONTACT_DISTANCE**2)continue
-        // A knockback substep only creates a hit when two previously
-        // separated opponents enter contact. Never spend a second charge
-        // on a pair that survived the normal combat pass together.
-        if(previous && dist2(previous.get(u)??u,previous.get(v)??v)<=CONTACT_DISTANCE**2)continue
         // A mutual hit is one event. Array order cannot change who scores.
         const hunter=m.hunt?.queen?.alive?m.hunt.queen.team:null
         if(!survivesContact(v,m.boosts))kill(m,v,u.team,hunter)
@@ -581,51 +580,52 @@ function placeBoost(m){
   b.next=m.ticks+1/STEP
 }
 
-// Move in substeps shorter than the contact radius. A wave cannot push a
-// unit through an enemy, or award kills for knockback alone.
-// [TESTED: 2026-12-28 · wave and bomb, testcases/reports/2026-12-28_110.md]
-function pushWave(m,source,owner){
-  const bomb=source.kind==='biobomb',radius=blastRadius(source.kind)
-  const side=m.players[owner].team
-  const steps=Math.ceil(WAVE_PUSH/(CONTACT_DISTANCE/2))
-  const moving=[],friends=[]
+// The BioBomb kills every exposed enemy in its core at once. Then a front runs
+// outwards, see boostrules.js, and throws the enemies it reaches. The colony
+// that took the pickup and its allies feel nothing. The owner asked for this
+// on 29 December 2026, 19:09.
+// [TESTED: 2026-12-29 · tests/boosts.test.mjs, tests/blast-browser.mjs, testcases/reports/2026-12-29_auras.md]
+function explode(m,source,owner){
+  const side=m.players[owner].team,blast={kind:source.kind,x:source.x,y:source.y,owner,from:m.ticks,front:0,victims:[]}
+  m.boosts.blasts.push(blast)
+  if(source.kind!=='biobomb')return
+  const hunter=m.hunt?.queen?.alive?m.hunt.queen.team:null
   for(const u of m.units){
-    if(!u.alive)continue
-    if(m.players[u.team].team===side){
-      if(bomb && dist2(u,source)<(radius+CONTACT_DISTANCE)**2)friends.push(u)
-      continue
+    if(!u.alive||m.players[u.team].team===side||m.boosts.effects[u.team].immunity||dist2(u,source)>BOMB_CORE**2)continue
+    // The picture shows them flying off in flames.
+    blast.victims.push({x:u.x,y:u.y,team:u.team,phase:u.phase??0})
+    kill(m,u,owner,hunter)
+  }
+}
+const spill=v=>v-Math.floor(v)
+function rollBlasts(m){
+  for(const b of m.boosts.blasts){
+    const front=frontAt(b.kind,(m.ticks-b.from)*STEP),side=m.players[b.owner].team
+    for(const u of m.units){
+      if(!u.alive||u.thrown===b.from||m.players[u.team].team===side)continue
+      const dx=u.x-b.x,dy=u.y-b.y,d=Math.sqrt(dx*dx+dy*dy)
+      // Who walks in behind the front is safe.
+      if(d>front||d<b.front-40)continue
+      u.thrown=b.from
+      // No two fly alike. The spread comes from the virus itself.
+      const luck=u.phase??0,far=throwAt(b.kind,d)*(.75+.5*spill(luck*3.7)),lean=.5*(spill(luck*7.3)-.5)
+      if(far<5)continue
+      const nx=d?dx/d:1,ny=d?dy/d:0,x=nx-ny*lean,y=ny+nx*lean,pace=far*AIR_DRAG/Math.sqrt(x*x+y*y)
+      u.flight={x:x*pace,y:y*pace}
+      u.vx=u.vy=0
     }
-    const d=Math.sqrt(dist2(u,source))
-    if(!d||d>=radius)continue
-    const amount=(1-d/radius)*WAVE_PUSH/(steps*d)
-    moving.push({u,d,x:u.x,y:u.y,dx:(u.x-source.x)*amount,dy:(u.y-source.y)*amount})
+    b.front=front
   }
-  if(!moving.length)return
-  if(bomb){
-    // Break ties by the stable replay order. Round to the closest third,
-    // so one isolated opponent is displaced and two lose one.
-    moving.sort((a,b)=>a.d-b.d)
-    const exposed=moving.filter(({u})=>!m.boosts.effects[u.team].immunity)
-    const casualties=exposed.slice(0,Math.round(exposed.length/3))
-    const hunter=m.hunt?.queen?.alive?m.hunt.queen.team:null
-    for(const {u} of casualties)kill(m,u,owner,hunter)
-  }
-  const previous=new Map()
-  for(let i=0;i<steps;i++){
-    previous.clear()
-    for(const {u,dx,dy} of moving)if(u.alive){
-      const x=clamp(u.x+dx,8,m.w-8),y=clamp(u.y+dy,8,m.h-8)
-      // Stop short of the collecting team. Knockback cannot force a
-      // friendly casualty or carry the target through a defending line.
-      if(bomb && friends.some(v=>(v.x-x)**2+(v.y-y)**2<=CONTACT_DISTANCE**2))continue
-      previous.set(u,{x:u.x,y:u.y})
-      u.x=x
-      u.y=y
-    }
-    if(previous.size)collide(m,previous)
-  }
-  // The rules move a virus at once. The picture lets it slide with the front.
-  for(const {u,x,y} of moving)if(u.alive)u.shove={x:x-u.x,y:y-u.y,at:m.ticks}
+  m.boosts.blasts=m.boosts.blasts.filter(b=>(m.ticks-b.from)*STEP<BLASTS[b.kind].seconds)
+}
+// Units per tick. The rim of the field throws a virus back a little.
+function glide(m,u){
+  const f=u.flight
+  u.x+=f.x;u.y+=f.y
+  if(u.x<8&&f.x<0||u.x>m.w-8&&f.x>0)f.x*=-BOUNCE
+  if(u.y<8&&f.y<0||u.y>m.h-8&&f.y>0)f.y*=-BOUNCE
+  f.x*=1-AIR_DRAG;f.y*=1-AIR_DRAG
+  if(f.x*f.x+f.y*f.y<LANDING**2)u.flight=null
 }
 
 // React to visible changes through the normal flag decision, never by
@@ -638,6 +638,7 @@ function reconsider(m){
 // The closest survivor wins. Equal distances across colonies defer pickup.
 function resolveBoost(m){
   const b=m.boosts
+  rollBlasts(m)
   for(const effects of b.effects){
     for(const kind in effects){
       const e=effects[kind]
@@ -668,7 +669,7 @@ function resolveBoost(m){
     const instant=isInstant(item.kind)
     const until=(previous?.until??m.ticks)+(instant?PULSE_SECONDS:BOOST_SECONDS)/STEP
     effects[item.kind]={...item,owner,start:previous?.start??m.ticks,from:m.ticks,until}
-    if(instant)pushWave(m,item,owner)
+    if(instant)explode(m,item,owner)
   }
   b.item=null
   reconsider(m)
@@ -728,6 +729,7 @@ export function step(m) {
     const u = m.units[i], player = m.players[u.team]
     const effects=m.boosts?.effects[u.team]
     drift(u, player.flags, m.random, weights,effects?.rush?RUSH_FACTOR:1)
+    if(u.flight)glide(m,u)
     u.x = clamp(u.x,8,m.w-8)
     u.y = clamp(u.y,8,m.h-8)
     const site=nearest(u,m.sites)

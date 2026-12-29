@@ -12,7 +12,7 @@ function measure(size){
   m.units.push(Object.assign(far,{x:30,y:30}))
   m.players[0].count=size;m.players[1].count=1
   // Nobody starves, so only the crowding is measured.
-  m.boosts={effects:[{reserve:{until:1e9}},{reserve:{until:1e9}}],item:null,next:Infinity,random:()=>.5}
+  m.boosts={effects:[{reserve:{until:1e9}},{reserve:{until:1e9}}],blasts:[],item:null,next:Infinity,random:()=>.5}
   flag(m,0,{x:640,y:380})
   for(let i=0;i<300;i++)step(m)
   const middle=u=>Math.hypot(u.x-640,u.y-380),swarm=m.units.filter(u=>u.team===0)

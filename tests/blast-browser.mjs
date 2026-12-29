@@ -41,6 +41,8 @@ async function play(kind,options={},plain=false){
     const m=match,field=document.querySelector('#field'),c=field.getContext('2d')
     for(const q of m.players)q.role='manual'
     m.random=()=>.5;m.nextSite=Infinity
+    // Exactly the average throw, straight ahead, and no virus in the arc that is measured.
+    for(const u of m.units)u.phase=0
     // One collector in the middle, three enemies at known distances.
     const [mine,...rest]=[0,1,1,1].map(team=>m.units.filter(u=>u.team===team)).map((l,i)=>l[i])
     m.units=[mine,...rest];m.players[0].count=1;m.players[1].count=3
@@ -77,10 +79,10 @@ async function play(kind,options={},plain=false){
     // Picked up by now, yet the panel of carried boosts stays empty.
     out.badges=m.boosts.effects[0][kind]?document.querySelectorAll('#boostList li').length:-1
     m.boosts.next=Infinity
-    out.pushed=rest.map((u,i)=>Math.round(u.x-places[i]))
     out.alive=rest.map(u=>u.alive)
     for(let i=0;i<4;i++){window.run(i?8:4);out.fronts.push(front());out.zooms.push(+(window.zoom/calm).toFixed(4));out.space.push(corner())}
-    window.run(130)
+    window.run(160)
+    out.pushed=rest.map((u,i)=>Math.round(u.x-places[i]))
     out.end=[front(),+(window.zoom/calm).toFixed(4),corner()]
     return out
   },kind)
@@ -106,11 +108,11 @@ try{
   const [bomb,push,calm,plain]=await Promise.all([play('biobomb'),play('wave'),play('wave',{reducedMotion:'reduce'}),play('biobomb',{},true)])
   console.log('BioBomb',JSON.stringify(bomb));console.log('Push',JSON.stringify(push))
   console.log('Reduced motion',JSON.stringify(calm));console.log('Without WebGL',JSON.stringify(plain))
-  // The bomb kills one of the two in reach, the Push moves the second further out too.
+  // Both throw all three. The nearest flies furthest, the Push does it far more.
   assert.equal(bomb.alive.filter(v=>!v).length,0)
   for(const b of [bomb,push,calm,plain])assert.equal(b.badges,0,'an instant pickup shows no timer')
-  assert.ok(bomb.pushed[0]>10&&bomb.pushed[1]===0&&bomb.pushed[2]===0,'the bomb works within 120 units')
-  assert.ok(push.pushed[0]>20&&push.pushed[1]>5&&push.pushed[2]===0,'the Push works within 180 units')
+  for(const b of [bomb,push])assert.ok(b.pushed[0]>b.pushed[1]&&b.pushed[1]>b.pushed[2]&&b.pushed[2]>20,'thrown '+b.pushed)
+  assert.ok(push.pushed.every((v,i)=>v>1.8*bomb.pushed[i]),'the Push '+push.pushed+' the bomb '+bomb.pushed)
   for(const [name,b] of [['bomb',bomb],['push',push]]){
     for(let i=1;i<4;i++)assert.ok(b.fronts[i]>=b.fronts[i-1],name+' front travels '+b.fronts)
     assert.ok(b.fronts[3]>b.fronts[0]+60,name+' front '+b.fronts)

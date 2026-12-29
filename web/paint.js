@@ -1,7 +1,7 @@
 import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT, dnaView } from './match.js'
 import { blastRadius, isInstant } from './boostrules.js'
 import { prepareBlasts } from './blast.js'
-import { auraPower, paintBlush, paintSparks, paintAuras, twinShift } from './auras.js'
+import { softSpot, auraPower, paintBlush, paintSparks, paintAuras, paintFlights, twinShift } from './auras.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
@@ -1098,17 +1098,30 @@ function paintMargins(c,m,left,top){
   c.strokeRect(0,0,m.w,m.h)
 }
 
+// Those who died in the core of a bomb fly out of the fire, glow and burn up.
+const BURN_SECONDS=.95
+let ember
+function paintVictims(c,m,blast,age){
+  const k=age/BURN_SECONDS
+  if(k>=1||!blast.victims.length)return
+  ember??=softSpot('#ff8a2b')
+  const out=1-(1-k)**3
+  c.save()
+  for(const v of blast.victims){
+    const dx=v.x-blast.x,dy=v.y-blast.y,d=Math.hypot(dx,dy)||1,far=(95+110*(v.phase*3.7%1))*out
+    const x=v.x+dx/d*far,y=v.y+dy/d*far,size=18*(1-.45*k)
+    c.globalAlpha=(1-k)**.8
+    c.drawImage(ember,x-13,y-13,26,26)
+    c.drawImage(sprite(m.players[v.team].color-1),x-size/2,y-size/2,size,size)
+  }
+  c.restore()
+}
+
 // Above the physics rate, blend two observed positions of the same survivor.
 // Births, skipped ticks and replayed objects start at their actual position.
 // Keep the renderer's coordinates out of collisions and the room digest.
 // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_fps.md]
 const unitPoses=new WeakMap()
-// A blast throws viruses up to sixty units in one tick. Draw them on the way.
-const SLIDE_SECONDS=.25
-function slide(pose,unit,now){
-  const s=unit.shove,left=s?1-(now-s.at)*STEP/SLIDE_SECONDS:0
-  return left>0&&left<=1?{...pose,x:pose.x+s.x*left**3,y:pose.y+s.y*left**3}:pose
-}
 function betweenTicks(unit,tick,phase){
   let pose=unitPoses.get(unit)
   if(!pose){
@@ -1124,7 +1137,7 @@ function betweenTicks(unit,tick,phase){
     pose.tick=tick
   }
   pose.spentAt=unit.spentAt
-  pose.vx=unit.vx;pose.vy=unit.vy
+  pose.vx=unit.vx;pose.vy=unit.vy;pose.flight=unit.flight
   pose.x=pose.fromX+(pose.toX-pose.fromX)*phase
   pose.y=pose.fromY+(pose.toY-pose.fromY)*phase
   return pose
@@ -1132,10 +1145,8 @@ function betweenTicks(unit,tick,phase){
 
 export function paint(c, m, bg, cursors, previews, view, phase=1) {
   const time=Math.max(0,m.ticks-1+phase)*STEP
-  const now=m.ticks-1+phase
-  const pose=unit=>slide(phase===1?unit:betweenTicks(unit,m.ticks,phase),unit,now)
-  const thrown=m.boosts && m.units.some(u=>u.shove&&(now-u.shove.at)*STEP<SLIDE_SECONDS)
-  const units=phase===1&&!thrown?m.units:m.units.map(pose)
+  const pose=unit=>phase===1?unit:betweenTicks(unit,m.ticks,phase)
+  const units=phase===1?m.units:m.units.map(pose)
   const {width,height}=fitField(m,c.canvas.clientWidth,c.canvas.clientHeight)
   // The backdrop covers the canvas, including any margin around the field.
   const left=view?view.x/view.scale:0,top=view?view.y/view.scale:0
@@ -1148,6 +1159,7 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   if(effects){
     paintBlush(c,units,effects,still,m.ticks,m.w)
     paintSparks(c,units,effects,still,m.ticks)
+    if(m.boosts.blasts.length)paintFlights(c,units)
   }
   for(const u of units) {
     const size=18+2*Math.sin(time*3+u.phase),image=sprite(m.players[u.team].color-1)
@@ -1161,6 +1173,7 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
     }else c.drawImage(image,x,y,size,size)
   }
   if(effects)paintAuras(c,units,effects,still,m.ticks)
+  for(const b of m.boosts?.blasts??[])paintVictims(c,m,b,Math.max(0,m.ticks-1+phase-b.from)*STEP)
   if(effects?.some(e=>e.immunity)){
     const sphere=sphereSprite()
     for(const u of units)if(effects[u.team].immunity){
