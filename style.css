@@ -353,7 +353,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #setup #cancel { margin:0; min-height:44px; width:48px; padding:0; color:var(--mint); background:var(--glass); border:1px solid #87cbd34d; border-radius:14px }
 #cancel svg {width:24px;height:24px;stroke-width:2.5}
 #setup #begin { width:min(36%,254px); min-height:52px; font-size:18px }
-#setup #begin:disabled { filter:grayscale(.8); opacity:.5; cursor:default }
+#setup #begin:disabled,:is(#copyInvite,#shareInvite):disabled { filter:grayscale(.8); opacity:.5; cursor:default }
 .modeCard {
   display:flex; align-items:center; gap:12px; padding:9px 16px;
   max-width:66%; flex:1; border-radius:16px; border:1px solid #63f4dc38;
@@ -638,13 +638,14 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 .guideNav [aria-pressed=true] {background:#164646;color:var(--mint);border-color:#5bfbd33b}
 #basics,#boostRules,#stage[data-state=help] #action {grid-column:1/-1}
 #stage[data-state=help] #action {justify-self:center;min-height:46px;width:min(220px,100%)}
-#basics {display:grid;grid-template-columns:clamp(128px,24cqw,208px) minmax(0,1fr);gap:18px;direction:ltr;align-self:stretch;min-height:0}
+/* The column of topics is never narrower than its longest word. */
+#basics {display:grid;grid-template-columns:minmax(min-content,clamp(128px,24cqw,208px)) minmax(0,1fr);gap:18px;direction:ltr;align-self:stretch;min-height:0}
 #topics,#lesson {overflow:auto;overscroll-behavior:contain}
 #lesson {scrollbar-width:thin;scrollbar-color:#407974 #061725}
 #topics {display:flex;flex-direction:column;gap:6px;padding:2px;height:100%}
 #topics button {
   justify-content:start;text-align:start;padding:9px 14px;min-height:48px;flex:none;
-  background:#061629;border:1px solid var(--edge);font-size:15px;overflow-wrap:anywhere;border-radius:12px
+  background:#061629;border:1px solid var(--edge);font-size:15px;overflow-wrap:break-word;border-radius:12px
 }
 #topics button[aria-pressed=true] {background:linear-gradient(110deg,#124b51,#0c283b);border-color:#64ffdc99;color:var(--mint)}
 #topics button:is(.pad,:focus-visible) {outline:2px solid var(--gold);outline-offset:-2px}

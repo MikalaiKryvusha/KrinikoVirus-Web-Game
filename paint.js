@@ -1027,7 +1027,10 @@ export function paint(c, m, bg, cursors, previews, view) {
     flags.push({...flagGeometry(held??source,m,width,height),source,owner:p.id,color:p.color-1,scale:held?1.55:1,held:!!held})
   }
   const source=m.objective?.flag
-  if(source)flags.push({...flagGeometry(source,m,width,height),source,owner:'white',color:0,scale:1,held:false,white:true})
+  // The white cloth always streams to the right. Beside the right wall its pole
+  // steps aside, so the cloth and the number stay on the field. The ring still
+  // marks the carrier.
+  if(source)flags.push({...flagGeometry(source,m,width,height),x:Math.min(source.x,m.w-36),source,owner:'white',color:0,scale:1,held:false,white:true})
   const depth=f=>f.held?2:f.white?1:0
   flags.sort((a,b)=>depth(a)-depth(b))
   trackBanners(flags)

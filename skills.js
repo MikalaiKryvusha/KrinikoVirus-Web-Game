@@ -50,8 +50,11 @@ const artNames=Object.keys(arts)
 export function artDraw(m,id,name,turn){
   const spell=turn??Math.floor(m.ticks/SPELL_TICKS)
   let n=Math.imul(spell+1,2654435761)^Math.imul(id+1,1597334677)^Math.imul(artNames.indexOf(name)+1,3812015801)
-  // The last arrival makes the draw differ from match to match.
-  n^=Math.imul((m.sightings?.sites.at(-1)??0)+1,2246822519)
+  // The time of the last arrival and the place of a growth site make the draw
+  // differ from match to match. The order of the sites plays no part.
+  let place=0
+  for(const s of m.sites??[])place=Math.max(place,Math.round(s.x))
+  n^=Math.imul((m.sightings?.sites.at(-1)??0)*4096+place+1,2246822519)
   n=Math.imul(n^n>>>15,2246822507)
   n=Math.imul(n^n>>>13,3266489909)
   return ((n^n>>>16)>>>0)/4294967296

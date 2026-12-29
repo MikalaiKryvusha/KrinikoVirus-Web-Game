@@ -362,9 +362,10 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     if(wary)consider(post,.1)
     const rival=rivals.find(r=>r.id===u.team)
     const aim=rival?.aim
-    const shifting=aim&&Math.hypot(aim.x-rival.x,aim.y-rival.y)>15
-    const lead=artOf('lead',level)
-    const intercept=shifting && d>radius*1.5
+    // The further a rival is seen moving, the more the attack goes where it
+    // will be. Below fifteen units the shift fades out evenly.
+    const lead=aim?artOf('lead',level)*Math.min(1,Math.hypot(aim.x-rival.x,aim.y-rival.y)/15):0
+    const intercept=lead && d>radius*1.5
       ? {x:u.x+(aim.x-u.x)*lead,y:u.y+(aim.y-u.y)*lead,team:u.team}:u
     consider(intercept,attack,'attack',{danger:left(u.team,'immunity')})
     if(d<radius*(2-risk) && (attack<0 || wary)){
