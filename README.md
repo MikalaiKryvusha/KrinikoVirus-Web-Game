@@ -66,7 +66,7 @@ For Harvest, Bloom, Hunt and Survival, choose 1 to 10 minutes in Match setup. Th
 
 Timed matches end early when only one team remains. The selected scoring rule determines the winner.
 
-In Hunt, the first virus to touch the [DNA helix in the centre](design/gallery/hunt-dna-en.webp) becomes the Queen. If you kill the Queen, a random nearby virus on your team inherits the mutation. If your team has no viruses close by, its nearest survivor becomes the Queen. If the Queen starves or the killer’s team dies out, a surviving rival takes over. The swords count all kills. The star or crown shows how many points the colony has earned as Hunter. Allies add their points together.
+In Hunt, the first virus to touch the [DNA helix in the centre](design/gallery/hunt-dna-en.webp) becomes the Queen. If you kill the Queen, a random nearby virus on your team inherits the mutation. If your team has no viruses close by, its nearest survivor becomes the Queen. If the killer’s team dies out, a surviving rival takes over. The Queen can starve only when she is alone in her colony. The DNA then drops onto the field, and any virus can pick it up. The swords count all kills. The star or crown shows how many points the colony has earned as Hunter. Allies add their points together.
 
 In Domination and Capture the Flag, choose a target of 50 to 300 points in steps of 50. The default is 100. Allies share a score. The first team to reach the target wins. The last team on the field wins Capture the Flag at once. In Domination it still has to reach the target. If two teams reach it together or every virus dies before anyone reaches it, the match ends in a draw.
 
@@ -214,7 +214,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Если в игре осталась одна команда, партия на время заканчивается досрочно. Победителя определяют по правилам выбранного режима.
 
-В «Охоте» Королевой становится первый вирус, который коснётся [спирали ДНК в центре поля](design/gallery/hunt-dna-ru.webp). Если вы убили Королеву, мутацию получит случайный вирус вашей команды рядом с местом боя. Если поблизости никого из команды нет, Королевой станет ближайший уцелевший вирус команды. Если команда убийцы вымерла или Королева погибла от голода, звание перейдёт к уцелевшему сопернику. Мечи показывают все убийства, звезда или корона — очки за время Охоты. Очки союзников складываются.
+В «Охоте» Королевой становится первый вирус, который коснётся [спирали ДНК в центре поля](design/gallery/hunt-dna-ru.webp). Если вы убили Королеву, мутацию получит случайный вирус вашей команды рядом с местом боя. Если поблизости никого из команды нет, Королевой станет ближайший уцелевший вирус команды. Если команда убийцы вымерла, звание перейдёт к уцелевшему сопернику. От голода Королева может погибнуть, только когда осталась в колонии одна. Тогда ДНК остаётся на поле, и подобрать её может любой вирус. Мечи показывают все убийства, звезда или корона — очки за время Охоты. Очки союзников складываются.
 
 В «Доминировании» и «Захвате флага» выберите, до скольких очков играть. Доступны значения от 50 до 300 с шагом 50. По умолчанию для победы нужно 100 очков. У союзников общий счёт. Побеждает команда, которая первой наберёт выбранное число очков. В «Захвате флага» последняя оставшаяся на поле команда побеждает сразу. В «Доминировании» ей нужно набрать оставшиеся очки. Если две команды достигли цели одновременно или все вирусы погибли до этого, партия заканчивается вничью.
 

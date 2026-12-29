@@ -60,19 +60,41 @@ test('allies cannot steal the role and their kills count only while they are Hun
   assert.equal(outcome(m),-1)
 })
 
-test('hunger chooses a living rival, not an ally or a dead killer',()=>{
+test('the Queen starves only as the last of her colony and drops the DNA',()=>{
   const m=scene([1,1,2])
   m.units=[m.units[0],m.units[1],m.units[5],m.units[8]]
   m.players[0].count=2
   m.players[1].count=m.players[2].count=1
   // With no poles, the first two draws supply motion noise. Only the
   // Queen's subsequent hunger draw is forced below the death threshold.
-  let calls=0
-  m.random=()=>++calls===3?0:.5
+  const starve=()=>{let calls=0;m.random=()=>++calls===3?0:.5}
+  const queen=m.units[0]
+  starve()
   step(m)
-  assert.equal(m.players[0].count,1)
-  assert.equal(queenView(m).player,2)
+  assert.equal(queen.alive,true,'one ordinary virus is enough')
+  assert.equal(m.hunt.queen,queen)
+  // The other virus of her colony is gone. An ally does not feed her.
+  m.units=m.units.filter(u=>u===queen||u.team!==0)
+  m.players[0].count=1
+  starve()
+  step(m)
+  assert.equal(queen.alive,false)
+  assert.equal(m.players[0].count,0)
+  assert.equal(queenView(m),null)
+  assert.deepEqual(dnaView(m),{x:queen.x,y:queen.y})
   assert.deepEqual(counts(m),[[0,0],[0,0],[0,0]])
+  // The DNA waits there for the first virus that touches it.
+  m.random=()=>.5
+  step(m)
+  assert.equal(queenView(m),null)
+  const heir=m.units.find(u=>u.team===2)
+  at(heir,queen)
+  step(m)
+  assert.equal(m.hunt.queen,heir)
+  assert.equal(dnaView(m),null)
+})
+
+test('a killed Queen passes to a surviving rival when the killers die out',()=>{
   const k=scene([1,2,3])
   k.units=k.units.filter((u,i)=>u.team!==1||i===4)
   k.players[1].count=1

@@ -4,7 +4,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createMatch,step,flag,RADIUS,CRUISE,STEP} from '../web/match.js'
-import {groupsOf,imagine} from '../web/mind.js'
+import {groupsOf,imagine,preyShortage} from '../web/mind.js'
 import {decide} from '../web/ai.js'
 
 const near={x:700,y:360},far={x:330,y:560},home={x:480,y:300}
@@ -393,4 +393,35 @@ test('a strong colony sends a stream for a bomb beside the rival',()=>{
     const goals=[plan.path[0],...plan.extra]
     assert.ok(goals.some(p=>Math.hypot(p.x-600,p.y-330)<1),'level '+level+' '+JSON.stringify(goals))
   }
+})
+
+// The owner's case, 29 December 2026, 18:01. In Hunt the match ends with the
+// last rival, and only rivals are worth points. A Grandmaster behind on the
+// board must not strangle the few that are left.
+test('a trailing Hunter lets few rivals breed, then harvests, a leading one finishes them',()=>{
+  const choose=(foe,score,hunter=1)=>{
+    const m=scene(1,1),size=[foe,200]
+    m.units=[near,home].flatMap((c,team)=>{const list=Array.from({length:size[team]},()=>({...m.units[team]}));disc(list,c);return list})
+    m.players.forEach((p,i)=>{p.count=size[i];p.huntScore=score[1-i]})
+    m.mode='hunt';m.limitSeconds=240
+    m.queen={...(hunter?home:near),player:hunter,team:hunter+1}
+    // One growth site on the whole field, and the rivals live there.
+    m.sites=[{...near,life:60}]
+    const out={}
+    decide(m,RADIUS,CRUISE,1,STEP,out)
+    return Math.hypot(out.path[0].x-near.x,out.path[0].y-near.y)
+  }
+  // A swarm of 200 is 85 units wide on each side. Whether it comes to fight
+  // or to eat, it kills the rivals there.
+  assert.ok(choose(25,[30,80])>200,'behind by fifty with 25 rivals left')
+  assert.ok(choose(25,[30,80],0)>200,'also while the rival holds the Queen')
+  assert.ok(choose(90,[30,80])<60,'ninety are enough to win')
+  assert.ok(choose(25,[80,30])<60,'ahead, the last kill wins the match')
+  // The need itself: gap, number of prey, own size, time and the Queen.
+  assert.equal(preyShortage(50,25,200,200,true),1)
+  assert.equal(preyShortage(50,90,200,200,true),0)
+  assert.ok(preyShortage(50,90,200,200,false)>.8)
+  assert.equal(preyShortage(-1,25,200,200,true),0)
+  assert.equal(preyShortage(50,60,50,200,true),0)
+  assert.equal(preyShortage(50,25,200,0,true),0)
 })

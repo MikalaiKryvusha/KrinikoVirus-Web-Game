@@ -1,6 +1,6 @@
 import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
-import { modeSeconds, metric, palette, createMatch, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, SMALL_LIMIT, clamp, randomSource } from './match.js'
+import { modeSeconds, metric, palette, createMatch, reshapeField, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, SMALL_LIMIT, clamp, randomSource } from './match.js'
 import { MatchHistory, standings } from './history.js'
 import { openResults } from './results.js'
 import { createMusic } from './music.js'
@@ -517,7 +517,16 @@ function resize() {
   bg=backdrop(field.width,field.height,!m,image)
   // Until START an offline field can still take the new shape of the screen.
   if(state==='brief' && reshape)reshape()
-  else if(m)drawMatch()
+  else if(m){
+    // Fullscreen and rotation change the shape of the screen in the middle of
+    // a match. The field follows. Only a room keeps the shape it was made in.
+    if(!net.active()){
+      const old=[m.w,m.h]
+      reshapeField(m,...fieldSize())
+      for(const c of cursors.values()){c.x*=m.w/old[0];c.y*=m.h/old[1]}
+    }
+    drawMatch()
+  }
   else paintMenu(ctx,bg,menuTime)
 }
 // Derive the transform for every frame. A rematch can bring a field of

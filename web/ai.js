@@ -1,7 +1,7 @@
 import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
-import { foresee } from './mind.js'
+import { foresee, preyShortage } from './mind.js'
 import { artOf, artDraw, often } from './skills.js'
 
 // One decision per colony. How well a level masters each art stands in
@@ -359,13 +359,43 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const centre={x:m.w/2,y:m.h/2}
     consider(centre,due*Math.min(1,4*due)*(.86-.48*risk),'stage')
   }
+  // Who trails in Hunt cannot win by killing the last rivals, the match would
+  // end on the board as it stands. Step aside from them and from the food next
+  // to them, then come back for the harvest.
+  let herding=0,harvest=0,pasture=null
+  if(m.queen && can('herding')){
+    const board={}
+    for(const p of m.players)board[p.team]=(board[p.team]??0)+p.huntScore
+    const best=Math.max(...Object.keys(board).filter(t=>Number(t)!==self.team).map(t=>board[t]))
+    const hunter=m.queen.team===self.team,need=best-board[self.team]
+    const short=preyShortage(need,hostile.length,self.count,remaining,hunter)
+    herding=artOf('herding',level)*short
+    // Enough of them for the win. Strike before the Queen falls or they
+    // outgrow the swarm.
+    if(need>=0 && !short && self.count>1.3*hostile.length)harvest=artOf('herding',level)
+    if(herding>0 && hostile.length){
+      const herd={x:hostile.reduce((n,u)=>n+u.x,0)/hostile.length,y:hostile.reduce((n,u)=>n+u.y,0)/hostile.length}
+      const gap=p=>Math.hypot(p.x-herd.x,p.y-herd.y)
+      pasture=sites.slice().sort((a,b)=>gap(a)-gap(b))[0]
+      const food=pasture??herd
+      const berth=2.2*radius+6*Math.sqrt(self.count)
+      let aside=post,most=-Infinity
+      for(let i=0;i<24;i++){
+        const a=i*Math.PI/12,p={x:x+berth*Math.cos(a)*(i%2?.6:1.2),y:y+berth*Math.sin(a)*(i%2?.6:1.2)}
+        if(p.x<radius||p.x>m.w-radius||p.y<radius||p.y>m.h-radius)continue
+        const v=Math.min(berth,gap(p))+Math.min(berth,Math.hypot(p.x-food.x,p.y-food.y))-.1*distance(p)
+        if(v>most){most=v;aside=p}
+      }
+      consider(aside,.6+1.4*herding,'aside')
+    }
+  }
   for(const u of closest)if(u){
     const d=distance(u)
     const travel=eta(d-radius)
     const danger=at(u.team,'immunity',travel)
     // Biophobia drives rivals away before contact. It wins ground, not kills.
     const chase=at(id,'phobia',travel)?-1.2*awareness:0
-    const attack=pressure(onArrival(u.team,travel),onArrival(id,travel))+edge(u.team,travel)+chase+revenge(u.team)
+    const attack=pressure(onArrival(u.team,travel),onArrival(id,travel))+edge(u.team,travel)+chase+revenge(u.team)-3*herding+2*harvest
     const wary=danger && can('caution')
     if(wary)consider(post,.1)
     const rival=rivals.find(r=>r.id===u.team)
@@ -456,7 +486,9 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       : contest*(pressure(enemySize,onArrival(id,travel))-.44+opposition)
     const value=growth-cost+awareness*(farm+defend+shelter)+dispute
     const diet=m.mode==='survival'?(self.count<=few?1:self.count>=many?-1.5:0):0
-    consider(site,value+incoming-flexibility+diet,'site',{residents,danger})
+    // A swarm of several times their number needs that meal less than they do.
+    const graze=site===pasture?2.2*herding*Math.max(0,Math.min(1,self.count/Math.max(1,hostile.length)-2)):0
+    consider(site,value+incoming-flexibility+diet-graze,'site',{residents,danger})
   }
   const objective=m.objective
   // The first crown is available to every colony, even without boosts.
@@ -513,7 +545,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   // The score so far is a habit, quick and rough. Every player also plays its
   // options forward and lets the outcome correct the habit. A novice sees a
   // blink ahead and hardly believes it, a Grandmaster twenty seconds.
-  const future=foresee(m,id,options,{level,radius,cruise,left,risk})
+  const future=foresee(m,id,options,{level,radius,cruise,left,risk,herding})
   if(future)options.forEach((o,i)=>{o.habit=o.score;o.foresight=future.gain[i];o.score+=future.gain[i]})
   // Events change a plan, the clock does not. Until something visible happens
   // a strong player stays with the goal it has chosen.

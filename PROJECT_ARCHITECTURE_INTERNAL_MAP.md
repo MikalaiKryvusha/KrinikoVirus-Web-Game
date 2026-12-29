@@ -4,6 +4,10 @@ web/controls.js attaches a rail to the first child of every .scrollPane at start
 
 freeSpot() keeps five units between poles. A free white flag counts as a pole, a carried one does not. step() moves a dropped white flag aside with the same offsets, so replays agree.
 
+A local field follows the shape of the screen at any moment through reshapeField(). The area is always a million square units, positions keep their share of the width and height. A room never reshapes.
+
+In Hunt hunger skips the Queen while her colony has another virus. The last Queen drops the DNA at m.hunt.dna, where it also starts. A trailing AI spares rivals through preyShortage() in web/mind.js until the harvest is enough for the win.
+
 The golden aura of the white flag and the Queen is one prerendered sheet of 48 frames, 16 seconds. Whole numbers of waves per loop leave no seam. Without WebGL 2 goldenRays() draws plain rays with the same quintic fade.
 
 The browser measures visible requestAnimationFrame intervals before throttling any continuous drawing. Settings stores only the requested mode (kv.fps). Auto uses a fresh estimate after launch, visibility changes and return to Auto. Gamepad polling, room replay, the 60 Hz simulation and the history observer run independently of the canvas deadline. At 120 FPS web/paint.js keeps previous and current positions by unit identity. New units and replayed objects use their current coordinates. Scene changes and size changes can force a repaint.

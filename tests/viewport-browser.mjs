@@ -10,10 +10,17 @@ const url='http://127.0.0.1:'+server.address().port+'/?lang=ru'
 const errors=[]
 const shapes=[['fullscreen',1280,800],['portrait bars',800,1200],['portrait fullscreen',800,1280],
   ['landscape bars',1280,690],['phone landscape',844,390],['phone portrait',390,844],['window again',1280,720]]
-async function open(width,height){
+// A room keeps the field of its host, so only there a margin can remain.
+// `shared` freezes the field in the same way without a second player.
+async function open(width,height,shared=false){
   const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true})
   p.setDefaultTimeout(6000)
   p.on('pageerror',e=>errors.push(e.message))
+  if(shared)await p.route('**/main.js*',async route=>{
+    const response=await route.fetch(),source=await response.text(),frozen=source.replace(/reshapeField\(m,\.\.\.fieldSize\(\)\)/,'0')
+    assert.notEqual(frozen,source)
+    await route.fulfill({response,body:frozen})
+  })
   await p.addInitScript(()=>{
     localStorage.setItem('kv.musicPaused','yes')
     const draw=CanvasRenderingContext2D.prototype.drawImage
@@ -58,6 +65,12 @@ async function check(p,name){
   assert.ok(r.sheet[0]<=.01 && r.sheet[1]<=.01 && r.sheet[0]+r.sheet[2]>=r.canvas[0]-.01 && r.sheet[1]+r.sheet[3]>=r.canvas[1]-.01,name+' '+r.sheet)
   return r
 }
+// The backdrop is drawn past the field exactly by the margins. In a local
+// match there are none, whatever happened to the screen. See bug 66.
+function fills(r,name){
+  const scale=Math.sqrt(r.canvas[0]*r.canvas[1]/1e6)
+  assert.ok(Math.abs(r.scale[0]/scale-1)<.004,name+' leaves a margin, scale '+r.scale+' instead of '+scale)
+}
 // Tap an empty place and compare it with the pole that was drawn.
 async function tapFlag(p,name,x,y){
   const [cx,cy]=await spot(p,x,y)
@@ -76,31 +89,36 @@ try{
   const p=await open(1280,720)
   await setup(p)
   await p.click('#action')
-  await check(p,'window')
+  fills(await check(p,'window'),'window')
   for(const [name,width,height] of shapes){
     await p.setViewportSize({width,height})
-    const {scale}=await check(p,name)
+    const r=await check(p,name),{scale}=r
+    fills(r,name)
     // Away from the middle too, a wrong margin shows only there.
     for(const [x,y] of [[.5,.47],[.27,.6],[.73,.62]])await tapFlag(p,name,x,y)
     console.log(name.padEnd(20),'scale',scale[0].toFixed(3),scale[1].toFixed(3))
   }
-  // A tap in the margin belongs to nobody. A drag slides along the rim.
-  await p.setViewportSize({width:1280,height:1000})
-  await check(p,'tall')
+  await p.close()
+  // A tap in the margin of a shared field belongs to nobody.
+  const g=await open(1280,720,true)
+  await setup(g)
+  await g.click('#action')
+  await g.setViewportSize({width:1280,height:1000})
+  await check(g,'tall')
   // The opponent keeps its own flag. Look only at the column under the finger.
-  const column=()=>p.evaluate(()=>{
+  const column=()=>g.evaluate(()=>{
     const f=document.querySelector('#field')
     return poles.filter(([x])=>Math.abs(x/f.width-.5)<.003).length
   })
-  await p.evaluate(()=>{window.poles=[]})
-  await p.touchscreen.tap(...await spot(p,.5,.05))
-  await p.waitForTimeout(150)
+  await g.evaluate(()=>{window.poles=[]})
+  await g.touchscreen.tap(...await spot(g,.5,.05))
+  await g.waitForTimeout(150)
   assert.equal(await column(),0,'no flag in the margin')
-  await p.touchscreen.tap(...await spot(p,.5,.5))
-  await p.waitForTimeout(150)
+  await g.touchscreen.tap(...await spot(g,.5,.5))
+  await g.waitForTimeout(150)
   assert.ok(await column()>0,'the same column accepts a flag inside the field')
-  if(process.argv.includes('--capture'))await p.screenshot({path:'.work/viewport-margin.png'})
-  await p.close()
+  if(process.argv.includes('--capture'))await g.screenshot({path:'.work/viewport-margin.png'})
+  await g.close()
 
   // Before START the offline field takes the new shape and keeps its seed.
   const q=await open(1280,720)
@@ -143,7 +161,7 @@ try{
   for(let i=0;i<2;i++){
     await f.click('#fullscreen')
     await f.waitForTimeout(250)
-    await check(f,'fullscreen button '+i)
+    fills(await check(f,'fullscreen button '+i),'fullscreen button '+i)
   }
   await f.close()
 

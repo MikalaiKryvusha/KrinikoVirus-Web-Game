@@ -60,8 +60,8 @@ export class MatchHistory {
       this.flag=carrier
     }
     const hunter=m.hunt?.queen?.team
-    if(hunter!==this.hunter && hunter!=null){
-      event('newHunter',m.players[hunter].team,hunter)
+    if(hunter!==this.hunter){
+      if(hunter!=null)event('newHunter',m.players[hunter].team,hunter)
       this.hunter=hunter
     }
     // A tie followed by the same sole leader is not a change of lead.
