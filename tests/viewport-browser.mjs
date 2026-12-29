@@ -27,13 +27,15 @@ async function open(width,height,shared=false){
     CanvasRenderingContext2D.prototype.drawImage=function(...a){
       if(this.canvas.id==='field' && a.length===5){
         const t=this.getTransform()
-        if(a[3]>600)window.sheet=[a[1]*t.a+t.e,a[2]*t.d+t.f,a[3]*t.a,a[4]*t.d]
-        else if(a[3]>=16 && a[3]<=20){
-          window.scale=[t.a,t.d]
-          window.sprite=[(a[1]+a[3]/2)*t.a+t.e,(a[2]+a[4]/2)*t.d+t.f]
-        }
+        if(a[3]>600){window.sheet=[a[1]*t.a+t.e,a[2]*t.d+t.f,a[3]*t.a,a[4]*t.d];window.view=t;window.scale=[t.a,t.d]}
       }
       return draw.apply(this,a)
+    }
+    // The first virus in the list for the graphics card, under the same view.
+    const send=WebGL2RenderingContext.prototype.bufferSubData
+    WebGL2RenderingContext.prototype.bufferSubData=function(target,offset,list,...rest){
+      if(list instanceof Float32Array&&window.view){const t=window.view;window.sprite=[(list[0]+list[2]/2)*t.a+t.e,(list[1]+list[3]/2)*t.d+t.f]}
+      return send.call(this,target,offset,list,...rest)
     }
     // Watch where the base of a flag lands on the canvas.
     const translate=CanvasRenderingContext2D.prototype.translate
@@ -178,8 +180,7 @@ try{
     CanvasRenderingContext2D.prototype.drawImage=function(...a){
       if(this.canvas.id==='field' && a.length===5){
         const t=this.getTransform()
-        if(a[3]>600)window.sheet=[a[1]*t.a+t.e,a[2]*t.d+t.f,a[3]*t.a,a[4]*t.d]
-        else if(a[3]>=16 && a[3]<=20)window.scale=[t.a,t.d]
+        if(a[3]>600){window.sheet=[a[1]*t.a+t.e,a[2]*t.d+t.f,a[3]*t.a,a[4]*t.d];window.scale=[t.a,t.d]}
       }
       return draw.apply(this,a)
     }

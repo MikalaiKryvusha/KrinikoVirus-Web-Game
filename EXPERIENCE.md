@@ -4,6 +4,11 @@
 
 ## Entries
 
+### EXP-0038 · 2026-12-29 · ✅ · #rendering #performance #shader
+class: draw-cost
+
+**Lesson:** Before rewriting effects as shaders, put a batch behind the calls they already make. An object with drawImage(), globalAlpha and globalCompositeOperation fills one instance buffer, the effects stay untouched and the old path stays as the fallback. 8873 commands became 3, a frame 10 to 20 times cheaper. Light that adds needs its own layer. Avoid rest parameters and DOM getters in a call that runs ten thousand times a frame. **Repro:** `node tests/swarm-browser.mjs`. **Mechanization:** mechanized: both ways are compared and the commands counted.
+
 ### EXP-0036 · 2026-12-29 · ❌→✅ · #rendering #performance
 class: draw-cost
 

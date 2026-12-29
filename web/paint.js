@@ -1,7 +1,8 @@
 import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT, dnaView } from './match.js'
 import { blastRadius, isInstant } from './boostrules.js'
 import { prepareBlasts } from './blast.js'
-import { softSpot, paintBlush, paintSparks, paintAuras, paintFlights } from './auras.js'
+import { softSpot, paintBlush, paintSparks, paintAuras, paintFlights, wheel } from './auras.js'
+import { swarmBatch } from './swarm.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
@@ -1071,18 +1072,25 @@ function paintOvergrowth(c,m,time,units){
   if(shown.every(v=>v<.01))return
   const pulse=quietObjectives.matches?.5:.5-.5*Math.cos(time*2*Math.PI/2.4)
   const w=Math.ceil(m.w/HALO_CELL),h=Math.ceil(m.h/HALO_CELL),size=(34+8*pulse)/HALO_CELL
-  if(haloField?.width!==w||haloField.height!==h)haloField=layer(w,h)
-  const f=haloField.getContext('2d')
+  const batch=swarmBatch()
+  if(!batch&&(haloField?.width!==w||haloField.height!==h))haloField=layer(w,h)
+  const f=batch??haloField.getContext('2d')
   c.save()
   c.globalCompositeOperation='screen'
   for(const p of m.players)if(shown[p.id]>=.01){
+    const halo=haloSprite(p.color-1),alpha=shown[p.id]*(.16+.34*pulse)
+    if(batch){
+      batch.globalCompositeOperation='lighten'
+      for(const u of units)if(u.team===p.id)batch.drawImage(halo,u.x-size*HALO_CELL/2,u.y-size*HALO_CELL/2,size*HALO_CELL,size*HALO_CELL)
+      batch.flush(c,{region:[w,h,HALO_CELL],op:'screen',alpha})
+      continue
+    }
     f.globalCompositeOperation='source-over'
     f.fillStyle='#000'
     f.fillRect(0,0,w,h)
     f.globalCompositeOperation='lighten'
-    const halo=haloSprite(p.color-1)
     for(const u of units)if(u.team===p.id)f.drawImage(halo,u.x/HALO_CELL-size/2,u.y/HALO_CELL-size/2,size,size)
-    c.globalAlpha=shown[p.id]*(.16+.34*pulse)
+    c.globalAlpha=alpha
     c.drawImage(haloField,0,0,w*HALO_CELL,h*HALO_CELL)
   }
   c.restore()
@@ -1116,6 +1124,11 @@ function paintVictims(c,m,blast,age){
   }
   c.restore()
 }
+
+// A lost virus leaves a thin ring that opens. Sixteen stages are enough.
+let crest
+const rings={}
+const deathRing=tint=>wheel(1,48,2*Math.PI,(g,turn,age)=>disk(g,0,0,3+6*age,null,tint,1.25),16,20)
 
 // Above the physics rate, blend two observed positions of the same survivor.
 // Births, skipped ticks and replayed objects start at their actual position.
@@ -1155,38 +1168,42 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   if(m.objective?.points)paintObjective(c,m,time,width)
   if(m.mode==='survival')paintOvergrowth(c,m,time,units)
   const effects=m.boosts?.effects,still=quietObjectives.matches?0:time
+  // From here to the flush everything repeats per virus. The batch takes it in
+  // one list, without WebGL 2 the canvas draws it piece by piece.
+  const batch=swarmBatch(),s=batch??c
   if(effects){
-    paintBlush(c,units,effects,still,m.ticks,m.w)
-    paintSparks(c,units,effects,still,m.ticks)
-    if(m.boosts.blasts.length)paintFlights(c,units)
+    paintBlush(s,units,effects,still,m.ticks,m.w)
+    paintSparks(s,units,effects,still,m.ticks)
+    if(m.boosts.blasts.length)paintFlights(s,units)
   }
   for(const u of units) {
     const size=18+2*Math.sin(time*3+u.phase),image=sprite(m.players[u.team].color-1)
     const x=u.x-size/2,y=u.y-size/2
-    c.drawImage(image,x,y,size,size)
+    s.drawImage(image,x,y,size,size)
   }
-  if(effects)paintAuras(c,units,effects,still,m.ticks,m.players)
-  for(const b of m.boosts?.blasts??[])paintVictims(c,m,b,Math.max(0,m.ticks-1+phase-b.from)*STEP)
+  if(effects)paintAuras(s,units,effects,still,m.ticks,m.players)
+  for(const b of m.boosts?.blasts??[])paintVictims(s,m,b,Math.max(0,m.ticks-1+phase-b.from)*STEP)
   if(effects?.some(e=>e.immunity)){
     const sphere=sphereSprite()
     for(const u of units)if(effects[u.team].immunity){
-      c.drawImage(sphere,u.x-8,u.y-8,16,16)
+      s.drawImage(sphere,u.x-8,u.y-8,16,16)
     }
   }
   if(effects?.some(e=>e.berserk)){
     // A small amber crest disappears as soon as the extra hit is spent.
-    c.beginPath()
-    for(const u of units)if(effects[u.team].berserk && u.spentAt!==effects[u.team].berserk.start){
-      c.moveTo(u.x-5,u.y-9);c.lineTo(u.x,u.y-5);c.lineTo(u.x+5,u.y-9)
-    }
-    c.lineWidth=2.5;c.strokeStyle='#ffae68';c.stroke()
+    crest??=wheel(1,64,2*Math.PI,g=>{
+      g.beginPath();g.moveTo(-5,-9);g.lineTo(0,-5);g.lineTo(5,-9)
+      g.lineWidth=2.5;g.strokeStyle='#ffae68';g.stroke()
+    },1,24)
+    for(const u of units)if(effects[u.team].berserk && u.spentAt!==effects[u.team].berserk.start)crest(s,0,u.x,u.y,12)
   }
   for(const e of m.effects) {
-    const phase=e.age/DEATH_SECONDS
-    c.globalAlpha=.5*Math.max(0,1-phase)
-    disk(c,e.x,e.y,3+6*phase,null,e.collision?'white':colors[m.players[e.team].color-1],1.25)
+    const age=e.age/DEATH_SECONDS,tint=e.collision?'white':colors[m.players[e.team].color-1]
+    s.globalAlpha=.5*Math.max(0,1-age)
+    ;(rings[tint]??=deathRing(tint))(s,0,e.x,e.y,10,Math.min(1,age))
   }
-  c.globalAlpha=1
+  s.globalAlpha=1
+  batch?.flush(c)
   if(m.hunt?.queen)paintQueen(c,m,pose(m.hunt.queen),time)
   // Keep the site and any flag planted on it above the swarm and its effects.
   for(const p of m.sites)growthMarker(c,p,time)

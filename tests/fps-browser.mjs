@@ -25,13 +25,24 @@ async function pageFor(offline=false){
     localStorage.setItem('kv.musicPaused','yes')
     const draw=CanvasRenderingContext2D.prototype.drawImage
     window.paints=0
+    const open=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(type,options){
+      if(type==='webgl2'&&options?.premultipliedAlpha)window.layer=this
+      return open.call(this,type,options)
+    }
     CanvasRenderingContext2D.prototype.drawImage=function(image,x,y,w,...other){
       if(this.canvas.id==='field'){
-        if(image.width===this.canvas.width)paints++
-        // Centre of the first sprite, independent of its breathing animation.
-        if(image.width===56&&window.spriteX===null)window.spriteX=x+w/2
+        // One backdrop makes one frame. The finished swarm is as large.
+        if(image.width===this.canvas.width&&image!==window.layer)paints++
       }
       return draw.apply(this,arguments)
+    }
+    // The swarm travels to the graphics card in one list. Take the centre of
+    // its first virus, independent of its breathing animation.
+    const send=WebGL2RenderingContext.prototype.bufferSubData
+    WebGL2RenderingContext.prototype.bufferSubData=function(target,offset,list,...rest){
+      if(list instanceof Float32Array&&window.spriteX===null)window.spriteX=list[0]+list[2]/2
+      return send.call(this,target,offset,list,...rest)
     }
   })
   return page
