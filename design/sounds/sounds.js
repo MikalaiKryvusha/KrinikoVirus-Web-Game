@@ -34,38 +34,30 @@ function beast(k,{size,rough,skip,edge,cut,seconds,seed,open=1,breath=.45}){
 // Immunity, invented anew on 29 December 2026, 21:11. Bells, wood and iron are
 // all out. What the player sees is a blue sphere of force, so energy gathers
 // from both sides and closes over the colony. `close` is the moment it shuts.
-function field(k,room,{base,seconds,close,loud,cut,wide,seed}){
+function field(k,room,{base,seconds,close,loud,cut,wide,seed,steep=false}){
   const r=k.seeded(seed)
   for(const [d,l] of [[1,1],[1.0045,1],[1.5,.55],[2.003,.5],[3.007,.2],[.5,.8]])for(const s of [-1,1]){
     const pan=k.ctx.createStereoPanner(),off=1+.003*(r()-.5)
     pan.pan.setValueAtTime(.95*s*wide,0);pan.pan.linearRampToValueAtTime(.18*s,close)
-    into(k,k.chain(k.tone('sawtooth',[[0,base*d*off*.84],[close,base*d*off],[seconds,base*d*off]],seconds),k.filter('lowpass',[[0,190],[.9*close,cut],[close+.25,.42*cut],[seconds,170]],1.5),k.level([[0,.0001],[.03,.22*loud*l],[close,loud*l*.6],[close+.3,.38*loud*l],[seconds,.0001]]),pan),room,.4)
+    into(k,k.chain(k.tone('sawtooth',[[0,base*d*off*(steep?.7:.84)],[close,base*d*off],[seconds,base*d*off]],seconds),k.filter('lowpass',[[0,steep?600:190],[.9*close,cut],[close+.25,.42*cut],[seconds,170]],1.5),k.level([[0,.0001],[steep?Math.min(.014,.4*close):.03,(steep?.42:.22)*loud*l],[close,loud*l*.6],[close+.3,.38*loud*l],[seconds,.0001]]),pan),room,.4)
   }
 }
-// A row of men. Everyone has a throat, a pitch and a moment of his own.
-function voices(k,room,{at,seconds,count,low,high,shape,loud,open,second,breath,rough,spread,seed,share=1}){
-  const r=k.seeded(seed)
-  for(let i=0;i<count;i++){
-    const pitch=low+(high-low)*(count>1?i/(count-1):.5),size=.93+.14*r()
-    into(k,k.chain(k.throat({seconds,seed:seed+i+1,at:at+spread*r(),rough,skip:rough,breath,pitch:shape.map(([t,v])=>[t,v*pitch]),loud,
-      vowels:[{freq:open.map(([t,f])=>[t,f*size]),width:85,strength:1},{freq:second.map(([t,f])=>[t,f*size]),width:110,strength:.55},{freq:[[0,2350*size],[seconds,2300*size]],width:220,strength:.12}]}),k.level(share*1.6/Math.sqrt(count)),k.side(1.7*(i+.5)/count-.85)),room,.5)
-  }
+// Immunity 12 with a steep front, asked for on 29 December 2026, 21:41.
+function dome(k,close){
+  const v=hall(k,1.7,{dark:2400,seed:901}),peak=close*.95,seconds=1.6+close
+  field(k,v,{base:82,seconds,close,loud:.44,cut:2300,wide:1,seed:902,steep:true})
+  into(k,k.chain(k.noise(.55+close,{colour:'pink',seed:903}),k.filter('lowpass',[[0,700],[peak,1700],[.55+close,240]],1.1),k.level([[0,.0001],[Math.min(.012,.4*peak),.45],[peak,.85],[.55+close,.0001]])),v,.4)
 }
-
 // Caffeine and Autophagy, second attempt after 29 December 2026, 20:13. The
 // turbine and the current of the first one were interesting, its little tunes
 // and the cartoon gulps were not. One beat of a heart, audible on a tablet:
 const pulse=(k,at,loud)=>k.chain(k.tone('triangle',[[0,150],[.04,86],[.2,50]],.24,at),k.level([[0,.0001],[.006,1.25*loud],[.07,.75*loud],[.24,.0001]],at),k.drive(3),k.filter('lowpass',900))
-// An engine that leaps to full speed. The front is steep, most of the climb
-// happens in the first third of `rise`, the way down is long. Nothing knocks,
-// hisses or crackles, the owner wanted the bare rev, 29 December 2026, 21:12.
-function rev(k,room,{at,rise,hold,fall,from,to,rest,loud,cut,settle=1}){
-  const top=rise+hold,seconds=top+fall
+// A heavy rotor. Its voices drift against each other and never play a note.
+function turbine(k,room,{at,seconds,from,to,loud,cut,peak}){
+  const top=peak*seconds,mid=Math.sqrt(from*to)
   for(const [d,side] of [[1,-.5],[1.011,.5],[.502,0],[2.017,-.2],[2.99,.2]]){
     const share=loud*(d>1.5?.35:d<1?.8:.6)
-    into(k,k.chain(k.tone('sawtooth',[[0,from*d],[.33*rise,(from+.68*(to-from))*d],[rise,to*d],[top,to*settle*d],[seconds,to*settle*rest*d]],seconds,at),
-      k.filter('lowpass',[[0,.3*cut],[.6*rise,cut],[top,.62*cut],[seconds,.07*cut]],1.4,at),
-      k.level([[0,.0001],[.014,share*.6],[.8*rise,share],[top,.72*share],[seconds,.0001]],at),k.side(side)),room,.22)
+    into(k,k.chain(k.tone('sawtooth',[[0,from*d],[top*.45,mid*d],[top,to*d],[seconds,to*.55*d]],seconds,at),k.filter('lowpass',[[0,cut*.1],[top,cut],[seconds,cut*.09]],1.6,at),k.level([[0,.0001],[.02,share*.22],[top*.3,share*.5],[top,share],[seconds,.0001]],at),k.side(side)),room,.25)
   }
 }
 // Deep open fifths swell and sink, dull enough to be felt as warmth.
@@ -235,40 +227,29 @@ export const sounds={
       field(k,v,{base:82,seconds:2.2,close:.62,loud:.44,cut:2300,wide:1,seed:902})
       into(k,k.chain(k.noise(1.1,{colour:'pink',seed:903}),k.filter('lowpass',[[0,320],[.6,1500],[1.1,260]],1.2),k.level([[0,.05],[.58,.8],[1.1,.0001]])),v,.4)
     }},
-    {no:13,name:'Силовая сфера',says:'плотный гул поля, который медленно переливается',seconds:2.8,make(k){
-      const v=hall(k,1.9,{dark:2200,seed:911}),{ctx}=k
-      // A slowly moving copy of itself makes the hum shimmer like a membrane.
-      const bus=k.level(1),late=ctx.createDelay(.05),sway=k.tone('sine',.55,2.7),depth=k.level(.0032)
-      late.delayTime.value=.0058;sway.connect(depth).connect(late.delayTime)
-      into(k,bus,v,.35,.8);into(k,k.chain(bus,late),v,.35,.75)
-      field({...k,out:bus},null,{base:69,seconds:2.6,close:.8,loud:.42,cut:2700,wide:.5,seed:912})
-    }},
-    {no:14,name:'Клич строя',says:'войско коротко и низко выдыхает: «Ху!»',seconds:1.9,make(k){
-      const v=hall(k,1.5,{dark:2100,seed:921})
-      voices(k,v,{at:0,seconds:.62,count:13,low:82,high:124,shape:[[0,.9],[.09,1.12],[.62,.8]],loud:[[0,0],[.025,.75],[.07,1],[.3,.6],[.62,0]],open:[[0,350],[.1,480],[.62,330]],second:[[0,760],[.1,900],[.62,700]],breath:.95,rough:.22,spread:.035,seed:922})
-    }},
-    {no:15,name:'Хор стражей',says:'низкие мужские голоса поднимаются и встают стеной',seconds:3.1,make(k){
-      const v=hall(k,2.4,{dark:2300,seed:931})
-      for(const [i,p] of [73.4,110,146.8,220].entries())voices(k,v,{at:.05*i,seconds:2.5,count:i===3?3:4,low:p*.994,high:p*1.006,shape:[[0,.965],[.3,1],[2.5,.992]],loud:[[0,0],[.06,.25],[.75,1],[1.5,.7],[2.5,0]],open:[[0,300],[.8,520],[2.5,320]],second:[[0,650],[.8,880],[2.5,640]],breath:.22,rough:.05,spread:.05,seed:940+20*i,share:i===3?.45:1})
-    }}
+    {no:16,name:'Купол, быстрый',says:'тот же купол, смыкается за 0,2 секунды',seconds:2.1,make(k){dome(k,.2)}},
+    {no:17,name:'Купол, очень быстрый',says:'смыкается за 0,11 секунды, начало почти ударное',seconds:2,make(k){dome(k,.11)}},
+    {no:18,name:'Купол, мгновенный',says:'сразу в полную силу, дальше ровно гаснет',seconds:1.9,make(k){dome(k,.045)}}
   ]},
   rush:{name:'Кофеин',light:true,variants:[
-    {no:8,name:'Рывок',says:'обороты взлетают мгновенно и плавно отпускают',seconds:1.7,make(k){
-      const v=hall(k,1,{dark:2600,seed:1001})
-      rev(k,v,{at:0,rise:.15,hold:.18,fall:1.2,from:58,to:262,rest:.5,loud:.52,cut:3200})
+    {no:4,name:'Впрыск',says:'прежний, ничего не изменено: чистая турбина рвётся вверх и плавно отпускает',seconds:1.9,make(k){
+      const v=hall(k,1.1,{dark:2600,seed:188})
+      turbine(k,v,{at:0,seconds:1.75,from:56,to:236,loud:.5,cut:2600,peak:.55})
     }},
-    {no:9,name:'Турбина с места',says:'резкий взлёт с перехлёстом, потом держит скорость',seconds:2,make(k){
-      const v=hall(k,1.1,{dark:2600,seed:1002})
-      rev(k,v,{at:0,rise:.22,hold:.65,fall:1,from:50,to:330,settle:.72,rest:.42,loud:.46,cut:3600})
+    {no:6,name:'Форсаж',says:'прежний, ничего не изменено: один тяжёлый двигатель выходит на полную тягу',seconds:2.3,make(k){
+      const v=hall(k,1.3,{dark:2100,seed:190})
+      turbine(k,v,{at:0,seconds:2.05,from:41,to:150,loud:.62,cut:2000,peak:.6})
     }},
-    {no:10,name:'Две передачи',says:'рывок, переключение и второй рывок выше',seconds:2,make(k){
-      const v=hall(k,1,{dark:2500,seed:1003})
-      rev(k,v,{at:0,rise:.13,hold:.12,fall:.13,from:56,to:196,rest:.72,loud:.5,cut:2700})
-      rev(k,v,{at:.36,rise:.17,hold:.2,fall:1.2,from:128,to:292,rest:.45,loud:.52,cut:3300})
+    // The same engines. Only the way up is shorter, the tone, the brightness and
+    // the way down stay. 0.96 and 1.23 seconds before.
+    {no:12,name:'Впрыск, быстрый взлёт',says:'тот же четвёртый, на оборотах уже через 0,3 секунды',seconds:1.35,make(k){
+      const v=hall(k,1.1,{dark:2600,seed:188});turbine(k,v,{at:0,seconds:.3+.79,from:56,to:236,loud:.5,cut:2600,peak:.3/(.3+.79)})
     }},
-    {no:11,name:'Форсаж с места',says:'тяжёлый низкий двигатель, резкий и мощный',seconds:2,make(k){
-      const v=hall(k,1.3,{dark:2100,seed:1004})
-      rev(k,v,{at:0,rise:.18,hold:.35,fall:1.35,from:37,to:158,rest:.5,loud:.66,cut:2300})
+    {no:13,name:'Форсаж, быстрый взлёт',says:'тот же шестой, на полной тяге через 0,4 секунды',seconds:1.6,make(k){
+      const v=hall(k,1.3,{dark:2100,seed:190});turbine(k,v,{at:0,seconds:.4+.82,from:41,to:150,loud:.62,cut:2000,peak:.4/(.4+.82)})
+    }},
+    {no:14,name:'Форсаж, рывок',says:'тот же шестой, на полной тяге через 0,2 секунды',seconds:1.4,make(k){
+      const v=hall(k,1.3,{dark:2100,seed:190});turbine(k,v,{at:0,seconds:.2+.82,from:41,to:150,loud:.62,cut:2000,peak:.2/(.2+.82)})
     }}
   ]},
   reserve:{name:'Аутофагия',light:true,variants:[
@@ -283,16 +264,6 @@ export const sounds={
       const v=hall(k,2,{dark:1900,seed:106})
       bloom(k,v,{notes:[220,277.2,329.6,415.3],gap:.26,rise:.34,long:2,loud:.2})
       heart(k,v,{beats:[0,.82,1.64],loud:.95})
-    }},
-    {no:10,name:'Сердце впереди',says:'тёплый стук главный, расцвет лёгкой дымкой за ним',seconds:3.3,clean:true,make(k){
-      const v=hall(k,2.1,{dark:1700,seed:128})
-      bloom(k,v,{notes:[220,329.6,415.3],gap:.42,rise:.5,long:2.1,loud:.11})
-      heart(k,v,{beats:[0,.86,1.7],loud:1.15})
-    }},
-    {no:11,name:'Два аккорда',says:'с каждым ударом сердца раскрывается новое созвучие',seconds:3.4,clean:true,make(k){
-      const v=hall(k,2.1,{dark:1900,seed:129})
-      heart(k,v,{beats:[0,.95,1.9],loud:1})
-      for(const [at,notes] of [[.05,[220,277.2]],[1,[246.9,311.1]],[1.95,[277.2,329.6,415.3]]])bloom(k,v,{at,notes,gap:.02,rise:.28,long:1.35,loud:.17})
     }}
   ]},
   budding:{name:'Почкование',light:true,variants:[

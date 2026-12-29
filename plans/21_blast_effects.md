@@ -131,7 +131,13 @@
 [OWNER] 2026-12-29 21:40. «Берем 11 для биобомбы» <!-- attribution-ok: current chat, 2026-12-29 21:40 +03:00 -->
 
 - [x] The bomb plays 11, the first fireball with its three charges. 15 to 17 left the page, their recipes are in commit 9cd030e.
-- [ ] The owner chooses the sounds of Immunity, Caffeine, Stimulator, Budding and Biophobia. Add each to pickupSounds and render.
+[OWNER] 2026-12-29 21:41. «Для иммунитета берем 12, но пробуем быстрее начало, передний фронт» <!-- attribution-ok: current chat, 2026-12-29 21:41 +03:00 -->
+
+- [x] Immunity 16, 17 and 18 are the dome of 12 that closes within 0.2, 0.11 and 0.05 seconds instead of 0.62. The game plays 16 until the owner decides. 13 to 15 left the page.
+[OWNER] 2026-12-29 21:42. «Кофеина все форсажи испортил ты(» · «Для стимулятора 9» <!-- attribution-ok: current chat, 2026-12-29 21:42 +03:00 -->
+
+- [x] Stimulator 9 is in the game. Caffeine 4 and 6 are back unchanged, 12 to 14 are the same engines with a shorter way up and nothing else. 8 to 11 left the page. [AI] Change only the part the owner names.
+- [ ] The owner chooses the speed of the dome for Immunity, and the sounds of Caffeine and Biophobia. Add each to pickupSounds and render.
 
 ## Decisions made without the owner
 

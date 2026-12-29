@@ -34,6 +34,9 @@ async function open(url,{sound='on',block=false}={}){
 }
 // Give a pickup to the first virus of a colony and let the game notice it.
 const take=(p,kind,x)=>p.evaluate(async([kind,x])=>{
+  // The game takes two pickups within a third of a second for one that a room
+  // has rewound. In a match they lie at least two seconds apart.
+  for(const from=match.ticks;match.ticks<from+30;)await new Promise(requestAnimationFrame)
   const m=match,u=m.units.find(u=>u.team===0),before=window.heard.length
   Object.assign(u,{x:x*m.w,y:m.h*.9,vx:0,vy:0,flight:null})
   m.boosts.item={kind,x:u.x,y:u.y,until:m.ticks+600};m.boosts.next=Infinity
