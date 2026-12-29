@@ -1,7 +1,7 @@
 # План 12 — ИИ, который бережёт свою свободу
 
 > **Created:** 2026-12-28, по поручению Николая от 23:32
-> **Parent:** [Исследование](../researches/14_ai_freedom.md) · [Баг 46](../bugs/46_ai_wall.md)
+> **Parent:** [Исследование](../researches/14_ai_freedom.md) · [Баг 46](../bugs/46_DONE_ai_wall.md)
 > **Status:** [AI] 2026-12-29 02:05 +03:00. Фазы А, Б, Г, Д, Е закрыты, В не вошла, З закрыта, Ж идёт.
 > **Outbound:** задачи на GitHub, выпуск 2.0.0
 > **Descendants:** [Фаза А](13_DONE_epic12_A_space.md) · [Фазы Б–З](14_epic12_phases.md)

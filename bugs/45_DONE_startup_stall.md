@@ -19,3 +19,11 @@ On the public 1.6.1 page in Chromium a normal load reached the menu at 1.60 s an
 ## Acceptance · [22:55–22:57](../GOAL.md)
 
 Start the theme early and at high priority. Spend at most three seconds of loader time on music. Release as soon as the track is ready. Never restart this deadline for a retry. With the request held indefinitely, enter the menu, start a match and watch the clock. Release the theme on the home screen and during play in separate runs. Require immediate eligible playback at home and no stale switch during battle. Test pause, autoplay denial, failed and corrupt transfers, mixed cache, idle deadline and both exports.
+
+## ✅ STATUS: DONE · 2026-12-29 06:03 +03:00
+
+Released in 2.0.0. **Hygiene:** `npm test`. **Functional run:** tests/home-player-browser.mjs, tests/music-queue-browser.mjs, the menu opens after three seconds with the music held back. [Report](../testcases/reports/2026-12-29_200.md).
+
+## Decisions made without the owner
+
+None beyond the numbers named above.

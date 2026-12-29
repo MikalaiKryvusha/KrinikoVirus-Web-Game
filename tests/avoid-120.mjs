@@ -1,3 +1,5 @@
+// A study of the rules before 2.0.0. Flags may now step aside and one colony
+// thinks per tick, so repeat it on tag v1.6.1.
 // [TESTED: 2026-12-28 · fixed centre trials, balance report]
 // TC_120 #4. Paired follow-up to duels-120.mjs pickup 12.
 // --pursue sends the holder to the visible retreat pole one second later.

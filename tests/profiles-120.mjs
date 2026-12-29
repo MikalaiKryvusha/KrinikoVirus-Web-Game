@@ -1,3 +1,5 @@
+// A study of the rules before 2.0.0. Flags may now step aside and one colony
+// thinks per tick, so repeat it on tag v1.6.1.
 // Compare both seats against one reference. Record actual behaviour and
 // replay the planner on the same visible inputs with public history removed.
 import {createMatch,step,dist2,STEP,RADIUS,CRUISE} from '../web/match.js'

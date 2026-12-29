@@ -9,3 +9,11 @@ Severity: S2 · 2026-12-28 23:21 +03:00 · 1.6.1 (130) · Fixing: this session.
 1. No two poles share a coordinate, whether planted, dragged or moved by an AI. The later one stands right beside the first, inside the field. Replays and both sides of a room agree.
 2. Every flag waves with its own period and shape. The wave stays continuous during a drag and after a room replay.
 3. A flag above others turns slightly transparent, with a smooth change in both directions. Up to four flags in a stack can be told apart. A flag with nothing beneath it stays opaque.
+
+## ✅ STATUS: DONE · 2026-12-29 06:03 +03:00
+
+Released in 2.0.0. **Hygiene:** `npm test`. **Functional run:** tests/poles.test.mjs, tests/overlap-browser.mjs, no two flags share a spot, a flag above others lets them show. [Report](../testcases/reports/2026-12-29_200.md).
+
+## Decisions made without the owner
+
+None beyond the numbers named above.

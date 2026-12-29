@@ -26,3 +26,11 @@ A second path keeps the wrong scale. `resize()` returns early when the canvas si
 ## Acceptance
 
 At every step of window, fullscreen, portrait and back, both axes use one scale and the whole world is visible. A flag lands under the finger in each layout. A rematch fills the screen again. An online guest with another screen shape sees round viruses. The frame time stays within the existing check.
+
+## ✅ STATUS: DONE · 2026-12-29 06:03 +03:00
+
+Released in 2.0.0. **Hygiene:** `npm test`. **Functional run:** tests/viewport-browser.mjs, rotation, fullscreen and browser bars keep the proportions. [Report](../testcases/reports/2026-12-29_200.md).
+
+## Decisions made without the owner
+
+None beyond the numbers named above.

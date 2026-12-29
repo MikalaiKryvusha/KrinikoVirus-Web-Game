@@ -13,3 +13,11 @@ The rule contradicted the 18:41 and 19:57 requirements in [GOAL.md](../GOAL.md).
 ## Fix and acceptance
 
 Remove the dependency. The compact card shows the title, five stars and the skip button at every stage width and seat count, with an unchanged aspect ratio. `node tests/viewport-browser.mjs` checks it through rotations and fullscreen.
+
+## ✅ STATUS: DONE · 2026-12-29 06:03 +03:00
+
+Released in 2.0.0. **Hygiene:** `npm test`. **Functional run:** tests/roster-browser.mjs, tests/interface-browser.mjs, tests/music-browser.mjs, the small player keeps its size with two to four colonies. [Report](../testcases/reports/2026-12-29_200.md).
+
+## Decisions made without the owner
+
+None beyond the numbers named above.

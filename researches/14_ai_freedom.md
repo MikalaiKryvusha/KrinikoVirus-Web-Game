@@ -1,7 +1,7 @@
 # Research 14 — Freedom of action as the measure of a good move
 
 > **Created:** 2026-12-28, on the owner's requests of 23:27–23:32
-> **Parent:** [Epic 12](../plans/12_EPIC_ai_freedom.md) · [Bug 46](../bugs/46_ai_wall.md)
+> **Parent:** [Epic 12](../plans/12_EPIC_ai_freedom.md) · [Bug 46](../bugs/46_DONE_ai_wall.md)
 > **Status:** [AI] complete for planning, 2026-12-28 23:35 +03:00
 > **Outbound:** conclusions go to the owner through the epic and its GitHub issues
 

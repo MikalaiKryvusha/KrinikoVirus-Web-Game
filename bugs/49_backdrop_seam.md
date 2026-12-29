@@ -2,7 +2,7 @@
 
 Severity: S3 · 2026-12-28 23:20 +03:00 · 1.6.1 (130) · Fixing: this session.
 
-[AI] Found in the owner's 23:13 screenshot (2560×1600) while examining [bug 48](48_field_stretch.md). A dark band ends in a straight line at half height, with torn silhouettes above it. Desktop Chromium shows a continuous nebula for the same seed.
+[AI] Found in the owner's 23:13 screenshot (2560×1600) while examining [bug 48](48_DONE_field_stretch.md). A dark band ends in a straight line at half height, with torn silhouettes above it. Desktop Chromium shows a continuous nebula for the same seed.
 
 [OWNER] 2026-12-28 23:37 +03:00 «Заметил на фоне игрового поля неприятную область с почти резкой прямой горизонтальной кромкой - некрасиво. Исправить.» <!-- attribution-ok: current chat, 2026-12-28 23:37 +03:00 -->
 
