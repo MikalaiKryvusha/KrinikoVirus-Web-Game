@@ -932,11 +932,20 @@ function paintQueen(c,m,queen){
 
 // In Survival a colony past the limit scores nothing. A slow halo in its own
 // colour lies beneath each of its viruses until it shrinks.
+// Halos of neighbours must not add up, or a dense colony drowns in one bright
+// blot. Collect them on a small black layer that keeps the brightest value of
+// each pixel, then lay it over the field as light. A coarse layer is enough
+// for something this soft and costs little.
+const HALO_CELL=3
 const halos=[]
+let haloField
 function haloSprite(t){
   if(!halos[t]){
-    halos[t]=layer(64)
-    glow(halos[t].getContext('2d'),32,32,32,colors[t]+'ff')
+    halos[t]=layer(24)
+    const c=halos[t].getContext('2d')
+    c.fillStyle='#000'
+    c.fillRect(0,0,24,24)
+    glow(c,12,12,12,colors[t]+'ff','#000000')
   }
   return halos[t]
 }
@@ -944,12 +953,20 @@ function paintOvergrowth(c,m,time){
   const shown=m.players.map(p=>ease(m,'overgrown'+p.id,[p.count>SMALL_LIMIT?1:0])[0])
   if(shown.every(v=>v<.01))return
   const pulse=quietObjectives.matches?.5:.5-.5*Math.cos(time*2*Math.PI/2.4)
-  const size=30+8*pulse
+  const w=Math.ceil(m.w/HALO_CELL),h=Math.ceil(m.h/HALO_CELL),size=(34+8*pulse)/HALO_CELL
+  if(haloField?.width!==w||haloField.height!==h)haloField=layer(w,h)
+  const f=haloField.getContext('2d')
   c.save()
+  c.globalCompositeOperation='screen'
   for(const p of m.players)if(shown[p.id]>=.01){
-    c.globalAlpha=shown[p.id]*(.16+.4*pulse)
+    f.globalCompositeOperation='source-over'
+    f.fillStyle='#000'
+    f.fillRect(0,0,w,h)
+    f.globalCompositeOperation='lighten'
     const halo=haloSprite(p.color-1)
-    for(const u of m.units)if(u.team===p.id)c.drawImage(halo,u.x-size/2,u.y-size/2,size,size)
+    for(const u of m.units)if(u.team===p.id)f.drawImage(halo,u.x/HALO_CELL-size/2,u.y/HALO_CELL-size/2,size,size)
+    c.globalAlpha=shown[p.id]*(.16+.34*pulse)
+    c.drawImage(haloField,0,0,w*HALO_CELL,h*HALO_CELL)
   }
   c.restore()
 }

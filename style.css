@@ -71,6 +71,8 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 #library { position:relative; width:min(580px,85cqw); max-height:94cqh; overflow:auto; background:var(--glass); border:1px solid var(--edge); padding:22px; border-radius:24px; text-align:left }
 #uploadLink { display:grid; place-items:center; flex:1; min-height:46px; color:var(--mint); font-weight:650; font-size:15px; line-height:1.15 }
 #library h2 { font-size:25px; margin-bottom:12px; text-align:center }
+/* The label keeps to its edge on every screen, the share to the other one. */
+#library .level { text-align:start }
 #library { --info-top:10px; --info-right:12px }
 #musicInfo { position:absolute; top:var(--info-top); right:var(--info-right); width:44px; height:44px; min-height:44px; border-radius:50%; color:var(--mint); background:transparent }
 #musicInfo svg { width:26px; height:26px }
