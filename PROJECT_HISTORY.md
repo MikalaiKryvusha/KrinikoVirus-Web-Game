@@ -1,5 +1,17 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-29 · Krinik-O-Virus 2.0.0
+
+[OWNER] 02:35 +03:00. «Работай автономно в этом чате до переполнения контекста, или до успешного релиза 2.0.0 с выполнением ритуала мягкого закрытия чата в любом из этих двух исходов. С релизом не гоню,делаем качественно с режимом строгого ревью.» <!-- attribution-ok: GOAL.md, 2026-12-29 02:35 +03:00 -->
+
+[AI] GitHub published [2.0.0 (189)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v2.0.0) at 06:10 Minsk. Two chats, six review rounds, 66 findings. Zones taken in five seconds with a ring, the last team wins Capture the Flag, calm crowds, a results table with a crown, soft light, the install window. Every skill of the computer players grows smoothly over seven levels and every level plays its options ahead. The average rating rises from −204 to 171, a Grandmaster wins 56–90% against the one of 1.6.1. [Report](testcases/reports/2026-12-29_200.md) · [Plan 14](plans/14_epic12_phases.md) · [Bug 52](bugs/52_DONE_ai_doom.md).
+
+[AI] Moved from STATUS.md at the close.
+
+## Public release · 2026-12-28 22:44 +03:00
+
+[AI] [1.6.1 (130)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v1.6.1) is live. Tag f4686a8 and Pages 10358ac have identical web trees. [Bug 44](bugs/44_DONE_menu_start.md) is closed. Three independent review rounds, two fixes and a clean final round. The downloaded HTML and ZIP matched their uploads and ran in Chromium. Both README play links and the public room passed. [Report](testcases/reports/2026-12-28_161.md) · [notes](releases/1.6.1.md) · [history](PROJECT_HISTORY.md) · [KUIPS](design/flow-map.html).
+
 ### 2026-12-28 · Krinik-O-Virus 1.6.1
 
 [OWNER] 22:44 +03:00. «Выпускаем релиз 1.6.1» <!-- attribution-ok: current chat, 2026-12-28 22:44 +03:00 -->
