@@ -26,7 +26,7 @@ test('every art grows at each of the seven levels and is never switched off or o
   // Decisions depend on the table alone. A comparison with a level would
   // bring a step back.
   for(const file of ['ai','mind','strategy','match'])
-    assert.doesNotMatch(readFileSync('web/'+file+'.js','utf8'),/level\s*(?:[<>]=?|={2,3}|!==?)\s*\d/,file)
+    assert.doesNotMatch(readFileSync('web/'+file+'.js','utf8'),/(?:level|foresight|glide|clarity|answer|trust|memory|reading)\)?\s*(?:[<>]=?|={2,3}|!==?)\s*\.?\d/,file)
 })
 
 test('a technique is remembered in proportion, evenly and in the same way everywhere',()=>{
@@ -114,6 +114,89 @@ test('a rough hand still plants every pole on the field',()=>{
     }
   }
   assert.ok(poles>1000)
+})
+
+// The strongest guard against hidden steps. Change one art of one level and
+// its decisions must change somewhere. A rule that ignores the art below or
+// above some level fails here, however the condition is written.
+test('each art plays a part in the decisions of each level',()=>{
+  const near={x:480,y:360},home={x:800,y:360}
+  const field=level=>{
+    const m=crowd(level,240,150,home,near)
+    m.sites=[{x:800,y:360},{x:1050,y:560},{x:300,y:160}]
+    m.sightings={sites:[180,1500,3100],items:[400,1700,2900]}
+    m.boosts.item={kind:'budding',x:690,y:250,until:1e9}
+    flag(m,0,{x:640,y:420})
+    return m
+  }
+  const places={
+    any:[field],
+    slips:[scenes.slips],caution:[scenes.caution],thrift:[scenes.thrift],quiet:[scenes.quiet],flank:[scenes.flank],pincer:[scenes.pincer],
+    decoy:[scenes.decoy],restraint:[scenes.restraint],
+    memory:[level=>{const m=field(level);m.sites=[];m.boosts.item=null;return m}],
+    lead:[level=>{const m=crowd(level,320,60);flag(m,0,{x:200,y:120});return m}],
+    reading:[level=>{const m=crowd(level,320,60);flag(m,0,{x:200,y:120});return m}],
+    glide:[[70,360,250,360],[640,650,640,500],[90,640,220,500],[60,300,190,380],[600,60,560,190]].map(([x,y,a,b])=>level=>crowd(level,55,220,{x,y},{x:a,y:b}))
+  }
+  const look=(build,level)=>{
+    const m=build(level),seen=[]
+    m.limitSeconds=1e9
+    for(let i=1;i<=150;i++){
+      m.ticks=480*i;m.players[1].plan=undefined;m.players[1].turns=i
+      const out={}
+      decide(m,RADIUS,CRUISE,1,STEP,out)
+      seen.push([out.path,out.extra,out.growthDue,out.itemDue,out.rivals,out.expect,out.options.map(o=>[o.point.x,o.point.y,o.score])])
+    }
+    return JSON.stringify(seen)
+  }
+  for(const name of Object.keys(arts).filter(name=>!['ticks','daze'].includes(name)))for(const level of levels){
+    // Some arts rest on another one, which a novice rarely has. Lend it the
+    // skill of a Grandmaster in that one for the comparison.
+    const lent={answer:['look','trust','clarity'],pincer:['flank'],restraint:['streams']}[name]??[],own=lent.map(k=>arts[k][level-1])
+    for(const k of lent)arts[k][level-1]=arts[k][6]
+    const builds=places[name]??places.any,row=arts[name],usual=row[level-1],before=builds.map(b=>look(b,level))
+    // Turn the art off, or for a mistake that the best never make, on.
+    row[level-1]=usual?0:1
+    try{assert.ok(builds.some((b,i)=>look(b,level)!==before[i]),name+' means nothing to level '+level)}
+    finally{row[level-1]=usual;lent.forEach((k,i)=>{arts[k][level-1]=own[i]})}
+  }
+})
+
+test('pauses, neat hands and firm plans follow the level too',()=>{
+  // A match of two equals, the share of turns that lasted longer than usual.
+  const pauses=levels.map(level=>{
+    let long=0,all=0
+    for(const seed of [1,2,3]){
+      const m=createMatch(1280,760,seed,'growth',true,level,3,[1,2].map(i=>({role:'ai',team:i,color:i,level,temper:3})),false,2)
+      while(m.winner===null&&m.ticks<6000){
+        step(m)
+        for(const p of m.players)if(p.plan?.tick===m.ticks){all++;if(p.nextBot-m.ticks>arts.ticks[level-1])long++}
+      }
+    }
+    return long/all
+  })
+  console.log('long pauses',pauses.map(v=>Math.round(100*v)+'%').join(' '))
+  assert.ok(pauses[0]>.3 && pauses[3]>.05 && pauses[3]<pauses[0] && pauses[6]===0)
+  // How far a flank pole lands from the place a Grandmaster picks.
+  const miss=levels.map(level=>{
+    const poles=l=>{const m=scenes.flank(l),out=[];for(let i=0;i<400;i++){m.ticks=480*i;m.players[1].plan=undefined;m.players[1].turns=1e6;const t={};decide(m,RADIUS,CRUISE,1,STEP,t);out.push(t.extra)}return out}
+    const ideal=poles(7)[0],off=[]
+    for(const extra of poles(level))for(const p of extra)off.push(Math.min(...ideal.map(q=>Math.hypot(q.x-p.x,q.y-p.y))))
+    return off.length?off.reduce((a,b)=>a+b)/off.length:NaN
+  })
+  console.log('flank poles miss by',miss.map(v=>v.toFixed(0)).join(' '))
+  for(let i=1;i<7;i++)assert.ok(miss[i]<miss[i-1]+1,'neatness '+miss)
+  assert.ok(miss[0]>30 && miss[6]<1)
+  // Nothing visible has changed, so the chosen goal gains weight.
+  const bonus=levels.map(level=>{
+    const m=scenes.slips(level),first={},second={}
+    decide(m,RADIUS,CRUISE,1,STEP,first)
+    m.players[1].plan=first
+    decide(m,RADIUS,CRUISE,1,STEP,second)
+    const [goal]=first.path,of=t=>t.options.find(o=>o.type===goal.type&&Math.hypot(o.point.x-goal.x,o.point.y-goal.y)<1).score
+    return of(second)-of(first)
+  })
+  for(let i=1;i<7;i++)assert.ok(bonus[i]>bonus[i-1],'firmness '+bonus)
 })
 
 test('every level looks ahead, the weak shortly and through rose glasses',()=>{

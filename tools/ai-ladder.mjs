@@ -21,7 +21,7 @@ if(!isMainThread){
       ['last','domination','ctf'].includes(mode)?undefined:minutes)
     while(m.winner===null&&m.ticks<200/STEP)step(m)
     // A match cut short goes to the larger score, or to the larger colony.
-    let place=m.players.map(p=>m.winner===null?(m.objective?teamScores(m).get(p.team):p.count):Number(m.winner===p.team))
+    const place=m.players.map(p=>m.winner===null?(m.objective?teamScores(m).get(p.team):p.count):Number(m.winner===p.team))
     parentPort.postMessage({mode,seats,place,seconds:m.ticks*STEP,cut:m.winner===null})
   })
 }else{
@@ -30,7 +30,7 @@ if(!isMainThread){
   const [from,to=from]=o.seeds.split('-').map(Number),jobs=[]
   const pairs=o.pairs?o.pairs.split(',').map(p=>p.split(':').map(Number)):LEVELS.flatMap(a=>LEVELS.filter(b=>b<a).map(b=>[a,b]))
   for(let seed=from;seed<=to;seed++)for(const mode of o.modes.split(','))
-    if(o.players==='4')for(let turn=0;turn<7;turn++)jobs.push({mode,seed,seats:[0,2,4,6].map((k,i)=>LEVELS[(turn+k+(i+seed)%4*2)%7])})
+    if(o.players==='4')for(let turn=0;turn<7;turn++)jobs.push({mode,seed,seats:[0,1,2,3].map(i=>LEVELS[(turn+(i+seed)%4*2)%7])})
     else for(const [a,b] of pairs)for(const seats of [[a,b],[b,a]])jobs.push({mode,seed,seats})
   const total=jobs.length,results=[],core=pathToFileURL(resolve(o.core,'match.js')).href,t0=Date.now()
   await Promise.all(Array.from({length:Number(o.workers)},()=>new Promise((done,fail)=>{

@@ -112,6 +112,78 @@ test('an outnumbered colony never seeks its own end, not even the boldest',()=>{
   }
 })
 
+test('with two rivals left the dead never win, whatever the board says',()=>{
+  for(const mode of ['time','hunt','survival']){
+    const m=createMatch(1280,720,5,mode,true,7,3,[1,2,3].map(i=>({role:'ai',team:i,color:i,level:7,temper:5}))),size=[40,400,200]
+    m.units=[{x:820,y:360},{x:460,y:360},{x:1100,y:620}].flatMap((c,team)=>{
+      const list=Array.from({length:size[team]},()=>({team,vx:0,vy:0,alive:true}))
+      disc(list,c)
+      return list
+    })
+    m.players.forEach((p,i)=>{p.count=size[i];p.born=p.huntScore=p.longest=i?10:900})
+    if(mode==='hunt')Object.assign(m.hunt,{queen:m.units.find(u=>u.team===1)})
+    m.sites=[{x:1000,y:180}]
+    const see=route=>imagine({m:{...m,queen:mode==='hunt'?{x:460,y:360,player:1,team:2}:null},id:0,seconds:20,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0},route,false)
+    const death=see([{x:460,y:360,follow:1}]),life=see([{x:1000,y:180}])
+    assert.ok(death.count[0]<1 && life.count[0]>1,mode)
+    assert.ok(death.worth<life.worth-10,mode+' '+death.worth+' '+life.worth)
+  }
+})
+
+test('a race near its target outweighs the food',()=>{
+  // The rival carries the flag and needs a few more seconds.
+  const goal=score=>{
+    const m=createMatch(1280,720,5,'ctf',true,7,3)
+    disc(m.units.filter(u=>!u.team),{x:640,y:360});disc(m.units.filter(u=>u.team),{x:900,y:420})
+    Object.assign(m.objective,{carrier:m.units[0]})
+    Object.assign(m.objective.flag,{x:640,y:360,team:1,player:0})
+    m.objective.scores[1]=score
+    m.sites=[{x:1080,y:500,life:60}];m.nextSite=Infinity
+    m.players[1].nextBot=1
+    step(m)
+    return m.players[1].plan.path[0].type
+  }
+  assert.ok(['flag','attack'].includes(goal(90)),goal(90))
+  // In both races the target ends the imagined match for the leader.
+  for(const mode of ['ctf','domination']){
+    const m=createMatch(1280,720,5,mode,true,7,3)
+    const race=(mine,theirs)=>{
+      const scores={1:theirs,2:mine},owner=mine>theirs?2:1
+      const objective=mode==='ctf'?{flag:{x:900,y:200,team:owner,player:owner-1},scores,target:100}:
+        {points:[{name:'A',x:640,y:100,team:owner,contested:false,claimant:null,progress:0}],scores,target:100}
+      return imagine({m:{...m,objective},id:1,seconds:15,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0},null,false).worth
+    }
+    assert.ok(race(95,10)>10 && race(10,95)<-10 && Math.abs(race(50,10))<10,mode)
+  }
+})
+
+test('the imagination counts income, captures and calm time by the rules',()=>{
+  const see=(m,route,seconds)=>imagine({m,id:1,seconds,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0,quiet:0},route,false)
+  const base=(mode,own,at,foe,there)=>{
+    const m=createMatch(1280,720,5,mode,false,7,3),size=[foe,own]
+    m.units=[there,at].flatMap((c,team)=>{const l=Array.from({length:size[team]},()=>({team,vx:0,vy:0,alive:true}));disc(l,c);return l})
+    m.players.forEach((p,i)=>{p.count=size[i]})
+    m.sites=[]
+    return m
+  }
+  const far={x:200,y:600},spot={x:900,y:200},zone=team=>({name:'A',...spot,team,contested:false,claimant:null,progress:0})
+  // The carrier earns a second for a second.
+  const flag=base('ctf',60,spot,60,far)
+  flag.objective={flag:{...spot,team:2,player:1},scores:{1:0,2:0},target:100}
+  assert.ok(Math.abs(see(flag,[spot],10).gained[2]-10)<1)
+  // Five seconds for a neutral zone, ten for one of the rival.
+  const hold=(team,seconds)=>{const m=base('domination',60,spot,60,far);m.objective={points:[zone(team)],scores:{1:0,2:0},target:100};return see(m,[spot],seconds).gained}
+  assert.ok(Math.abs((hold(null,15)[2]??0)-10)<1.1 && Math.abs((hold(1,15)[2]??0)-5)<1.1)
+  assert.ok(Math.abs((hold(1,15)[1]??0)-5)<1.1,'the owner earns until the zone turns neutral')
+  // Nobody earns while both stand in it.
+  const fight=base('domination',200,{x:860,y:200},200,{x:940,y:200})
+  fight.objective={points:[zone(1)],scores:{1:0,2:0},target:100}
+  assert.ok((see(fight,[spot],3).gained[1]??0)<1)
+  // Survival rewards a small colony, a crowd earns nothing.
+  const calm=own=>see(base('survival',own,spot,60,far),[spot],10).worth
+  assert.ok(calm(12)>calm(30)+.8 && calm(30)>calm(80))
+})
+
 test('imagining draws no random numbers and leaves the match untouched',()=>{
   const m=scene(90,90,[['phobia']])
   for(const key of ['random','siteRandom'])Object.defineProperty(m,key,{value:()=>assert.fail('read '+key)})

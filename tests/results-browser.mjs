@@ -60,7 +60,7 @@ async function finish(outcome,width,height){
   await page.waitForFunction(()=>document.querySelector('#trackTitle').textContent==='Cold Logic of War')
   // The winner stands first under a crown. A draw has none.
   const table=await page.locator('.statTeam').evaluateAll(rows=>rows.map(r=>({team:r.dataset.team,crown:r.querySelectorAll('.statCrown svg').length,
-    gold:getComputedStyle(r,'::before').backgroundImage.includes('gradient'),names:r.querySelectorAll('.statName').length,
+    gold:(s=>s.content!=='none'&&Number(s.opacity)>0&&parseFloat(s.height)>8&&s.backgroundImage.includes('gradient'))(getComputedStyle(r,'::before')),names:r.querySelectorAll('.statName').length,
     result:Number(r.querySelector('.statResult').textContent)})))
   const winners=table.filter(r=>r.crown)
   assert.deepEqual(winners.map(r=>r.team),outcome==='tied'?[]:[outcome==='lose'?'2':'1'],JSON.stringify(table))

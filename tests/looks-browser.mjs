@@ -57,13 +57,16 @@ try{
     out.carrier=shift(F,F.objective.flag.x,F.objective.flag.y,13)
     // The largest brightness jump between neighbouring pixels of a cloth.
     const L=make('last',1);L.units[0].x=900;flag(L,0,{x:400,y:300},0)
-    let jump=0,low=999,high=0
+    let jump=0,low=999,high=0,blink=0,before=null
     for(let t=0;t<120;t++){
       L.ticks+=2;P.paint(c,L,bg)
       const row=c.getImageData(406,273,22,1).data
+      // The same place may not change abruptly from one frame to the next.
+      if(before)for(let i=2;i<20;i++)blink=Math.max(blink,Math.abs(row[i*4+1]-before[i*4+1]))
+      before=row
       for(let i=0;i<22;i++){const v=row[i*4+1];low=Math.min(low,v);high=Math.max(high,v);if(i)jump=Math.max(jump,Math.abs(v-row[i*4-3]))}
     }
-    out.cloth={low,high,jump}
+    out.cloth={low,high,jump,blink}
     const halo=async n=>{const m=make('survival',n),seen=[]
       await settle(m)
       for(let i=0;i<150;i++){m.ticks++;P.paint(c,m,bg);seen.push(stand.pixel(100,288)[1])}
@@ -88,6 +91,7 @@ try{
   console.log('Rings, cloth and halos',JSON.stringify(seen))
   assert.ok(seen.left>0 && seen.right<0 && seen.carrier>0,'left and carrier clockwise, right the other way')
   assert.ok(seen.cloth.jump<=8 && seen.cloth.high-seen.cloth.low>20,'light moves without steps')
+  assert.ok(seen.cloth.blink<=6,'light jumps between two frames, '+seen.cloth.blink)
   assert.ok(seen.dash[0]>130 && seen.dash[1]>240,'light dashes of an owner '+seen.dash)
   assert.ok(seen.crowdLight<165,'a crowd turns into a blot, '+seen.crowdLight)
   assert.ok(seen.rim<=16,'the halo ends in a step of '+seen.rim)
@@ -119,12 +123,17 @@ try{
       return r-pole-(pole-l)}
     const reach=[]
     for(const x of [500,60,20,900,955]){f.x=x;await settle(m,400);reach.push(width())}
-    return {beside:pearl(right)&&teal(left),right,left,over,opaque:over.every(([r,g,b])=>Math.min(r,g,b)>225),reach}
+    // At the wall itself the pole steps aside and the cloth stays whole.
+    f.x=992;await settle(m,400)
+    const row=c.getImageData(955,273,45,1).data
+    let wall=0;for(let i=0;i<45;i++)if(Math.min(row[i*4],row[i*4+1],row[i*4+2])>165)wall++
+    return {wall,beside:pearl(right)&&teal(left),right,left,over,opaque:over.every(([r,g,b])=>Math.min(r,g,b)>225),reach}
   })
   console.log('White flag',JSON.stringify(white))
   assert.ok(white.beside,'a flag planted at the white one looks left')
   assert.ok(white.opaque,'nothing shines through the white cloth')
   assert.ok(white.reach.every(v=>v>=24),'always to the right')
+  assert.ok(white.wall>=24,'whole at the right wall, '+white.wall)
   await p.close()
 
   // Without WebGL 2 the light of the flag still takes the colour of a team.

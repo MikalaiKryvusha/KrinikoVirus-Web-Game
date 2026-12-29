@@ -18,7 +18,7 @@ const BIRTH=.1,HUNGER=Math.LN2/38,BUDDING=.0144
 // runs through the crowd and kills three times as fast.
 const FIGHT_RATE=.3,SHIELD_RATE=.9,FIGHT_EDGE=2.5
 const PUSH=45
-const QUIET_SECONDS=7
+const QUIET_SECONDS=7,QUIET_SHARE=.7
 const MOST_GROUPS=4
 const ANSWER=.5,ANSWER_COST=1.2
 // Beyond any difference in size a colony can have.
@@ -65,7 +65,7 @@ export function groupsOf(m){
 // Play one plan forward. `route` holds the destinations of the thinking
 // colony, `reply` the assumed behaviour of the rivals.
 export function imagine(world,route,reply){
-  const {m,id,seconds,radius,cruise,left,risk,clarity=1}=world
+  const {m,id,seconds,radius,cruise,left,risk,clarity=1,quiet=QUIET_SECONDS}=world
   const groups=world.groups.map(g=>({...g}))
   const team=m.players[id].team,o=m.objective
   const count=m.players.map(p=>p.count),kills=m.players.map(()=>0),born=m.players.map(()=>0)
@@ -87,7 +87,8 @@ export function imagine(world,route,reply){
   // Like a quiescence search in chess. Never stop in the middle of a fight or
   // on the last second of a shield, look on until the swarms part.
   let contact=false
-  for(let t=0;t<seconds || contact&&t<seconds+QUIET_SECONDS;t+=STEP_SECONDS){
+  let decided=null
+  for(let t=0;decided===null && (t<seconds || contact&&t<seconds+quiet);t+=STEP_SECONDS){
     const dt=STEP_SECONDS
     // The main group follows the route. Smaller ones close in behind it.
     const lead=groups.reduce((a,g)=>g.player===id&&(!a||g.n>a.n)?g:a,null)
@@ -214,13 +215,20 @@ export function imagine(world,route,reply){
       }
       if(flag.player!==null){const side=m.players[flag.player].team;gained[side]=(gained[side]??0)+dt}
     }
+    // The race ends on the target, whatever the sizes are.
+    if(o){
+      const ahead=Object.keys(gained).filter(t=>o.scores[t]+gained[t]>=o.target).sort((a,b)=>o.scores[b]+gained[b]-o.scores[a]-gained[a])[0]
+      if(ahead!==undefined)decided=Number(ahead)
+    }
   }
+  if(decided!==null)return {count,hunted,gained,worth:decided===team?DECIDED:-DECIDED}
   return {count,hunted,gained,worth:value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed})}
 }
 
 // What the imagined end is worth, in terms of the way this mode is won.
 function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed}){
   let own=0,theirs=0,points=0,rival=0
+  const alive=new Set(m.players.filter(p=>count[p.id]>=1).map(p=>p.team))
   const side={},lasting=m.mode==='survival'
   for(const p of m.players){
     if(p.team===team)own+=count[p.id]
@@ -235,7 +243,9 @@ function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed}){
   const power=(1-.45*risk)*Math.log(own+6)-(1+.75*risk)*Math.log(theirs+6)
   // Nothing is worse than to die out and nothing better than to win now. A
   // match for points ends when one team is left, and the board names the
-  // winner, even if that team has died out.
+  // winner, even if that team has died out. While two rivals are alive the
+  // match goes on without the dead.
+  if(own<1&&alive.size>1)return -DECIDED
   if(own<1||theirs<1){
     const board=lasting||m.mode==='hunt'||m.mode==='time'
     return DECIDED*(board?Math.sign(points-rival):own>=1?1:theirs<1?-.5:-1)
@@ -246,7 +256,9 @@ function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed}){
       let best=0
       for(const t in gained)if(Number(t)!==team)best=Math.max(best,gained[t])
       const lead=(gained[team]??0)-best
-      return .8*power+lead/12
+      // The closer somebody is to the target, the dearer every second.
+      const top=Math.max(...Object.values(m.objective.scores))/m.objective.target
+      return .8*power+lead/12*(1+2*top*top)
     }
     case 'survival':{
       let mine=0,rival=0
@@ -269,7 +281,10 @@ export function foresee(m,id,options,{level,radius,cruise,left,risk}){
     let near=420
     for(const s of m.sites){const d=span(g,s);if(d<near){near=d;g.food=s}}
   }
-  const world={m,id,seconds,radius,cruise,left,groups,risk,clarity}
+  // A short look has a short tail, and nobody looks past the final whistle.
+  const rest=m.limitSeconds?Math.max(0,m.limitSeconds-m.ticks/TICKS_PER_SECOND-seconds):Infinity
+  const quiet=Math.min(QUIET_SECONDS,QUIET_SHARE*seconds,rest)
+  const world={m,id,seconds,radius,cruise,left,groups,risk,clarity,quiet}
   const food=from=>{
     let best,near=Infinity
     for(const s of m.sites){const d=span(from,s);if(d<near){near=d;best=s}}

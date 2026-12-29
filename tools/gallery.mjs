@@ -4,7 +4,10 @@
 // field, the boost guide and the setup repeat the staged Russian screens of the
 // flow map in English, so that both halves of the README show the same.
 import { createRequire } from 'node:module'
-import { readFile, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { serve } from './serve.mjs'
 
 const require=createRequire(import.meta.url)
@@ -43,6 +46,32 @@ try{
     await save(p,name,'en')
     console.log(name,'en')
     await p.close()
+  }
+  // The moving picture of the README. Two swarms meet at one growth site, at
+  // twice the speed of play. Needs ffmpeg.
+  if(!wanted.length||wanted.includes('swarm')){
+    const p=await browser.newPage({viewport:{width:720,height:360},locale:'en-US'}),folder=await mkdtemp(join(tmpdir(),'krinik-swarm-'))
+    await p.addInitScript(()=>{
+      localStorage.setItem('kv.musicPaused','yes')
+      const raf=requestAnimationFrame
+      window.requestAnimationFrame=f=>f.name==='frame'?(window.frame=f,1):raf(f)
+      let t=0
+      window.runFrames=n=>{t||=performance.now();for(let i=0;i<n;i++)window.frame(t+=100)}
+    })
+    await p.goto('http://127.0.0.1:'+server.address().port+'/?lang=en')
+    await p.click('#play');await p.click('#time')
+    for(const i of [0,1])await p.selectOption('#slot'+i,'ai')
+    await p.evaluate(()=>{window.realNow=Date.now;Date.now=()=>13})
+    await p.click('#begin');await p.evaluate(()=>{Date.now=window.realNow})
+    await p.click('#action')
+    await p.evaluate(()=>runFrames(90))
+    for(let k=0;k<100;k++){
+      await p.evaluate(()=>runFrames(2))
+      await p.screenshot({path:join(folder,String(k).padStart(3,'0')+'.png')})
+    }
+    await p.close()
+    execFileSync('ffmpeg',['-y','-v','error','-framerate','10','-i',join(folder,'%03d.png'),'-vf','split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle','design/swarm.gif'])
+    console.log('swarm.gif')
   }
   for(const [name,{mode,langs,seed,start,until}] of Object.entries(pictures)){
     if(wanted.length&&!wanted.includes(name))continue

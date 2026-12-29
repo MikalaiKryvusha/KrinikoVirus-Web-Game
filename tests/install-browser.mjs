@@ -12,6 +12,20 @@ const live=process.argv.includes('--public')?'https://mikalaikryvusha.github.io/
 const server=live?null:await serve(),browser=await chromium.launch()
 const origin=live??'http://127.0.0.1:'+server.address().port+'/'
 try{
+  // The language of a link lasts until the player chooses another one. An
+  // unknown language and an earlier choice stay out of it.
+  {
+    const p=await (await browser.newContext({locale:'en-US'})).newPage()
+    const visit=async query=>{await p.goto(origin+query);await p.waitForSelector('#play');return p.getAttribute('html','lang')}
+    assert.equal(await visit('?lang=xx'),'en')
+    assert.equal(await p.evaluate(()=>localStorage.getItem('kv.locale')),null)
+    assert.equal(await visit('?lang=ru'),'ru')
+    assert.equal(await visit(''),'ru')
+    await p.evaluate(()=>localStorage.setItem('kv.locale','de'))
+    assert.equal(await visit('?lang=ru'),'ru')
+    assert.equal(await visit(''),'de')
+    await p.context().close()
+  }
   for(const [query,lang,canonical] of [['?lang=ru','ru','?lang=ru'],['?lang=ar','ar','?lang=ar'],['','en',''],['?lang=xx','en','']]){
     const p=await browser.newPage({locale:'en-US'})
     const missing=[]

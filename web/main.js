@@ -50,6 +50,9 @@ const entryURL=new URL(location.href)
 const requestedLanguage=entryURL.searchParams.get('lang')
 let locale=language(requestedLanguage,[read('locale'),...(navigator.languages || [navigator.language])])
 if(requestedLanguage && location.protocol!=='file:'){
+  // A link in a language is a wish too. Keep it for the next visit and for the
+  // installed game, unless the player has already chosen a language here.
+  if(!read('locale') && Object.hasOwn(languageNames,requestedLanguage.toLowerCase().split(/[-_]/)[0]))save('locale',locale)
   entryURL.searchParams.delete('lang')
   history.replaceState(null,'',entryURL)
 }
