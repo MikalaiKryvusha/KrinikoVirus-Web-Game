@@ -63,6 +63,8 @@ async function play(kind,options={},plain=false){
     }
     const places=rest.map(u=>u.x),out={fronts:[],zooms:[]}
     window.run(1)
+    // Picked up by now, yet the panel of carried boosts stays empty.
+    out.badges=m.boosts.effects[0][kind]?document.querySelectorAll('#boostList li').length:-1
     m.boosts.next=Infinity
     out.pushed=rest.map((u,i)=>Math.round(u.x-places[i]))
     out.alive=rest.map(u=>u.alive)
@@ -95,6 +97,7 @@ try{
   console.log('Reduced motion',JSON.stringify(calm));console.log('Without WebGL',JSON.stringify(plain))
   // The bomb kills one of the two in reach, the Push moves the second further out too.
   assert.equal(bomb.alive.filter(v=>!v).length,0)
+  for(const b of [bomb,push,calm,plain])assert.equal(b.badges,0,'an instant pickup shows no timer')
   assert.ok(bomb.pushed[0]>10&&bomb.pushed[1]===0&&bomb.pushed[2]===0,'the bomb works within 120 units')
   assert.ok(push.pushed[0]>20&&push.pushed[1]>5&&push.pushed[2]===0,'the Push works within 180 units')
   for(const [name,b] of [['bomb',bomb],['push',push]]){

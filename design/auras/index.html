@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Krinik-O-Virus · Эффекты носимых бустов</title>
+<style>
+:root{color-scheme:dark;--mint:#68ffe0;--soft:#b6cadd}
+*{box-sizing:border-box}
+body{margin:0;background:#040b17;color:#f0f9ff;font:500 16px/1.4 "Segoe UI",system-ui,sans-serif;padding:20px clamp(12px,3vw,36px) 40px}
+h1{font-size:clamp(22px,4vw,30px);letter-spacing:-.02em;margin:0 0 4px}
+p{margin:0 0 18px;color:var(--soft)}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 22px}
+h2{grid-column:1/-1;margin:0;font-size:19px;display:flex;gap:10px;align-items:baseline}
+h2 small{font-size:14px;font-weight:500;color:var(--soft)}
+figure{margin:0;border:1px solid #9bc6e633;border-radius:16px;overflow:hidden;background:#061727}
+figure canvas{display:block;width:100%;aspect-ratio:16/9}
+figcaption{padding:8px 14px;font-weight:650;display:flex;gap:8px;align-items:center}
+figcaption b{color:#02231f;background:var(--mint);border-radius:8px;padding:0 8px}
+#field canvas{aspect-ratio:16/8}
+#choice{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+button{font:650 15px inherit;font-family:inherit;color:var(--soft);background:#0e293e;border:1px solid #9bc6e633;border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{color:var(--mint);background:#164646;border-color:#5bfbd366}
+#field{grid-column:1/-1}
+#colours{display:inline-flex;gap:8px;vertical-align:middle}
+.dot{width:36px;min-height:36px;padding:0;border-radius:50%;border:3px solid #061727;outline:2px solid transparent}
+.dot[aria-pressed=true]{outline-color:#f0f9ff}
+</style></head><body>
+<h1>Эффекты носимых бустов</h1>
+<p>По два варианта на каждый буст. Щит и берсерк остаются как есть. Внизу можно собрать всё вместе на большом рое. Цвет колонии: <span id="colours"></span></p>
+<main></main>
+<section><h2>Всё вместе <small>включайте варианты и смотрите, читается ли рой</small></h2><div id="choice"></div><figure id="field"><canvas></canvas></figure></section>
+<script type="module">
+//MODULES
+const quiet=matchMedia('(prefers-reduced-motion: reduce)'),main=document.querySelector('main')
+const panels=[]
+function swarm(n,w,h,spread){
+  const m=createMatch(1280,720,n,'last',false,3,3,null,true),units=m.units.filter(u=>!u.team).slice(0,2)
+  return Array.from({length:n},(_,i)=>({...units[0],phase:(i*2.399)%6.28,x:w/2+spread*Math.sqrt(i/n)*Math.cos(i*2.4),y:h/2+spread*Math.sqrt(i/n)*Math.sin(i*2.4),vx:0,vy:0,alive:true}))
+}
+function panel(canvas,w,h,units,looks,rush){
+  const p={canvas,c:canvas.getContext('2d'),w,h,units,looks,rush,flag:{x:w*.7,y:h*.55},time:0,random:randomSource(units.length*7+panels.length)}
+  panels.push(p)
+  return p
+}
+function figure(root,label,name,looks,rush){
+  const f=document.createElement('figure')
+  f.innerHTML='<canvas></canvas><figcaption>'+(label?'<b>'+label+'</b>':'')+name+'</figcaption>'
+  root.append(f)
+  return panel(f.firstChild,240,135,swarm(16,240,135,44),looks,rush)
+}
+const block=(name,says)=>{const s=document.createElement('section');s.innerHTML='<h2>'+name+' <small>'+says+'</small></h2>';main.append(s);return s}
+const now=block('Сейчас в игре','для сравнения')
+const shield={over(c,u){c.save();c.translate(u.x,u.y);c.scale(.48,.48);sphereGlyph(c,0,true);c.restore()}}
+const fangs={over(c,u){c.lineCap='round';c.lineJoin='round';c.strokeStyle='#ffae68';c.lineWidth=2.5;c.beginPath();c.moveTo(u.x-5,u.y-9);c.lineTo(u.x,u.y-5);c.lineTo(u.x+5,u.y-9);c.stroke()}}
+figure(now,'','Иммунитет',()=>[shield]);figure(now,'','Берсерк',()=>[fangs])
+const colours=document.getElementById('colours'),chosen=new Map(),choice=document.getElementById('choice')
+for(const [kind,a] of Object.entries(auras)){
+  const s=block(a.name,a.says)
+  for(const v of ['A','B']){
+    figure(s,v,a[v].name,()=>[a[v]],kind==='rush')
+    const b=document.createElement('button')
+    b.textContent=a.name+' '+v;b.setAttribute('aria-pressed',String(v==='A'))
+    if(v==='A')chosen.set(kind,a[v])
+    b.onclick=()=>{const on=chosen.get(kind)!==a[v];if(on)chosen.set(kind,a[v]);else chosen.delete(kind)
+      for(const [i,x] of ['A','B'].entries())choice.children[Object.keys(auras).indexOf(kind)*2+i].setAttribute('aria-pressed',String(chosen.get(kind)===a[x]))}
+    choice.append(b)
+  }
+}
+panel(document.querySelector('#field canvas'),640,320,swarm(90,640,320,95),()=>[...chosen.values()],true)
+let team=0
+for(const i of [0,1,2,3]){
+  const b=document.createElement('button');b.className='dot';b.style.background=palette[i];b.setAttribute('aria-label','Цвет колонии '+(i+1));b.setAttribute('aria-pressed',String(!i))
+  b.onclick=()=>{team=i;for(const [j,x] of [...colours.children].entries())x.setAttribute('aria-pressed',String(j===i))}
+  colours.append(b)
+}
+function draw(p,seconds){
+  const {canvas,c,w,h}=p,size=Math.round(canvas.clientWidth*Math.min(2,devicePixelRatio||1))
+  if(canvas.width!==size){canvas.width=size;canvas.height=Math.round(size*h/w)}
+  const steps=Math.min(4,Math.round(seconds*60))
+  for(let i=0;i<steps;i++){
+    p.time+=1/60
+    // The flag wanders, so that trails and headings show.
+    p.flag.x=w*(.5+.26*Math.cos(p.time*.55));p.flag.y=h*(.5+.24*Math.sin(p.time*.83))
+    for(const u of p.units){drift(u,[p.flag],p.random,[],p.rush?1.25:1);u.x=Math.max(8,Math.min(w-8,u.x));u.y=Math.max(8,Math.min(h-8,u.y))}
+    for(let a=0;a<p.units.length;a++)for(let b=0;b<a;b++){
+      const u=p.units[a],v=p.units[b],dx=u.x-v.x,dy=u.y-v.y,d=Math.hypot(dx,dy)||1
+      if(d<17){const k=(17-d)/d*.12;u.x+=dx*k;u.y+=dy*k;v.x-=dx*k;v.y-=dy*k}
+    }
+  }
+  const k=canvas.width/w,t=quiet.matches?1:p.time,looks=p.looks(),virus=sprite(team)
+  c.setTransform(k,0,0,k,0,0)
+  c.fillStyle='#061727';c.fillRect(0,0,w,h)
+  for(const l of looks)if(l.under)for(const u of p.units)l.under(c,u,t,virus)
+  for(const u of p.units){
+    const s=18+2*Math.sin(t*3+u.phase)
+    for(const [x,y] of looks.find(l=>l.copies)?.copies(u,t)??[[0,0]])c.drawImage(virus,u.x+x-s/2,u.y+y-s/2,s,s)
+  }
+  for(const l of looks)if(l.over)for(const u of p.units)l.over(c,u,t,virus)
+}
+const seen=new Set(),watch=new IntersectionObserver(list=>{for(const e of list)e.isIntersecting?seen.add(e.target):seen.delete(e.target)},{rootMargin:'80px'})
+for(const p of panels)watch.observe(p.canvas)
+let last=0
+requestAnimationFrame(function frame(at){
+  const seconds=Math.min(.1,(at-last)/1000);last=at
+  for(const p of panels)if(seen.has(p.canvas))draw(p,seconds)
+  document.documentElement.dataset.ready='yes'
+  requestAnimationFrame(frame)
+})
+</script></body></html>

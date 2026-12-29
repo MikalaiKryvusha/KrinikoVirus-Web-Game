@@ -84,7 +84,8 @@ try{
         await toggle.tap()
       }
       assert.equal(await toggle.isChecked(),enabled)
-      assert.ok(await p.locator('#home').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
+      // The panel slides in for a fifth of a second and reaches lower meanwhile.
+      await p.waitForFunction(()=>{const el=document.querySelector('#home');return el.scrollHeight<=el.clientHeight+1})
       if(enabled&&mode==='domination')await capture(p,'setup'+width)
       await p.tap('#begin')
       assert.equal(await p.isVisible('#boostRules'),false)
@@ -102,8 +103,8 @@ try{
   }
   // Drive the real frame loop on a controlled clock. The browser only gets
   // the seed, a gamepad and a mouse click. No mutable game state is exposed.
-  for(const [seed,kind] of [[1,'rush'],[40,'immunity'],[31,'wave'],[15,'reserve'],[24,'berserk'],[6,'biobomb'],[8,'fertility'],[2,'budding'],[14,'phobia']]){
-    const offline=kind==='reserve'||kind==='biobomb'
+  for(const [seed,kind] of [[1,'rush'],[40,'immunity'],[15,'reserve'],[24,'berserk'],[8,'fertility'],[2,'budding'],[14,'phobia']]){
+    const offline=kind==='reserve'
     const p=await browser.newPage({viewport:{width:1280,height:720},locale:'ru-RU',offline})
     p.on('pageerror',e=>errors.push(e.message))
     await p.addInitScript(()=>{
@@ -142,7 +143,7 @@ try{
     const box=await badge.boundingBox()
     assert.ok(box && box.x<30 && box.y+box.height>690,kind+' at bottom left')
     assert.match(await badge.locator('div').evaluate(el=>getComputedStyle(el).backgroundImage),/conic-gradient/)
-    const duration=['wave','biobomb'].includes(kind)?1:20
+    const duration=20
     assert.equal(await badge.innerText(),duration+' с')
     await capture(p,kind+'-active')
     const full=await ring()
@@ -163,28 +164,24 @@ try{
       // every frame until the second pickup rather than missing a short pulse.
       const receipt=await p.evaluate(same=>{
         let before=null
-        for(let i=0;i<240;i++){
+        for(let i=0;i<(same?240:90);i++){
           window.advance(1)
           const list=document.querySelector('#boostList'),now=parseInt(list.innerText)
-          if(same?now>20:list.querySelectorAll('li').length===2)return {frames:i+1,before,now}
+          if(same?now>20:list.querySelectorAll('li').length>1)return {frames:i+1,before,now}
           before=now
         }
         return null
       },seed===1)
       console.log('Second pickup after frames',receipt)
-      assert.ok(receipt)
+      // The second pickup of seed 2 is a Push. It works at once and takes no
+      // place beside Budding. tests/blast-browser.mjs proves the pickup.
+      assert.equal(Boolean(receipt),seed===1)
       // A repeated pickup adds its full twenty seconds to the time left.
       if(seed===1)assert.ok(receipt.before>0 && Math.abs(receipt.now-receipt.before-20)<=1,JSON.stringify(receipt))
-      assert.equal(await p.locator('#boostList li').count(),seed===1?1:2)
+      assert.equal(await p.locator('#boostList li').count(),1)
       if(seed===1){
         assert.equal(parseInt(await badge.innerText()),receipt.now)
         assert.ok(await ring()>.95)
-      }else{
-        assert.ok(await p.isVisible('#effect-0-wave'))
-        assert.equal(await p.locator('#boostList ul:not(:empty)').count(),1)
-        const second=await p.locator('#effect-0-wave').boundingBox()
-        assert.equal(second.y,box.y)
-        assert.ok(second.x>box.x && second.height<=32)
       }
       await capture(p,'stack'+seed)
     }

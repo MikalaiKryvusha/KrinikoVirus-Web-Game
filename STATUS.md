@@ -10,6 +10,14 @@
 
 Открыты проверка на реальных устройствах и авторская вычитка. Дальнейшие изменения игры относятся к следующей версии.
 
+[AI] 2026-12-29 18:50 +03:00. В main лежит работа для следующей версии, сборка 237. Она не опубликована, номер версии прежний.
+
+- Общие рельса прокрутки и подсказка, цвета режимов, скруглённые шкалы, мягкий золотой свет. [План 20](plans/20_interface_light.md).
+- Древки не совпадают с белым флагом ([64](bugs/64_DONE_white_pole.md)), «Охота» и голод Королевы ([65](bugs/65_DONE_hunt_strangle.md)), поле на весь экран посреди партии ([66](bugs/66_DONE_fullscreen_field.md)).
+- Взрыв БиоБомбы и Толчок с радиусом 180. [План 21](plans/21_blast_effects.md).
+
+Ждут владельца: выбор эффектов для пяти носимых бустов (`node design/auras/build.mjs`) и вопрос о победе в «Охоте» через гибель последних своих вирусов. Перед выпуском: версия и ключи загрузки, заметки, галерея, листы KUIPS, частота кадров взрыва на планшете.
+
 The revised 60 fps trailer scenario and 29.15 s RU/EN proofs are at 2.1.0/next/ on the same route. Keep the approved labels from web/text.js. Follow HOUSE_RULES.md for promotional text review. The previous pair remains available. No full reshoot requested yet.
 
 For future promo footage, start with [scenario 16](plans/16_trailer_realtime.md). The owner reviewed the first pair on 2026-12-29 13:19 +03:00. Use native 60 fps and real time. Original deliverables stay in place.

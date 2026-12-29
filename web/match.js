@@ -1,7 +1,7 @@
 import { decide } from './ai.js'
 import { TOP_LEVEL, artOf, often } from './skills.js'
 import { rememberArrival } from './strategy.js'
-import { PICKUP_RADIUS, blastRadius, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { PICKUP_RADIUS, blastRadius, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { createObjective, updateObjective, objectiveView, TICKS_PER_SECOND } from './objectives.js'
 export const STEP = 1 / TICKS_PER_SECOND
 export const MAX_FLAGS = 10
@@ -665,7 +665,7 @@ function resolveBoost(m){
     // One slot per colony and kind. Reset the ring, retain spent charges
     // and add the full new lifetime to the previous deadline.
     const effects=b.effects[owner], previous=effects[item.kind]
-    const instant=item.kind==='wave'||item.kind==='biobomb'
+    const instant=isInstant(item.kind)
     const until=(previous?.until??m.ticks)+(instant?PULSE_SECONDS:BOOST_SECONDS)/STEP
     effects[item.kind]={...item,owner,start:previous?.start??m.ticks,from:m.ticks,until}
     if(instant)pushWave(m,item,owner)

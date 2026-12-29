@@ -9,6 +9,8 @@
 
 [OWNER] 18:03. «И немножко не хватает визуальных эффектов для всех носимых колонией бустов. Красиво смотрится щит, берсерк. Нужно бы придумать какие-то простенькие эффекты для других бустов. Макетируем, обсуждаем. Покажешь мне идеи» <!-- attribution-ok: current chat, 2026-12-29 -->
 
+[OWNER] 18:41. «Поднятие толчка и биобомбы не должны показывать бусты внизу слева на панели действующих бустов» <!-- attribution-ok: current chat, 2026-12-29 -->
+
 **Goal.** A blast is an event that the whole field feels. A colony shows which boosts it carries.
 
 ## Blasts
@@ -19,12 +21,14 @@
 - [x] The Push works within 180 units, 120 before. The bomb keeps 120. Computer players count the rivals within the right radius.
 - [x] Viruses slide with the front for a third of a second. The rules still move them at once.
 - [x] Reduced motion and browsers without WebGL 2 keep the plain rings.
+- [x] Instant pickups take no place on the panel of carried boosts.
+- [x] `node design/blasts/record.mjs` films both blasts from real matches at 60 fps.
 
 [Checks](../testcases/reports/2026-12-29_blast.md).
 
 ## Carried boosts
 
-- [ ] Show the ideas for Rush, Reserve, Fertility, Budding and Biophobia. Keep the shield and Berserk as they are.
+- [x] Two ideas each for Rush, Reserve, Fertility, Budding and Biophobia on the real sprites and movement, `node design/auras/build.mjs`. The shield and Berserk stay as they are.
 - [ ] Implement the choice of the owner.
 
 ## Decisions made without the owner

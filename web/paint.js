@@ -1,5 +1,5 @@
 import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT, dnaView } from './match.js'
-import { blastRadius } from './boostrules.js'
+import { blastRadius, isInstant } from './boostrules.js'
 import { prepareBlasts } from './blast.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
@@ -8,7 +8,7 @@ const colors = palette
 function paintBoost(c,m,time,width){
   const {item,effects}=m.boosts
   for(const active of effects.flatMap(Object.values)){
-    const age=(m.ticks-active.from)*STEP,instant=active.kind==='wave'||active.kind==='biobomb'
+    const age=(m.ticks-active.from)*STEP,instant=isInstant(active.kind)
     // web/blast.js bends the whole picture. These rings stand in for it.
     if(instant && prepareBlasts())continue
     if(age<.65){
