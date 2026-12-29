@@ -1,4 +1,4 @@
-import { PICKUP_RADIUS, BOMB_RADIUS, BLASTS, blastRadius, bombKills, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS, STIMULANT_FACTOR, BUDDING_RATE, EXPIRY_WARNING } from './boostrules.js'
+import { PICKUP_RADIUS, BOMB_RADIUS, BLASTS, blastRadius, bombKills, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS, STIMULANT_FACTOR, BUDDING_RATE } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 import { foresee, preyShortage, wardOf } from './mind.js'
@@ -56,6 +56,10 @@ function openWater(m,hostile,radius){
     return free/all-.15*(a+b+2*a*b)
   }
 }
+// Browsers differ in the last bit of sines and roots. Two headings that lie
+// alike would then win in one browser each, and a room would fall apart. An
+// even score keeps the first of them everywhere.
+const even=v=>Math.round(v*1e6)/1e6
 function retreatPoint(m,origin,threat,range,radius,hostile,water,rivals,foresight,glide,previous){
   const {x,y}=origin
   const away=Math.hypot(x-threat.x,y-threat.y)>1e-6
@@ -93,6 +97,7 @@ function retreatPoint(m,origin,threat,range,radius,hostile,water,rivals,foresigh
       const px=previous.x-x,py=previous.y-y,d=Math.hypot(px,py)
       if(d>1)value+=radius*.3*(px*dx+py*dy)/d
     }
+    value=even(value)
     if(value>score){best=goal;score=value}
   }
   const rim=radius*(.7-.6*glide)
@@ -374,7 +379,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       for(let i=0;i<16;i++){
         const p={x:near.x+Math.cos(a+i*Math.PI/8)*1.9*radius,y:near.y+Math.sin(a+i*Math.PI/8)*1.9*radius}
         if(p.x<radius*.5||p.x>m.w-radius*.5||p.y<radius*.5||p.y>m.h-radius*.5||sites.some(s=>Math.hypot(s.x-p.x,s.y-p.y)<1.6*radius))continue
-        const v=water()(p,distance(p))-distance(p)/(6*radius)
+        const v=even(water()(p,distance(p))-distance(p)/(6*radius))
         if(v>best){best=v;quiet=p}
       }
     }
@@ -412,7 +417,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       for(let i=0;i<24;i++){
         const a=i*Math.PI/12,p={x:x+berth*Math.cos(a)*(i%2?.6:1.2),y:y+berth*Math.sin(a)*(i%2?.6:1.2)}
         if(p.x<radius||p.x>m.w-radius||p.y<radius||p.y>m.h-radius)continue
-        const v=Math.min(berth,gap(p))+Math.min(berth,Math.hypot(p.x-food.x,p.y-food.y))-.1*distance(p)
+        const v=even(Math.min(berth,gap(p))+Math.min(berth,Math.hypot(p.x-food.x,p.y-food.y))-.1*distance(p))
         if(v>most){most=v;aside=p}
       }
       consider(aside,.6+1.4*herding,'aside')
@@ -446,7 +451,9 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   if(item){
     const travel=eta(distance(item)-PICKUP_RADIUS)
     const lasts=(item.until-m.ticks)*secondsPerTick
-    const budget=Math.min(remaining,lasts>EXPIRY_WARNING||notices(item)?lasts:Infinity)
+    // Every pickup lies equally long, and at the end it blinks. Who keeps no eye
+    // on that counts on it as if it stayed.
+    const budget=Math.min(remaining,notices(item)?lasts:Infinity)
     // Poor planners underestimate the trip. The best reserve a margin
     // for the turn and spread of the swarm before committing.
     if(travel*(.7+.55*foresight)<budget){
@@ -640,7 +647,9 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const prey=hostile.reduce((n,u)=>n+((u.x-poles[0].x)**2+(u.y-poles[0].y)**2<(2*radius)**2),0)
     if(out>.25*all && self.count>3*prey && can('ward')){
       const k=Math.min(1,60/Math.max(1,distance(ward)))
-      extra.push({x:ward.x+k*(x-ward.x),y:ward.y+k*(y-ward.y)})
+      const beside={x:ward.x+k*(x-ward.x),y:ward.y+k*(y-ward.y)}
+      // A second flag within reach of another one would take that one away.
+      if(poles.every(p=>Math.hypot(p.x-beside.x,p.y-beside.y)>30))extra.push(beside)
     }
   }
   // The trace explains the decision to tools/ai-log.mjs. The game reads only

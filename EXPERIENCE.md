@@ -1,8 +1,13 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path, skill-scale, rating-noise, trailer-speed, object-shape -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path, skill-scale, rating-noise, trailer-speed, object-shape, engine-tie -->
 
 ## Entries
+
+### EXP-0045 · 2026-12-30 · ❌→✅ · #ai #delivery
+class: engine-tie
+
+**Lesson:** Rounding the goal of a computer player does not keep a room together when the choice between two equal candidates hangs on the last bit of a sine. Round the score before comparing. Browser runs find it by luck, one Hunt in eight. Nudging the last bit of Math in one engine finds it at once. **Repro:** `node --test --test-name-pattern "last bit" tests/mind.test.mjs`. **Mechanization:** mechanized: the same test.
 
 ### EXP-0043 · 2026-12-30 · ✅ · #performance #ai
 class: object-shape

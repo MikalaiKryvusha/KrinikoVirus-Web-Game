@@ -3,7 +3,7 @@
 // except the physics, so agreement with measured play is the proof.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,step,flag,RADIUS,CRUISE,STEP} from '../web/match.js'
+import {createMatch,step,flag,queenView,RADIUS,CRUISE,STEP} from '../web/match.js'
 import {groupsOf,imagine,preyShortage} from '../web/mind.js'
 import {decide} from '../web/ai.js'
 import {artOf} from '../web/skills.js'
@@ -523,4 +523,29 @@ test('a Grandmaster behind a dead leader does not bet the Hunt on prey that stil
   }
   assert.ok(goal(7,30)>250,'it leaves the prey and its site alone')
   assert.ok(goal(20,20)<50,'with enough prey it strikes')
+})
+
+// Chrome and Safari round sines, arctangents and roots differently in the last
+// bit. The third review round found Hunts that fell apart in a room for it. Here
+// one engine plays both parts: the same moments with every result nudged.
+test('the last bit of a sine never changes a goal, so a room stays together',()=>{
+  const names=['sin','cos','atan2','hypot','exp','log'],real=Object.fromEntries(names.map(n=>[n,Math[n]]))
+  let turns=0,aside=0
+  for(const mode of ['hunt','survival','last'])for(const seed of [3,36,101]){
+    const m=createMatch(1265,791,seed,mode,true,3,3,[1,2,3,4].map(i=>({role:'ai',team:i,color:i,level:7,temper:1+(i+seed)%5})),true)
+    while(m.winner===null&&m.ticks<150/STEP){
+      const p=m.players.find(p=>p.count&&m.ticks+1>=p.nextBot)
+      if(p&&!m.objective){
+        const view={...m,sites:m.sites.map(({x,y})=>({x,y})),queen:queenView(m),dna:null,objective:null}
+        const goal=()=>{const out={};decide(view,RADIUS,CRUISE,p.id,STEP,out);return JSON.stringify([out.path,out.extra],(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)}
+        const plain=goal();let k=0
+        try{for(const n of names)Math[n]=(...a)=>real[n](...a)*(1+(++k%3-1)*2.3e-16);assert.equal(goal(),plain,mode+' '+seed+' at '+m.ticks)}
+        finally{Object.assign(Math,real)}
+        turns++;aside+=plain.includes('aside')
+      }
+      step(m)
+    }
+  }
+  console.log(turns,'turns,',aside,'of them stepped aside')
+  assert.ok(turns>1500&&aside>20)
 })
