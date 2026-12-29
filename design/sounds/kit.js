@@ -117,8 +117,9 @@ export function workshop(ctx,out){
       },2),at)
     },
     // Fire and dust. Noise whose strength boils, several swells inside each
-    // other, so it neither hisses evenly nor beats.
-    boil(seconds,{colour='pink',seed=1,at=0,pace=9,depth=.8}={}){
+    // other, so it neither hisses evenly nor beats. `calm` seconds pass before
+    // the swells are at full strength, an early one sounds like a second blow.
+    boil(seconds,{colour='pink',seed=1,at=0,pace=9,depth=.8,calm=0}={}){
       const source=kit.noise(seconds,{colour,seed,at}),g=ctx.createGain()
       const swell=buffer(seconds,(d,c)=>{
         const r=seeded(seed*3+c);let levels=[0,0,0],goals=[0,0,0]
@@ -126,7 +127,7 @@ export function workshop(ctx,out){
           const speed=pace*3**j
           if(r()<speed/rate)goals[j]=2*r()-1
           levels[j]+=(goals[j]-levels[j])*speed*5/rate
-          d[i]+=(j?.5/j:.6)*levels[j]*depth
+          d[i]+=(j?.5/j:.6)*levels[j]*depth*(calm?Math.min(1,(i/rate/calm)**2):1)
         }
       },2)
       g.gain.value=1;play(swell,at).connect(g.gain)

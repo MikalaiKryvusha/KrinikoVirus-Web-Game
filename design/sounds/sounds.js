@@ -13,104 +13,15 @@ function hall(k,seconds,options){const v=k.room(seconds,options);v.connect(k.out
 const blow=(k,from,to,fall,loud,length,at=0)=>k.chain(k.tone('sine',[[0,from],[fall,to],[length,to*.8]],length,at),k.level([[0,.0001],[.004,loud],[length*.35,loud*.55],[length,.0001]],at),k.drive(2.2))
 const burst=(k,{colour='pink',seconds,cut,q=.6,loud,seed=1,at=0,type='lowpass'})=>k.chain(k.noise(seconds,{colour,seed,at}),k.filter(type,cut,q,at),k.level(loud,at))
 
-// The body of the fifth bomb, the one the owner tolerates, without its bells.
-function warhead(k,room,loud=1,at=0){
-  into(k,k.chain(k.noise(.03,{seed:2,at}),k.level([[0,1.6*loud],[.03,.0001]],at)),room,.5)
-  into(k,burst(k,{colour:'brown',seconds:3,cut:[[0,3800],[.2,900],[1.2,260],[3,70]],loud:[[0,.0001],[.006,2.6*loud],[.25,1.7*loud],[1.2,.6*loud],[3,.0001]],seed:19,at}),room,.8)
-  into(k,burst(k,{seconds:.8,cut:[[0,9000],[.8,300]],loud:[[0,.0001],[.004,.95*loud],[.8,.0001]],seed:20,at}),room,.6)
-  into(k,blow(k,92,23,.9,1.7*loud,2.6,at),room,.1)
-}
-
-// The shock wave rolls away as one long breath of low noise. The owner asked
-// for tails without repeated reflections on 29 December 2026, 20:10.
-const rumble=(k,seconds,loud,cut)=>burst(k,{seconds,cut:[[0,cut*3],[.4,cut*1.7],[seconds*.6,cut*.7],[seconds,110]],loud:[[0,.0001],[.06,loud*.6],[.6,loud*.42],[seconds*.6,loud*.13],[seconds,.0001]],seed:59})
-
-// A big cat. `size` lowers the voice and the vowels together, `edge` is the
-// rasp, `cut` closes the mouth. The owner wanted the first roar lower and
-// softer on 29 December 2026, 20:11.
-function beast(k,{size,rough,skip,edge,cut,seconds,seed,open=1,breath=.45}){
-  const n=seconds,v=hall(k,1.5,{dark:1500,seed:seed+1}),to=(from,high)=>from+(high-from)*open,deep=.5+.5*size
-  const voice=k.chain(k.throat({seconds:n,rough,skip,breath,seed,
-    pitch:[[0,44*size],[.35*n,68*size],[.6*n,60*size],[n,34*size]],loud:[[0,0],[.12*n,.35],[.32*n,1],[.55*n,.85],[n,0]],
-    vowels:[{freq:[[0,300*deep],[.35*n,to(330,540)*deep],[n,260*deep]],width:95,strength:1},{freq:[[0,680*deep],[.35*n,to(700,980)*deep],[n,600*deep]],width:140,strength:.75},{freq:[[0,1900*deep],[n,1600*deep]],width:260,strength:.2}]}),
-    k.drive(edge),k.filter('lowpass',[[0,.6*cut],[.35*n,cut],[n,.45*cut]],.6))
-  into(k,voice,v,.3)
-  // The chest hums along an octave below the mouth.
-  into(k,k.chain(k.throat({seconds:n,rough:.3,skip:.15,breath:.05,seed:seed+2,pitch:[[0,44*size],[.35*n,68*size],[.6*n,60*size],[n,34*size]],loud:[[0,0],[.3*n,.9],[.6*n,.8],[n,0]],vowels:[{freq:[[0,120*size],[.35*n,150*size],[n,105*size]],width:70,strength:1}]}),k.drive(1.6)),null,0,.26)
-}
-
-// An army lifts its shields. The first three attempts rang like bells and the
-// owner dropped them on 29 December 2026, 20:12. Now nothing rings: rims
-// chatter, wood and leather take the blow, the ground answers.
-function armour(k,room,at,seconds,count,loud,seed){
-  const r=k.seeded(seed)
-  for(let i=0;i<count;i++){
-    const t=at+seconds*(i+r())/count,d=.018+.03*r()
-    into(k,k.chain(k.noise(d,{seed:seed*10+i,at:t}),k.filter('bandpass',1100+2600*r(),1.3),k.level([[0,.0001],[.005,loud*(.4+.6*r())],[d,.0001]],t),k.side(1.8*r()-.9)),room,.25)
-  }
-}
-function ranks(k,room,{at,spread,count,seed,weight,fade,loud=1,bright=1}){
-  const r=k.seeded(seed)
-  for(let i=0;i<count;i++){
-    // The rows behind are later, duller and quieter.
-    const row=i/count,t=at+spread*(row*.7+.3*r()),far=k.filter('lowpass',7500-4200*row)
-    into(k,k.chain(k.clank({seed:seed+i,at:t,weight:weight*(.8+.5*r()),fade:fade*(.7+.6*r()),bright}),far,k.level(.5*loud*(1-.45*row)),k.side(1.8*r()-.9)),room,.3)
-  }
-}
-function planted(k,room,at,loud){
-  into(k,burst(k,{seconds:.13,cut:[[0,1700],[.13,260]],loud:[[0,.0001],[.003,1.7*loud],[.13,.0001]],seed:71,at}),room,.35)
-  into(k,k.chain(k.tone('triangle',[[0,210],[.05,118],[.22,84]],.24,at),k.level([[0,.0001],[.004,1.05*loud],[.24,.0001]],at),k.drive(2.4)),room,.2)
-}
-
-// Caffeine and Autophagy, second attempt after 29 December 2026, 20:13. The
-// turbine and the current of the first one were interesting, its little tunes
-// and the cartoon gulps were not. One beat of a heart, audible on a tablet:
-const pulse=(k,at,loud)=>k.chain(k.tone('triangle',[[0,150],[.04,86],[.2,50]],.24,at),k.level([[0,.0001],[.006,1.25*loud],[.07,.75*loud],[.24,.0001]],at),k.drive(3),k.filter('lowpass',900))
-// Electric arcs, dry and restless.
-function arc(k,room,at,seconds,loud,density,seed){
-  into(k,k.chain(k.sparks(seconds,density,{seed,at}),k.filter('bandpass',2100,.6),k.level([[0,loud],[seconds,.1*loud]],at)),room,.25,.8)
-}
-// A heavy rotor. Its voices drift against each other and never play a note.
-function turbine(k,room,{at,seconds,from,to,loud,cut,peak}){
-  const top=peak*seconds,mid=Math.sqrt(from*to)
-  for(const [d,side] of [[1,-.5],[1.011,.5],[.502,0],[2.017,-.2],[2.99,.2]]){
-    const share=loud*(d>1.5?.35:d<1?.8:.6)
-    into(k,k.chain(k.tone('sawtooth',[[0,from*d],[top*.45,mid*d],[top,to*d],[seconds,to*.55*d]],seconds,at),k.filter('lowpass',[[0,cut*.1],[top,cut],[seconds,cut*.09]],1.6,at),k.level([[0,.0001],[.02,share*.22],[top*.3,share*.5],[top,share],[seconds,.0001]],at),k.side(side)),room,.25)
-  }
-}
-// Deep open fifths swell and sink, dull enough to be felt as warmth.
-function warmth(k,room,at,seconds,loud){
-  for(const [f,side] of [[73.4,0],[110,-.4],[110.6,.4],[146.8,-.2],[220.4,.2]])into(k,k.chain(k.tone('sawtooth',[[0,f*.97],[.3*seconds,f],[seconds,f*.985]],seconds,at),k.filter('lowpass',[[0,130],[.32*seconds,720],[seconds,120]],.9,at),k.level([[0,.0001],[.03,loud*.12],[.3*seconds,loud*(f>200?.4:.5)],[seconds,.0001]],at),k.side(side)),room,.35)
-}
-
-// A round drop, no edge at the start and no ring at the end.
-function bubble(k,room,{at,from,loud,side,long}){
-  into(k,k.chain(k.tone('sine',[[0,from],[long*.45,from*1.42],[long,from*1.5]],long,at),k.level([[0,.0001],[.014,loud],[long*.4,loud*.5],[long,.0001]],at),k.filter('lowpass',1900),k.side(side)),room,.75)
-}
-// Voices a hair apart rub against each other and sink together.
-function dread(k,room,{at,seconds,base,loud,cut}){
-  for(const [d,side] of [[1,-.7],[1.0595,.7],[1.122,-.25],[1.498,.3],[1.587,0],[.5,0]])into(k,k.chain(k.tone('sawtooth',[[0,base*d*1.03],[.35*seconds,base*d],[seconds,base*d*.91]],seconds,at),k.filter('lowpass',[[0,cut*.4],[.4*seconds,cut],[seconds,cut*.22]],1.1,at),k.level([[0,.0001],[.05,loud*.3],[.4*seconds,loud*.62],[seconds,.0001]],at),k.side(side)),room,.5)
-}
-
-// Tones that swell one after another and melt together. Nothing is plucked.
-function petals(k,room,{notes,gap,rise,long,loud,cut}){
-  notes.forEach((f,i)=>{
-    for(const [d,l] of [[.9985,.55],[1.0015,.55],[2,.24],[3,.07]]){
-      const at=gap*i
-      into(k,k.chain(k.tone('sine',[[0,f*d*.985],[rise,f*d],[long,f*d*.995]],long,at),k.level([[0,.0001],[.03,loud*l*.2],[rise,loud*l*(1-.08*i)],[long,.0001]],at),k.filter('lowpass',cut),k.side((i%2?.5:-.5)*(d>1?1:.4))),room,.75)
-    }
-  })
-}
-
 // Realism, asked for on 29 December 2026, 20:22: "все они у тебя какие-то
 // бластерные". Every sliding tone reads as a blaster, so nothing here has a
 // pitch. After Farnell a blast is rumble, air and dust. The highs die within a
 // tenth of a second, the middle within half, the lows roll on, and the first
 // moment overloads like a microphone that stood too close.
-function realBlast(k,room,{charges,crack,air,rumble:low,tail,cut,seed,hot,late=0,punch=1}){
+function realBlast(k,room,{charges,crack,air,rumble:low,tail,cut,seed,hot,late=0,punch=1,calm=0,bed=.62}){
   // The strike towers over the rest by about ten decibels, only it overloads.
   const strike=k.chain(k.level(1),k.drive(hot),k.level(1.9*punch)),body=k.chain(k.level(.8),k.drive(1.5))
-  into(k,strike,room,.35,1);into(k,body,room,.45,.62)
+  into(k,strike,room,.35,1);into(k,body,room,.45,bed)
   const blows=k.level(1.5),hits=k.level(1);k.chain(blows,strike);k.chain(hits,strike)
   k.chain(k.pressure(charges,{seconds:.7,rough:.8,seed}),blows)
   // Every charge shakes the ground for a moment, noise and no tone.
@@ -120,47 +31,26 @@ function realBlast(k,room,{charges,crack,air,rumble:low,tail,cut,seed,hot,late=0
     k.chain(k.noise(.16,{colour:'pink',seed:seed+900+Math.round(t*1000),at:t}),k.filter('bandpass',700,.3),k.level([[0,.0001],[.003,1.7*v*air],[.04,.8*v*air],[.16,.0001]],t),hits)
   }
   // Air torn apart, the middle of the spectrum, gone within half a second.
-  k.chain(k.boil(1.4,{seed:seed+1,pace:22,depth:.9}),k.filter('bandpass',480,.35),k.filter('lowpass',cut),k.level([[0,.0001],[.01,1.3*air],[late+.16,.75*air],[late+.5,.2*air],[1.4,.0001]]),body)
+  k.chain(k.boil(1.4,{seed:seed+1,pace:22,depth:.9,calm}),k.filter('bandpass',480,.35),k.filter('lowpass',cut),k.level([[0,.0001],[.01,1.3*air],[late+.16,.75*air],[late+.5,.2*air],[1.4,.0001]]),body)
   // The ground takes over and carries the rest away.
-  k.chain(k.boil(tail,{colour:'brown',seed:seed+2,pace:6,depth:.95}),k.filter('lowpass',260,.4),k.filter('highpass',28),k.level([[0,.0001],[.03,2.6*low],[late+.4,1.25*low],[.4*tail,.42*low],[.7*tail,.13*low],[tail,.0001]]),body)
-  k.chain(k.boil(tail,{seed:seed+3,pace:8,depth:1}),k.filter('lowpass',620,.4),k.level([[0,.0001],[.03,.6*low],[late+.4,.3*low],[.45*tail,.09*low],[tail,.0001]]),body)
+  k.chain(k.boil(tail,{colour:'brown',seed:seed+2,pace:6,depth:.95,calm}),k.filter('lowpass',260,.4),k.filter('highpass',28),k.level([[0,.0001],[.03,2.6*low],[late+.4,1.25*low],[.4*tail,.42*low],[.7*tail,.13*low],[tail,.0001]]),body)
+  k.chain(k.boil(tail,{seed:seed+3,pace:8,depth:1,calm}),k.filter('lowpass',620,.4),k.level([[0,.0001],[.03,.6*low],[late+.4,.3*low],[.45*tail,.09*low],[tail,.0001]]),body)
 }
-// Clods and splinters rain down, each a short dull knock, fewer and fewer.
-function debris(k,room,{from,to,count,loud,seed}){
-  const r=k.seeded(seed)
-  for(let i=0;i<count;i++){
-    const at=from+(to-from)*r()**1.6,d=.03+.07*r(),f=180+900*r()*r()
-    into(k,k.chain(k.noise(d,{colour:'pink',seed:seed*7+i,at}),k.filter('bandpass',f,.7),k.level([[0,.0001],[.003,loud*(.3+.9*r()**2)*(1-.6*(at-from)/(to-from))],[d,.0001]],at),k.side(1.8*r()-.9)),room,.45)
-  }
+// One strike and the fire that grows straight out of it. Several charges within
+// a tenth of a second sounded like a double, the owner wanted a single one.
+function fireball(k,{length,crack,punch,flame,seed}){
+  const v=hall(k,3.4,{dark:800,seed:seed-1})
+  realBlast(k,v,{charges:[[0,1,length]],crack,air:.75,rumble:1,tail:3,cut:1700,seed,hot:2,punch,calm:.8,bed:.42})
+  into(k,k.chain(k.boil(3.6,{colour:'pink',seed:seed+1,pace:7,depth:.85,calm:.8}),k.filter('lowpass',[[0,2300],[.5,1700],[1.4,900],[3.6,160]],.5),k.filter('highpass',70),k.level([[0,.0001],[.012,1.05*flame],[.15,.85*flame],[.5,.62*flame],[1,.4*flame],[2.1,.13*flame],[3.6,.0001]]),k.drive(1.5)),v,.35)
 }
 
 export const sounds={
   biobomb:{name:'БиоБомба',film:'biobomb-1',variants:[
-    {no:5,name:'Тяжёлая боеголовка',says:'прежний пятый без колоколов в конце',seconds:4.2,make(k){
-      const v=hall(k,3.8,{dark:1500,seed:25})
-      warhead(k,v)
+    {no:11,name:'Огненный шар',says:'прежний одиннадцатый, но удар один, пламя растёт прямо из него',seconds:4.6,make(k){
+      fireball(k,{length:.036,crack:.4,punch:1.25,flame:1,seed:412})
     }},
-    {no:10,name:'Фугас рядом',says:'хлёсткий удар, перегруженный рёв, сыплются комья',seconds:4.6,make(k){
-      const v=hall(k,3.6,{dark:900,seed:401})
-      realBlast(k,v,{charges:[[0,1,.012],[.006,.7,.021],[.019,.55,.034]],crack:1.2,air:1.1,rumble:1.15,tail:3.4,cut:2600,seed:402,hot:3.4})
-      debris(k,v,{from:.5,to:3.2,count:26,loud:.5,seed:403})
-    }},
-    {no:11,name:'Огненный шар',says:'мягче на входе: пламя вспухает, ревёт и опадает',seconds:4.6,make(k){
-      const v=hall(k,3.4,{dark:800,seed:411})
-      realBlast(k,v,{charges:[[0,.6,.03],[.03,.8,.045],[.07,.5,.06]],crack:.35,air:.7,rumble:1,tail:3,cut:1700,seed:412,hot:2,punch:.62})
-      const flame=k.boil(3.6,{colour:'pink',seed:413,pace:7,depth:1.05})
-      into(k,k.chain(flame,k.filter('lowpass',[[0,900],[.35,2100],[1.4,900],[3.6,160]],.5),k.filter('highpass',70),k.level([[0,.0001],[.16,1.35],[.8,.55],[2,.16],[3.6,.0001]]),k.drive(1.5)),v,.35)
-    }},
-    {no:12,name:'Взрыв вдалеке',says:'глухо и тяжело, как из-за холма, долгий раскат',seconds:5.4,make(k){
-      const v=hall(k,5,{dark:520,seed:421})
-      const far=k.filter('lowpass',[[0,1100],[.5,620],[4.6,150]],.5);into(k,far,v,.7,.9)
-      realBlast({...k,out:far},null,{charges:[[0,.8,.028],[.022,.7,.05],[.075,.5,.07]],crack:.25,air:.6,rumble:1.6,tail:4.6,cut:900,seed:422,hot:1.7,punch:.8})
-    }},
-    {no:13,name:'Цепной подрыв',says:'несколько зарядов подряд сливаются в один рёв',seconds:5,make(k){
-      const v=hall(k,3.8,{dark:850,seed:431})
-      const charges=[[0,.75,.011],[.055,.6,.016],[.098,.85,.014],[.17,1,.024],[.182,.8,.04]]
-      realBlast(k,v,{charges,crack:.9,air:1.1,rumble:1.25,tail:3.8,cut:2200,seed:432,hot:3,late:.17})
-      debris(k,v,{from:.7,to:3.6,count:20,loud:.42,seed:433})
+    {no:14,name:'Огненный шар, тяжелее',says:'тоже один удар, он сильнее и ниже, пламени меньше',seconds:4.6,make(k){
+      fireball(k,{length:.05,crack:.55,punch:1.7,flame:.62,seed:442})
     }}
   ]},
   wave:{name:'Толчок',film:'push-2',variants:[

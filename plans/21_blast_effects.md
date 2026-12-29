@@ -86,6 +86,9 @@
 [OWNER] 2026-12-29 20:22. «Взрыв 5 более-менее, но все они у тебя какие-то "бластерные", попробуй реализма взрыва сделать» <!-- attribution-ok: current chat, 2026-12-29 20:22 +03:00 -->
 
 - [x] Bombs 10 to 13 have no oscillator at all. A pressure leap after Friedlander, boiling noise in three bands that die at their own pace, overload, dust. Sources: [the Designing Sound patch of Farnell](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical31.html), [rumble, air and dust](https://pdf.arxiv.org/pdf/2503.08806), [blast wave](https://www.wikipedia.org/wiki/Blastwave), read as search summaries. 5 stays for comparison, 1 and 6 to 9 left the page.
+[OWNER] 2026-12-29 20:37. «Взрыв 11 нравится, но там вначале есть какое-то двоение звука взрыва. Если можно - сделать попробовать один» <!-- attribution-ok: current chat, 2026-12-29 20:37 +03:00 -->
+
+- [x] Bomb 11 strikes once, 14 is the same with a heavier strike and less flame. The others are in commit afa6d83.
 - [ ] The owner chooses the sounds. Then move the chosen recipes into the game, render them once in the background after the menu is ready, play them on pickup below the music and respect the sound switch.
 
 ## Decisions made without the owner
