@@ -10,7 +10,7 @@ Use gh for GitHub operations. The existing public Sites room service remains on 
 
 ## Where to continue
 
-[AI] 2026-12-29 13:54 +03:00. First discuss [three results designs](interviews/interview_008_results.md) with Nikolai. Shown in chat. The existing private Tailscale Serve route for dist/instagram/ now has results/ (interactive, RU and EN) and results/sheet.html (KUIPS). A keeps the familiar summary and adds a timeline button. B uses tabs and clickable events. C puts the chart beside the table. [Research and sources](researches/16_match_results.md) · [checks](testcases/reports/2026-12-29_results_design.md). No choice yet. Do not change production until the owner chooses. Game version 2.1.0 (195) remains live.
+[AI] 2026-12-29 14:04 +03:00. Николай выбрал [B, «Вкладки»](interviews/interview_008_results.md) для 2.2.0. [План и проверки](plans/17_results.md). В работе локальный кандидат. Сравнение трёх макетов остаётся в dist/instagram/results/ на прежнем маршруте. [Исследование](researches/16_match_results.md) · [Проверки макетов](testcases/reports/2026-12-29_results_design.md).
 
 The revised 60 fps trailer scenario and 29.15 s RU/EN proofs are at 2.1.0/next/ on the same route. Keep the approved labels from web/text.js. Follow HOUSE_RULES.md for promotional text review. The previous pair remains available. No full reshoot requested yet.
 

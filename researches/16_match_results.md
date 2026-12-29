@@ -2,8 +2,8 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [2.1.0 results](../design/flow-map/screens/results.webp)
-> **Status:** Research for three interactive KUIPS proposals. No production decision.
-> **Outbound:** Owner review of the alternatives.
+> **Status:** [B selected](../interviews/interview_008_results.md) for 2.2.0 on 2026-12-29 14:00 +03:00.
+> **Outbound:** [Implementation and checks](../plans/17_results.md).
 
 [OWNER] 2026-12-29 13:38 +03:00. «Сохнанить красоту, понятность, локоничность этого экрана, но попробовать добавить доп метрики и фичи. Модет модальные окна, вкладки, поп-апы подсказки (i). Давай разведку в интернете, а потом концепцию макет наш с вариантами в куипс, обсудим» <!-- attribution-ok: current chat, 2026-12-29 13:38 +03:00 -->
 
