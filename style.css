@@ -117,8 +117,6 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 .musicActions button { flex:1; font-size:16px; min-height:46px; padding:0 6px }
 @container (max-height:520px) {
   #player:not([data-size=large]):not([data-size=empty]) { --zoom:.5 }
-  #preferences { padding:12px 22px }
-  #preferences button:not(.primary),#preferences .primary { margin:7px auto; min-height:43px }
   #library { padding:12px 20px }
   #library { --info-top:2px; --info-right:9px }
   #library h2 { margin:0 0 6px; font-size:20px }
@@ -220,15 +218,14 @@ small { color:var(--soft) }
   display:flex;align-items:center;justify-content:center;gap:6px;width:52px;height:28px;overflow:clip;
   background:#051729c9;border:1px solid var(--edge);border-radius:24px;color:var(--text);font-size:12px;font-weight:700;
 }
-#quickLang,#lang {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font:600 16px var(--font)}
-#languageSetting {position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;min-height:clamp(44px,7cqh,58px);background:linear-gradient(110deg,#18364edd,#0b2031ed);border:1px solid #87cbd34d;border-radius:var(--radius);font-weight:650;font-size:clamp(15px,2.3cqh,18px)}
-#languageSetting:has(:focus-visible),#languageSetting:has(.pad){outline:2px solid var(--gold);outline-offset:2px}
-#locale {margin-inline-start:auto}
-#quickLanguage::after,#languageSetting::after {content:"";width:7px;height:7px;transform:rotate(45deg);border:solid var(--mint);border-width:0 2px 2px 0;margin-top:-3px}
+#quickLang,#preferences select {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;font:600 16px var(--font)}
+#preferences label {position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;min-height:clamp(44px,7cqh,58px);background:linear-gradient(110deg,#18364edd,#0b2031ed);border:1px solid #87cbd34d;border-radius:var(--radius);font-weight:650;font-size:clamp(15px,2.3cqh,18px)}
+#preferences label:has(:focus-visible),#preferences label:has(.pad){outline:2px solid var(--gold);outline-offset:2px}
+#quickLanguage::after,#preferences label::after {content:"";width:7px;height:7px;transform:rotate(45deg);border:solid var(--mint);border-width:0 2px 2px 0;margin-top:-3px}
 #quickLanguage::after {width:5px;height:5px}
 #quickLanguage:has(:focus-visible),#quickLanguage:has(.pad) {outline:2px solid var(--gold);outline-offset:2px}
-#quickLanguage:has(:open)::after,#languageSetting:has(:open)::after {transform:rotate(225deg);margin-top:4px}
-:is(#quickLang,#lang)::picker(select) {min-width:150px;overflow:auto}
+#quickLanguage:has(:open)::after,#preferences label:has(:open)::after {transform:rotate(225deg);margin-top:4px}
+:is(#quickLang,#preferences select)::picker(select) {min-width:150px;overflow:auto}
 #screenMessage { position:absolute; top:54px; right:12px; z-index:4; background:var(--glass); color:var(--text); border-radius:var(--radius); padding:10px 14px; max-width:80%; font-size:14px; pointer-events:none }
 #pause,#fullscreen { position:absolute; top:max(4px,env(safe-area-inset-top)); width:28px; height:28px; min-height:28px; background:#05172966; border-color:#ffffff20; border-radius:50%; color:#cee7f2c9 }
 #pause { right:calc(max(8px,env(safe-area-inset-right)) + 32px) }
@@ -278,15 +275,17 @@ nav button:not(.primary),#preferences button:not(.primary) { background:linear-g
 nav button:not(.primary) svg { color:var(--mint); width:20px; height:20px }
 nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
 #setup,#preferences { background:#041222cf; border:1px solid var(--edge); border-radius:28px; padding:clamp(16px,4cqh,42px); margin:8px auto }
-#preferences { width:min(430px,68cqw) }
-#preferences button:not(.primary) { justify-content:space-between; margin:12px auto }
+#preferences { width:min(430px,68cqw); display:grid; gap:12px }
+#preferences h2 {margin-bottom:4px}
+#preferences label b {white-space:nowrap; margin-inline-start:auto}
+#preferences button:not(.primary) { justify-content:space-between }
 #preferences b,#speaker { color:var(--mint) }
-#preferences .primary { margin-top:22px }
+#preferences .primary { margin-top:5px }
 @container (max-height:650px) {
   .return { margin:0 auto; min-height:42px }
   #preferences { padding:16px 30px }
-  #preferences h2 { font-size:24px; margin-bottom:8px }
-  #preferences .primary { min-height:46px; margin-top:14px }
+  #preferences h2 { font-size:24px; margin-bottom:0 }
+  #preferences .primary { min-height:46px }
   .panel { padding:12px 24px; width:min(620px,90cqw) }
   .panel h2 { margin:0 auto 8px; font-size:24px }
   #rules { font-size:14px; margin:0 0 12px; line-height:1.35 }
@@ -295,6 +294,16 @@ nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
   #back { margin:3px auto }
 }
 
+@container (max-height:520px) {
+  #preferences {gap:9px;padding:14px 26px}
+  #preferences .primary {margin-top:2px}
+}
+@container (max-height:370px) {
+  #preferences {gap:6px;padding:10px 18px}
+  #preferences h2 {font-size:21px}
+  #preferences button:not(.primary),#preferences label,#preferences .primary {min-height:40px}
+  #preferences label {gap:8px;font-size:14px}
+}
 @media (prefers-reduced-motion:no-preference) {
   #stage:not(.active) #field { animation:float 15s ease-in-out infinite alternate }
   @keyframes float { from { transform:scale(1.015) } to { transform:scale(1.064) translate(1%,.7%) } }

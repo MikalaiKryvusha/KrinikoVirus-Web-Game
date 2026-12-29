@@ -691,14 +691,14 @@ function carriedPose(m){
 // The white flag has the size and the cloth of a player's flag. Its rays and
 // the ring of the carrier lie beneath every flag.
 const whiteCloth={...evenWave,white:true}
-function paintCarrier(c,m,time,q){
+function paintCarrier(c,m,time,q,centre=m.objective.flag){
   const f=m.objective.flag
   c.save()
   c.translate(q.x+q.side*17,q.y-27)
   goldenRays(c,quietObjectives.matches?0:time,42,lightTint(m,'flag',f.player))
   c.restore()
   c.save()
-  c.translate(f.x,f.y)
+  c.translate(centre.x,centre.y)
   c.rotate(ringAngle(time))
   // Nine dashes close the circle without a seam.
   c.setLineDash([5,26*Math.PI/9-5])
@@ -927,11 +927,11 @@ function controller(c){
 
 // A Queen is a normal moving virus. Enlarge only the artwork so the
 // marker stays visible over a dense swarm without changing combat.
-function paintQueen(c,m,queen){
+function paintQueen(c,m,queen,clock=m.ticks*STEP){
   c.save()
   c.translate(queen.x,queen.y)
   // Soft rays share the Queen's centre. Only the light shimmers.
-  const time=quietObjectives.matches?0:m.ticks*STEP
+  const time=quietObjectives.matches?0:clock
   goldenRays(c,time,38,lightTint(m,'queen',queen.team))
   c.drawImage(sprite(m.players[queen.team].color-1),-16,-16,32,32)
   const powers=m.boosts?.effects[queen.team]
@@ -962,7 +962,7 @@ function haloSprite(t){
   }
   return halos[t]
 }
-function paintOvergrowth(c,m,time){
+function paintOvergrowth(c,m,time,units){
   const shown=m.players.map(p=>ease(m,'overgrown'+p.id,[p.count>SMALL_LIMIT?1:0])[0])
   if(shown.every(v=>v<.01))return
   const pulse=quietObjectives.matches?.5:.5-.5*Math.cos(time*2*Math.PI/2.4)
@@ -977,7 +977,7 @@ function paintOvergrowth(c,m,time){
     f.fillRect(0,0,w,h)
     f.globalCompositeOperation='lighten'
     const halo=haloSprite(p.color-1)
-    for(const u of m.units)if(u.team===p.id)f.drawImage(halo,u.x/HALO_CELL-size/2,u.y/HALO_CELL-size/2,size,size)
+    for(const u of units)if(u.team===p.id)f.drawImage(halo,u.x/HALO_CELL-size/2,u.y/HALO_CELL-size/2,size,size)
     c.globalAlpha=shown[p.id]*(.16+.34*pulse)
     c.drawImage(haloField,0,0,w*HALO_CELL,h*HALO_CELL)
   }
@@ -994,30 +994,56 @@ function paintMargins(c,m,left,top){
   c.strokeRect(0,0,m.w,m.h)
 }
 
-export function paint(c, m, bg, cursors, previews, view) {
-  const time=m.ticks/60
+// Above the physics rate, blend two observed positions of the same survivor.
+// Births, skipped ticks and replayed objects start at their actual position.
+// Keep the renderer's coordinates out of collisions and the room digest.
+// [TESTED: 2026-12-29 · testcases/reports/2026-12-29_fps.md]
+const unitPoses=new WeakMap()
+function betweenTicks(unit,tick,phase){
+  let pose=unitPoses.get(unit)
+  if(!pose){
+    pose={team:unit.team,phase:unit.phase}
+    unitPoses.set(unit,pose)
+  }
+  if(tick!==pose.tick){
+    const adjacent=pose.tick===tick-1
+    pose.fromX=adjacent?pose.toX:unit.x
+    pose.fromY=adjacent?pose.toY:unit.y
+    pose.toX=unit.x
+    pose.toY=unit.y
+    pose.tick=tick
+  }
+  pose.spentAt=unit.spentAt
+  pose.x=pose.fromX+(pose.toX-pose.fromX)*phase
+  pose.y=pose.fromY+(pose.toY-pose.fromY)*phase
+  return pose
+}
+
+export function paint(c, m, bg, cursors, previews, view, phase=1) {
+  const time=Math.max(0,m.ticks-1+phase)*STEP
+  const units=phase===1?m.units:m.units.map(u=>betweenTicks(u,m.ticks,phase))
   const {width,height}=fitField(m,c.canvas.clientWidth,c.canvas.clientHeight)
   // The backdrop covers the canvas, including any margin around the field.
   const left=view?view.x/view.scale:0,top=view?view.y/view.scale:0
   c.drawImage(bg,-left,-top,m.w+2*left,m.h+2*top)
   if(view?.margins)paintMargins(c,m,left,top)
   if(m.objective?.points)paintObjective(c,m,time,width)
-  if(m.mode==='survival')paintOvergrowth(c,m,time)
-  for(const u of m.units) {
+  if(m.mode==='survival')paintOvergrowth(c,m,time,units)
+  for(const u of units) {
     const size=18+2*Math.sin(time*3+u.phase)
     c.drawImage(sprite(m.players[u.team].color-1),u.x-size/2,u.y-size/2,size,size)
   }
   const effects=m.boosts?.effects
   if(effects?.some(e=>e.immunity)){
     const sphere=sphereSprite()
-    for(const u of m.units)if(effects[u.team].immunity){
+    for(const u of units)if(effects[u.team].immunity){
       c.drawImage(sphere,u.x-8,u.y-8,16,16)
     }
   }
   if(effects?.some(e=>e.berserk)){
     // A small amber crest disappears as soon as the extra hit is spent.
     c.beginPath()
-    for(const u of m.units)if(effects[u.team].berserk && u.spentAt!==effects[u.team].berserk.start){
+    for(const u of units)if(effects[u.team].berserk && u.spentAt!==effects[u.team].berserk.start){
       c.moveTo(u.x-5,u.y-9);c.lineTo(u.x,u.y-5);c.lineTo(u.x+5,u.y-9)
     }
     c.lineWidth=2.5;c.strokeStyle='#ffae68';c.stroke()
@@ -1028,7 +1054,8 @@ export function paint(c, m, bg, cursors, previews, view) {
     disk(c,e.x,e.y,3+6*phase,null,e.collision?'white':colors[m.players[e.team].color-1],1.25)
   }
   c.globalAlpha=1
-  if(m.hunt?.queen)paintQueen(c,m,m.hunt.queen)
+  const pose=unit=>phase===1?unit:unitPoses.get(unit)
+  if(m.hunt?.queen)paintQueen(c,m,pose(m.hunt.queen),time)
   // Keep the site and any flag planted on it above the swarm and its effects.
   for(const p of m.sites)growthMarker(c,p,time)
   if(m.boosts)paintBoost(c,m,time,width)
@@ -1045,7 +1072,7 @@ export function paint(c, m, bg, cursors, previews, view) {
   flags.sort((a,b)=>depth(a)-depth(b))
   trackBanners(flags,m.w)
   const white=flags.find(f=>f.white)
-  if(white)paintCarrier(c,m,time,white)
+  if(white)paintCarrier(c,m,time,white,m.objective.carrier?pose(m.objective.carrier):source)
   for(const f of flags){
     banner(c,f,f.white&&quietObjectives.matches?0:time)
     if(f.white)flagTeam(c,source,f)
