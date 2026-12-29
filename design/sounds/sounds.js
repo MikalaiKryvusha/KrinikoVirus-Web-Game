@@ -76,8 +76,8 @@ function bubble(k,room,{at,from,loud,side,long}){
   into(k,k.chain(k.tone('sine',[[0,from],[long*.45,from*1.42],[long,from*1.5]],long,at),k.level([[0,.0001],[.014,loud],[long*.4,loud*.5],[long,.0001]],at),k.filter('lowpass',1900),k.side(side)),room,.75)
 }
 // Voices a hair apart rub against each other and sink together.
-function dread(k,room,{at,seconds,base,loud,cut}){
-  for(const [d,side] of [[1,-.7],[1.0595,.7],[1.122,-.25],[1.498,.3],[1.587,0],[.5,0]])into(k,k.chain(k.tone('sawtooth',[[0,base*d*1.03],[.35*seconds,base*d],[seconds,base*d*.91]],seconds,at),k.filter('lowpass',[[0,cut*.4],[.4*seconds,cut],[seconds,cut*.22]],1.1,at),k.level([[0,.0001],[.05,loud*.3],[.4*seconds,loud*.62],[seconds,.0001]],at),k.side(side)),room,.5)
+function dread(k,room,{at,seconds,base,loud,cut,end=.91}){
+  for(const [d,side] of [[1,-.7],[1.0595,.7],[1.122,-.25],[1.498,.3],[1.587,0],[.5,0]])into(k,k.chain(k.tone('sawtooth',[[0,base*d*1.03],[.35*seconds,base*d],[seconds,base*d*end]],seconds,at),k.filter('lowpass',[[0,cut*.4],[.4*seconds,cut],[seconds,cut*.22]],1.1,at),k.level([[0,.0001],[.05,loud*.3],[.4*seconds,loud*.62],[seconds,.0001]],at),k.side(side)),room,.5)
 }
 
 // Realism, asked for on 29 December 2026, 20:22: "все они у тебя какие-то
@@ -134,6 +134,15 @@ function heart(k,room,{beats,loud}){
     const t=at+late
     into(k,k.chain(k.tone('triangle',[[0,158*f],[.07,112*f],[.3,92*f]],.32,t),k.level([[0,.0001],[.018,loud*share],[.1,.55*loud*share],[.32,.0001]],t),k.drive(2.6),k.filter('lowpass',620,.5)),room,.22)
   }
+}
+// Biophobia 10, beats of fear in pairs, the second one softer. The owner wants
+// four pairs in this very voice, 29 December 2026, 21:43.
+const pairs=(count,apart,gap)=>Array.from({length:2*count},(_,i)=>+((i>>1)*apart+(i%2)*gap).toFixed(3))
+function fear(k,{times,weights=times.map((_,i)=>i%2?.62:1),seconds,sink=.91}){
+  const v=hall(k,1.8,{dark:1400,seed:715})
+  const beat=throb(k,v,{times,length:.36,rise:.2,fade:times.length>6?.96:.93,room:.5,weights})
+  dread({...k,out:beat},null,{at:0,seconds,base:73,loud:.62,cut:1050,end:sink})
+  k.chain(k.tone('triangle',[[0,55],[seconds,46*sink/.91]],seconds),k.level(.55),beat)
 }
 // The two last beats of Biophobia 10, which the owner called very beautiful on
 // 29 December 2026, 21:15. Each is performed alone by the original recipe and
@@ -210,15 +219,6 @@ export const sounds={
     }}
   ]},
   berserk:{name:'Берсерк',variants:[
-    {name:'Рык льва',says:'раскрывается и опадает',seconds:2.2,make(k){
-      const v=hall(k,1.2,{dark:2400,seed:81})
-      const roar=k.chain(k.throat({seconds:1.7,pitch:[[0,58],[.25,96],[.7,88],[1.7,46]],loud:[[0,0],[.1,.6],[.3,1],[.8,.9],[1.7,0]],rough:.8,skip:.55,breath:.5,seed:91,
-        vowels:[{freq:[[0,320],[.3,640],[1,560],[1.7,300]],width:120,strength:1},{freq:[[0,800],[.3,1180],[1.7,760]],width:170,strength:.8},{freq:[[0,2300],[1.7,1900]],width:260,strength:.4},{freq:[[0,3400],[1.7,3000]],width:380,strength:.2}]}),k.drive(3.4))
-      into(k,roar,v,.28)
-      into(k,k.chain(k.throat({seconds:1.7,pitch:[[0,30],[.3,48],[1.7,24]],loud:[[0,0],[.15,.8],[.9,.7],[1.7,0]],rough:.9,skip:.3,breath:.1,seed:92,vowels:[{freq:[[0,150],[1.7,120]],width:90,strength:1}]}),k.drive(2)),null,0,.55)
-    }},
-    {no:4,name:'Большой лев',says:'первый, но ниже и мягче',seconds:2.6,make(k){beast(k,{size:1,rough:.55,skip:.42,edge:1.9,cut:2100,seconds:2,seed:191})}},
-    {no:5,name:'Глухой рык',says:'ещё ниже, пасть почти закрыта',seconds:2.8,make(k){beast(k,{size:.82,rough:.45,skip:.36,edge:1.4,cut:1150,seconds:2.1,seed:201,open:.6})}},
     {no:6,name:'Сонный великан',says:'самый мягкий, рокот на выдохе',seconds:3.1,make(k){beast(k,{size:.7,rough:.32,skip:.3,edge:1.15,cut:1500,seconds:2.4,seed:211,open:.8,breath:.8})}}
   ]},
   immunity:{name:'Иммунитет',light:true,variants:[
@@ -277,26 +277,15 @@ export const sounds={
     }}
   ]},
   phobia:{name:'Биофобия',light:true,variants:[
-    {no:10,name:'Два удара страха',says:'медленный двойной пульс в темноте, самый тяжёлый',seconds:2.8,make(k,times=[0,.24,.92,1.16,1.84,2.08],weights=[1,.62,1,.62,1,.62]){
-      const v=hall(k,1.8,{dark:1400,seed:715})
-      const beat=throb(k,v,{times,length:.36,rise:.2,fade:.93,room:.5,weights})
-      dread({...k,out:beat},null,{at:0,seconds:2.6,base:73,loud:.62,cut:1050})
-      k.chain(k.tone('triangle',[[0,55],[2.6,46]],2.6),k.level(.55),beat)
-    }},
+    {no:10,name:'Два удара страха',says:'три пары, прежний, ничего не изменено',seconds:2.8,make(k,times=[0,.24,.92,1.16,1.84,2.08],weights=[1,.62,1,.62,1,.62]){fear(k,{times,weights,seconds:2.6})}},
     {no:12,name:'Только они',says:'те самые два звука, чисто, дважды',seconds:3,clean:true,make(k){
       return tune(k,{speed:2.3,score:[[0,0,1],[.26,1,1],[1.05,0,1],[1.31,1,1]]})
     }},
-    {no:13,name:'Зов и ответ',says:'пара вопросом вверх, пара ответом вниз',seconds:3.1,clean:true,make(k){
-      return tune(k,{speed:2.3,score:[[0,0,1],[.26,1,1.189],[.92,0,1.335],[1.18,1,1.189],[1.72,1,1]]})
+    {no:17,name:'Четыре пары',says:'десятый как есть, только пар четыре',seconds:4,make(k){fear(k,{times:pairs(4,.92,.24),seconds:3.75})}},
+    {no:18,name:'Четыре пары, теснее',says:'то же звучание, пары идут быстрее друг за другом',seconds:3.1,make(k){fear(k,{times:pairs(4,.68,.22),seconds:2.85})}},
+    {no:19,name:'Только они, четыре пары',says:'двенадцатый как есть, только пар четыре',seconds:4.2,clean:true,make(k){
+      return tune(k,{speed:2.3,score:pairs(4,.86,.26).map((at,i)=>[at,i%2,1])})
     }},
-    {no:14,name:'Сползание',says:'мелодия шагами спускается в темноту',seconds:3.2,clean:true,make(k){
-      return tune(k,{speed:2.05,score:[[0,0,2],[.28,1,1.888],[.62,0,1.587],[.9,1,1.498],[1.28,0,1.189],[1.56,1,1]]})
-    }},
-    {no:15,name:'Крадётся',says:'шаги подбираются ближе, последний замирает',seconds:3.1,clean:true,make(k){
-      return tune(k,{speed:2.45,score:[[0,0,1],[.4,1,1.059],[.74,0,1],[1.02,1,1.059],[1.25,0,1.189],[1.44,1,1.26]]})
-    }},
-    {no:16,name:'Колыбельная страха',says:'самая певучая, печальная и тихая',seconds:3.4,clean:true,make(k){
-      return tune(k,{speed:2.75,score:[[0,0,1.498],[.34,1,1.189],[.68,1,1],[1.12,0,1.335],[1.46,1,1.122],[1.8,1,1]]})
-    }}
+    {no:20,name:'Четыре пары в глубину',says:'каждая следующая пара сползает ниже',seconds:3.7,make(k){fear(k,{times:pairs(4,.84,.24),seconds:3.45,sink:.7})}}
   ]}
 }

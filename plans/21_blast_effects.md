@@ -137,6 +137,12 @@
 [OWNER] 2026-12-29 21:42. «Кофеина все форсажи испортил ты(» · «Для стимулятора 9» <!-- attribution-ok: current chat, 2026-12-29 21:42 +03:00 -->
 
 - [x] Stimulator 9 is in the game. Caffeine 4 and 6 are back unchanged, 12 to 14 are the same engines with a shorter way up and nothing else. 8 to 11 left the page. [AI] Change only the part the owner names.
+[OWNER] 2026-12-29 21:43. «Биофобия 10 ближе всего к тому, что хочу. Удали все кроме 10 и 12. Пробуй еще, нужно 4 пары этих страшных повторяющихся звуков парных» <!-- attribution-ok: current chat, 2026-12-29 21:43 +03:00 -->
+
+- [x] Biophobia 17 to 20 play four pairs in the voice of 10. 10 and 12 stay unchanged, 13 to 16 left the page.
+[OWNER] 2026-12-29 21:44. «Берсерк же утвердили? Чего ты не удаляешь лишние» <!-- attribution-ok: current chat, 2026-12-29 21:44 +03:00 -->
+
+- [x] The listening page shows what is still open first and the approved sounds below, one variant each. Remove the others in the same change that approves one.
 - [ ] The owner chooses the speed of the dome for Immunity, and the sounds of Caffeine and Biophobia. Add each to pickupSounds and render.
 
 ## Decisions made without the owner

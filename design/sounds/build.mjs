@@ -18,6 +18,8 @@ try{
   p.on('pageerror',e=>errors.push(e.message))
   await p.setContent('<script type="module">'+strip('design/sounds/kit.js')+strip('design/sounds/sounds.js')+';Object.assign(window,{sounds,render})</script>')
   const list=await p.evaluate(order=>order.map(kind=>({kind,name:sounds[kind].name,film:sounds[kind].film,variants:sounds[kind].variants.map(({no,name,says},i)=>({no:no??i+1,name,says}))})),ORDER)
+  // Once every variant of a kind is in the game, the owner has decided.
+  for(const s of list){for(const v of s.variants)v.game=chosen.includes(s.kind+'-'+v.no);s.approved=s.variants.every(v=>v.game)}
   const jobs=list.flatMap(({kind,variants})=>variants.map((_,i)=>[kind,i])).filter(([kind])=>!only||only.includes(kind))
   for(const [kind,i] of jobs){
     const {no,name}=list.find(s=>s.kind===kind).variants[i]

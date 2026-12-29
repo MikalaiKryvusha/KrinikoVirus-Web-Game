@@ -11,6 +11,8 @@ h2{margin:0;font-size:19px;display:flex;gap:10px;align-items:center}
 h2 canvas{width:38px;height:38px}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:14px}
 section{border:1px solid #9bc6e633;border-radius:16px;background:#061727;padding:14px;display:grid;gap:8px;align-content:start}
+h2.part{margin:22px 0 10px;font-size:20px}
+button em{font-style:normal;color:var(--mint)}
 video{display:block;width:100%;aspect-ratio:16/10;border-radius:10px;background:#040b17}
 button{position:relative;overflow:hidden;font:inherit;text-align:left;color:var(--soft);background:#0e293e;border:1px solid #9bc6e633;border-radius:12px;min-height:52px;padding:8px 14px;cursor:pointer;display:grid;grid-template-columns:26px 1fr;column-gap:10px;align-items:center}
 button b{grid-row:1/3;font-size:18px;color:var(--mint);text-align:center}
@@ -22,12 +24,15 @@ button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 </style></head><body>
 <h1>Звуки бустов</h1>
 <p>Нажмите на вариант, повторное нажатие остановит звук. Взрывы звучат вместе с видео из настоящей партии. Громкость у всех вариантов выровнена, низ лучше слышно в наушниках.</p>
-<main></main>
+<h2 class="part">Выбираем</h2>
+<main id="open"></main>
+<h2 class="part">Утверждено, уже в игре</h2>
+<main id="done"></main>
 <script type="module">
 //MODULES
 // A new build must not play the old files from the cache of the browser.
 const list=/*LIST*/null,stamp=/*STAMP*/0
-const main=document.querySelector('main'),BLAST_AT=1.25,LEAD=.55
+const BLAST_AT=1.25,LEAD=.55
 let audio,now=null
 const files=new Map()
 const load=name=>files.get(name)??files.set(name,fetch(name+'.m4a?'+stamp).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})).get(name)
@@ -73,19 +78,19 @@ async function start(name,button,video){
     if(video.currentTime>=BLAST_AT-.01||performance.now()-since>2500)play()
   },8)
 }
-for(const {kind,name,film,variants} of list){
+for(const {kind,name,film,variants,approved} of list){
   const s=document.createElement('section')
   s.innerHTML='<h2><canvas width="96" height="96"></canvas>'+name+'</h2>'+(film?'<video src="../blasts/'+film+'-near.mp4?'+stamp+'#t='+(BLAST_AT-LEAD)+'" muted playsinline preload="auto"></video>':'')
   drawBoostCanvas(s.querySelector('canvas'),kind,.6)
   const video=s.querySelector('video')
   variants.forEach(v=>{
     const b=document.createElement('button')
-    b.innerHTML='<b>'+v.no+'</b><strong>'+v.name+'</strong><small>'+v.says+'</small><i></i>'
+    b.innerHTML='<b>'+v.no+'</b><strong>'+v.name+'</strong><small>'+(v.game&&!approved?'<em>сейчас в игре · </em>':'')+v.says+'</small><i></i>'
     b.setAttribute('aria-pressed','false');b.dataset.sound=kind+'-'+v.no
     b.onclick=()=>start(kind+'-'+v.no,b,video).catch(e=>{stop();console.error(e)})
     s.append(b)
   })
-  main.append(s)
+  document.getElementById(approved?'done':'open').append(s)
 }
 document.documentElement.dataset.ready='yes'
 // Fetch everything quietly, then a tap answers at once.
