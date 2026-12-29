@@ -1,5 +1,11 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-29 · Krinik-O-Virus 2.1.0
+
+[OWNER] 12:10 +03:00. «И продолжаем делать, тестировать и релизить игру 2.1.0» <!-- attribution-ok: current chat, 2026-12-29 12:10 +03:00 -->
+
+[AI] [2.1.0 (195)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v2.1.0) published at 12:31 Minsk, Pages at 12:32. Six fields, opaque attraction flags, a white flag with a short visual lag that turns at the right edge, Colony Under Glass and Pathogen Protocol. New gameplay GIF, gallery and installation images. [Verification](testcases/reports/2026-12-29_210.md) · [two private 60-second trailers](plans/15_promo_210.md).
+
 ### 2026-12-29 · Krinik-O-Virus 2.0.0
 
 [OWNER] 02:35 +03:00. «Работай автономно в этом чате до переполнения контекста, или до успешного релиза 2.0.0 с выполнением ритуала мягкого закрытия чата в любом из этих двух исходов. С релизом не гоню,делаем качественно с режимом строгого ревью.» <!-- attribution-ok: GOAL.md, 2026-12-29 02:35 +03:00 -->
