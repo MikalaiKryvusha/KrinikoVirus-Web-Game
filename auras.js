@@ -1,6 +1,6 @@
 // How a colony shows the boosts it carries. The shield and the crest of the
-// Berserk stand in web/paint.js. Everything here is a few cheap strokes or one
-// prerendered glow per virus, since a match can hold thousands of them.
+// Berserk stand in web/paint.js. Everything here copies prepared pictures, so
+// that `c` may be a canvas or the batch of web/swarm.js.
 // Effects swell in and melt away with the timer. Plan 21 records the choice.
 // [TESTED: 2026-12-29 · tests/auras-browser.mjs, testcases/reports/2026-12-29_auras.md]
 import {STEP,palette} from './match.js'
@@ -34,19 +34,26 @@ const carriers=(units,effects,kind,ticks,draw)=>{
 // Drawing thousands of small strokes costs far more than copying a picture.
 // Draw every direction once and pick the nearest one for each virus. Rows hold
 // the stages of a movement, `span` is the width of one picture in field units.
-function wheel(frames,size,sector,paint,rows=1,span=32){
-  const el=document.createElement('canvas')
-  el.width=frames*size;el.height=rows*size
+// The pictures fill lines of a sheet that fits any graphics card.
+const SHEET=2048
+export function wheel(frames,size,sector,paint,rows=1,span=32){
+  const el=document.createElement('canvas'),columns=Math.min(frames*rows,Math.floor(SHEET/size))
+  const place=n=>[n%columns*size,Math.floor(n/columns)*size]
+  el.width=columns*size;el.height=Math.ceil(frames*rows/columns)*size
   const c=el.getContext('2d')
   for(let row=0;row<rows;row++)for(let i=0;i<frames;i++){
+    const [left,top]=place(row*frames+i)
     c.save()
-    c.translate((i+.5)*size,(row+.5)*size);c.rotate(i*sector/frames);c.scale(size/span,size/span)
+    // Nothing may spill into the neighbour.
+    c.beginPath();c.rect(left,top,size,size);c.clip()
+    c.translate(left+size/2,top+size/2);c.rotate(i*sector/frames);c.scale(size/span,size/span)
     paint(c,i*sector/frames,rows>1?row/(rows-1):0)
     c.restore()
   }
   return (target,angle,x,y,half,stage=0)=>{
     const i=((Math.round(angle/sector*frames)%frames)+frames)%frames
-    target.drawImage(el,i*size,Math.round(stage*(rows-1))*size,size,size,x-half,y-half,2*half,2*half)
+    const n=Math.round(stage*(rows-1))*frames+i
+    target.drawImage(el,n%columns*size,Math.floor(n/columns)*size,size,size,x-half,y-half,2*half,2*half)
   }
 }
 
@@ -77,12 +84,15 @@ export function paintBlush(c,units,effects,time,ticks,w){
 // it in match time, equal at every frame rate. A resting virus throws no sparks.
 const headings=new WeakMap()
 export function heading(u,time){
-  const h=headings.get(u)??{x:u.vx,y:u.vy,at:time}
-  const k=1-Math.exp(-Math.max(0,Math.min(.2,time-h.at))/.2)
-  h.x+=(u.vx-h.x)*k;h.y+=(u.vy-h.y)*k;h.at=time
-  headings.set(u,h)
-  const n=Math.hypot(h.x,h.y)||1
-  return {x:h.x/n,y:h.y/n,angle:Math.atan2(h.y,h.x),speed:Math.min(1,n/26)}
+  let h=headings.get(u)
+  if(!h)headings.set(u,h={vx:u.vx,vy:u.vy,at:time,x:0,y:0,speed:0})
+  if(time!==h.at){
+    const k=1-Math.exp(-Math.max(0,Math.min(.2,time-h.at))/.2)
+    h.vx+=(u.vx-h.vx)*k;h.vy+=(u.vy-h.vy)*k;h.at=time
+  }
+  const n=Math.sqrt(h.vx*h.vx+h.vy*h.vy)||1
+  h.x=h.vx/n;h.y=h.vy/n;h.speed=Math.min(1,n/26)
+  return h
 }
 const part01=v=>v-Math.floor(v)
 
