@@ -98,7 +98,7 @@ function sound(){
   const pan=i=>i<2?0:i%2?.35:-.35
   const graph=[`[0:a]aresample=48000,volume=-5dB,volume='${duck}':eval=frame[song]`,
     ...all.map(([,t,gain],i)=>`[${i+1}:a]aresample=48000,aformat=channel_layouts=stereo,stereotools=balance_out=${pan(i)},volume=${gain},adelay=${Math.round(t*1000)}:all=1,apad=whole_dur=${LENGTH}[s${i}]`),
-    `[song]${all.map((_,i)=>`[s${i}]`).join('')}amix=inputs=${all.length+1}:normalize=0:duration=first,alimiter=limit=.89:level=0,afade=t=in:st=0:d=.1,afade=t=out:st=${LENGTH-1.4}:d=1.4[mix]`].join(';')
+    `[song]${all.map((_,i)=>`[s${i}]`).join('')}amix=inputs=${all.length+1}:normalize=0:duration=first,alimiter=limit=.89:level=0,afade=t=in:st=0:d=0.1,afade=t=out:st=${LENGTH-1.4}:d=1.4[mix]`].join(';')
   ff([...inputs,'-filter_complex',graph,'-map','[mix]','-t',String(LENGTH),'-ar','48000','-c:a','pcm_s16le',work+'sound.wav'])
 }
 function encode(){

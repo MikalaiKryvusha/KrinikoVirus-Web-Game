@@ -137,7 +137,7 @@ if(!isMainThread)parentPort.on('message',seed=>{
 })
 else if(process.argv[1]?.endsWith('moments.mjs')){
   const [from=1,to=160]=process.argv.slice(2).map(Number),seeds=Array.from({length:to-from+1},(_,i)=>from+i),all=[]
-  await Promise.all(Array.from({length:12},()=>new Promise((done,fail)=>{
+  await Promise.all(Array.from({length:Number(process.env.WORKERS??12)},()=>new Promise((done,fail)=>{
     const w=new Worker(new URL(import.meta.url)),next=()=>seeds.length?w.postMessage(seeds.shift()):(w.terminate(),done())
     w.on('message',list=>{all.push(...list);next()});w.on('error',fail);next()
   })))

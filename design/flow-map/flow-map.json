@@ -252,7 +252,7 @@
   },
   {
    "id": "collection",
-   "name": "Список композиций",
+   "name": "Аудио",
    "steps": [
     {
      "click": "#settings"
@@ -269,11 +269,12 @@
    "address": "/",
    "file": "design/flow-map/screens/collection.webp",
    "x": 3400,
-   "y": 4444
+   "y": 4444,
+   "note": "Две шкалы, музыка и звуки. Ноль выключает. Ниже композиции и их оценки."
   },
   {
    "id": "musicHelp",
-   "name": "Настройки музыки",
+   "name": "Аудио · подсказка",
    "address": "/",
    "width": 844,
    "height": 390,
@@ -298,7 +299,7 @@
   },
   {
    "id": "musicPreview",
-   "name": "Прослушивание в настройках",
+   "name": "Аудио · прослушивание",
    "address": "/",
    "width": 844,
    "height": 390,
@@ -536,7 +537,8 @@
    ],
    "file": "design/flow-map/screens/ctf.webp",
    "x": 1890,
-   "y": 8218
+   "y": 8218,
+   "note": "Пока белый флаг лежит ничей, вокруг него вращается большой штриховой круг."
   },
   {
    "id": "queen",
@@ -733,7 +735,7 @@
   {
    "from": "preferences",
    "to": "collection",
-   "label": "Музыка"
+   "label": "Аудио"
   },
   {
    "from": "collection",
@@ -943,7 +945,7 @@
    ]
   },
   {
-   "name": "Настройки музыки",
+   "name": "Аудио",
    "places": [
     [
      "musicPreview",
@@ -1200,7 +1202,7 @@
    "height": 1028
   },
   {
-   "name": "Настройки музыки",
+   "name": "Аудио",
    "y": 10884,
    "height": 878
   },
