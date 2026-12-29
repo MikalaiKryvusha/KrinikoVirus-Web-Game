@@ -309,5 +309,5 @@ export function foresee(m,id,options,{level,radius,cruise,left,risk}){
   }
   // Browsers can differ in the last bit of a logarithm.
   const best=Math.max(...ends.map(e=>e.worth))
-  return {seconds,count:ends.map(e=>e.count),gain:ends.map(e=>Math.round(trust*Math.max(-2.5,e.worth-best)*1e6)/1e6)}
+  return {seconds,until:seconds+quiet,count:ends.map(e=>e.count),gain:ends.map(e=>Math.round(trust*Math.max(-2.5,e.worth-best)*1e6)/1e6)}
 }
