@@ -2,8 +2,8 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [Queen Hunt](../ideas/04_mutant.md) · [2.2.0 release condition](18_render_rate.md#release-condition)
-> **Status:** 2026-12-29 16:26 +03:00 · implemented and tested, subject to independent release verdict
-> **Outbound:** Independent review before publication.
+> **Status:** [Released in 2.2.0 (217)](../testcases/reports/2026-12-29_220_public.md) · 2026-12-29 16:44 +03:00
+> **Outbound:** [Published notes](../releases/2.2.0.md) · [author proofreading](../homeworks/10_release_220_copy.md).
 
 [OWNER] 2026-12-29 15:35 +03:00. «В режиме Охота, давай сделаем вначале, что не случайная команда получает Королеву. А в центре карты находится поднимаеный предмет - спираль днк, с тремя вращающимися вокруг неё электронамми. Тот, что первый её коснётся из вирусов - тот становится Королевой.» <!-- attribution-ok: current chat -->
 

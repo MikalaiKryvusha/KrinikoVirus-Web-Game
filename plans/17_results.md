@@ -2,8 +2,8 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [Interview 008, Q1](../interviews/interview_008_results.md) · [Research 16](../researches/16_match_results.md)
-> **Status:** 2026-12-29 14:29 +03:00 · local candidate 2.2.0 (201) verified
-> **Outbound:** Local candidate and bilingual copy for proofreading. No publication.
+> **Status:** [Released in 2.2.0 (217)](../testcases/reports/2026-12-29_220_public.md) · 2026-12-29 16:44 +03:00
+> **Outbound:** [Published notes](../releases/2.2.0.md) · [author proofreading](../homeworks/10_release_220_copy.md).
 
 **Goal vector.** Show how the final standings came about. Keep play, pause, scoring and the room protocol unchanged.
 **Acceptance.** B opens on the team table. A player leads to the first actual peak. An event leads to its actual score. On seed 4 at 0:45 the colonies show 147, 77, 12, 5 and the score is 15–21. The final score is 100–48. Check with `node tests/timeline-browser.mjs`.

@@ -2,8 +2,8 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [Foundation](01_foundation.md) · [research 17](../researches/17_render_rate.md)
-> **Status:** 2026-12-29 16:26 +03:00 · FPS controls verified in the 2.2.0 candidate
-> **Outbound:** Refresh local packages and private preview only.
+> **Status:** [Released in 2.2.0 (217)](../testcases/reports/2026-12-29_220_public.md) · 2026-12-29 16:44 +03:00
+> **Outbound:** [Published notes](../releases/2.2.0.md) · [author proofreading](../homeworks/10_release_220_copy.md).
 
 [OWNER] 2026-12-29 15:09 +03:00. «Давай сделаем в настройках выбор целевой частоты кадров рендера. 30, 60, 120 FPS» <!-- attribution-ok: current chat, 2026-12-29 15:09 +03:00 -->
 [OWNER] 2026-12-29 15:09 +03:00. «По умолчанию, пусть игра выбирает частоту кадров ближайшую к частоте кадров экрана устройства, на котором её запускают. Затем пусть запоминает настройку, которую сам пользователь устанавливает» <!-- attribution-ok: current chat, 2026-12-29 15:09 +03:00 -->

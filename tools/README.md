@@ -90,6 +90,12 @@ After building, run `node tests/boost-browser.mjs` for pickup, stacking, pause a
 
 ## 2.2.0 acceptance
 
+[Release and package verification](../testcases/reports/2026-12-29_220_public.md) · [independent review](../reports/KAIF_AUDIT/2026-12-29_game_SUMMARY.md) · [gameplay checks](../testcases/reports/2026-12-29_rules220.md).
+
+Run `node tests/fps-browser.mjs`, `node tests/timeline-browser.mjs`, `node tests/room-start-browser.mjs` and `node tests/online-browser.mjs --local --ctf --boosts`. The Capture the Flag scenario selects 250 and verifies that the room and briefing agree. Sites version 9 adds supportsTargets. A new host requires this feature for a non-default target. Older rooms retain the 100-point default.
+
+## 2.1.0 acceptance
+
 Run `node tests/battle-art-browser.mjs`, `node tests/looks-browser.mjs` and `node tests/overlap-browser.mjs`. Check shared field selection and re-entry with `node tests/online-browser.mjs --local --ctf --boosts`. See [the full set](../testcases/TC_battle_art.md). Use `node tools/gallery.mjs` for the README captures or pass a selection of names such as `swarm domination ctf`.
 
 ## 2.0.0 acceptance

@@ -1,5 +1,19 @@
 # Krinik-O-Virus — Project History (the chronicle)
 
+### 2026-12-29 · Krinik-O-Virus 2.2.0
+
+[OWNER] 2026-12-29 16:40 +03:00. «Выпускаем релиз, обновляем сопроводительную документацию» <!-- attribution-ok: current chat -->
+
+[AI] 2026-12-29 16:44 +03:00. [Выпуск 2.2.0 (217)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v2.2.0) · [проверка после публикации](testcases/reports/2026-12-29_220_public.md). Тег 42173ca, Pages 9292d4b, Sites 9. Сводка, графики и события партии, автоматическая частота отрисовки или ручные 30, 60 и 120 FPS, ДНК в «Охоте», выбор от 50 до 300 очков, название «Смертельный матч». Независимое чтение 42 файлов завершилось повторным чистым раундом. [Отчёт](reports/KAIF_AUDIT/2026-12-29_game_SUMMARY.md).
+
+#### Previous release record
+
+[AI] 2026-12-29 12:36 +03:00. [2.1.0 (195)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v2.1.0) is live. [Six backgrounds and flag changes](plans/01_foundation.md#battle-backgrounds-and-flags--2026-12-29), [two new battle tracks](plans/02_music.md#new-battle-recordings), [vertical videos](plans/15_promo_210.md). The [first ten Gemini prompts](plans/02_music.md#original-gemini-prompts) remain available.
+
+## Public release · 2026-12-29 12:31 +03:00
+
+[AI] Tag 43abb07 and Pages 4acb51b have identical web trees. Both downloaded packages, both README launch buttons, 28 image elements, ten recordings, the install window and a public Capture the Flag room passed. [Report](testcases/reports/2026-12-29_210.md) · [notes](releases/2.1.0.md) · [history](PROJECT_HISTORY.md) · [KUIPS](design/flow-map.html).
+
 ### 2026-12-29 · Krinik-O-Virus 2.1.0
 
 [OWNER] 12:10 +03:00. «И продолжаем делать, тестировать и релизить игру 2.1.0» <!-- attribution-ok: current chat, 2026-12-29 12:10 +03:00 -->
