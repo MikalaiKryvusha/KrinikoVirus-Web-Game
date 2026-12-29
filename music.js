@@ -185,17 +185,6 @@ export function createMusic({get,read,save,words}) {
   get('discMark').innerHTML=note
   const player=get('player'), card=get('musicCard'), open=get('openPlayer')
   const list=get('musicList'), volume=get('musicVolume'), files=get('audioFiles')
-  // The hint belongs to the info button. Outside input still reaches its target.
-  const info=get('musicInfo')
-  function dismissHelp(){
-    if(info.getAttribute('aria-expanded')!=='true')return false
-    info.setAttribute('aria-expanded','false')
-    return true
-  }
-  info.onclick=()=>{if(!dismissHelp())info.setAttribute('aria-expanded','true')}
-  document.addEventListener('pointerdown',e=>{
-    if(state==='library' && !e.target.closest('#musicInfo,#musicHelp'))dismissHelp()
-  },true)
   const hosted=privateLibrary()
   get('uploadLink').hidden=!hosted
   const mixer=musicMixer(),{audio}=mixer
@@ -610,7 +599,6 @@ export function createMusic({get,read,save,words}) {
   }
   function show(nextState){
     state=nextState
-    if(state!=='library')dismissHelp()
     if(state!=='play')mode('gone')
     player.toggleAttribute('data-results',results())
     if(state==='library'||state==='setup')refresh()
@@ -653,5 +641,5 @@ export function createMusic({get,read,save,words}) {
     else expand()
     return true
   }
-  return {show,render,reveal,arm,expanded,dismissHelp}
+  return {show,render,reveal,arm,expanded}
 }

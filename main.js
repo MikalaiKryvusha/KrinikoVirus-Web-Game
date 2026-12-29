@@ -4,6 +4,7 @@ import { modeSeconds, metric, palette, createMatch, step, STEP, flag, moveFlag, 
 import { MatchHistory, standings } from './history.js'
 import { openResults } from './results.js'
 import { createMusic } from './music.js'
+import { portrait, dismissHint } from './controls.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate, teamDigits } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
@@ -40,9 +41,12 @@ const icons = {
   sound:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
   muted:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',
   pause:'M8 5v14m8-14v14', play:'M6 4l13 8-13 8z',
+  info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6 M12 7v.2',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3l-1 2m0 3v.2'
 }
 const icon = name => `<svg viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?4:2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]}"/></svg>`
+// The symbol of a mode keeps its own colour on every screen.
+const modeIcon=id=>icon(id).replace('<svg','<svg class="modeIcon" data-mode="'+id+'"')
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 for(const a of document.querySelectorAll('#authorCard a'))a.querySelector('.address').textContent=a.href
 $('gameVersion').textContent=gameBuild.version+' ('+gameBuild.number+')'
@@ -138,49 +142,6 @@ const guideCards=Object.keys(boostArt).map(kind=>{
   $('boostChoices').append(el)
   return {el,kind}
 })
-// Use the same reserved gutter for the three lists, even on mobile
-// browsers that draw transient scrollbars directly over the content.
-function attachScroll(list,track){
-  const thumb=track.firstChild
-  function update(){
-    const range=list.scrollHeight-list.clientHeight
-    track.hidden=range<=1
-    if(track.hidden)return
-    const size=Math.max(22,track.clientHeight*list.clientHeight/list.scrollHeight)
-    thumb.style.height=size+'px'
-    thumb.style.top=(track.clientHeight-size)*clamp(list.scrollTop/range,0,1)+'px'
-  }
-  function position(event){
-    const rect=track.getBoundingClientRect()
-    return portrait.matches?rect.right-event.clientX:event.clientY-rect.top
-  }
-  let grab=0
-  track.onpointerdown=e=>{
-    track.setPointerCapture(e.pointerId)
-    grab=e.target===track?thumb.offsetHeight/2:position(e)-thumb.offsetTop
-    track.onpointermove(e)
-  }
-  track.onpointermove=e=>{
-    if(!track.hasPointerCapture(e.pointerId))return
-    const length=track.clientHeight-thumb.offsetHeight
-    if(length>0)list.scrollTop=(list.scrollHeight-list.clientHeight)*clamp((position(e)-grab)/length,0,1)
-  }
-  list.addEventListener('scroll',update)
-  // The music library replaces its rows after an upload or a rating.
-  const resize=new ResizeObserver(update)
-  function observeRows(){
-    resize.disconnect()
-    resize.observe(list)
-    for(const row of list.children)resize.observe(row)
-    update()
-  }
-  new MutationObserver(observeRows).observe(list,{childList:true})
-  observeRows()
-}
-attachScroll($('boostChoices'),$('boostTrack'))
-attachScroll($('topics'),$('topicTrack'))
-attachScroll($('lesson'),$('lessonTrack'))
-attachScroll($('musicList'),$('musicTrack'))
 function selectBoost(kind){
   for(const entry of guideCards)entry.el.setAttribute('aria-pressed',String(entry.kind===kind))
   const detail=$('boostDetail')
@@ -251,7 +212,7 @@ modeList.addEventListener('touchmove',e=>{
 for(const id of modes){
   const button=document.createElement('button')
   button.id=id
-  button.innerHTML=icon(id)+'<strong></strong><span></span><small></small>'
+  button.innerHTML=modeIcon(id)+'<strong></strong><span></span><small></small>'
   button.onpointerleave=e=>{
     if(e.pointerType==='mouse' && !button.classList.contains('pad'))button.blur()
   }
@@ -477,7 +438,7 @@ function labels() {
     $(id).querySelector('small').textContent=matchMinutes[id]?matchMinutes[id]+':00':id==='last'?'∞':'★'+matchTargets[id]
   }
   $('ruleName').textContent=t[modeText[mode]]
-  $('modeSymbol').innerHTML=icon(mode)
+  $('modeSymbol').innerHTML=modeIcon(mode)
   $('target').hidden=!isRace(mode)
   if(isRace(mode))$('target').value=String(matchTargets[mode])
   $('target').title=t.points
@@ -503,7 +464,6 @@ for(const select of [$('lang'),$('quickLang')]){
 }
 $('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');tone(430);labels()}
 
-const portrait=matchMedia('(orientation: portrait)')
 // The native popup lives outside the rotated stage. Choose a side in
 // landscape coordinates, then map its near edge back to the viewport.
 function placePicker(el){
@@ -596,8 +556,7 @@ function menuHistory(next){
 }
 function backAction(){
   if(startingRoom)return
-  if(music.dismissHelp())return
-  if(report?.back())return
+  if(dismissHint()||report?.back())return
   if(!$('roomPanel').hidden)return $('roomBack').click()
   if(state==='setup')return $('cancel').click()
   if(state==='library')return $('closeMusic').click()
@@ -617,7 +576,7 @@ window.addEventListener('popstate',event=>{
   if(m){
     // Keep the entry that owns the results when Back closes a nested view.
     // This restores setup for local play and guestPlay for a shared link.
-    if(report?.back()){menuHistory('play');return}
+    if(dismissHint()||report?.back()){menuHistory('play');return}
     if((target==='setup'||target==='guestPlay') && state==='pause')pause()
     else if(state==='play')pause()
     else if(state==='brief' && !$('back').hidden)$('back').click()
@@ -694,6 +653,7 @@ let report
 function show(next) {
   report?.destroy()
   report=null
+  dismissHint()
   menuHistory(next)
   cancelGesture()
   // Freeze the committed positions after cancelling any lifted flag.
@@ -733,7 +693,7 @@ function show(next) {
     if(brief){
       const seconds=m.limitSeconds
       $('heading').textContent=t[modeText[m.mode]]
-      $('ruleIcon').innerHTML=icon(m.mode)
+      $('ruleIcon').innerHTML=modeIcon(m.mode)
       $('winRule').textContent=modeInfo(t,m.mode,m.objective?.target)
       $('controlRule').textContent=seconds?t.limitTime+' '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'):''
       if(net.guest())$('controlRule').textContent+=(seconds?' · ':'')+t.boosts+(m.boosts?' ✓':' ×')
@@ -741,7 +701,7 @@ function show(next) {
       $('action').textContent=t.confirm
     }else if(!help&&!author){
       scoreboard()
-      if(state!=='pause')report=openResults(m,t,t[modeText[m.mode]],personName,teamNumber,portrait)
+      if(state!=='pause')report=openResults(m,t,t[modeText[m.mode]],personName,teamNumber)
     }
     const first=author?$('closeAuthor'):$('action').hidden?$('back'):$('action')
     if(padUse)focus(first)
@@ -1337,7 +1297,7 @@ window.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('keydown',e=>{
-  if(e.key==='Escape' && music.dismissHelp())return
+  if(e.key==='Escape' && dismissHint())return
   if(e.key==='Escape' && CSS.supports('selector(select:open)') && document.querySelector('select:open'))return
   if((state==='play'||$('player').hasAttribute('data-results')) && e.code==='KeyM' && !e.repeat)music.reveal()
   if(!$('roomPanel').hidden){if(e.key==='Escape')$('roomBack').click();return}

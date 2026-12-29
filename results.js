@@ -2,11 +2,12 @@
 // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_220.md]
 import {palette,clamp} from './match.js'
 import {TICKS_PER_SECOND,modeInfo} from './objectives.js'
+import {portrait,attachScroll,dismissHint} from './controls.js'
 
-export function openResults(m,t,modeName,personName,teamNumber,portrait){
+export function openResults(m,t,modeName,personName,teamNumber){
   const $=id=>document.getElementById(id)
   const overlay=$('overlay'),panel=overlay.querySelector('.panel')
-  const nav=$('resultNav'),stats=$('stats'),body=$('analysis'),tip=$('resultTip'),veil=$('colonyVeil')
+  const nav=$('resultNav'),stats=$('stats'),body=$('analysis'),info=$('resultInfo'),veil=$('colonyVeil')
   const history=m.history,teams=history.teams,players=m.players
   const samples=[...history.samples.values()].sort((a,b)=>a.tick-b.tick)
   const end=m.ticks,fps=TICKS_PER_SECOND
@@ -32,32 +33,24 @@ export function openResults(m,t,modeName,personName,teamNumber,portrait){
 
   overlay.classList.add('finished')
   nav.hidden=false
-  nav.innerHTML='<div class="matchCaption">'+modeName+'　·　<bdi dir="ltr">'+time(end,false)+'</bdi></div>'+
-    '<button id="resultInfo" aria-controls="resultTip" aria-expanded="false">'+icon('M12 11v6M12 7v.5M12 2a10 10 0 1 0 .01 0Z')+'</button>'+
-    '<div role="tablist">'+tabs.map((key,i)=>'<button role="tab" id="tab-'+key+'" aria-controls="'+(i?'analysis':'stats')+'">'+icons[i]+t[key]+'</button>').join('')+'</div>'
-  const info=$('resultInfo'),buttons=[...nav.querySelectorAll('[role=tab]')]
-  info.setAttribute('aria-label',t.help)
+  const tablist=nav.querySelector('[role=tablist]')
+  nav.querySelector('.matchCaption').innerHTML=modeName+'　·　<bdi dir="ltr">'+time(end,false)+'</bdi>'
+  tablist.innerHTML=tabs.map((key,i)=>'<button role="tab" id="tab-'+key+'" aria-controls="'+(i?'analysis':'stats')+'">'+icons[i]+t[key]+'</button>').join('')
+  const buttons=[...tablist.children]
   for(const name of stats.querySelectorAll('.statTeam .statName')){
     const id=name.dataset.colony
     name.innerHTML=button('person',id,personName(players[id])+arrows)
   }
-  function hideTip(){
-    tip.hidden=true
-    info.setAttribute('aria-expanded','false')
-  }
+  // The shared hint opens itself. Only its text depends on the tab.
   function explain(){
-    if(!tip.hidden)return hideTip()
+    const hint=$('resultHint')
     const help=view==='summary'?[t.summaryHelp,modeInfo(t,m.mode,m.objective?.target)]:view==='events'?[t.eventHelp]:
       [t.graphHelp,metric==='lost'?t.lossHelp:metric==='score'?modeInfo(t,m.mode,m.objective?.target):'']
-    tip.innerHTML=help.filter(Boolean).map(text=>'<p>'+text+'</p>').join('')
-    tip.hidden=false
-    tip.scrollTop=0
-    info.setAttribute('aria-expanded','true')
+    hint.innerHTML=help.filter(Boolean).map(text=>'<p>'+text+'</p>').join('')
+    hint.scrollTop=0
   }
-  const outside=e=>{if(!tip.contains(e.target)&&!info.contains(e.target))hideTip()}
-  document.addEventListener('pointerdown',outside)
   function showTab(next,focus=true){
-    hideTip()
+    dismissHint()
     observer.disconnect()
     view=next
     panel.dataset.tab=view
@@ -91,11 +84,12 @@ export function openResults(m,t,modeName,personName,teamNumber,portrait){
     opener=source
     veil.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="colonyTitle">'+
       '<h2 id="colonyTitle"><span style="color:'+color(player)+'">'+personName(player)+'</span> · '+t.team+' '+player.team+'</h2>'+
-      '<button id="closeColony">'+icon('M6 6l12 12M6 18 18 6')+'</button><dl>'+
+      '<button id="closeColony">'+icon('M6 6l12 12M6 18 18 6')+'</button><div class="scrollPane"><dl>'+
       rows.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join('')+
-      '</dl><button class="primary" data-peak="'+peak.tick+'">'+icons[1]+t.timeline+' · <bdi dir="ltr">'+time(peak.tick)+'</bdi></button></section>'
+      '</dl></div><button class="primary" data-peak="'+peak.tick+'">'+icons[1]+t.timeline+' · <bdi dir="ltr">'+time(peak.tick)+'</bdi></button></section>'
     panel.inert=true
     veil.hidden=false
+    attachScroll(veil.querySelector('dl'))
     $('closeColony').setAttribute('aria-label',t.close)
     select($('closeColony'))
   }
@@ -220,7 +214,6 @@ export function openResults(m,t,modeName,personName,teamNumber,portrait){
     const el=e.target.closest('button')
     if(!el)return
     if(el===info)return explain()
-    hideTip()
     const data=el.dataset
     if(el.id==='closeColony')closeDetails()
     else if(buttons.includes(el))showTab(tabs[buttons.indexOf(el)])
@@ -253,20 +246,19 @@ export function openResults(m,t,modeName,personName,teamNumber,portrait){
   return {
     move,
     back(){
-      if(!tip.hidden){hideTip();return true}
       if(!veil.hidden){closeDetails();return true}
       if(view!=='summary'){showTab('summary');return true}
       return false
     },
     destroy(){
       observer.disconnect()
-      document.removeEventListener('pointerdown',outside)
       overlay.removeEventListener('keydown',onKey)
       overlay.removeEventListener('click',click)
       overlay.classList.remove('finished')
       delete panel.dataset.tab
       panel.inert=false
-      for(const el of [veil,nav,tip,body]){el.hidden=true;el.replaceChildren()}
+      veil.hidden=nav.hidden=body.hidden=true
+      for(const el of [veil,tablist,body])el.replaceChildren()
       stats.replaceChildren()
     }
   }

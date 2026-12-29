@@ -74,33 +74,6 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
 /* The label keeps to its edge on every screen, the share to the other one. */
 #library .level { text-align:start }
 #library { --info-top:10px; --info-right:12px }
-#musicInfo { position:absolute; top:var(--info-top); right:var(--info-right); width:44px; height:44px; min-height:44px; border-radius:50%; color:var(--mint); background:transparent }
-#musicInfo svg { width:26px; height:26px }
-#musicInfo[aria-expanded=true] { background:#68ffe022 }
-/* The tip follows the button inside the rotated library. No backdrop or focus trap. */
-#musicHelp {
-  position:absolute; z-index:2; top:calc(var(--info-top) + 48px); right:var(--info-right);
-  width:min(336px,92%); max-height:calc(100% - var(--info-top) - 56px); overflow:auto;
-  padding:12px 15px; border:1px solid #68ffe080; border-radius:14px;
-  background:#103345; box-shadow:0 6px 24px #0007;
-  text-align:start; font-size:14px; line-height:1.32;
-  visibility:hidden; pointer-events:none; opacity:0; transform:translateY(-5px) scale(.96);
-  transform-origin:calc(100% - 22px) top
-}
-#musicInfo::after {
-  content:""; position:absolute; z-index:3; top:41px; width:12px; height:12px;
-  transform:rotate(45deg); background:#103345; border:solid #68ffe080; border-width:1px 0 0 1px;
-  pointer-events:none; opacity:0
-}
-#musicInfo[aria-expanded=true]::after { opacity:1 }
-#musicInfo[aria-expanded=true] + #musicHelp { visibility:visible; pointer-events:auto; opacity:1; transform:none }
-#musicHelp p { margin:0; color:var(--text) }
-#musicHelp p+p { margin-top:7px }
-#musicHelp p:first-child { color:var(--mint); font-weight:650 }
-@media(prefers-reduced-motion:no-preference) {
-  #musicHelp { transition:opacity .16s,transform .16s ease-out,visibility .16s }
-  #musicInfo::after { transition:opacity .16s }
-}
 /* Player size never changes the geometry of the screen underneath. */
 #stage[data-state=library] #musicCard { background:#082334ee; border-radius:18px }
 @container (max-height:620px) {
@@ -108,7 +81,7 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
   #stage[data-state=library] #player[data-size=large] { --zoom:.78 }
 }
 #musicPercent { color:var(--mint); text-align:end }
-#musicList { overflow:auto; max-height:37cqh; overscroll-behavior:contain }
+#musicList { max-height:37cqh }
 #musicNotice { font-size:14px; color:var(--soft) }
 .musicEntry { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--edge) }
 .musicEntry>button { width:44px; min-height:44px; padding:0; color:var(--mint); background:#103a4c }
@@ -368,7 +341,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
   max-width:66%; flex:1; border-radius:16px; border:1px solid #94b1c216;
   background:#08182973; line-height:1.2;
 }
-#modeSymbol { display:flex; color:#879eb5 }
+#modeSymbol { display:flex }
 #modeSymbol svg { width:28px; height:28px }
 #ruleName { margin:0; font-size:17px; line-height:1.35 }
 #setup #description { display:block; min-height:0; padding:0; font-size:14px; text-wrap:pretty }
@@ -461,13 +434,15 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 @media(orientation:portrait) { #choose #modes button { touch-action:pan-x } }
 #choose #modes button:focus { border-color:#4af3c68c; background:#113c43d9 }
 #choose strong { font-size:17px;color:var(--text);line-height:1.15 }
-#choose svg { color:var(--mint); width:26px;height:26px }
-#choose #domination svg { color:#98baff }
-#choose #hunt svg {color:#ffd472}
+#choose svg { width:26px;height:26px }
+/* The mode list, the setup card and the briefing share these colours. */
+.modeIcon {color:var(--mint)}
+.modeIcon[data-mode=time] {color:var(--gold)}
+.modeIcon[data-mode=hunt] {color:#ffd472}
+.modeIcon[data-mode=domination] {color:#98baff}
+.modeIcon[data-mode=ctf] {color:#fff9de;filter:drop-shadow(0 0 4px #ffbf4799)}
 #hud .count.hunter .sideNumber {box-shadow:0 0 0 2px #ffc754,0 0 10px 3px #ffae1480}
 #hud .count.hunter .tallyPoints {color:#ffe28d;text-shadow:0 0 6px #f6a322}
-#choose #ctf svg { color:#fff9de;filter:drop-shadow(0 0 4px #ffbf4799) }
-#choose #time svg { color:var(--gold) }
 #choose small { text-align:right; color:var(--mint);font-size:15px }
 #ruleName { color:#c3d5e1; font-weight:bold }
 #boosts { margin-left:auto; min-height:40px; padding:0 6px; gap:9px; font-size:15px }
@@ -478,7 +453,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 @media(prefers-reduced-motion:no-preference) { .boostTrack::after {transition:transform .15s} }
 @container(max-height:360px) {
   .gameHeader {gap:8px}
-  .modeCard {padding:4px 8px;line-height:1.1}
+  .modeCard {padding:1px 8px;line-height:1.1}
   #setup #description {font-size:12px}
   #boosts {min-height:34px;font-size:14px}
 }
@@ -546,11 +521,12 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 /* The game stays visible under the score. The whole block fades at once. */
 .hudTeam,#clock,#boostList ul {transition:opacity .35s ease,background-color .6s ease}
 :is(.hudTeam,#clock,#boostList ul).veiled {opacity:.48}
+/* The meter is as wide and as round as the card of its team above. */
 .teamMeter {
   display:grid;grid-template-columns:minmax(0,1fr) 3ch 2ch;align-items:center;
-  position:absolute;left:7px;right:5px;top:calc(100% + 2px);gap:3px;
-  padding:1px 0;color:var(--unit);font-size:11px;line-height:14px;
-  background:#041420d9;box-shadow:-4px 0 #041420d9,4px 0 #041420d9
+  position:absolute;left:0;right:0;top:calc(100% + 2px);gap:3px;
+  padding:1px 5px 1px 7px;color:var(--unit);font-size:11px;line-height:14px;
+  background:#041420d9;border-radius:12px
 }
 .teamMeter i,.teamMeter em {display:block;width:100%;border-radius:4px;height:4px;background:#ffffff32;overflow:hidden}
 .teamMeter em {transform-origin:left;background:var(--unit)}
@@ -603,7 +579,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #stage[data-state=brief] #overlay { background:#010b16a3; backdrop-filter:blur(4px) }
 #stage[data-state=brief] .panel { width:min(440px,83cqw); padding:clamp(16px,4cqh,32px); background:#071b2cf5 }
 #stage[data-state=brief] h2 { margin:0 0 12px }
-#ruleIcon svg { margin:auto; width:38px; height:38px; color:var(--mint) }
+#ruleIcon svg { margin:auto; width:38px; height:38px }
 #winRule { font-size:17px; line-height:1.45; margin:14px auto; text-wrap:balance }
 #controlRule,#readyState { color:var(--soft); margin:12px auto }
 #controlRule:empty,#readyState:empty {display:none}
@@ -649,8 +625,6 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 #stage[data-state=help] #action {justify-self:center;min-height:46px;width:min(220px,100%)}
 /* The column of topics is never narrower than its longest word. */
 #basics {display:grid;grid-template-columns:minmax(min-content,clamp(128px,24cqw,208px)) minmax(0,1fr);gap:18px;direction:ltr;align-self:stretch;min-height:0}
-#topics,#lesson {overflow:auto;overscroll-behavior:contain}
-#lesson {scrollbar-width:thin;scrollbar-color:#407974 #061725}
 #topics {display:flex;flex-direction:column;gap:6px;padding:2px;height:100%}
 #topics button {
   justify-content:start;text-align:start;padding:9px 14px;min-height:48px;flex:none;
@@ -658,7 +632,6 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 }
 #topics button[aria-pressed=true] {background:linear-gradient(110deg,#124b51,#0c283b);border-color:#64ffdc99;color:var(--mint)}
 #topics button:is(.pad,:focus-visible) {outline:2px solid var(--gold);outline-offset:-2px}
-.lessonPane:has(#lessonTrack[hidden]) {padding-right:0}
 #lesson {height:100%;padding-inline-end:4px}
 #lesson canvas {width:100%;display:block;aspect-ratio:40/11;border-radius:16px;background:#041625;border:1px solid var(--edge)}
 #lesson p {margin:12px 0 0;text-align:start;line-height:1.45}
@@ -679,8 +652,12 @@ html[dir=rtl] :is(#topics,#lesson) {direction:rtl}
   gap:10px;min-width:0;
 }
 #boostRules>p {color:var(--soft);margin:0;text-wrap:pretty}
-.scrollPane {min-height:0;min-width:0;position:relative;padding-right:24px}
-.scrollPane>:first-child {scrollbar-width:none}
+/* Shared controls, see web/controls.js. The first child of a pane scrolls.
+   Its rail takes a gutter of its own, only while the content overflows. */
+.scrollPane {display:flex;flex-direction:column;min-height:0;min-width:0;position:relative;padding-right:24px}
+.scrollPane:has(>.scrollTrack[hidden]) {padding-right:0}
+.scrollPane:has(>[hidden]:first-child) {display:none}
+.scrollPane>:first-child {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
 .scrollPane>:first-child::-webkit-scrollbar {display:none}
 .scrollTrack {
   position:absolute;right:0;top:3px;bottom:3px;width:22px;cursor:pointer;touch-action:none
@@ -689,10 +666,41 @@ html[dir=rtl] :is(#topics,#lesson) {direction:rtl}
   content:"";position:absolute;inset:0 7px;border-radius:12px;background:#29445a
 }
 .scrollTrack div {bottom:auto;background:#68ffe0;box-shadow:0 0 8px #68ffe03b}
+/* The panel places the button with --info-top and --info-right. The tip
+   follows it inside the rotated stage. No backdrop or focus trap. */
+button.infoButton {
+  position:absolute;top:var(--info-top);right:var(--info-right);width:44px;height:44px;min-height:44px;
+  padding:0;border-radius:50%;color:var(--mint);background:transparent
+}
+.infoButton svg {width:26px;height:26px}
+button.infoButton[aria-expanded=true] {background:#68ffe022}
+.infoTip {
+  position:absolute;z-index:2;top:calc(var(--info-top) + 48px);right:var(--info-right);
+  display:flex;flex-direction:column;
+  width:min(336px,92%);max-height:calc(var(--tip-room,100%) - var(--info-top) - 56px);
+  padding:12px 15px;border:1px solid #68ffe080;border-radius:14px;
+  background:#103345;box-shadow:0 6px 24px #0007;
+  text-align:start;font-size:14px;line-height:1.32;
+  visibility:hidden;pointer-events:none;opacity:0;transform:translateY(-5px) scale(.96);
+  transform-origin:calc(100% - 22px) top
+}
+.infoButton::after {
+  content:"";position:absolute;z-index:3;top:41px;width:12px;height:12px;
+  transform:rotate(45deg);background:#103345;border:solid #68ffe080;border-width:1px 0 0 1px;
+  pointer-events:none;opacity:0
+}
+.infoButton[aria-expanded=true]::after {opacity:1}
+.infoButton[aria-expanded=true]+.infoTip {visibility:visible;pointer-events:auto;opacity:1;transform:none}
+.infoTip p {margin:0;color:var(--text)}
+.infoTip p+p {margin-top:7px}
+.infoTip p:first-child {color:var(--mint);font-weight:650}
+@media(prefers-reduced-motion:no-preference) {
+  .infoTip {transition:opacity .16s,transform .16s ease-out,visibility .16s}
+  .infoButton::after {transition:opacity .16s}
+}
 #boostChoices {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;
-  gap:10px;min-height:0;height:100%;padding:3px;
-  overflow-y:auto;overscroll-behavior:contain;
+  gap:10px;height:100%;padding:3px;
 }
 #boostChoices button {
   min-width:0;min-height:110px;display:flex;direction:ltr;justify-content:start;gap:6px;padding:4px 10px;
@@ -709,8 +717,8 @@ html[dir=rtl] #boostChoices strong {direction:rtl}
 #boostChoices button:is(:focus-visible,.pad) {outline:2px solid var(--gold);outline-offset:-3px}
 #boostDetail {
   border-inline-start:3px solid var(--accent);border-radius:8px;
-  padding:6px 12px;background:#020f1c8c;overflow:auto;align-content:center;
-  text-wrap:pretty;line-height:1.35;scrollbar-width:thin
+  padding:6px 12px;background:#020f1c8c;height:100%;align-content:safe center;
+  text-wrap:pretty;line-height:1.35
 }
 @container(max-height:530px) {
   #stage[data-state=help] #overlay {padding:6px}
@@ -859,25 +867,23 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
    The player floats independently of the centred overlay. [TESTED: 2026-12-29 · testcases/reports/2026-12-29_220.md] */
 #overlay.finished {padding:8px;grid-template-columns:100%;grid-template-rows:100%}
 #overlay.finished .panel[data-tab] {
-  --space:16px;position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;
+  --space:16px;--info-top:22px;--info-right:20px;--tip-room:calc(50cqh + 50%);position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;
   grid-template-rows:auto auto minmax(0,1fr) auto;gap:0 10px;padding:24px 28px;
   width:min(700px,94cqw);max-height:100%;font-variant-numeric:tabular-nums;
   background:linear-gradient(125deg,#0e2b40eb,#071927fa 73%);border-color:#85c9e64c;
 }
 #overlay.finished .panel[data-tab=graphs] {width:min(860px,96cqw);height:min(550px,100%)}
-#overlay.finished :is(#heading,#resultNav,#stats,#analysis,#action[hidden] ~ #back) {grid-column:1/-1}
+#overlay.finished :is(#heading,#resultNav,.panel>.scrollPane,#action[hidden] ~ #back) {grid-column:1/-1}
 #overlay.finished #heading {font-size:30px;margin:0 36px;line-height:1.12}
 #resultNav {margin:4px 0 var(--space)}
 .matchCaption {color:var(--soft);font-size:15px;margin-bottom:var(--space);font-weight:600}
-#resultInfo {position:absolute;inset-inline-end:22px;top:24px;width:40px;padding:0;min-height:40px;color:var(--mint);border-radius:50%}
-#resultInfo svg {width:24px;height:24px}
 #resultNav [role=tablist],.metrics,#legend {display:flex;align-items:center;gap:5px}
 #resultNav [role=tablist] {background:#031525b5;padding:4px;border-radius:14px}
 #resultNav [role=tab] {flex:1}
 #resultNav [role=tab],#analysis button {min-width:0;min-height:39px;font-size:15px;color:var(--soft);padding:4px 10px;border-radius:11px;gap:7px}
 #resultNav [aria-selected=true],#analysis .metrics [aria-pressed=true] {color:var(--mint);background:#74ffe31c;border-color:#65ffdc55}
 #overlay.finished :is(#action,#back) {margin:var(--space) 0 0;min-height:50px;min-width:0}
-#overlay.finished #stats {margin:0;gap:5px;overflow:auto;align-content:start;font-size:16px;font-weight:650}
+#overlay.finished #stats {margin:0;gap:5px;align-content:start;font-size:16px;font-weight:650}
 .finished .statTeam {padding-block:5px;background:#162f433d;border:1px solid var(--edge);border-radius:15px;color:var(--text)}
 .finished .statTeam.winner {border-color:#f6cb6840}
 .finished .statTeam.winner::before {inset:0;border-radius:inherit;mask:none;background:linear-gradient(95deg,#efae3428,#ffce4d0d,#f9c4471c)}
@@ -887,8 +893,7 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 .finished .statTeam .statName button {color:inherit;min-height:37px;width:100%;padding:0 2px;gap:4px;justify-content:start;line-height:1}
 .finished .statName button svg {width:13px;height:13px}
 .finished button:focus-visible,.finished button.pad,#plot:is(:focus-visible,.pad) {outline:2px solid var(--gold);outline-offset:-2px}
-#analysis {min-width:0;min-height:0}
-[data-tab=graphs] #analysis {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(78px,1fr) auto;gap:10px;overflow:auto}
+[data-tab=graphs] #analysis {flex:1;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(78px,1fr) auto;gap:10px}
 #analysis .metrics button {font-size:14px;min-height:36px}
 #analysis [data-group] {margin-inline-start:auto;background:#12334a;color:var(--text)}
 #plot {position:relative;cursor:crosshair;touch-action:none}
@@ -904,7 +909,7 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 #legend span {width:9px;height:9px;flex:none;border-radius:50%;background:var(--unit)}
 #legend .dash {border-radius:2px;transform:rotate(45deg)}
 #legend [aria-pressed=false] {opacity:.55;text-decoration:line-through}
-[data-tab=events] #analysis {display:grid;gap:4px;overflow:auto;max-height:min(37cqh,310px)}
+[data-tab=events] #analysis {display:grid;gap:4px;max-height:min(37cqh,310px)}
 #analysis [data-event] {justify-content:start;background:#0e293e;color:var(--text);gap:12px;text-align:start}
 #analysis [data-event] bdi {color:var(--soft);min-width:7ch}
 #analysis [data-event]>svg {margin-inline-start:auto;width:17px;color:var(--mint)}
@@ -912,24 +917,21 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 #analysis .sideNumber path {fill:none;stroke:#030d1a;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 [dir=rtl] :is([data-person],[data-event])>svg {transform:scaleX(-1)}
 #colonyVeil {position:absolute;inset:0;display:grid;place-items:center;background:#010912b8;backdrop-filter:blur(6px)}
-#colonyVeil section {width:min(440px,93cqw);max-height:95cqh;overflow:auto;padding:20px;display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;background:#0a2336;border:1px solid #85c9e64c;border-radius:24px;text-align:start}
+#colonyVeil section {width:min(440px,93cqw);max-height:95cqh;padding:20px;display:grid;grid-template:auto minmax(0,1fr) auto/1fr auto;gap:14px;align-items:center;background:#0a2336;border:1px solid #85c9e64c;border-radius:24px;text-align:start}
 #colonyVeil h2 {margin:0;font-size:23px}
 #closeColony {width:38px;min-height:38px;border-radius:50%;padding:0;background:#132f43;color:var(--soft)}
-#colonyVeil dl {grid-column:1/-1;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#colonyVeil .scrollPane {grid-column:1/-1}
+#colonyVeil dl {margin:0;display:grid;grid-template-columns:1fr 1fr;gap:7px}
 #colonyVeil dl div {padding:12px;background:#132f45;border-radius:13px;color:var(--soft)}
 #colonyVeil dd {margin:0;font-size:22px;color:var(--text);font-weight:750}
 #colonyVeil small {font-size:14px}
 #colonyVeil .primary {grid-column:1/-1;font-size:17px;min-height:46px}
-#resultTip {position:absolute;top:60px;inset-inline-end:16px;width:min(380px,80cqw);max-height:min(61cqh,300px);overflow:auto;border:1px solid var(--edge);background:#103149;padding:12px 16px;border-radius:16px;font-size:15px;line-height:1.4;text-align:start;box-shadow:0 12px 56px #000b}
-#resultTip p {margin:0}
-#resultTip p+p {margin-top:8px}
 @container(max-height:605px) {
-  #overlay.finished .panel[data-tab] {--space:8px;padding:12px 18px;border-radius:22px;width:min(636px,94cqw)}
+  #overlay.finished .panel[data-tab] {--space:8px;--info-top:10px;--info-right:12px;padding:12px 18px;border-radius:22px;width:min(636px,94cqw)}
   #overlay.finished .panel[data-tab=graphs] {width:min(734px,96cqw);height:min(100%,465px)}
   #overlay.finished #heading {font-size:23px}
   #resultNav {margin-top:1px}
   #resultNav [role=tablist] {padding:2px}
-  #resultInfo {inset-inline-end:14px;top:12px}
   .matchCaption {font-size:13px}
   #overlay.finished #stats {gap:3px;font-size:15px}
   .finished .statHead {font-size:12px}
@@ -946,14 +948,12 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
   #colonyVeil h2 {font-size:19px}
   #colonyVeil dl div {padding:6px 10px;font-size:13px}
   #colonyVeil dd {font-size:18px}
-  #resultTip {font-size:14px;top:48px}
 }
 @container(max-height:369px) {
   #overlay.finished {padding:4px}
-  #overlay.finished .panel[data-tab] {--space:5px;padding:7px 12px}
+  #overlay.finished .panel[data-tab] {--space:5px;--info-top:3px;--info-right:28px;padding:7px 12px}
   #overlay.finished #heading {font-size:19px}
   .matchCaption,.finished .statHead {font-size:11px}
-  #resultInfo {top:5px;inset-inline-end:30px}
   #overlay.finished #stats {gap:2px;font-size:13px}
   .finished .statTeam {padding-block:1px;min-height:25px}
   .finished .statTeam .statName button {min-height:25px;font-size:13px}

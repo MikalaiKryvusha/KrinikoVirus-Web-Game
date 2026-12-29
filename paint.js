@@ -74,16 +74,17 @@ function runShader(width,height,body,alpha=false){
   gl.getExtension('WEBGL_lose_context')?.loseContext()
   return copy
 }
-// Synthesize the liquid texture once per size. The match does no shader readback.
-const liquid=()=>runShader(800,600,`
-    // Exact integer arithmetic. A sine hash rounds differently on some
-    // mobile GPUs and tears the clouds along straight lines. See bug 49.
-    float hash(vec2 p) {
+// Exact integer arithmetic. A sine hash rounds differently on some mobile
+// GPUs and tears the clouds along straight lines. See bug 49.
+const hashCode=`float hash(vec2 p) {
       uvec2 q=uvec2(ivec2(floor(p)))*uvec2(1597334677u,3812015801u);
       uint n=(q.x^q.y)*1597334677u;
       n=(n^(n>>16))*2246822519u;
       return float(n>>8)/16777215.;
-    }
+    }`
+// Synthesize the liquid texture once per size. The match does no shader readback.
+const liquid=()=>runShader(800,600,`
+    ${hashCode}
     float noise(vec2 p) {
       vec2 i=floor(p), u=fract(p);
       u=u*u*(3.-2.*u);
@@ -109,21 +110,36 @@ function auraSheet(){
   const {cell,columns,rows}=AURA
   return runShader(cell*columns,cell*rows,`
     const float TAU=6.2831853;
+    ${hashCode}
     void main(){
       vec2 at=gl_FragCoord.xy/float(${cell}), id=floor(at), p=(at-id)*2.-1.;
       // WebGL counts rows from the bottom, the 2D canvas from the top.
       float t=(id.x+float(${columns})*(float(${rows})-1.-id.y))/float(${columns*rows})*TAU;
       float r=length(p), a=atan(p.y,p.x);
-      // A gentle light. Two families of broad beams melt into a wide haze,
-      // with no hard edge, spark or bright core.
-      float beam=.5+.5*sin(5.*a+t+.5*sin(2.*a-t));
-      float soft=.5+.5*sin(8.*a-t+1.7);
-      float rays=beam*(.6+.4*soft);
-      float breath=1.+.07*sin(t+2.*a);
-      float fade=1.-smoothstep(0.,.98,r);
-      float light=(.62*rays*exp(-2.3*r*r*breath)+.4*exp(-4.6*r*r))*fade;
+      // A gentle light. Eleven soft rays melt into a wide haze, with no
+      // hard edge, spark or bright core. Each ray grows, shrinks, kindles and
+      // fades at a pace of its own, between five and sixteen seconds.
+      float rays=0.;
+      for(int i=0;i<11;i++){
+        float n=float(i), seed=fract(n*.618034), other=fract(n*.754878+.31);
+        float tide=.5+.5*sin(t*(1.+mod(n,3.))+TAU*seed);
+        float glow=.5+.5*sin(t*(1.+mod(n+1.,3.))+TAU*other);
+        float turn=a-TAU*(n+.55*(seed-.5))/11.-.05*sin(t+TAU*other);
+        turn-=TAU*floor(turn/TAU+.5);
+        float width=mix(.14,.21,other)+.08*exp(-9.*r*r);
+        float len=mix(.36,.84,tide);
+        rays+=mix(.28,1.,glow)*exp(-turn*turn/(width*width))*exp(-1.7*r*r/(len*len));
+      }
+      // A quintic window reaches zero without a bend, so no rim shows.
+      float w=clamp(r/.99,0.,1.);
+      float fade=1.-w*w*w*(w*(w*6.-15.)+10.);
+      float light=(.68*rays+.36*exp(-4.2*r*r))*fade;
       vec3 tint=mix(vec3(1.,.84,.48),vec3(1.,.68,.22),smoothstep(0.,.8,r));
       float alpha=.86*light;
+      // On a dark field the last steps of eight bits would draw a contour.
+      // Triangular noise under two steps breaks it up. Clear pixels stay clear.
+      float grain=hash(gl_FragCoord.xy)+hash(gl_FragCoord.yx+71.)-1.;
+      alpha=max(0.,alpha+1.8*grain*smoothstep(0.,.8,alpha*255.)/255.);
       pixel=vec4(tint*alpha,alpha);
     }`,true)
 }
@@ -522,14 +538,23 @@ function goldenRays(c,time,size,tint=null){
     return
   }
   // Without WebGL 2, or before the first idle moment, five plain rays do.
-  const gold=(rgb,a)=>rgba(tint?rgb.map((v,i)=>v+(tint.rgb[i]-v)*tint.strength):rgb,a)
-  glow(c,0,0,size*.9,gold([255,179,23],.6),gold([255,179,23],0))
+  // The same quintic curve fades them out, a straight one would show a rim.
+  const fade=(rgb,alpha,reach)=>{
+    const mix=tint?rgb.map((v,i)=>v+(tint.rgb[i]-v)*tint.strength):rgb
+    const g=c.createRadialGradient(0,0,0,0,0,reach)
+    for(let i=0;i<=8;i++){
+      const w=i/8
+      g.addColorStop(w,rgba(mix,alpha*(1-w*w*w*(w*(w*6-15)+10))))
+    }
+    disk(c,0,0,reach,g)
+  }
+  fade([255,179,23],.3,size*1.15)
   for(let i=0;i<5;i++){
     c.save()
     c.rotate(.23+i*Math.PI/5)
-    c.scale(1,.095)
-    c.globalAlpha=.31+.09*Math.sin(time*2.1+i*2.4)
-    glow(c,0,0,size*(1+.13*Math.sin(i*4)),gold([255,223,137],.81),gold([255,223,137],0))
+    c.scale(1,.13)
+    c.globalAlpha=.3+.13*Math.sin(time*(.7+.12*i)+i*2.4)
+    fade([255,223,137],.7,size*(1.1+.24*Math.sin(time*(.5+.09*i)+i*4)))
     c.restore()
   }
 }
