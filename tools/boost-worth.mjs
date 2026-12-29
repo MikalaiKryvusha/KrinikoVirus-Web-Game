@@ -2,14 +2,14 @@
 // pickup of the match is swapped for each kind in turn. Everything up to the
 // pickup is the same, so the difference comes from the kind alone.
 //
-//   node tools/boost-worth.mjs --seeds 1-60 --mode last --level 5
+//   node tools/boost-worth.mjs --seeds 1-60 --mode last --level 5 [--kinds wave,biobomb]
 //
 // Prints how often the collector wins, and its share of all viruses 5, 15 and
 // 30 seconds later.
 import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
 import {parseArgs} from 'node:util'
 import {createMatch,step,STEP} from '../web/match.js'
-const KINDS=['rush','reserve','wave','immunity','berserk','biobomb','fertility','budding','phobia'],AFTER=[5,15,30],LIMIT=150/STEP
+const ALL=['rush','reserve','wave','immunity','berserk','biobomb','fertility','budding','phobia'],AFTER=[5,15,30],LIMIT=150/STEP
 if(!isMainThread){
   const {mode,level}=workerData
   parentPort.on('message',({seed,kind})=>{
@@ -32,7 +32,8 @@ if(!isMainThread){
     parentPort.postMessage({kind,win:m.winner===null?Number(a.count>b.count):Number(m.winner===a.team),shares})
   })
 }else{
-  const {values:o}=parseArgs({options:{seeds:{type:'string',default:'1-60'},mode:{type:'string',default:'last'},level:{type:'string',default:'5'},workers:{type:'string',default:'8'}}})
+  const {values:o}=parseArgs({options:{seeds:{type:'string',default:'1-60'},mode:{type:'string',default:'last'},level:{type:'string',default:'5'},workers:{type:'string',default:'8'},kinds:{type:'string',default:ALL.join()}}})
+  const KINDS=o.kinds.split(',')
   const [from,to]=o.seeds.split('-').map(Number),jobs=[],results=[]
   for(let seed=from;seed<=to;seed++)for(const kind of KINDS)jobs.push({seed,kind})
   await Promise.all(Array.from({length:Number(o.workers)},()=>new Promise((done,fail)=>{

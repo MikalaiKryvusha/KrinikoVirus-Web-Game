@@ -100,6 +100,38 @@ export function workshop(ctx,out){
         for(let i=0;i<soft;i++)d[i]*=i/soft
       }),at)
     },
+    // The pressure of a real blast after Friedlander. It leaps up at once, falls
+    // through zero and swings back slowly, [time, strength, length] of each
+    // charge. Broken edges replace a pitch.
+    pressure(charges,{seconds=.5,rough=.5,seed=1,at=0}={}){
+      return play(buffer(seconds,(d,c)=>{
+        const r=seeded(seed+c*17)
+        for(const [t0,strength,length] of charges){
+          const s=Math.round((t0+.0007*c)*rate),n=Math.round(7*length*rate);let low=0
+          for(let i=0;i<n&&s+i<d.length;i++){
+            const x=i/(length*rate)
+            low+=.25*((2*r()-1)-low)
+            d[s+i]+=strength*Math.min(1,(i+1)/6)*(1-x)*Math.exp(-x)*(1+rough*3*low)
+          }
+        }
+      },2),at)
+    },
+    // Fire and dust. Noise whose strength boils, several swells inside each
+    // other, so it neither hisses evenly nor beats.
+    boil(seconds,{colour='pink',seed=1,at=0,pace=9,depth=.8}={}){
+      const source=kit.noise(seconds,{colour,seed,at}),g=ctx.createGain()
+      const swell=buffer(seconds,(d,c)=>{
+        const r=seeded(seed*3+c);let levels=[0,0,0],goals=[0,0,0]
+        for(let i=0;i<d.length;i++)for(let j=0;j<3;j++){
+          const speed=pace*3**j
+          if(r()<speed/rate)goals[j]=2*r()-1
+          levels[j]+=(goals[j]-levels[j])*speed*5/rate
+          d[i]+=(j?.5/j:.6)*levels[j]*depth
+        }
+      },2)
+      g.gain.value=1;play(swell,at).connect(g.gain)
+      source.connect(g);return g
+    },
     // A battered shield. Dozens of close tones without any harmony, all gone
     // within tenths of a second, chatter instead of a ring. `weight` lowers it.
     clank({seed=1,at=0,weight=1,fade=.16,bright=1}){

@@ -75,7 +75,7 @@ async function start(name,button,video){
 }
 for(const {kind,name,film,variants} of list){
   const s=document.createElement('section')
-  s.innerHTML='<h2><canvas width="96" height="96"></canvas>'+name+'</h2>'+(film?'<video src="../blasts/'+film+'-near.mp4#t='+(BLAST_AT-LEAD)+'" muted playsinline preload="auto"></video>':'')
+  s.innerHTML='<h2><canvas width="96" height="96"></canvas>'+name+'</h2>'+(film?'<video src="../blasts/'+film+'-near.mp4?'+stamp+'#t='+(BLAST_AT-LEAD)+'" muted playsinline preload="auto"></video>':'')
   drawBoostCanvas(s.querySelector('canvas'),kind,.6)
   const video=s.querySelector('video')
   variants.forEach(v=>{

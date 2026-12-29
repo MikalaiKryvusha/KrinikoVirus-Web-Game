@@ -81,7 +81,7 @@ function practice(name,build,spells=rare.includes(name)?3000:120){
 const scenes={
   slips:level=>{const m=crowd(level,120,400);m.sites=[{x:800,y:360},{x:1000,y:180}];return m},
   caution:level=>{const m=crowd(level,120,100,{x:700,y:360});m.boosts.effects[0].immunity={until:1e9};return m},
-  thrift:level=>{const m=crowd(level,120,100);m.boosts.item={kind:'wave',x:900,y:600,until:1e9};return m},
+  thrift:level=>{const m=crowd(level,120,100);m.boosts.item={kind:'wave',x:1200,y:660,until:1e9};return m},
   flank:level=>crowd(level,320,60),
   pincer:level=>crowd(level,320,60),
   decoy:level=>crowd(level,100,300,{x:640,y:360},{x:500,y:360}),

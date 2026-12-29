@@ -80,10 +80,16 @@
 [OWNER] 2026-12-29 20:16. «Анимация почкования C1, но пусть ядра разделяются как в C» · «Кофеин анимацию берем B» <!-- attribution-ok: current chat, 2026-12-29 20:16 +03:00 -->
 
 - [x] Both looks are in the game. The nucleus of C1 parts and closes with the timing of C, 40 directions and 16 stages in one prepared sheet for each colour.
+[OWNER] 2026-12-29 20:19. «Радиус порожения биобомбы увеличить на 50%, и радиус действия толчка на 50% увеличить» · «Хотя нет, у толчка делаем больше не 50, на 20%» <!-- attribution-ok: current chat, 2026-12-29 20:19 +03:00 -->
+
+- [x] The bomb kills within 180 units instead of 120, its cloud grows with it. The Push reaches 792 units instead of 660, the AI counts its rivals within 312 instead of 260.
+[OWNER] 2026-12-29 20:22. «Взрыв 5 более-менее, но все они у тебя какие-то "бластерные", попробуй реализма взрыва сделать» <!-- attribution-ok: current chat, 2026-12-29 20:22 +03:00 -->
+
+- [x] Bombs 10 to 13 have no oscillator at all. A pressure leap after Friedlander, boiling noise in three bands that die at their own pace, overload, dust. Sources: [the Designing Sound patch of Farnell](https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/8375/designing_sound.zip/practical31.html), [rumble, air and dust](https://pdf.arxiv.org/pdf/2503.08806), [blast wave](https://www.wikipedia.org/wiki/Blastwave), read as search summaries. 5 stays for comparison, 1 and 6 to 9 left the page.
 - [ ] The owner chooses the sounds. Then move the chosen recipes into the game, render them once in the background after the menu is ready, play them on pickup below the music and respect the sound switch.
 
 ## Decisions made without the owner
 
-[AI] The edge of the explosion is the edge of the burning cloud, 120 units, because the owner's front has people beyond it who are only pushed. Each virus draws its own luck, so small groups can lose more or fewer than the share. [AI] C1 replaced the old Budding in the game before the choice, since the owner had dropped that one.
+[AI] The edge of the explosion is the edge of the burning cloud, because the owner's front has people beyond it who are only pushed. Each virus draws its own luck, so small groups can lose more or fewer than the share. [AI] C1 replaced the old Budding in the game before the choice, since the owner had dropped that one.
 
 [AI] Own viruses and allies stand still in both blasts. A thrown virus cannot be touched until it lands. The shader is compiled at the briefing, so the first pickup causes no pause.

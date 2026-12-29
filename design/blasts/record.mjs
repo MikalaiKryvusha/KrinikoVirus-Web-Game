@@ -2,7 +2,7 @@
 // real time, then build the private page. Nothing is staged. find.mjs names the
 // maps and moments, the match is played up to there and the blast is checked.
 // Frames are stepped one by one, so a slow machine drops none.
-//   node design/blasts/record.mjs     writes dist/instagram/blasts/
+//   node design/blasts/record.mjs     writes dist/instagram/blasts/, --page only the page
 import {createRequire} from 'node:module'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
@@ -15,11 +15,12 @@ const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../
 // The page reads the blast at BEFORE/FPS seconds of each film.
 const out='dist/instagram/blasts/',FPS=60,BEFORE=75,AFTER=225,SCALE=3,SHOT=[1280,800]
 const films=[
-  {file:'biobomb-1',kind:'biobomb',seed:92,tick:3071},{file:'biobomb-2',kind:'biobomb',seed:64,tick:891},
-  {file:'push-1',kind:'wave',seed:58,tick:4089},{file:'push-2',kind:'wave',seed:75,tick:787}]
+  {file:'biobomb-1',kind:'biobomb',seed:45,tick:3629},{file:'biobomb-2',kind:'biobomb',seed:64,tick:891},
+  {file:'push-1',kind:'wave',seed:125,tick:2991},{file:'push-2',kind:'wave',seed:75,tick:787}]
 mkdirSync(out,{recursive:true})
-const server=await serve(),browser=await chromium.launch()
-const url='http://127.0.0.1:'+server.address().port+'/?lang=ru'
+const pageOnly=process.argv.includes('--page')
+const server=pageOnly?null:await serve(),browser=pageOnly?null:await chromium.launch()
+const url=pageOnly?'':'http://127.0.0.1:'+server.address().port+'/?lang=ru'
 async function film({file,kind,seed,tick}){
   const p=await browser.newPage({viewport:VIEW,deviceScaleFactor:SCALE,locale:'ru-RU'})
   p.setDefaultTimeout(120000)
@@ -65,8 +66,10 @@ async function film({file,kind,seed,tick}){
   console.log(file,'map',seed,JSON.stringify(seen))
   if(seen?.tick!==tick)throw Error('another blast than expected')
 }
-try{await Promise.all(films.map(film))}finally{await browser.close();server.close()}
-const clip=(file,name,text)=>`<figure><video src="${file}.mp4" data-file="${file}" autoplay loop muted playsinline controls></video><figcaption><b>${name}</b> ${text}</figcaption></figure>`
+if(!pageOnly)try{await Promise.all(films.map(film))}finally{await browser.close();server.close()}
+// A new film must not play from the cache of the browser.
+const stamp=Date.now()
+const clip=(file,name,text)=>`<figure><video data-file="${file}" autoplay loop muted playsinline controls></video><figcaption><b>${name}</b> ${text}</figcaption></figure>`
 writeFileSync(out+'index.html',`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Krinik-O-Virus · Биобомба и Толчок</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#040b17;color:#f0f9ff;font:500 16px/1.4 "Segoe UI",system-ui,sans-serif;padding:20px clamp(12px,3vw,36px) 40px}
@@ -74,14 +77,14 @@ h1{font-size:clamp(22px,4vw,30px);margin:0 0 4px}p{margin:0 0 14px;color:#b6cadd
 figure{margin:0;border:1px solid #9bc6e633;border-radius:16px;overflow:hidden;background:#061727}video{display:block;width:100%;aspect-ratio:16/10}figcaption{padding:10px 14px;color:#b6cadd}figcaption b{color:#f0f9ff}
 nav{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center;color:#b6cadd}nav span:not(:first-child){margin-left:12px}button{font:650 15px inherit;font-family:inherit;min-height:44px;min-width:56px;padding:0 14px;color:#b6cadd;background:#0e293e;border:1px solid #9bc6e633;border-radius:12px}button[aria-pressed=true]{color:#68ffe0;background:#164646}
 </style></head><body><h1>Биобомба и Толчок</h1><p>Настоящие партии компьютерных игроков, обычная скорость.</p>
-<nav><span>Скорость</span><button data-rate="1" aria-pressed="true">1×</button><button data-rate=".5" aria-pressed="false">½×</button><button data-rate=".25" aria-pressed="false">¼×</button><span>План</span><button data-view="-near" aria-pressed="true">Крупно</button><button data-view="" aria-pressed="false">Всё поле</button></nav><main>
-${clip('biobomb-1','БиоБомба.','Сгорело 29 вирусов, уцелевших чуть отодвинуло.')}${clip('push-1','Толчок.','В самой гуще, врагов разбросало по полю.')}${clip('biobomb-2','БиоБомба.','Начало партии, сгорело 13 вирусов.')}${clip('push-2','Толчок.','Начало партии.')}
+<nav><span>Скорость</span><button data-rate="1" aria-pressed="true">1×</button><button data-rate=".5" aria-pressed="false">½×</button><button data-rate=".25" aria-pressed="false">¼×</button><span>План</span><button data-view="-near" aria-pressed="false">Крупно</button><button data-view="" aria-pressed="true">Всё поле</button></nav><main>
+${clip('biobomb-1','БиоБомба.','Сгорело 40 вирусов, уцелевших чуть отодвинуло.')}${clip('push-1','Толчок.','Колония из трёх вирусов сдувает соседей числом 260 с точки роста.')}${clip('biobomb-2','БиоБомба.','Начало партии, сгорело 32 вируса.')}${clip('push-2','Толчок.','Начало партии.')}
 </main><script>
 const all=[...document.querySelectorAll('video')],press=(group,key)=>{for(const q of document.querySelectorAll('['+group+']'))q.setAttribute('aria-pressed',String(q===key))}
 let rate=1
-const view=name=>{for(const v of all){v.src=v.dataset.file+name+'.mp4';v.playbackRate=rate;v.play().catch(()=>{})}}
+const view=name=>{for(const v of all){v.src=v.dataset.file+name+'.mp4?${stamp}';v.playbackRate=rate;v.play().catch(()=>{})}}
 for(const k of document.querySelectorAll('[data-rate]'))k.onclick=()=>{rate=Number(k.dataset.rate);for(const v of all){v.playbackRate=rate;v.play().catch(()=>{})}press('data-rate',k)}
 for(const k of document.querySelectorAll('[data-view]'))k.onclick=()=>{view(k.dataset.view);press('data-view',k)}
-view('-near')
+view('')
 </script></body></html>`)
 console.log(out+'index.html')

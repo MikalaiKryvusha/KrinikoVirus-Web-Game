@@ -125,10 +125,12 @@ test('all levels recognize every pickup, skill controls timing and tactical use'
     if(level===7)assert.notEqual(choose(m),m.boosts.item)
   }
   const m=duel(7,3,100,200)
-  const pickup=m.boosts={effects:[{},{}],item:{kind:'wave',x:720,y:360,until:18/STEP}}
+  // The Push reaches further since 29 December 2026, 20:19. From here it moves
+  // nobody, so food comes first.
+  const pickup=m.boosts={effects:[{},{}],item:{kind:'wave',x:1000,y:360,until:18/STEP}}
   const grow=m.sites=[{x:940,y:360,life:40}]
   assert.equal(choose(m),grow[0])
-  pickup.item.kind='budding'
+  Object.assign(pickup.item,{kind:'budding',x:720})
   assert.equal(choose(m),pickup.item)
   // Survival counts 1 to 20 viruses. A colony inside that range skips births
   // and welcomes twenty seconds without hunger.

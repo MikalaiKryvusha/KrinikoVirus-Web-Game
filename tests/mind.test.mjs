@@ -420,7 +420,9 @@ test('the stronger the player, the better it foresees a bomb and a Push',()=>{
     m.units.find(u=>u.team===1).flight={x:2,y:0};Object.assign(m.units.find(u=>u.team===1),{x:at.x-2,y:at.y})
     step(m);real+=m.boosts.blasts[0].victims.length/40
   }
-  assert.ok(Math.abs(toll[6]/real-1)<.3,'the Grandmaster expects '+toll[6]+', the blast kills '+real)
+  // The imagined rival has grown until the blast, so compare the shares.
+  const grown=see(field,[{...at,reach:26}],7).count[0],expect=toll[6]/grown
+  assert.ok(Math.abs(expect/(real/110)-1)<.2,'the Grandmaster expects '+expect+', the blast kills '+real/110)
   // A rival is about to walk over a loose bomb beside the swarm. The better
   // the player, the more it fears for its own viruses.
   const threat=scene(110,110)
@@ -442,7 +444,7 @@ test('a strong player weighs a pickup by its real toll',()=>{
     return plan.options.find(o=>o.type==='item')?.habit??0
   }
   for(const kind of ['biobomb','wave']){
-    const gain=[1,4,7].map(level=>worth(level,kind,700,420)-worth(level,kind,700,515))
+    const gain=[1,4,7].map(level=>worth(level,kind,700,420)-worth(level,kind,700,590))
     assert.ok(gain[2]>gain[1]&&gain[1]>gain[0],kind+' '+gain)
   }
 })

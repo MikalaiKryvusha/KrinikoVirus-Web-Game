@@ -13,12 +13,7 @@ function hall(k,seconds,options){const v=k.room(seconds,options);v.connect(k.out
 const blow=(k,from,to,fall,loud,length,at=0)=>k.chain(k.tone('sine',[[0,from],[fall,to],[length,to*.8]],length,at),k.level([[0,.0001],[.004,loud],[length*.35,loud*.55],[length,.0001]],at),k.drive(2.2))
 const burst=(k,{colour='pink',seconds,cut,q=.6,loud,seed=1,at=0,type='lowpass'})=>k.chain(k.noise(seconds,{colour,seed,at}),k.filter(type,cut,q,at),k.level(loud,at))
 
-// Parts the bombs share. The discharge opens the first one, the warhead is the
-// body of the fifth. The owner liked both on 29 December 2026, 20:09, and asked
-// for no bells, so nothing metallic rings in the tail.
-function discharge(k,room,loud){
-  into(k,k.chain(k.tone('sawtooth',[[0,3400],[.05,700],[.16,62],[.3,40]],.3),k.filter('lowpass',[[0,9000],[.2,500]],4),k.level([[0,.7*loud],[.05,.6*loud],[.3,.0001]]),k.drive(3)),room,.5,.75)
-}
+// The body of the fifth bomb, the one the owner tolerates, without its bells.
 function warhead(k,room,loud=1,at=0){
   into(k,k.chain(k.noise(.03,{seed:2,at}),k.level([[0,1.6*loud],[.03,.0001]],at)),room,.5)
   into(k,burst(k,{colour:'brown',seconds:3,cut:[[0,3800],[.2,900],[1.2,260],[3,70]],loud:[[0,.0001],[.006,2.6*loud],[.25,1.7*loud],[1.2,.6*loud],[3,.0001]],seed:19,at}),room,.8)
@@ -107,57 +102,68 @@ function petals(k,room,{notes,gap,rise,long,loud,cut}){
   })
 }
 
+// Realism, asked for on 29 December 2026, 20:22: "все они у тебя какие-то
+// бластерные". Every sliding tone reads as a blaster, so nothing here has a
+// pitch. After Farnell a blast is rumble, air and dust. The highs die within a
+// tenth of a second, the middle within half, the lows roll on, and the first
+// moment overloads like a microphone that stood too close.
+function realBlast(k,room,{charges,crack,air,rumble:low,tail,cut,seed,hot,late=0,punch=1}){
+  // The strike towers over the rest by about ten decibels, only it overloads.
+  const strike=k.chain(k.level(1),k.drive(hot),k.level(1.9*punch)),body=k.chain(k.level(.8),k.drive(1.5))
+  into(k,strike,room,.35,1);into(k,body,room,.45,.62)
+  const blows=k.level(1.5),hits=k.level(1);k.chain(blows,strike);k.chain(hits,strike)
+  k.chain(k.pressure(charges,{seconds:.7,rough:.8,seed}),blows)
+  // Every charge shakes the ground for a moment, noise and no tone.
+  for(const [t,v,length] of charges){
+    k.chain(k.noise(.05,{seed:seed+Math.round(t*1000),at:t}),k.filter('highpass',900),k.level([[0,crack*v],[.008,.35*crack*v],[.05,.0001]],t),hits)
+    k.chain(k.noise(.3,{colour:'brown',seed:seed+500+Math.round(t*1000),at:t}),k.filter('lowpass',420,.4),k.level([[0,.0001],[.004,3.6*v],[.03+1.5*length,2.2*v],[.3,.0001]],t),hits)
+    k.chain(k.noise(.16,{colour:'pink',seed:seed+900+Math.round(t*1000),at:t}),k.filter('bandpass',700,.3),k.level([[0,.0001],[.003,1.7*v*air],[.04,.8*v*air],[.16,.0001]],t),hits)
+  }
+  // Air torn apart, the middle of the spectrum, gone within half a second.
+  k.chain(k.boil(1.4,{seed:seed+1,pace:22,depth:.9}),k.filter('bandpass',480,.35),k.filter('lowpass',cut),k.level([[0,.0001],[.01,1.3*air],[late+.16,.75*air],[late+.5,.2*air],[1.4,.0001]]),body)
+  // The ground takes over and carries the rest away.
+  k.chain(k.boil(tail,{colour:'brown',seed:seed+2,pace:6,depth:.95}),k.filter('lowpass',260,.4),k.filter('highpass',28),k.level([[0,.0001],[.03,2.6*low],[late+.4,1.25*low],[.4*tail,.42*low],[.7*tail,.13*low],[tail,.0001]]),body)
+  k.chain(k.boil(tail,{seed:seed+3,pace:8,depth:1}),k.filter('lowpass',620,.4),k.level([[0,.0001],[.03,.6*low],[late+.4,.3*low],[.45*tail,.09*low],[tail,.0001]]),body)
+}
+// Clods and splinters rain down, each a short dull knock, fewer and fewer.
+function debris(k,room,{from,to,count,loud,seed}){
+  const r=k.seeded(seed)
+  for(let i=0;i<count;i++){
+    const at=from+(to-from)*r()**1.6,d=.03+.07*r(),f=180+900*r()*r()
+    into(k,k.chain(k.noise(d,{colour:'pink',seed:seed*7+i,at}),k.filter('bandpass',f,.7),k.level([[0,.0001],[.003,loud*(.3+.9*r()**2)*(1-.6*(at-from)/(to-from))],[d,.0001]],at),k.side(1.8*r()-.9)),room,.45)
+  }
+}
+
 export const sounds={
   biobomb:{name:'БиоБомба',film:'biobomb-1',variants:[
-    {name:'Плазменный заряд',says:'резкий разряд, огонь, треск искр',seconds:3,make(k){
-      const v=hall(k,2.4,{dark:3200,seed:21})
-      const zap=k.chain(k.tone('sawtooth',[[0,3400],[.05,700],[.16,62],[.3,40]],.3),k.filter('lowpass',[[0,9000],[.2,500]],4),k.level([[0,.7],[.05,.6],[.3,.0001]]),k.drive(3))
-      into(k,zap,v,.5,.75)
-      into(k,burst(k,{seconds:1.7,cut:[[0,9000],[.12,2600],[.7,420],[1.7,120]],loud:[[0,.0001],[.004,1.5],[.12,.95],[.6,.3],[1.7,.0001]],seed:4}),v,.7)
-      into(k,blow(k,130,34,.35,1.25,1.3),v,.15)
-      into(k,k.chain(k.sparks(1.5,[[0,260],[.5,90],[1.5,8]],{seed:9,at:.06}),k.filter('bandpass',3400,.8),k.level([[0,.6],[1.5,.05]],.06)),v,.4,.55)
-    }},
     {no:5,name:'Тяжёлая боеголовка',says:'прежний пятый без колоколов в конце',seconds:4.2,make(k){
       const v=hall(k,3.8,{dark:1500,seed:25})
       warhead(k,v)
     }},
-    {no:6,name:'Плазма и боеголовка',says:'разряд из первого, тяжёлое тело и хвост из пятого',seconds:4.2,make(k){
-      const v=hall(k,3.8,{dark:1700,seed:26})
-      discharge(k,v,.8)
-      warhead(k,v,.9)
-      into(k,k.chain(k.sparks(1.1,[[0,220],[.4,70],[1.1,6]],{seed:109,at:.08}),k.filter('bandpass',2600,.8),k.level([[0,.45],[1.1,.03]],.08)),v,.4,.5)
+    {no:10,name:'Фугас рядом',says:'хлёсткий удар, перегруженный рёв, сыплются комья',seconds:4.6,make(k){
+      const v=hall(k,3.6,{dark:900,seed:401})
+      realBlast(k,v,{charges:[[0,1,.012],[.006,.7,.021],[.019,.55,.034]],crack:1.2,air:1.1,rumble:1.15,tail:3.4,cut:2600,seed:402,hot:3.4})
+      debris(k,v,{from:.5,to:3.2,count:26,loud:.5,seed:403})
     }},
-    {no:7,name:'Двойной подрыв',says:'удар, через миг второй, ещё тяжелее, и глухой обвал',seconds:4.4,make(k){
-      const v=hall(k,3.8,{dark:1500,seed:27}),second=.17,r=k.seeded(15)
-      into(k,k.chain(k.noise(.025,{seed:132}),k.level([[0,1.3],[.025,.0001]])),v,.4)
-      into(k,burst(k,{seconds:.4,cut:[[0,6500],[.4,500]],loud:[[0,.0001],[.004,1],[.4,.0001]],seed:133}),v,.5)
-      into(k,blow(k,140,52,.12,.9,.3),v,.1)
-      warhead(k,v,1,second)
-      // Dull lumps fall, no ring in them.
-      for(let i=0;i<13;i++){const at=.65+2*r(),f=130+190*r();into(k,k.chain(burst(k,{colour:'brown',seconds:.22,cut:[[0,f*2.4],[.22,f*.6]],loud:[[0,.0001],[.012,1.5*(1-.28*at)],[.22,.0001]],seed:140+i,at}),k.side(1.5*r()-.75)),v,.7)}
+    {no:11,name:'Огненный шар',says:'мягче на входе: пламя вспухает, ревёт и опадает',seconds:4.6,make(k){
+      const v=hall(k,3.4,{dark:800,seed:411})
+      realBlast(k,v,{charges:[[0,.6,.03],[.03,.8,.045],[.07,.5,.06]],crack:.35,air:.7,rumble:1,tail:3,cut:1700,seed:412,hot:2,punch:.62})
+      const flame=k.boil(3.6,{colour:'pink',seed:413,pace:7,depth:1.05})
+      into(k,k.chain(flame,k.filter('lowpass',[[0,900],[.35,2100],[1.4,900],[3.6,160]],.5),k.filter('highpass',70),k.level([[0,.0001],[.16,1.35],[.8,.55],[2,.16],[3.6,.0001]]),k.drive(1.5)),v,.35)
     }},
-    {no:8,name:'Плазменный шторм',says:'разряд, потом долго ревёт и гаснет пламя',seconds:4,make(k){
-      const v=hall(k,3,{dark:2200,seed:28}),r=k.seeded(19)
-      discharge(k,v,1)
-      into(k,blow(k,120,30,.45,1.5,1.7),v,.12)
-      into(k,burst(k,{seconds:.7,cut:[[0,9500],[.12,2800],[.7,500]],loud:[[0,.0001],[.004,1.5],[.7,.0001]],seed:151}),v,.6)
-      // The fire flutters, slower and darker while it dies.
-      const flame=k.level(1)
-      flame.gain.setValueAtTime(1,0)
-      for(let t=.12;t<3;t+=.045+.03*t)flame.gain.linearRampToValueAtTime(.35+.65*r(),t)
-      into(k,k.chain(k.noise(3.2,{colour:'pink',seed:152}),k.filter('lowpass',[[0,3200],[.5,1500],[3.2,190]],.9),flame,k.level([[0,.0001],[.06,1.5],[.7,.8],[3.2,.0001]])),v,.4)
-      into(k,k.chain(k.sparks(2,[[0,200],[.6,60],[2,6]],{seed:153,at:.1}),k.filter('bandpass',2900,.8),k.level([[0,.4],[2,.04]],.1)),v,.4,.5)
+    {no:12,name:'Взрыв вдалеке',says:'глухо и тяжело, как из-за холма, долгий раскат',seconds:5.4,make(k){
+      const v=hall(k,5,{dark:520,seed:421})
+      const far=k.filter('lowpass',[[0,1100],[.5,620],[4.6,150]],.5);into(k,far,v,.7,.9)
+      realBlast({...k,out:far},null,{charges:[[0,.8,.028],[.022,.7,.05],[.075,.5,.07]],crack:.25,air:.6,rumble:1.6,tail:4.6,cut:900,seed:422,hot:1.7,punch:.8})
     }},
-    {no:9,name:'Глубинный заряд',says:'самый низкий, воздух проваливается и возвращается',seconds:5,make(k){
-      const v=hall(k,4.6,{dark:1100,seed:29})
-      into(k,k.chain(k.noise(.02,{seed:161}),k.level([[0,1.2],[.02,.0001]])),v,.4)
-      into(k,k.chain(k.tone('triangle',[[0,120],[.9,27],[3,21]],3),k.level([[0,.0001],[.005,1.6],[.8,1.1],[3,.0001]]),k.drive(4.5),k.filter('lowpass',[[0,900],[3,160]])),v,.2)
-      // The blow empties the air, then the pressure rolls back.
-      into(k,burst(k,{colour:'brown',seconds:4,cut:[[0,4200],[.12,700],[.6,420],[4,65]],loud:[[0,.0001],[.005,2.8],[.1,.9],[.3,.35],[.75,1.7],[1.6,.8],[4,.0001]],seed:162}),v,.8)
-      into(k,burst(k,{seconds:.45,cut:[[0,8000],[.45,350]],loud:[[0,.0001],[.004,.9],[.45,.0001]],seed:163}),v,.6)
+    {no:13,name:'Цепной подрыв',says:'несколько зарядов подряд сливаются в один рёв',seconds:5,make(k){
+      const v=hall(k,3.8,{dark:850,seed:431})
+      const charges=[[0,.75,.011],[.055,.6,.016],[.098,.85,.014],[.17,1,.024],[.182,.8,.04]]
+      realBlast(k,v,{charges,crack:.9,air:1.1,rumble:1.25,tail:3.8,cut:2200,seed:432,hot:3,late:.17})
+      debris(k,v,{from:.7,to:3.6,count:20,loud:.42,seed:433})
     }}
   ]},
-  wave:{name:'Толчок',film:'push-1',variants:[
+  wave:{name:'Толчок',film:'push-2',variants:[
     {name:'Гаусс-пушка',says:'щелчок, гулкая труба, ровный раскат',seconds:4.6,make(k){
       const v=hall(k,4.2,{dark:2100,seed:41})
       const shot=k.chain(k.tone('sine',[[0,8200],[.012,1900],[.05,240],[.16,58]],.2),k.level([[0,1.2],[.04,1],[.2,.0001]]),k.drive(4))
