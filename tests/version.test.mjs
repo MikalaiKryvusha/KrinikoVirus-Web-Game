@@ -57,7 +57,7 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
   assert.deepEqual([strings.ru.rush,strings.ru.wave,strings.en.rush,strings.en.wave],['Кофеин','Толчок','Caffeine','Push'])
   assert.deepEqual([strings.ru.reserve,strings.en.reserve],['Аутофагия','Autophagy'])
   const expected={boostHelp:[18],rushInfo:[20,25],reserveInfo:[20],immunityInfo:[20],berserkInfo:[20],fertilityInfo:[20,25],
-    buddingInfo:[20],phobiaInfo:[20],survivalInfo:[20],survivalHint:[1,20],limit:[10],
+    buddingInfo:[20],phobiaInfo:[20],survivalInfo:[1,20],survivalHint:[1,20],limit:[10],
     // The owner wants the idea of a mode here and no rates or delays, plan 24.
     // Only the score that wins stays, a count of one or two may be written in digits.
     dominationInfo:[100],ctfInfo:[100]}
