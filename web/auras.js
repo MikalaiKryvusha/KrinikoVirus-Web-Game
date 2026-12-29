@@ -32,20 +32,21 @@ const carriers=(units,effects,kind,ticks,draw)=>{
 }
 
 // Drawing thousands of small strokes costs far more than copying a picture.
-// Draw every direction once and pick the nearest one for each virus.
-export function wheel(frames,size,sector,paint){
+// Draw every direction once and pick the nearest one for each virus. Rows hold
+// the stages of a movement, `span` is the width of one picture in field units.
+function wheel(frames,size,sector,paint,rows=1,span=32){
   const el=document.createElement('canvas')
-  el.width=frames*size;el.height=size
+  el.width=frames*size;el.height=rows*size
   const c=el.getContext('2d')
-  for(let i=0;i<frames;i++){
+  for(let row=0;row<rows;row++)for(let i=0;i<frames;i++){
     c.save()
-    c.translate((i+.5)*size,size/2);c.rotate(i*sector/frames);c.scale(size/32,size/32)
-    paint(c,i*sector/frames)
+    c.translate((i+.5)*size,(row+.5)*size);c.rotate(i*sector/frames);c.scale(size/span,size/span)
+    paint(c,i*sector/frames,rows>1?row/(rows-1):0)
     c.restore()
   }
-  return (target,angle,x,y,half)=>{
+  return (target,angle,x,y,half,stage=0)=>{
     const i=((Math.round(angle/sector*frames)%frames)+frames)%frames
-    target.drawImage(el,i*size,0,size,size,x-half,y-half,2*half,2*half)
+    target.drawImage(el,i*size,Math.round(stage*(rows-1))*size,size,size,x-half,y-half,2*half,2*half)
   }
 }
 
@@ -86,7 +87,7 @@ export function heading(u,time){
 const part01=v=>v-Math.floor(v)
 
 // Caffeine. Violet sparks stay behind each virus and burn out. Draw them
-// beneath the swarm. The owner chose this look on 29 December 2026, 19:11.
+// beneath the swarm. The owner chose this look on 29 December 2026, 20:16.
 const SPARKS=3
 export function paintSparks(c,units,effects,time,ticks){
   if(!effects.some(e=>auraPower(e.rush,ticks)))return
@@ -124,27 +125,28 @@ export function paintFlights(c,units){
   c.restore()
 }
 
-// Budding. The phase of a dividing cell in which the nucleus has already moved
-// apart. Two nuclei stand at the poles, threads of the spindle join them, and
-// the pair turns and breathes slowly.
-// Both are small copies of the nucleus of the virus, in the colour of the colony.
+// Budding. The nucleus of the dividing cell parts into two, threads of the
+// spindle stretch between the poles, then the halves come together again. The
+// nuclei look like that of the virus itself, in the colour of the colony. The
+// owner chose this on 29 December 2026, 20:16.
 // The light always falls from the upper left, whatever the turn of the cell.
-export function paintNucleus(g,x,colour,turn,r=1.55){
+function paintNucleus(g,x,colour,turn,r){
   g.beginPath();g.arc(x,0,r,0,TAU)
   g.fillStyle=colour;g.fill();g.fillStyle='#02142199';g.fill()
   g.strokeStyle=colour;g.lineWidth=.42*r;g.stroke()
   const at=-.75*Math.PI-turn
   g.beginPath();g.arc(x+.54*r*Math.cos(at),.54*r*Math.sin(at),.4*r,0,TAU);g.fillStyle='#fff';g.fill()
 }
-const paintSpindle=colour=>(g,turn)=>{
+const paintSpindle=colour=>(g,turn,apart)=>{
+  const x=3.15*apart,r=2.15-.6*apart
   g.fillStyle='#04202e'
-  g.beginPath();g.ellipse(0,0,5.1,3.9,0,0,TAU);g.fill()
-  g.strokeStyle=colour+'73';g.lineWidth=.38
-  for(const bow of [-3.4,0,3.4]){g.beginPath();g.moveTo(-3,0);g.quadraticCurveTo(0,bow,3,0);g.stroke()}
-  for(const x of [-3.1,3.1])paintNucleus(g,x,colour,turn)
+  g.beginPath();g.ellipse(0,0,3.1+2*apart,3.1+.8*apart,0,0,TAU);g.fill()
+  g.strokeStyle=colour+Math.round(115*apart).toString(16).padStart(2,'0');g.lineWidth=.38
+  for(const bow of [-3.4,0,3.4]){g.beginPath();g.moveTo(-x,0);g.quadraticCurveTo(0,bow*apart,x,0);g.stroke()}
+  for(const side of apart?[-1,1]:[1])paintNucleus(g,side*x,colour,turn,r)
 }
 
-const spindles=[]
+const spindles=[],SPINDLE_STAGES=16,SPINDLE_SPAN=13
 let arrows
 export function paintAuras(c,units,effects,time,ticks,players){
   c.save()
@@ -163,9 +165,9 @@ export function paintAuras(c,units,effects,time,ticks,players){
   })
   c.globalCompositeOperation='source-over'
   carriers(units,effects,'budding',ticks,(u,power)=>{
-    const colour=players[u.team].color-1,spindle=spindles[colour]??=wheel(40,96,Math.PI,paintSpindle(palette[colour]))
+    const colour=players[u.team].color-1,spindle=spindles[colour]??=wheel(40,40,Math.PI,paintSpindle(palette[colour]),SPINDLE_STAGES,SPINDLE_SPAN)
     c.globalAlpha=power
-    spindle(c,2*u.phase+.35*time,u.x,u.y,15.2+1.4*swell(1.5*time,u.phase))
+    spindle(c,2*u.phase+.35*time,u.x,u.y,SPINDLE_SPAN/2,swell(1.5*time,u.phase)**1.5)
   })
   // Biophobia. Three small arrows push outwards and turn slowly.
   arrows??=wheel(40,64,TAU/3,g=>{

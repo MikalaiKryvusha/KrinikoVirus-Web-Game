@@ -59,7 +59,28 @@
 [OWNER] 2026-12-29 20:09. «По взрыву 1 и 5 неплохо, только в 5 колокола не нужны были в конце. Правим 5, и пробуем ещё варианты» <!-- attribution-ok: current chat, 2026-12-29 20:09 +03:00 -->
 
 - [x] The bomb keeps 1 and 5, 5 lost the ringing shards. 6 to 9 are new and grow from these two. 2 to 4 left the page, their recipes are in commit f9867c4.
-- [ ] The owner chooses the sounds, one of three Caffeines and one of two Buddings. Then move the chosen recipes into the game, render them once in the background after the menu is ready, play them on pickup below the music and respect the sound switch.
+[OWNER] 2026-12-29 20:10. «Толчки все нравятся, но убери у них множественные переотражения звука в хвостах. И я их переслушаю без этих переотражений» <!-- attribution-ok: current chat, 2026-12-29 20:10 +03:00 -->
+
+- [x] The five Pushes keep their blow, their tails are one even roll without repeated echoes.
+[OWNER] 2026-12-29 20:11. «Берсерк 1, но мягче, ниже, переделать» <!-- attribution-ok: current chat, 2026-12-29 20:11 +03:00 -->
+
+- [x] Berserk. 4, 5 and 6 rebuild the first roar, each lower and softer than the one before. 1 stays for comparison, 2 and 3 left the page.
+[OWNER] 2026-12-29 20:12. «Иммунитет все плохо» <!-- attribution-ok: current chat, 2026-12-29 20:12 +03:00 -->
+
+- [x] Immunity. All three left, they rang like bells. 4 to 7 are built anew from clank(), short noisy rims, wood and ground.
+[OWNER] 2026-12-29 20:13. «Кофеин 2 и 3 что-то интересное имеют, но все плохо. Переделываем» · «Аутофагия все плохо» <!-- attribution-ok: current chat, 2026-12-29 20:13 +03:00 -->
+
+- [x] Caffeine 4 to 7 grow from the turbine of 2 and the current of 3, without tunes. Autophagy 4 to 7 are new, deep and organic. [AI] The taste so far: low, dense, grown-up sounds, one even tail. No bells, no repeated echoes, no toy notes, no cartoon noises.
+[OWNER] 2026-12-29 20:14. «Почкование 3, но нужно мягче, красивее, переделываем» · «Биофобия 2 что-то интересное имеет, но нужно мягче, страшнее, переделываем» <!-- attribution-ok: current chat, 2026-12-29 20:14 +03:00 -->
+
+- [x] Budding 4 to 6 grow from the doubling bubbles, Biophobia 4 to 7 from the rubbing chord. Loudness is now matched above 220 Hz, as a tablet plays it.
+[OWNER] 2026-12-29 20:16. «Стимулятор 2 и 3 что-то имеют интересное, но в 2 не нужно было в конце ноты делать, а 3 нужно мягче, нежнее» <!-- attribution-ok: current chat, 2026-12-29 20:16 +03:00 -->
+
+- [x] Stimulator 4 and 5 keep only the hearts of 2, 6 and 7 let the bloom of 3 swell without plucking.
+[OWNER] 2026-12-29 20:16. «Анимация почкования C1, но пусть ядра разделяются как в C» · «Кофеин анимацию берем B» <!-- attribution-ok: current chat, 2026-12-29 20:16 +03:00 -->
+
+- [x] Both looks are in the game. The nucleus of C1 parts and closes with the timing of C, 40 directions and 16 stages in one prepared sheet for each colour.
+- [ ] The owner chooses the sounds. Then move the chosen recipes into the game, render them once in the background after the menu is ready, play them on pickup below the music and respect the sound switch.
 
 ## Decisions made without the owner
 

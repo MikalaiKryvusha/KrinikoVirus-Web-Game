@@ -70,23 +70,14 @@ export function workshop(ctx,out){
       for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(amount*x)/Math.tanh(amount)}
       s.curve=c;s.oversample='4x';return s
     },
-    // A room of diffuse echoes that lose their treble. `taps` turn it into a
-    // valley, [time, strength] of each reflecting wall.
-    room(seconds,{dark=2500,seed=7,taps=null,pre=.008}={}){
+    // A room of diffuse echoes that fades evenly and loses its treble.
+    room(seconds,{dark=2500,seed=7,pre=.008}={}){
       const v=ctx.createConvolver()
       v.normalize=false
       v.buffer=buffer(seconds,(d,c)=>{
         const r=seeded(seed+c*31);let low=0,energy=0
-        const walls=taps??[[pre,1]]
         for(let i=0;i<d.length;i++){
-          const t=i/rate;let e=0
-          for(const [at,strength] of walls)if(t>=at){
-            const age=t-at-.012*c
-            if(age<0)continue
-            // Every wall answers softly at first, the farther the softer.
-            const rise=taps?Math.min(1,age/(.004+.05*at)):1
-            e+=strength*rise*Math.exp(-(taps?5.2:6.9/seconds)*age*(taps?1/(.35+.55*at):1))
-          }
+          const t=i/rate,age=t-pre-.012*c,e=age<0?0:Math.exp(-6.9/seconds*age)
           const cut=Math.min(.95,dark*Math.exp(-2.2*t/seconds)*6.283/rate)
           low+=cut*((2*r()-1)*e-low);d[i]=low;energy+=low*low
         }
@@ -94,12 +85,6 @@ export function workshop(ctx,out){
         for(let i=0;i<d.length;i++)d[i]*=k*Math.min(1,(d.length-i)/(.05*rate))
       },2)
       return v
-    },
-    echo(time,back,dark){
-      const input=ctx.createGain(),d=ctx.createDelay(2),g=ctx.createGain(),f=ctx.createBiquadFilter()
-      d.delayTime.value=time;g.gain.value=back;f.type='lowpass';f.frequency.value=dark
-      input.connect(d).connect(f).connect(g).connect(d)
-      return {input,output:f}
     },
     // A struck body, [ratio, strength, seconds to fade] of every partial.
     struck(freq,modes,{at=0,seconds=2,seed=5,bend=0}={}){
@@ -113,6 +98,25 @@ export function workshop(ctx,out){
         }
         const soft=Math.round(.0006*rate)
         for(let i=0;i<soft;i++)d[i]*=i/soft
+      }),at)
+    },
+    // A battered shield. Dozens of close tones without any harmony, all gone
+    // within tenths of a second, chatter instead of a ring. `weight` lowers it.
+    clank({seed=1,at=0,weight=1,fade=.16,bright=1}){
+      const r=seeded(seed),seconds=3.2*fade
+      return play(buffer(seconds,d=>{
+        // The rim meets its neighbour two or three times in a blink.
+        const hits=[[0,1],[.004+.012*r(),.6],[.016+.02*r(),.35*r()]],src=new Float32Array(d.length)
+        for(const [t,v] of hits)for(let i=0,s=Math.round(t*rate),n=Math.round(.0025*rate);i<n&&s+i<src.length;i++)src[s+i]+=v*(1-i/n)*(2*r()-1)
+        for(let m=0;m<46;m++){
+          const spot=r(),f=(330+7600*spot**1.7)/weight*(1+.02*r())
+          if(f>rate/2.3)continue
+          const life=fade*(.35+.65*r())*Math.min(1,(900/f)**.45),q=Math.exp(-6.9/(life*rate)),c1=2*q*Math.cos(6.283*f/rate),c2=-q*q
+          const gain=(.3+.7*r())*(f>2500?bright:1)*Math.sqrt(1-q)*3
+          let a=0,b=0
+          for(let i=0;i<d.length;i++){const y=gain*src[i]+c1*a+c2*b;b=a;a=y;d[i]+=y}
+        }
+        for(let i=0;i<d.length;i++)d[i]+=.5*src[i]
       }),at)
     },
     // A throat. The cords open and close with a pitch of their own, uneven from
@@ -150,14 +154,14 @@ export function workshop(ctx,out){
   return kit
 }
 // Bring every variant to the same loudness, a louder one always seems better.
-// The measure is the loudest 0.3 s above the deep bass, small speakers and
-// the ear hardly notice the rest.
-export function balance(b,target=.2){
-  const n=b.length,window=Math.round(.3*b.sampleRate),k=Math.exp(-6.283*140/b.sampleRate)
+// The measure is the loudest 0.3 s above the bass. The speaker of a tablet
+// plays hardly anything below 250 Hz.
+export function balance(b,target=.15){
+  const n=b.length,window=Math.round(.3*b.sampleRate),k=Math.exp(-6.283*220/b.sampleRate)
   const power=new Float32Array(n);let top=0,most=0,sum=0
   for(let c=0;c<b.numberOfChannels;c++){
-    const d=b.getChannelData(c);let x=0,y=0
-    for(let i=0;i<n;i++){y=k*(y+d[i]-x);x=d[i];power[i]+=y*y/b.numberOfChannels;top=Math.max(top,Math.abs(d[i]))}
+    const d=b.getChannelData(c);let x=0,y=0,w=0,z=0
+    for(let i=0;i<n;i++){y=k*(y+d[i]-x);x=d[i];z=k*(z+y-w);w=y;power[i]+=z*z/b.numberOfChannels;top=Math.max(top,Math.abs(d[i]))}
   }
   for(let i=0;i<n;i++){sum+=power[i]-(i>=window?power[i-window]:0);most=Math.max(most,sum)}
   const loud=Math.sqrt(most/Math.min(n,window))||1,gain=target/loud
@@ -168,11 +172,13 @@ export function balance(b,target=.2){
   }
   return {loud,top,gain,peak:top*gain}
 }
-export async function render({seconds,make},rate=48000){
+export async function render({seconds,make},light=false,rate=48000){
   const ctx=new OfflineAudioContext(2,Math.ceil(seconds*rate),rate),out=ctx.createGain()
   const end=ctx.createGain()
   end.gain.setValueAtTime(1,Math.max(0,seconds-.12));end.gain.linearRampToValueAtTime(0,seconds)
-  out.connect(end).connect(ctx.destination)
+  const bass=ctx.createBiquadFilter()
+  bass.type='lowshelf';bass.frequency.value=190;bass.gain.value=light?-8:0
+  out.connect(bass).connect(end).connect(ctx.destination)
   make(workshop(ctx,out))
   const b=await ctx.startRendering()
   b.stats=balance(b)

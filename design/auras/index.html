@@ -24,7 +24,7 @@ button[aria-pressed=true]{color:var(--mint);background:#164646;border-color:#5bf
 .dot[aria-pressed=true]{outline-color:#f0f9ff}
 </style></head><body>
 <h1>Эффекты носимых бустов</h1>
-<p>Прежний Кофеин вернулся в игру, рядом две его вариации. Почкование C проработано в двух видах. Внизу можно собрать всё вместе на большом рое. Цвет колонии: <span id="colours"></span></p>
+<p>Все пять видов стоят в свежей сборке. Внизу можно собрать всё вместе на большом рое. Цвет колонии: <span id="colours"></span></p>
 <main></main>
 <section><h2>Всё вместе <small>включайте варианты и смотрите, читается ли рой</small></h2><div id="choice"></div><figure id="field"><canvas></canvas></figure></section>
 <script type="module">
@@ -65,18 +65,10 @@ function option(group,key,label,look,on){
   choice.append(b)
 }
 const done=block('Выбрано','это уже в игре')
-for(const [kind,name,text] of [['reserve','Аутофагия','сытое ядро'],['fertility','Стимулятор','медленное розовое дыхание'],['phobia','Биофобия','стрелки наружу']]){
+for(const [kind,name,text] of [['budding','Почкование','ядро расходится на два и сходится'],['rush','Кофеин','искры за спиной'],['reserve','Аутофагия','сытое ядро'],['fertility','Стимулятор','медленное розовое дыхание'],['phobia','Биофобия','стрелки наружу']]){
   const look=own(kind)
-  figure(done,'',name+' · '+text,()=>[look])
+  figure(done,'',name+' · '+text,()=>[look],kind==='rush')
   option(kind,kind,name,look,true)
-}
-const sparkRow=block('Кофеин','прежние искры и две вариации'),oldSparks=own('rush')
-figure(sparkRow,'B','Искры за спиной · прежние, снова в игре',()=>[oldSparks],true);option('rush','B','Кофеин B',oldSparks,true)
-for(const [key,look] of Object.entries(caffeine)){figure(sparkRow,key,look.name+' · '+look.says,()=>[look],true);option('rush',key,'Кофеин '+key,look,false)}
-const buds=block('Почкование','ядро уже разбежалось на две части'),poles=own('budding')
-for(const [key,look] of Object.entries(budding)){
-  const shown=key==='C1'?poles:look
-  figure(buds,key,look.name+' · '+look.says+(key==='C1'?' · пока в игре':''),()=>[shown]);option('budding',key,'Почкование '+key,shown,key==='C1')
 }
 panel(document.querySelector('#field canvas'),640,320,swarm(90,640,320,95),()=>[...chosen.values()],true)
 let team=0

@@ -20,9 +20,10 @@ try{
   for(const [kind,i] of jobs){
     const {no,name}=list.find(s=>s.kind===kind).variants[i]
     const {data,seconds,bad}=await p.evaluate(async([kind,i])=>{
-      const b=await render(sounds[kind].variants[i]),l=b.getChannelData(0),r=b.getChannelData(1),pcm=new Int16Array(2*b.length)
+      // Leave the codec some room above the peaks.
+      const b=await render(sounds[kind].variants[i],sounds[kind].light),l=b.getChannelData(0),r=b.getChannelData(1),pcm=new Int16Array(2*b.length)
       let bad=0,text=''
-      for(let j=0;j<b.length;j++){if(!Number.isFinite(l[j]+r[j]))bad++;pcm[2*j]=32767*l[j];pcm[2*j+1]=32767*r[j]}
+      for(let j=0;j<b.length;j++){if(!Number.isFinite(l[j]+r[j]))bad++;pcm[2*j]=27000*l[j];pcm[2*j+1]=27000*r[j]}
       const bytes=new Uint8Array(pcm.buffer)
       for(let j=0;j<bytes.length;j+=32768)text+=String.fromCharCode(...bytes.subarray(j,j+32768))
       return {data:btoa(text),seconds:b.duration,bad}
