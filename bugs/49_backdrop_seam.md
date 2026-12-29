@@ -17,3 +17,9 @@ Hash the integer lattice coordinates with unsigned arithmetic, which GLSL ES 3.0
 ## Acceptance
 
 The shader compiles, the backdrop has no straight edges in Chromium, and its average colour stays close to the previous one. The owner confirms on the tablet.
+
+## Tablet feedback and design follow-up
+
+[OWNER] 2026-12-29 10:55 +03:00. «Задачу 37 я проверил. Поле стало скучным тёмным... Раньше были более красивые узоры на поле. Пока я занимаюсь музыкой, попробуй проработать варианты красивого фона поля игрового.» <!-- attribution-ok: current chat, 2026-12-29 10:55 +03:00 -->
+
+[AI] Compare the previous pattern, the 2.0.0 baseline and new proposals in the same battle. Keep the integer lattice for the proposals. No explicit verdict on the horizontal edge yet. Leave issue 37 open.

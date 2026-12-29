@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 2.0.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.0.0/Krinik-O-Virus-2.0.0.html) · One HTML file with all eight tracks.
+[Download 2.1.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.1.0/Krinik-O-Virus-2.1.0.html) · One HTML file with all ten tracks.
 
 ### Key features
 
@@ -32,17 +32,17 @@
 
 ### In play
 
-![Two swarms converge on a growth site and collide under rival flags](design/swarm.gif)
+![Four colonies converge on zones A and B in Domination](design/swarm.gif)
 
-*Harvest at twice normal speed. The flags draw both swarms to the same growth site.*
+*Domination. Four colonies race for two zones. Watch the rings fill as each team takes control.*
 
 | [Main menu](design/gallery/menu-en.webp) | [Battlefield](design/gallery/field-en.webp) |
 |---|---|
-| ![Main menu and language selector](design/gallery/menu-en.webp) | ![Two colonies and a flag](design/gallery/field-en.webp) |
+| ![Main menu and language selector](design/gallery/menu-en.webp) | ![A growing swarm around a flag](design/gallery/field-en.webp) |
 | **[Boost guide](design/gallery/boosts-en.webp)** | **[Match setup](design/gallery/setup-en.webp)** |
 | ![Pick an icon to read its effect](design/gallery/boosts-en.webp) | ![Teams and AI settings for four colonies](design/gallery/setup-en.webp) |
 | **[Domination](design/gallery/domination-en.webp)** | **[Capture the Flag](design/gallery/ctf-en.webp)** |
-| ![Each team holds one zone and gains one point per second](design/gallery/domination-en.webp) | ![A virus carries the glowing white flag through a crowd](design/gallery/ctf-en.webp) |
+| ![Two teams hold a zone each and earn one point per second](design/gallery/domination-en.webp) | ![A virus carries the glowing white flag through a crowd](design/gallery/ctf-en.webp) |
 | **[Hunt · Colony 2 has the Queen](design/gallery/hunt-before-en.webp)** | **[Hunt · Colony 1 takes over](design/gallery/hunt-after-en.webp)** |
 | ![A golden halo marks the pink Queen](design/gallery/hunt-before-en.webp) | ![The turquoise Queen and the new Hunter's crown](design/gallery/hunt-after-en.webp) |
 
@@ -116,7 +116,7 @@ Play in landscape on desktop, tablet or phone. Use the top-right button for full
 
 [Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3) plays in the menu. When the battle ends, the music fades into [Cold Logic of War](web/music/cold_logic_of_war.mp3) as the results appear.
 
-The six battle tracks are [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3) and [Containment Protocol](web/music/containment_protocol.mp3).
+The eight battle tracks are [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3), [Containment Protocol](web/music/containment_protocol.mp3), [Colony Under Glass](web/music/colony_under_glass.mp3) and [Pathogen Protocol](web/music/pathogen_protocol.mp3).
 
 Open **Settings → Music**. Tap the note beside a track to start it. A small record slides in at the top left. Tap the note beside the playing track to pause it. Tap **ⓘ** for help. Battle tracks with more stars play more often. Tap the last lit star again to clear the rating and turn the track off. Give it a new rating to bring it back.
 
@@ -124,7 +124,7 @@ Tap the record to open the player. You can pause, skip or rate the track there. 
 
 The game downloads the menu theme first and waits up to three seconds for it. If the track needs longer, you can start playing while it downloads. If you stay in the menu, the theme starts as soon as it is ready. The other seven tracks download one at a time in the background. The record appears when the music starts. If your browser blocks autoplay, tap the fullscreen button to start the music.
 
-At the start of a battle the game picks a battle track that has finished downloading. If none is ready, you can start playing straight away. The music joins in when the first eligible track is ready. Clear all the stars from all six battle tracks to play without battle music or the player.
+At the start of a battle the game picks a battle track that has finished downloading. If none is ready, you can start playing straight away. The music joins in when the first eligible track is ready. Clear all the stars from all eight battle tracks to play without battle music or the player.
 
 ### Development and offline play
 
@@ -156,7 +156,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 2.0.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.0.0/Krinik-O-Virus-2.0.0.html) · Игра и все восемь композиций в одном HTML-файле.
+[Скачать 2.1.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.1.0/Krinik-O-Virus-2.1.0.html) · Игра и все десять композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -168,9 +168,9 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 ### Как выглядит игра
 
-![Два роя под флагами соперников сталкиваются у точки роста](design/swarm.gif)
+![Четыре колонии сражаются за точки A и B в режиме «Доминирование»](design/swarm.gif)
 
-*«Жатва» на двойной скорости. Флаги тянут оба роя к одной точке роста.*
+*«Доминирование». Четыре колонии борются за две точки. По мере захвата точки вокруг неё заполняется кольцо цвета команды.*
 
 | [Главное меню](design/flow-map/screens/mobile.webp) | [Игровое поле](design/flow-map/screens/small.webp) |
 |---|---|
@@ -178,7 +178,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 | **[Справка о бустах](design/flow-map/screens/boostGuide.webp)** | **[Состав партии](design/flow-map/screens/squads.webp)** |
 | ![Выбор значка открывает описание буста](design/flow-map/screens/boostGuide.webp) | ![Команды и настройки ИИ для четырёх колоний](design/flow-map/screens/squads.webp) |
 | **[Доминирование](design/gallery/domination-ru.webp)** | **[Захват флага](design/gallery/ctf-ru.webp)** |
-| ![Каждая команда удерживает одну точку и получает по очку в секунду](design/gallery/domination-ru.webp) | ![Вирус несёт белый флаг с золотым ореолом сквозь рой](design/gallery/ctf-ru.webp) |
+| ![Две команды удерживают по точке и получают по очку в секунду](design/gallery/domination-ru.webp) | ![Вирус несёт белый флаг с золотым ореолом сквозь рой](design/gallery/ctf-ru.webp) |
 | **[«Охота» · Королева у второй колонии](design/gallery/hunt-before-ru.webp)** | **[«Охота» · Звание переходит к первой колонии](design/gallery/hunt-after-ru.webp)** |
 | ![Золотой ореол вокруг розовой Королевы](design/gallery/hunt-before-ru.webp) | ![Бирюзовая Королева и корона у нового Охотника](design/gallery/hunt-after-ru.webp) |
 
@@ -252,7 +252,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 В меню звучит [Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3). Когда на экране появляются результаты, боевая музыка плавно сменяется композицией [Cold Logic of War](web/music/cold_logic_of_war.mp3).
 
-В бою звучит одна из шести композиций — [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3) и [Containment Protocol](web/music/containment_protocol.mp3).
+В бою звучит одна из восьми композиций — [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3), [Containment Protocol](web/music/containment_protocol.mp3), [Colony Under Glass](web/music/colony_under_glass.mp3) и [Pathogen Protocol](web/music/pathogen_protocol.mp3).
 
 Откройте **«Настройки» → «Музыка»**. Коснитесь ноты, чтобы включить композицию. Слева вверху появится маленькая пластинка. Нота у звучащей композиции ставит её на паузу. Кнопка **ⓘ** открывает подсказку. Боевые композиции с высокой оценкой звучат чаще. Коснитесь последней подсвеченной звезды ещё раз. Все звёзды погаснут, и композиция отключится. Чтобы вернуть её, поставьте оценку.
 
@@ -260,7 +260,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Игра начинает загрузку с темы меню и ждёт её до трёх секунд. Если музыка ещё не готова, можно начать партию, пока файл загружается. Если вы остались в меню, музыка зазвучит сразу после загрузки. Остальные семь композиций загружаются в фоне по одной. Пластинка появится, когда зазвучит музыка. Если браузер запрещает автоматическое воспроизведение, коснитесь кнопки полного экрана.
 
-В начале партии игра выбирает музыку из уже загруженных боевых композиций. Если ни одна ещё не готова, бой начнётся сразу, а музыка зазвучит, как только загрузится первая доступная композиция. Уберите все звёзды у шести боевых композиций, чтобы играть без боевой музыки и плеера.
+В начале партии игра выбирает музыку из уже загруженных боевых композиций. Если ни одна ещё не готова, бой начнётся сразу, а музыка зазвучит, как только загрузится первая доступная композиция. Уберите все звёзды у восьми боевых композиций, чтобы играть без боевой музыки и плеера.
 
 ### Разработка и игра без интернета
 

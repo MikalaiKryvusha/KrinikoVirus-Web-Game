@@ -17,3 +17,7 @@ Released in 2.0.0. **Hygiene:** `npm test`. **Functional run:** tests/poles.test
 ## Decisions made without the owner
 
 None beyond the numbers named above.
+
+## Follow-up · 2026-12-29 11:36 +03:00
+
+[AI] The [new request](../plans/01_foundation.md#battle-backgrounds-and-flags--2026-12-29) retires the fade in item 3. The other two requirements remain in force.

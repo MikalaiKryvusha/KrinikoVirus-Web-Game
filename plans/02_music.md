@@ -1,5 +1,17 @@
 # Plan 02 — Music player and private upload
 
+## New battle recordings
+
+[OWNER] 2026-12-29 11:28 +03:00. «Два новых боевых трека загружу» <!-- attribution-ok: current chat, 2026-12-29 11:28 +03:00 -->
+
+[OWNER] 2026-12-29 11:40 +03:00. «Хорошо, делаем версию игры 2.1.0, с новой музыкой и изменениям по флагам, и по фонам» <!-- attribution-ok: current chat, 2026-12-29 11:40 +03:00 -->
+
+[AI] Verified 2026-12-29 11:40 +03:00. The private library grew from eight to ten recordings. Colony Under Glass (174.79 s) and Pathogen Protocol (177.19 s) both decoded completely. Include both originals as battle tracks in 2.1.0. Keep menu and results exclusive. [Visual scope](01_foundation.md#battle-backgrounds-and-flags--2026-12-29).
+
+## Original Gemini prompts
+
+[AI] The ten prompts from 2026-12-27 23:36 +03:00, from «Вселенная в капле» to «До следующей орбиты», are archived locally in ignored `.work/music.html`. The original private phone page is `krinikovirus_music.html`. Use the link from the founding chat and verify its bytes against this archive. Keep the private host out of Git.
+
 ## 1.6.1 · Menu theme first
 
 [AI] [Owner instructions at 22:15–22:17](../GOAL.md) supersede the 1.6.0 startup order. [Run these cases](../testcases/TC_music_161.md).

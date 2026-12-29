@@ -13,6 +13,36 @@
 
 ## Landscape only
 
+### Battle backgrounds and flags · 2026-12-29
+
+[OWNER] 11:31 +03:00. «Давай возьмём D с минимальной яркостью, и фоны из 1.6.1 и 2.0.0 тоже. В начале партии фон выбирается случайным образом из трёх и ставится на партию. И еще в таком стиле пробуй придумать фотонов.» <!-- attribution-ok: current chat, 2026-12-29 11:31 +03:00 -->
+
+[OWNER] 11:36 +03:00. «Еще запрос на фичу: прозрачность флагов притяжения убираем. Их поворотов вправо-влево, невозможность в один пиксель установить и разницы в анимации колебания полотнища - оказалось достаточно, чтобы видеть все флаги. Прозрачность излишняя.» <!-- attribution-ok: current chat, 2026-12-29 11:36 +03:00 -->
+
+[OWNER] 11:37 +03:00. «А белый флаг Capture The Flag пусть всё же умеет анимацией плавно поворачивать полотнища влево, если он оказывается прижат к правой границе экрана» <!-- attribution-ok: current chat, 2026-12-29 11:37 +03:00 -->
+
+[OWNER] 11:42 +03:00. «Ты мне покажи еще варианты фонов, может больше чем три возьмем» <!-- attribution-ok: current chat, 2026-12-29 11:42 +03:00 -->
+
+[OWNER] 11:45 +03:00. «E F I можем брать, но чуть темнее. И ты много всяких узоров рисуешь резких - не нравится. Нужно мягче» <!-- attribution-ok: current chat, 2026-12-29 11:45 +03:00 -->
+
+[OWNER] 11:49 +03:00. «Да, помягче хорошо, можно больше мелких деталей добавить, типа звёздочки, как в 1.6.1 и 2.0.0 фонах» <!-- attribution-ok: current chat, 2026-12-29 11:49 +03:00 -->
+
+[AI] Six equal choices. Use 54% for the gentler E, F and I, and add small cool stars. D remains at 60%. Keep both original renders. Sample a fresh view-only stream from the shared seed. A white flag turns over 260 ms, with 8 units of extra clearance before turning back.
+
+[AI] Supersedes item 3 in [bug 50](../bugs/50_DONE_hidden_flags.md) and the always-right direction of the white flag at the right rim. Keep the opaque fabric, different rhythms, facing, spacing and the score overlay's independent fading. Protect the menu and match simulation. Use [the same field images](../homeworks/08_field.md) on every GPU including the tablet in [bug 49](../bugs/49_backdrop_seam.md).
+
+[OWNER] 12:10 +03:00. «И продолжаем делать, тестировать и релизить игру 2.1.0» <!-- attribution-ok: current chat, 2026-12-29 12:10 +03:00 -->
+
+[OWNER] 12:11 +03:00. «Может в гитхабе нужно фото и гиф материалы обновить на свежие зрелищные?» <!-- attribution-ok: current chat, 2026-12-29 12:11 +03:00 -->
+
+[OWNER] 12:13 +03:00. «Можно будет флагу в Capture The Flag сделать чуть-чуть-чуть инерцию, для плавности его движения? Сейчас он жестко привязан к несущему его вирусу и из-за этого флаг резко дергается с движением вируса» <!-- attribution-ok: current chat, 2026-12-29 12:13 +03:00 -->
+
+[AI] Smooth the white flag in the view for 45 ms, with a maximum offset of 3 field units and an immediate reset on pickup, handoff and drop. Keep the actual flag and the dashed ring on the carrier. Refresh the bilingual gallery and GIF with captures of real games.
+
+- [x] Choose with equal probability from the shared match seed. Keep D at the gallery minimum of 60%, both releases at 100%. A rematch draws again and may repeat.
+- [x] Keep all flags opaque, including during a drag. Exercise the [battle checks](../testcases/TC_battle_art.md) and offline builds.
+- [x] Compare additional proposals separately at 60%. Include E, F and I after the owner's selection and refinements.
+
 [OWNER] 22:36. Use landscape exclusively. [OWNER] 22:41. Show landscape directly, with no rotation prompt or forced pause. Test transformed coordinates and live rotation in the same round. Test 844×390 and 1280×800. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 1759, 2612 -->
 
 [OWNER] 22:37. Render the battlefield across the whole viewport. Check exact canvas bounds, corner placement, hit testing through each readout and the pause button. Do not reserve bars for the HUD. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 1880 -->
