@@ -76,7 +76,7 @@ h1{font-size:clamp(22px,4vw,30px);margin:0 0 12px}main{display:grid;grid-templat
 figure{margin:0;border:1px solid #9bc6e633;border-radius:16px;overflow:hidden;background:#061727}video{display:block;width:100%;aspect-ratio:853/533}figcaption{padding:10px 14px;color:#b6cadd}figcaption b{color:#f0f9ff}
 nav{display:flex;gap:8px;margin:0 0 16px;align-items:center;color:#b6cadd}button{font:650 15px inherit;font-family:inherit;min-height:44px;min-width:56px;color:#b6cadd;background:#0e293e;border:1px solid #9bc6e633;border-radius:12px}button[aria-pressed=true]{color:#68ffe0;background:#164646}
 </style></head><body><h1>Биобомба и Толчок</h1><nav>Скорость <button data-rate="1" aria-pressed="true">1×</button><button data-rate=".5" aria-pressed="false">½×</button><button data-rate=".25" aria-pressed="false">¼×</button></nav><main>
-${clip('biobomb-1','БиоБомба.','Огонь, дымка, споры, фронт на всё поле, экран вздрагивает.')}${clip('push-1','Толчок.','Три стеклянные волны искривляют поле. Радиус 180, у бомбы 120.')}${clip('biobomb-2','БиоБомба.','Другая партия.')}${clip('push-2','Толчок.','Другая партия.')}
+${clip('biobomb-1','БиоБомба.','Огонь, дымка, споры, фронт на всё поле, экран вздрагивает.')}${clip('push-1','Толчок.','Рывок камеры, пространство стягивается к точке, волна идёт на всё поле.')}${clip('biobomb-2','БиоБомба.','Другая партия.')}${clip('push-2','Толчок.','Другая партия.')}
 </main><script>
 const all=[...document.querySelectorAll('video')],keys=[...document.querySelectorAll('button')]
 for(const k of keys)k.onclick=()=>{for(const v of all){v.playbackRate=Number(k.dataset.rate);v.play()}for(const q of keys)q.setAttribute('aria-pressed',String(q===k))}

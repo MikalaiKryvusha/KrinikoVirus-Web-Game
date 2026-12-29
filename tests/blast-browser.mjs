@@ -51,26 +51,37 @@ async function play(kind,options={},plain=false){
     const still=data(),k=field.width/m.w
     m.boosts.item={kind,...at,until:m.ticks+600}
     // How far from the pickup, on the empty left half, has the light changed?
-    // The jolt moves the stars a little, so ask for a clear change.
+    // Moved stars brighten one spot and darken another, only the light of the
+    // front adds up over an arc.
     const front=()=>{
       const d=data();let far=0
       for(let r=20;r<m.w/2-4;r+=4){
         let sum=0
-        for(let a=-9;a<=9;a++){const w=Math.PI+a*.03,q=(Math.round((at.y+r*Math.sin(w))*k)*field.width+Math.round((at.x+r*Math.cos(w))*k))*4;sum+=Math.abs(d[q]-still[q])+Math.abs(d[q+1]-still[q+1])}
-        if(sum/19>14)far=r
+        for(let a=-9;a<=9;a++){const w=Math.PI+a*.03,q=(Math.round((at.y+r*Math.sin(w))*k)*field.width+Math.round((at.x+r*Math.cos(w))*k))*4;sum+=d[q]-still[q]+d[q+1]-still[q+1]+d[q+2]-still[q+2]}
+        if(sum/19>30)far=r
       }
       return far
     }
-    const places=rest.map(u=>u.x),out={fronts:[],zooms:[]}
-    window.run(1)
+    // Gravity moves the stars in the far corner long before the front arrives.
+    const corner=()=>{
+      const d=data();let n=0,all=0
+      for(let y=Math.round(field.height*.78);y<field.height*.97;y++)for(let x=Math.round(field.width*.8);x<field.width*.98;x++){
+        const q=(y*field.width+x)*4;all++
+        if(Math.abs(d[q]-still[q])+Math.abs(d[q+1]-still[q+1])+Math.abs(d[q+2]-still[q+2])>12)n++
+      }
+      return +(100*n/all).toFixed(2)
+    }
+    const places=rest.map(u=>u.x),out={fronts:[],zooms:[],space:[]}
+    // A frame can end a hair before the next tick.
+    for(let i=0;i<4&&!m.boosts.effects[0][kind];i++)window.run(1)
     // Picked up by now, yet the panel of carried boosts stays empty.
     out.badges=m.boosts.effects[0][kind]?document.querySelectorAll('#boostList li').length:-1
     m.boosts.next=Infinity
     out.pushed=rest.map((u,i)=>Math.round(u.x-places[i]))
     out.alive=rest.map(u=>u.alive)
-    for(let i=0;i<4;i++){window.run(i?8:4);out.fronts.push(front());out.zooms.push(+(window.zoom/calm).toFixed(4))}
+    for(let i=0;i<4;i++){window.run(i?8:4);out.fronts.push(front());out.zooms.push(+(window.zoom/calm).toFixed(4));out.space.push(corner())}
     window.run(130)
-    out.end=[front(),+(window.zoom/calm).toFixed(4)]
+    out.end=[front(),+(window.zoom/calm).toFixed(4),corner()]
     return out
   },kind)
   if(process.argv.includes('--capture')&&!plain&&!options.reducedMotion){
@@ -103,10 +114,15 @@ try{
   for(const [name,b] of [['bomb',bomb],['push',push]]){
     for(let i=1;i<4;i++)assert.ok(b.fronts[i]>=b.fronts[i-1],name+' front travels '+b.fronts)
     assert.ok(b.fronts[3]>b.fronts[0]+60,name+' front '+b.fronts)
-    assert.ok(b.zooms[0]>1.002&&b.zooms[3]<b.zooms[0],name+' jolt '+b.zooms)
-    assert.deepEqual(b.end,[0,1],name+' leaves nothing behind')
+    assert.deepEqual(b.end,[0,1,0],name+' leaves nothing behind')
   }
-  assert.ok(bomb.zooms[0]>push.zooms[0],'the bomb shakes harder')
+  assert.ok(bomb.zooms[0]>1.002&&bomb.zooms[3]<bomb.zooms[0],'the bomb jolts the camera '+bomb.zooms)
+  // The Push does not shake. It bends the whole space, also far from itself,
+  // and its front goes on over the field.
+  assert.ok(push.zooms.every(z=>z===1),'no shaking '+push.zooms)
+  assert.ok(push.space[0]>.3,'the far corner moves '+push.space)
+  assert.ok(push.fronts[3]>300,'the front crosses the field '+push.fronts)
+  assert.deepEqual(calm.space,[0,0,0,0],'space keeps still with reduced motion')
   for(const b of [calm,plain])assert.ok(b.fronts.some(Boolean)&&b.end[0]===0,'rings remain')
   assert.ok(calm.zooms.every(z=>z===1),'no jolt with reduced motion')
   assert.deepEqual(errors,[])

@@ -5,15 +5,16 @@
 // plain rings of paintBoost().
 // [TESTED: 2026-12-29 · tests/blast-browser.mjs, testcases/reports/2026-12-29_blast.md]
 import {STEP,palette} from './match.js'
-import {BOMB_RADIUS,WAVE_RADIUS} from './boostrules.js'
+import {BOMB_RADIUS} from './boostrules.js'
 
 const calmBlasts=matchMedia('(prefers-reduced-motion: reduce)')
-const BLAST_SECONDS={wave:1.4,biobomb:1.8},MOST_BLASTS=4
-// The visible front of the Push goes on past its working radius while it
-// weakens. The thin front of the bomb crosses almost the whole field.
-const PUSH_REACH=1.75*WAVE_RADIUS,BOMB_REACH=640
-// Units of the field at the first instant, seconds until a third is left.
-const SHAKE={biobomb:[6,.17],wave:[3,.13]}
+const BLAST_SECONDS={wave:1.7,biobomb:1.8},MOST_BLASTS=4
+// Both fronts cross almost the whole field and weaken on the way. The Push is
+// at full strength within its working radius.
+const PUSH_REACH=660,BOMB_REACH=640
+// Units of the field at the first instant, seconds until a third is left. The
+// Push moves the camera in the shader instead of shaking it.
+const SHAKE={biobomb:[6,.17]}
 
 const lensCode=`#version 300 es
   precision highp float;
@@ -42,9 +43,27 @@ const lensCode=`#version 300 es
     return a;
   }
   float bell(float x){return exp(-x*x);}
-  vec3 scene(vec2 p){return texture(frame,clamp(p,vec2(.5),size-.5)/size).rgb;}
+  // The camera may look a little past the rim, the texture mirrors there.
+  vec3 scene(vec2 p){return texture(frame,p/size).rgb;}
+  // The Push jerks the whole space. The camera lunges at the source, leans and
+  // swings back past its rest, while gravity draws everything towards the
+  // source and lets go. All of it rings out within a second.
+  vec2 gravity(vec2 p,vec2 centre,float t,float seed){
+    vec2 q=(p-centre)/unit;
+    float r=length(q),pull=exp(-5.2*t)*sin(11.5*t),sway=exp(-4.2*t)*sin(7.5*t);
+    float side=mod(seed,2.)<1.?1.:-1.;
+    // A lens of the size of the field, strongest at 170 units from the source.
+    float well=r/170.*exp(1.-r/170.);
+    q*=1.-pull*(.115+.17*well);
+    float a=side*(.03*sway+.13*pull*exp(-r/210.));
+    q=mat2(cos(a),sin(a),-sin(a),cos(a))*q;
+    // The far edge tilts away like a table.
+    q*=1.+.00016*sway*dot(q,normalize(vec2(side,.55)));
+    return centre+q*unit;
+  }
   void main(){
     vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);
+    for(int i=0;i<count;i++)if(blast[i].w<.5)px=gravity(px,blast[i].xy,blast[i].z,tint[i].w);
     vec2 bend=vec2(0.),rim=vec2(0.);
     vec3 light=vec3(0.),smoke=vec3(0.);
     float dark=0.,veil=0.;
@@ -53,25 +72,28 @@ const lensCode=`#version 300 es
       float r=length(d),t=blast[i].z,seed=tint[i].w;
       vec2 n=d/max(r,1.);
       if(blast[i].w<.5){
-        // The Push. Three waves of glass roll outwards, each one weaker. They
-        // bend the picture, and a lamp from the upper left shows their shape.
-        float k=t/${BLAST_SECONDS.wave.toFixed(2)},power=pow(1.-k,1.15)*smoothstep(0.,.05,t);
-        float front=mix(8.,${PUSH_REACH.toFixed(1)},1.-pow(1.-k,2.2)),wide=mix(16.,50.,sqrt(k));
+        // The Push. Three waves of glass shoot outwards, each one weaker. Their
+        // face is steep and their back is long. They bend the picture, and a
+        // lamp from the upper left shows their shape.
+        float k=t/${BLAST_SECONDS.wave.toFixed(2)},power=pow(1.-k,1.55)*smoothstep(0.,.025,t);
+        float front=mix(10.,${PUSH_REACH.toFixed(1)},1.-pow(1.-k,3.1)),wide=mix(20.,62.,sqrt(k));
         float height=0.,slope=0.;
         for(int j=0;j<3;j++){
-          float s=(r-front*(1.-.27*float(j)))/(wide*(1.-.16*float(j))),h=bell(s)*pow(.58,float(j));
+          float s=(r-front*(1.-.2*float(j)))/(wide*(1.-.16*float(j)));
+          s*=s>0.?1.9:.9;
+          float h=bell(s)*pow(.56,float(j));
           height+=h;slope-=2.*s*h;
         }
-        bend+=n*wide*power*(.5*height+.46*slope);
-        rim+=n*wide*power*height*.07;
+        bend+=n*wide*power*(.62*height+.42*slope);
+        rim+=n*wide*power*height*.085;
         float lamp=dot(n,vec2(-.55,-.835))*slope;
         vec3 glass=mix(vec3(.6,.93,1.),tint[i].rgb,.28);
         light+=glass*power*(.4*max(0.,lamp)+.16*height+.2*pow(max(0.,lamp),4.));
         dark+=power*(.5*max(0.,-lamp)+.1*height);
         // Air shimmers on the first crest. Its edge melts away outside.
         float s=(r-front)/wide;
-        light+=glass*power*.26*(.5+noise(n*6.+seed))*smoothstep(-1.1,.55,s)*(1.-smoothstep(.45,1.15,s));
-        light+=vec3(.75,.97,1.)*.75*exp(-11.*t)*bell(r/52.);
+        light+=glass*power*.3*(.5+noise(n*6.+seed))*smoothstep(-1.1,.3,s)*(1.-smoothstep(.3,.72,s));
+        light+=vec3(.8,.98,1.)*exp(-16.*t)*bell(r/64.);
       }else{
         float k=t/${BLAST_SECONDS.biobomb.toFixed(2)},power=pow(1.-k,1.45);
         // The front races over the field and gets wider and fainter. Warm haze
@@ -154,7 +176,7 @@ function openLens(){
   gl.useProgram(program)
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
   for(const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
-    [gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,name,value)
+    [gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,name,value)
   const at=name=>gl.getUniformLocation(program,name)
   el.addEventListener('webglcontextlost',()=>{lens=undefined})
   return lens={el,gl,size:at('size'),unit:at('unit'),count:at('count'),blast:at('blast'),tint:at('tint')}
@@ -181,10 +203,11 @@ function blastsOf(m,phase){
   return live
 }
 
-// A little jolt of the camera. The slight zoom hides the edge of the picture.
+// A little jolt of the camera after a bomb. The slight zoom hides the edge of the picture.
 export function blastShake(m,phase=1){
   let x=0,y=0,strength=0
   for(const b of blastsOf(m,phase)){
+    if(!SHAKE[b.kind])continue
     const [units,seconds]=SHAKE[b.kind],power=units*Math.exp(-b.age/seconds)
     if(power<.05)continue
     x+=power*Math.sin(b.age*74+b.from)

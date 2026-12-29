@@ -1,94 +1,84 @@
-// Proposals for the look of carried boosts, plan 21. Drawn per virus with a
-// few cheap strokes and prerendered glows. Not part of the game yet.
-const spot=(colour,size=48)=>{
-  const el=document.createElement('canvas');el.width=el.height=size
-  const g=el.getContext('2d'),r=g.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2)
-  // The quintic fade of the golden light, no rim.
-  for(let i=0;i<=8;i++){const w=i/8,a=1-w*w*w*(w*(w*6-15)+10);r.addColorStop(w,colour+Math.round(255*a).toString(16).padStart(2,'0'))}
-  g.fillStyle=r;g.fillRect(0,0,size,size)
-  return el
+// Open proposals for carried boosts, plan 21. What the owner has chosen lives
+// in web/auras.js and is drawn here by the same code.
+const wave=(t,p)=>.5+.5*Math.sin(t+p),part=v=>v-Math.floor(v)
+const lilac=softSpot('#b57bff',32),pale=softSpot('#e9d6ff',32)
+const dot=(c,image,x,y,r,a)=>{c.globalAlpha=a;c.drawImage(image,x-r,y-r,2*r,2*r)}
+// A short bright streak along the flight of a spark.
+function streak(c,x,y,dx,dy,length,width,a,colour='#dcbcff'){
+  c.globalAlpha=a;c.strokeStyle=colour;c.lineWidth=width;c.lineCap='round'
+  c.beginPath();c.moveTo(x,y);c.lineTo(x+dx*length,y+dy*length);c.stroke()
 }
-const glows={violet:spot('#b06cff'),green:spot('#7dff8a'),pink:spot('#ff9ec4'),gold:spot('#ffd37a'),red:spot('#ff4f6d')}
-const light=(c,name,x,y,r,a)=>{c.globalAlpha=a;c.drawImage(glows[name],x-r,y-r,2*r,2*r);c.globalAlpha=1}
-// One soft tail, drawn once and turned for every virus.
-const trail=document.createElement('canvas');trail.width=68;trail.height=26
-{
-  const g=trail.getContext('2d')
-  for(let x=0;x<68;x++){
-    const k=1-x/68,half=1.2+10.5*k*k
-    const r=g.createLinearGradient(0,13-half,0,13+half)
-    for(const [at,a] of [[0,0],[.5,.62*k*k],[1,0]])r.addColorStop(at,'rgba(184,120,255,'+a+')')
-    g.fillStyle=r;g.fillRect(x,13-half,1,2*half)
-  }
-}
-const tau=2*Math.PI,wave=(t,p)=>.5+.5*Math.sin(t+p)
-// Velocity trembles from tick to tick. The eye follows a calm heading.
-const headings=new WeakMap()
-function heading(u){
-  const h=headings.get(u)??{x:u.vx,y:u.vy}
-  h.x+=(u.vx-h.x)*.08;h.y+=(u.vy-h.y)*.08
-  headings.set(u,h)
-  const n=Math.hypot(h.x,h.y)||1
-  return {x:h.x/n,y:h.y/n,speed:Math.min(1,n/40)}
-}
-export const auras={
-  rush:{name:'Кофеин',says:'на 25% быстрее',A:{name:'Шлейф',under(c,u){
-    const h=heading(u)
-    c.save();c.translate(u.x,u.y);c.transform(-h.x,-h.y,h.y,-h.x,0,0)
-    c.globalAlpha=.3+.7*h.speed;c.drawImage(trail,2,-6.5,34,13)
-    c.restore()
-  }},B:{name:'Искры за спиной',under(c,u,t){
-    const h=heading(u)
-    for(let i=0;i<3;i++){
-      const f=(t*1.7+u.phase+i/3)%1,side=Math.sin(u.phase*7+i*2.4)*4
-      light(c,'violet',u.x-h.x*(7+20*f)-h.y*side,u.y-h.y*(7+20*f)+h.x*side,4.2*(1-f)+1.2,.95*(1-f))
-    }
-  }}},
-  reserve:{name:'Аутофагия',says:'не голодает',A:{name:'Сытое ядро',over(c,u,t){
-    c.save();c.globalCompositeOperation='lighter'
-    light(c,'green',u.x,u.y,6.5+1.5*wave(t*1.6,u.phase),.45+.4*wave(t*1.6,u.phase))
-    c.restore()
-  }},B:{name:'Капля на орбите',over(c,u,t){
-    const a=t*1.3+u.phase
-    c.strokeStyle='#8dff9a55';c.lineWidth=1;c.beginPath();c.arc(u.x,u.y,11.5,0,tau);c.stroke()
-    light(c,'green',u.x+11.5*Math.cos(a),u.y+11.5*Math.sin(a),5,.9)
-    c.fillStyle='#d9ffd6';c.beginPath();c.arc(u.x+11.5*Math.cos(a),u.y+11.5*Math.sin(a),1.6,0,tau);c.fill()
-  }}},
-  fertility:{name:'Стимулятор',says:'чаще делится у точек роста',A:{name:'Пыльца',over(c,u,t){
+// Pseudo-random numbers that stay with one virus and one spark.
+const luck=(u,i,n)=>part(Math.sin(u.phase*91.7+i*37.3+n*17.9)*4375.85)
+export const caffeine={
+  B1:{name:'Летящие искорки',says:'две крошечные искры с хвостиком',under(c,u,t){
+    const h=heading(u,t)
     for(let i=0;i<2;i++){
-      const f=(t*.55+u.phase/tau+i/2)%1,x=u.x+3.4*Math.sin(f*5+u.phase+i*3),y=u.y-3-17*f,a=Math.sin(Math.PI*f)
-      light(c,i?'gold':'pink',x,y,3.8,a)
-      c.globalAlpha=a;c.fillStyle='#fff4de';c.beginPath();c.arc(x,y,1.1,0,tau);c.fill();c.globalAlpha=1
+      const turn=t*1.15+u.phase+i/2,f=part(turn),n=Math.floor(turn),aside=(luck(u,i,n)-.5)*(5+13*f)
+      const x=u.x-h.x*(8+21*f)-h.y*aside,y=u.y-h.y*(8+21*f)+h.x*aside,a=.8*Math.sin(Math.PI*Math.min(1,f*1.15))**.8*h.speed
+      dot(c,lilac,x,y,3.4,.55*a)
+      streak(c,x,y,h.x,h.y,4.5*(1-f),1.15,a)
     }
-  }},B:{name:'Тёплый пульс',under(c,u,t){
-    const f=(t*.9+u.phase/tau*.35)%1,beat=Math.exp(-((f-.12)**2)/.004)+.7*Math.exp(-((f-.34)**2)/.006)
-    light(c,'pink',u.x,u.y,14+5*beat,.22+.6*beat)
-  }}},
-  budding:{name:'Почкование',says:'делится где угодно',A:{name:'Почка',under(c,u,t,image){
-    // A tiny copy grows out of the membrane, lets go and fades.
-    const turn=t*.42+u.phase/tau,f=turn%1,a=u.phase*3+Math.floor(turn)*2.4
-    const size=3+8.5*Math.sin(Math.min(1,f/.75)*Math.PI/2),out=5+8*f
+  }},
+  B2:{name:'Мерцающие звёздочки',says:'вспыхивают и гаснут в следе',under(c,u,t){
+    const h=heading(u,t)
+    for(let i=0;i<2;i++){
+      const turn=t*.95+u.phase+i/2,f=part(turn),n=Math.floor(turn),far=9+17*luck(u,i,n+3),aside=(luck(u,i,n)-.5)*14
+      const x=u.x-h.x*(far+5*f)-h.y*aside,y=u.y-h.y*(far+5*f)+h.x*aside,a=Math.sin(Math.PI*f)**2*(.65+.35*Math.sin(t*19+n))*h.speed,r=2.7*Math.sin(Math.PI*f)
+      dot(c,lilac,x,y,3.6,.4*a)
+      streak(c,x-r,y,1,0,2*r,.8,.9*a,'#efe0ff');streak(c,x,y-r,0,1,2*r,.8,.9*a,'#efe0ff')
+    }
+  }},
+  B3:{name:'Искры дугой',says:'разлетаются веером, как от точильного камня',under(c,u,t){
+    const h=heading(u,t)
+    for(let i=0;i<3;i++){
+      const turn=t*1.3+u.phase+i/3,f=part(turn),n=Math.floor(turn),spread=(luck(u,i,n)-.5)*1.7,far=9+(13+10*luck(u,i,n+5))*(1-(1-f)**2)
+      const ca=Math.cos(spread*f**.5),sa=Math.sin(spread*f**.5),x=-h.x*ca+h.y*sa,y=-h.y*ca-h.x*sa
+      streak(c,u.x+x*far,u.y+y*far,-x,-y,5*(1-f),1.05,.75*(1-f)*Math.min(1,f*8)*h.speed)
+    }
+  }},
+  B4:{name:'Звёздная пыль',says:'самый тихий вариант',under(c,u,t){
+    const h=heading(u,t)
+    for(let i=0;i<4;i++){
+      const turn=t*.8+u.phase+i/4,f=part(turn),n=Math.floor(turn),aside=(luck(u,i,n)-.5)*(4+15*f)
+      dot(c,pale,u.x-h.x*(7+24*f)-h.y*aside,u.y-h.y*(7+24*f)+h.x*aside,1.5+.7*luck(u,i,n+2),.75*(1-f)*Math.min(1,f*6)*h.speed)
+    }
+  }}
+}
+export const budding={
+  A:{name:'Почка',says:'малыш вырастает, отрывается и улетает',under(c,u,t,image){
+    const turn=t*.42+u.phase/TAU,f=part(turn),a=u.phase*3+Math.floor(turn)*2.4
+    const s=3+8.5*Math.sin(Math.min(1,f/.75)*Math.PI/2),d=5+8*f
     c.globalAlpha=Math.min(1,f*5)*Math.min(1,(1-f)*5)
-    c.drawImage(image,u.x+out*Math.cos(a)-size/2,u.y+out*Math.sin(a)-size/2,size,size)
+    c.drawImage(image,u.x+d*Math.cos(a)-s/2,u.y+d*Math.sin(a)-s/2,s,s)
+  }},
+  F:{name:'Деление с малышом',says:'A и B вместе: клетка делится, половинка уплывает',under(c,u,t,image){
+    // Two seconds of stretching, then the smaller half lets go and melts.
+    const turn=t*.3+u.phase/TAU,f=part(turn),a=u.phase*3+Math.floor(turn)*2.4
+    const apart=f<.6?6.5*wave(f/.6*Math.PI-Math.PI/2,0)**1.4:6.5+13*((f-.6)/.4)**.8,s=18*(1-.45*Math.min(1,f/.6)**1.5)
+    c.globalAlpha=f<.6?1:(1-(f-.6)/.4)**1.2
+    c.drawImage(image,u.x+apart*Math.cos(a)-s/2,u.y+apart*Math.sin(a)-s/2,s,s)
+  }},
+  C:{name:'Двойное ядро',says:'внутри клетки расходятся два ядра',over(c,u,t){
+    const f=wave(t*1.5,u.phase)**1.5,a=u.phase*2+t*.35,d=1.2+3.5*f
     c.globalAlpha=1
-  }},B:{name:'Деление',copies(u,t){
-    // The virus stretches into two halves and closes again.
-    const f=wave(t*1.9,u.phase)**2*4.6,a=u.phase*2
-    return [[f*Math.cos(a),f*Math.sin(a)],[-f*Math.cos(a),-f*Math.sin(a)]]
-  }}},
-  phobia:{name:'Биофобия',says:'враги отскакивают',A:{name:'Круги тревоги',under(c,u,t){
-    for(let i=0;i<2;i++){
-      const f=(t*.8+u.phase/tau+i/2)%1
-      c.globalAlpha=.6*(1-f)*Math.min(1,f*6);c.strokeStyle='#ff6480';c.lineWidth=2.2-1.4*f
-      c.beginPath();c.arc(u.x,u.y,8+10*f,0,tau);c.stroke()
+    c.fillStyle='#04202e';c.beginPath();c.ellipse(u.x,u.y,3.2+3.4*f,3.4,a,0,TAU);c.fill()
+    for(const s of [-1,1]){
+      const x=u.x+s*d*Math.cos(a),y=u.y+s*d*Math.sin(a)
+      dot(c,pale,x,y,4.2,.45);c.globalAlpha=1
+      c.fillStyle='#eafffb';c.beginPath();c.arc(x,y,1.9,0,TAU);c.fill()
     }
-    c.globalAlpha=1
-  }},B:{name:'Стрелки наружу',over(c,u,t){
-    const d=11.5+1.8*Math.sin(t*4+u.phase)
-    c.strokeStyle='#ff7188';c.lineWidth=1.6;c.lineCap='round';c.lineJoin='round'
+  }},
+  D:{name:'Близнец',says:'прозрачная копия выплывает и тает',under(c,u,t,image){
+    const turn=t*.38+u.phase/TAU,f=part(turn),a=u.phase*3+Math.floor(turn)*2.4,s=18*(.7+.35*f),d=15*(1-(1-f)**2)
+    c.globalAlpha=.62*Math.sin(Math.PI*f)
+    c.drawImage(image,u.x+d*Math.cos(a)-s/2,u.y+d*Math.sin(a)-s/2,s,s)
+  }},
+  E:{name:'Гроздь',says:'малыши сидят на мембране и подрастают, как у дрожжей',over(c,u,t,image){
     for(let i=0;i<3;i++){
-      const a=u.phase+t*.4+i*tau/3
-      c.save();c.translate(u.x,u.y);c.rotate(a);c.beginPath();c.moveTo(d-2.2,-3);c.lineTo(d,0);c.lineTo(d-2.2,3);c.stroke();c.restore()
+      const a=u.phase+i*2.1+.15*Math.sin(t*1.1+i),s=4+5.5*wave(t*.9+i*2.1,u.phase)
+      c.globalAlpha=.95
+      c.drawImage(image,u.x+10*Math.cos(a)-s/2,u.y+10*Math.sin(a)-s/2,s,s)
     }
-  }}}
+  }}
 }

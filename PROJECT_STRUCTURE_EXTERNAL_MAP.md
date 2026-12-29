@@ -1,6 +1,6 @@
 # Krinik-O-Virus — File map
 
-- design/auras/ holds the open proposal for carried boosts, design/blasts/ films the blasts. Both write private pages to dist/instagram/. No imports into web/.
+- web/auras.js draws the carried boosts on the viruses, tests/auras-browser.mjs reads them. design/auras/ holds the open proposals and shows the chosen ones through the same code, design/blasts/ films the blasts. Both write private pages to dist/instagram/. No imports into web/.
 - web/blast.js draws the BioBomb and the Push over the finished frame, web/main.js adds the jolt of the camera. Radii stand in web/boostrules.js. tests/blast-browser.mjs reads the result. See [plan 21](plans/21_blast_effects.md).
 - web/controls.js holds the scroll rail and the information hint for every screen, their styles stand under «Shared controls» in web/style.css. modeIcon() in web/main.js colours the mode symbols. tests/shared-controls-browser.mjs compares them between screens. See [plan 20](plans/20_interface_light.md). tests/reshape.test.mjs and tests/viewport-browser.mjs cover the change of shape during a match.
 

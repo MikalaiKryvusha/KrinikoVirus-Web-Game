@@ -24,7 +24,7 @@ button[aria-pressed=true]{color:var(--mint);background:#164646;border-color:#5bf
 .dot[aria-pressed=true]{outline-color:#f0f9ff}
 </style></head><body>
 <h1>Эффекты носимых бустов</h1>
-<p>По два варианта на каждый буст. Щит и берсерк остаются как есть. Внизу можно собрать всё вместе на большом рое. Цвет колонии: <span id="colours"></span></p>
+<p>Выбранное уже в свежей сборке. Осталось выбрать искры Кофеина и вид Почкования. Внизу можно собрать всё вместе на большом рое. Цвет колонии: <span id="colours"></span></p>
 <main></main>
 <section><h2>Всё вместе <small>включайте варианты и смотрите, читается ли рой</small></h2><div id="choice"></div><figure id="field"><canvas></canvas></figure></section>
 <script type="module">
@@ -33,7 +33,7 @@ const quiet=matchMedia('(prefers-reduced-motion: reduce)'),main=document.querySe
 const panels=[]
 function swarm(n,w,h,spread){
   const m=createMatch(1280,720,n,'last',false,3,3,null,true),units=m.units.filter(u=>!u.team).slice(0,2)
-  return Array.from({length:n},(_,i)=>({...units[0],phase:(i*2.399)%6.28,x:w/2+spread*Math.sqrt(i/n)*Math.cos(i*2.4),y:h/2+spread*Math.sqrt(i/n)*Math.sin(i*2.4),vx:0,vy:0,alive:true}))
+  return Array.from({length:n},(_,i)=>({...units[0],team:0,phase:(i*2.399)%6.28,x:w/2+spread*Math.sqrt(i/n)*Math.cos(i*2.4),y:h/2+spread*Math.sqrt(i/n)*Math.sin(i*2.4),vx:0,vy:0,alive:true}))
 }
 function panel(canvas,w,h,units,looks,rush){
   const p={canvas,c:canvas.getContext('2d'),w,h,units,looks,rush,flag:{x:w*.7,y:h*.55},time:0,random:randomSource(units.length*7+panels.length)}
@@ -47,23 +47,35 @@ function figure(root,label,name,looks,rush){
   return panel(f.firstChild,240,135,swarm(16,240,135,44),looks,rush)
 }
 const block=(name,says)=>{const s=document.createElement('section');s.innerHTML='<h2>'+name+' <small>'+says+'</small></h2>';main.append(s);return s}
-const now=block('Сейчас в игре','для сравнения')
-const shield={over(c,u){c.save();c.translate(u.x,u.y);c.scale(.48,.48);sphereGlyph(c,0,true);c.restore()}}
-const fangs={over(c,u){c.lineCap='round';c.lineJoin='round';c.strokeStyle='#ffae68';c.lineWidth=2.5;c.beginPath();c.moveTo(u.x-5,u.y-9);c.lineTo(u.x,u.y-5);c.lineTo(u.x+5,u.y-9);c.stroke()}}
-figure(now,'','Иммунитет',()=>[shield]);figure(now,'','Берсерк',()=>[fangs])
-const colours=document.getElementById('colours'),chosen=new Map(),choice=document.getElementById('choice')
-for(const [kind,a] of Object.entries(auras)){
-  const s=block(a.name,a.says)
-  for(const v of ['A','B']){
-    figure(s,v,a[v].name,()=>[a[v]],kind==='rush')
-    const b=document.createElement('button')
-    b.textContent=a.name+' '+v;b.setAttribute('aria-pressed',String(v==='A'))
-    if(v==='A')chosen.set(kind,a[v])
-    b.onclick=()=>{const on=chosen.get(kind)!==a[v];if(on)chosen.set(kind,a[v]);else chosen.delete(kind)
-      for(const [i,x] of ['A','B'].entries())choice.children[Object.keys(auras).indexOf(kind)*2+i].setAttribute('aria-pressed',String(chosen.get(kind)===a[x]))}
-    choice.append(b)
+// Chosen looks come from the game itself.
+const forever={start:-1e9,until:1e9}
+const own=kind=>({kind,batch(c,units,t,w,h,stage){
+  const e=[{[kind]:forever}]
+  if(stage==='under'){paintBlush(c,units,e,t,0,w);paintSparks(c,units,e,t,0)}else paintAuras(c,units,e,t,0)
+},copies:kind==='budding'?(u,t)=>{const [x,y,a]=twinShift(u,t,1);return [[-x,-y,1],[x,y,a]]}:null})
+const chosen=new Map(),choice=document.getElementById('choice'),colours=document.getElementById('colours')
+function option(group,key,label,look,on){
+  const b=document.createElement('button')
+  b.textContent=label;b.dataset.group=group;b.dataset.key=key;b.setAttribute('aria-pressed',String(on))
+  if(on)chosen.set(group,look)
+  b.onclick=()=>{
+    if(chosen.get(group)===look)chosen.delete(group);else chosen.set(group,look)
+    for(const x of choice.querySelectorAll('[data-group="'+group+'"]'))x.setAttribute('aria-pressed',String(x===b&&chosen.has(group)))
   }
+  choice.append(b)
 }
+const done=block('Выбрано','это уже в игре')
+for(const [kind,name,text] of [['reserve','Аутофагия','сытое ядро'],['fertility','Стимулятор','медленное розовое дыхание'],['phobia','Биофобия','стрелки наружу']]){
+  const look=own(kind)
+  figure(done,'',name+' · '+text,()=>[look])
+  option(kind,kind,name,look,true)
+}
+const sparkRow=block('Кофеин','вариации на тему B, искры тише')
+for(const [key,look] of Object.entries(caffeine)){figure(sparkRow,key,look.name+' · '+look.says,()=>[look],true);option('rush',key,'Кофеин '+key,look,key==='B1')}
+const buds=block('Почкование','A и B вам понравились, рядом новые идеи')
+const parted=own('budding')
+figure(buds,'B','Деление · сейчас в игре',()=>[parted]);option('budding','B','Почкование B',parted,true)
+for(const [key,look] of Object.entries(budding)){figure(buds,key,look.name+' · '+look.says,()=>[look]);option('budding',key,'Почкование '+key,look,false)}
 panel(document.querySelector('#field canvas'),640,320,swarm(90,640,320,95),()=>[...chosen.values()],true)
 let team=0
 for(const i of [0,1,2,3]){
@@ -88,12 +100,15 @@ function draw(p,seconds){
   const k=canvas.width/w,t=quiet.matches?1:p.time,looks=p.looks(),virus=sprite(team)
   c.setTransform(k,0,0,k,0,0)
   c.fillStyle='#061727';c.fillRect(0,0,w,h)
-  for(const l of looks)if(l.under)for(const u of p.units)l.under(c,u,t,virus)
+  for(const l of looks){l.batch?.(c,p.units,t,w,h,'under');if(l.under)for(const u of p.units)l.under(c,u,t,virus)}
+  c.globalAlpha=1
   for(const u of p.units){
     const s=18+2*Math.sin(t*3+u.phase)
-    for(const [x,y] of looks.find(l=>l.copies)?.copies(u,t)??[[0,0]])c.drawImage(virus,u.x+x-s/2,u.y+y-s/2,s,s)
+    for(const [x,y,a] of looks.find(l=>l.copies)?.copies(u,t)??[[0,0,1]]){c.globalAlpha=a;c.drawImage(virus,u.x+x-s/2,u.y+y-s/2,s,s)}
+    c.globalAlpha=1
   }
-  for(const l of looks)if(l.over)for(const u of p.units)l.over(c,u,t,virus)
+  for(const l of looks){l.batch?.(c,p.units,t,w,h,'over');if(l.over)for(const u of p.units)l.over(c,u,t,virus)}
+  c.globalAlpha=1
 }
 const seen=new Set(),watch=new IntersectionObserver(list=>{for(const e of list)e.isIntersecting?seen.add(e.target):seen.delete(e.target)},{rootMargin:'80px'})
 for(const p of panels)watch.observe(p.canvas)

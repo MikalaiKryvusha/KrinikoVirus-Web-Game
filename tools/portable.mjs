@@ -10,7 +10,7 @@ const inline=names=>names.map(name=>
   load(name+'.js').replace(/^import .*$/gm,'').replace(/^export /gm,'')
 ).join('\n\n')
 const catalogue=inline(['east','world','resultwords','text'])
-const fieldModules=['boostrules','skills','objectives','strategy','mind','ai','match','boostart','blast','paint']
+const fieldModules=['boostrules','skills','objectives','strategy','mind','ai','match','boostart','blast','auras','paint']
 const script=inline(['version',...fieldModules,'controls','music','lobby','network','history','results','frames','main'])
 // All modules share one scope offline. Parse the result now, so that a name
 // declared in two of them fails the build and not the player's browser. Only
