@@ -156,6 +156,8 @@ test('each art plays a part in the decisions of each level',()=>{
     any:[field],
     slips:[scenes.slips],caution:[scenes.caution],thrift:[scenes.thrift],quiet:[scenes.quiet],flank:[scenes.flank],pincer:[scenes.pincer],
     decoy:[scenes.decoy],restraint:[scenes.restraint],herding:[scenes.herding],blast:[scenes.blast],ward:[scenes.ward],
+    // Many sites are about to go out, a novice notices one in ten.
+    notice:[1,2,3,4].map(i=>level=>{const m=field(level);m.sites=[0,1,2,3,4,5,6,7].map(k=>({x:120+130*k+11*i,y:k%2?560:160,fading:2}));return m}),
     memory:[level=>{const m=field(level);m.sites=[];m.boosts.item=null;return m}],
     lead:[level=>{const m=crowd(level,320,60);flag(m,0,{x:200,y:120});return m}],
     reading:[level=>{const m=crowd(level,320,60);flag(m,0,{x:200,y:120});return m}],

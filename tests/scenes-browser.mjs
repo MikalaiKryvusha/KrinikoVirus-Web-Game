@@ -12,6 +12,8 @@ const browser=await chromium.launch()
 const server=await serve()
 const url='http://127.0.0.1:'+server.address().port+'/?lang=en'
 const errors=[]
+// The music starts at a half of its scale, which ends at 60% of the element.
+const FULL=.3
 async function open(block=false,exclude=false){
   const p=await browser.newPage({viewport:{width:1280,height:720}})
   p.setDefaultTimeout(7500)
@@ -46,9 +48,9 @@ const files=new Map(soundtrack.map(t=>[createHash('sha256').update(readFileSync(
 async function settled(p,scene){
   // The previous song still sounds on the same element while it fades out.
   const names=sceneTracks(soundtrack,scene)
-  const digest=()=>p.evaluate(async()=>{
+  const digest=()=>p.evaluate(async full=>{
     const [a]=voices.filter(v=>!v.paused)
-    if(!a || a.volume<.549 || !a.src.startsWith('blob:'))return null
+    if(!a || a.volume<full-.001 || !a.src.startsWith('blob:'))return null
     const src=a.src
     window.digests??={}
     digests[src]??=await (async()=>{
@@ -56,7 +58,7 @@ async function settled(p,scene){
       return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')
     })()
     return a.src===src?digests[src]:null
-  })
+  },FULL)
   let hash
   for(const end=Date.now()+7500;Date.now()<end;await p.waitForTimeout(60)){
     hash=await digest()
@@ -127,8 +129,8 @@ try{
       const trace=await p.evaluate(()=>window.trace)
       const swap=trace.findIndex(([src],i)=>i && src!==trace[i-1][0])
       console.log('transition',trace.length,'samples, swap at volume',trace[swap-1][1],'→',trace[swap][1])
-      assert.ok(swap>5 && trace[swap][1]<=.05 && trace[swap-1][1]<=.12)
-      for(let i=1;i<trace.length;i++)assert.ok(Math.abs(trace[i][1]-trace[i-1][1])<.2,'level jump '+trace[i-1]+' '+trace[i])
+      assert.ok(swap>5 && trace[swap][1]<=.03 && trace[swap-1][1]<=.07)
+      for(let i=1;i<trace.length;i++)assert.ok(Math.abs(trace[i][1]-trace[i-1][1])<.11,'level jump '+trace[i-1]+' '+trace[i])
     }
     await settled(p,'battle')
     if(outcome==='lose'){
@@ -150,7 +152,7 @@ try{
     for(let i=0;i<2;i++){
       await p.evaluate(()=>{loopProbe.currentTime=loopProbe.duration-.45})
       await p.waitForFunction(()=>loopProbe.currentTime>.15 && loopProbe.currentTime<2 && !loopProbe.paused)
-      assert.equal(await p.evaluate(()=>voices.at(-1)===loopProbe && loopProbe.volume>.5),true)
+      assert.equal(await p.evaluate(full=>voices.at(-1)===loopProbe && loopProbe.volume>full-.05,FULL),true)
       assert.equal(await p.isVisible('#player'),false)
     }
     assert.equal(await p.evaluate(()=>plays),0,'a repeat never asks the browser for permission')

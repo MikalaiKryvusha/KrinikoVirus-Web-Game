@@ -70,6 +70,17 @@
             "statusMessage": "KAIF: clock-now"
           }
         ]
+      },
+      {
+        "matcher": "Bash|shell|shell_command|exec_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node -e \"const f=require('node:fs'),p=require('node:path');let d=process.cwd();while(!f.existsSync(p.join(d,'tools/hooks/ai-follows-rules.mjs'))){const up=p.dirname(d);if(up===d)process.exit(0);d=up}import(require('node:url').pathToFileURL(p.join(d,'tools/hooks/ai-follows-rules.mjs')).href)\"",
+            "timeout": 15,
+            "statusMessage": "AI follows the rules"
+          }
+        ]
       }
     ],
     "SubagentStart": [

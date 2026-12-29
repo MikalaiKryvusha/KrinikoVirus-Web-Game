@@ -31,8 +31,8 @@ async function smoke(){
   assert.deepEqual(await p.locator('.statTeam .statResult').allTextContents(),['100','48'])
   await shot('summary')
   await p.tap('#tab-graphs')
-  await at(6328)
-  assert.deepEqual(await values(),['525','211','0','0'])
+  await at(6337)
+  assert.deepEqual(await values(),['535','495','0','1'])
   const graph=p.locator('#plot')
   await graph.press('Home')
   await at(0)
@@ -68,15 +68,15 @@ async function smoke(){
   await p.keyboard.press('Escape')
   await p.tap('[data-person="0"]')
   await shot('details')
-  assert.deepEqual(await p.locator('#colonyVeil dd').allTextContents(),['110','525','912','497','56','720 · 1:24,92'])
+  assert.deepEqual(await p.locator('#colonyVeil dd').allTextContents(),['110','535','886','461','57','720 · 1:22,35'])
   await p.tap('[data-peak]')
-  await at(5095)
+  await at(4941)
   assert.equal((await values())[0],'720')
   await graph.press('End')
   await graph.press('ArrowLeft')
   await at(6300)
   await graph.press('ArrowRight')
-  await at(6328)
+  await at(6337)
   await p.evaluate(async()=>{
     const pad={index:0,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
     Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]})
@@ -97,7 +97,7 @@ async function smoke(){
     await p.touchscreen.tap(b.x+1,b.y+1)
     await at(0)
     await p.touchscreen.tap(b.x+b.width-2,b.y+b.height-2)
-    await at(6328)
+    await at(6337)
     await shot('chart-'+width)
     if(width===568&&browser.browserType().name()==='chromium'){
       const session=await p.context().newCDPSession(p)
@@ -109,7 +109,7 @@ async function smoke(){
       await drag('touchEnd')
       assert.equal(await p.getAttribute('#tab-graphs','aria-selected'),'true')
       const selected=Number(await p.getAttribute('#plot','aria-valuenow'))
-      assert.ok(selected>0&&selected<6328)
+      assert.ok(selected>0&&selected<6337)
       await session.detach()
     }
   }

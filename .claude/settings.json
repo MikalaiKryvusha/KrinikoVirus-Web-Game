@@ -100,6 +100,20 @@
             "timeout": 15
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/tools/hooks/ai-follows-rules.mjs"
+            ],
+            "timeout": 15,
+            "statusMessage": "AI follows the rules"
+          }
+        ]
       }
     ],
     "PostToolUse": [

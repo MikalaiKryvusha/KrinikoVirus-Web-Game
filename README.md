@@ -100,7 +100,7 @@ An unclaimed boost disappears after 18 seconds. The icon pulses for the last fiv
 - **Immunity** protects the colony from enemies for 20 seconds. Your viruses can still starve.
 - **Berserk** lasts 20 seconds. Each virus has a 20% chance to survive its first enemy collision without Immunity. Extending Berserk adds time. A virus that has used its chance gets no second roll.
 - **BioBomb** kills up to 75% of enemies at its centre, falling to 25% at the edge of the explosion. Immunity protects. The shock wave nudges the others away, including those with shields. It spares your colony and its allies.
-- **Stimulant** increases the chance of a birth at a growth site by 25% for 20 seconds. Only the colony that collected it gets the bonus.
+- **Stimulant** increases the chance of a birth at a growth site by 50% for 20 seconds. Only the colony that collected it gets the bonus.
 - **Budding** gives each virus in your colony a chance to split in two anywhere on the field for 20 seconds.
 - **Biophobia** makes enemies recoil from your viruses for 20 seconds.
 
@@ -252,7 +252,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 - **Иммунитет** на 20 секунд защищает колонию от врагов. От голода вирусы по-прежнему гибнут.
 - **Берсерк** действует 20 секунд. У каждого вируса есть шанс 20 % пережить первое столкновение с врагом без «Иммунитета». Повторный подбор продлевает действие буста. Второго шанса у вируса, который уже пережил удар, не будет.
 - **БиоБомба** убивает до 75% врагов в центре, к краю взрыва доля падает до 25%. Иммунитет защищает. Ударная волна слегка отталкивает остальных, в том числе под щитами. Свои и союзники в безопасности.
-- **Стимулятор** на 20 секунд повышает вероятность рождения вируса у точек роста на 25 %. Буст действует на колонию, которая его подобрала.
+- **Стимулятор** на 20 секунд повышает вероятность рождения вируса у точек роста на 50 %. Буст действует на колонию, которая его подобрала.
 - **Почкование**. В течение 20 секунд каждый вирус вашей колонии может разделиться надвое даже вдали от точек роста.
 - **Биофобия**. На 20 секунд враги начинают отскакивать от вирусов вашей колонии.
 

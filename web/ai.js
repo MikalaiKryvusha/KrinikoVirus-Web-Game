@@ -1,4 +1,4 @@
-import { PICKUP_RADIUS, BOMB_RADIUS, BLASTS, blastRadius, bombKills, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { PICKUP_RADIUS, BOMB_RADIUS, BLASTS, blastRadius, bombKills, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS, STIMULANT_FACTOR, BUDDING_RATE, EXPIRY_WARNING } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 import { foresee, preyShortage, wardOf } from './mind.js'
@@ -291,9 +291,13 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     return normal-Math.min(left(id,'rush'),normal/RUSH_FACTOR)*(RUSH_FACTOR-1)*awareness
   }
   const remaining=m.limitSeconds?m.limitSeconds-m.ticks*secondsPerTick:Infinity
-  // Growth sites reveal positions only. Break ties spatially so even the
+  // Everybody can see a site or a pickup blink, not everybody notices. Who
+  // misses it, still counts on it. The answer holds for each of them.
+  const notices=p=>can('notice',Math.round(7*p.x+p.y))
+  // Break ties spatially so even the
   // order in which the markers appeared cannot influence the decision.
-  const sites=m.sites.slice().sort((a,b)=>a.x-b.x||a.y-b.y)
+  const sites=m.sites.map(s=>s.fading===undefined||notices(s)?s:{x:s.x,y:s.y}).sort((a,b)=>a.x-b.x||a.y-b.y)
+  const stays=site=>site.fading===undefined
   // A colony on a growth site multiplies while the attack is on its way, and
   // the attackers starve in open water. Strong players plan for the sizes on
   // arrival, a novice compares the numbers it sees now.
@@ -302,7 +306,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     resident[u.team]=(resident[u.team]??0)+1
   function onArrival(team,travel){
     const {count}=m.players[team],share=Math.min(resident[team]??0,SITE_FEEDS)/count
-    const breeding=share*.095*(at(team,'fertility',0)?1.25:1)+(at(team,'budding',0)?.046:0)
+    const breeding=share*.095*(at(team,'fertility',0)?STIMULANT_FACTOR:1)+(at(team,'budding',0)?BUDDING_RATE:0)
     const hungry=team===id||share?(1-share)*(at(team,'reserve',0)?0:.018):0
     const change=Math.exp((breeding-hungry)*Math.min(20,Math.max(0,travel)+FIGHT_SECONDS))
     return Math.min(m.capacity,count*(1+foresight*(change-1)))
@@ -441,7 +445,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const item=m.boosts?.item
   if(item){
     const travel=eta(distance(item)-PICKUP_RADIUS)
-    const budget=Math.min(remaining,(item.until-m.ticks)*secondsPerTick)
+    const lasts=(item.until-m.ticks)*secondsPerTick
+    const budget=Math.min(remaining,lasts>EXPIRY_WARNING||notices(item)?lasts:Infinity)
     // Poor planners underestimate the trip. The best reserve a margin
     // for the turn and spread of the swarm before committing.
     if(travel*(.7+.55*foresight)<budget){
@@ -460,7 +465,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
         const s=shift[u.team],d=Math.sqrt((u.x+s.x-item.x)**2+(u.y+s.y-item.y)**2)
         toll+=item.kind==='wave'?Math.max(0,throwAt('wave',d)-SHOVE)/(BLASTS.wave.throws-SHOVE):open?bombKills(d):0
       }
-      const onward=Math.min(...sites.map(s=>eta(Math.hypot(s.x-item.x,s.y-item.y)-radius)))
+      const onward=Math.min(...sites.filter(stays).map(s=>eta(Math.hypot(s.x-item.x,s.y-item.y)-radius)))
       const hasSite=onward<BOOST_SECONDS && travel+onward<remaining
       const rough=pickupValue(item.kind,m.mode,risk,hunger,nearby,exposed,hasSite)
       const payoff=instant?rough+blast*(blastValue(item.kind,toll,risk)-rough):rough
@@ -468,7 +473,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       const wasted=stacked&&left(id,item.kind)>=remaining
       // A long detour can cost a producing site. Experienced farmers
       // value that lost growth most. A shielded rival can block the route.
-      const leaving=sites.some(s=>distance(s)<=radius && Math.hypot(s.x-item.x,s.y-item.y)>radius)
+      const leaving=sites.some(s=>stays(s) && distance(s)<=radius && Math.hypot(s.x-item.x,s.y-item.y)>radius)
       const lostGrowth=leaving && m.mode!=='survival'
         ? foresight*Math.min(1,travel/10)*((m.mode==='growth'||m.mode==='time'?.55:.32)-risk*.18) : 0
       const danger=nearby>exposed && !at(id,'immunity',travel) ? foresight*(1-risk*.4) : 0
@@ -501,6 +506,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   }
   for(const site of sites){
     const travel=eta(distance(site)-radius)
+    // Nobody sets out for a site that goes out on the way.
+    if(travel>=site.fading)continue
     let opponents=0,enemySize=0,seen=0,opposition=0,residents=0,danger=0,repelled=false,defenders=0
     for(const u of m.units)if((u.x-site.x)**2+(u.y-site.y)**2<radius**2){
       if(u.team===id)residents++
@@ -516,7 +523,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       }
       seen|=1<<u.team
     }
-    const afterTravel=remaining-travel
+    const afterTravel=Math.min(remaining,site.fading??Infinity)-travel
     const useful=1-foresight*(1-Math.max(0,Math.min(1,afterTravel/7)))
     const growth=(.16+hunger+pull)*useful
     const contest=Math.min(1,opponents/Math.max(1,enemySize*.2))
@@ -609,12 +616,12 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   // The score so far is a habit, quick and rough. Every player also plays its
   // options forward and lets the outcome correct the habit. A novice sees a
   // blink ahead and hardly believes it, a Grandmaster twenty seconds.
-  const future=foresee(m,id,options,{level,radius,cruise,left,risk,herding})
+  const future=foresee(m,id,options,{sites,level,radius,cruise,left,risk,herding})
   if(future)options.forEach((o,i)=>{o.habit=o.score;o.foresight=future.gain[i];o.score+=future.gain[i]})
   // Events change a plan, the clock does not. Until something visible happens
   // a strong player stays with the goal it has chosen.
   const {plan:old}=self,goal=old?.path?.[0]
-  const situation=JSON.stringify([sites,m.boosts?.item?.kind,active?.map(e=>Object.keys(e)),m.queen?.player,
+  const situation=JSON.stringify([sites.map(s=>[s.x,s.y,stays(s)]),m.boosts?.item?.kind,active?.map(e=>Object.keys(e)),m.queen?.player,
     m.objective?.points?.map(p=>[p.team,p.contested,p.claimant]),m.objective?.flag?.team])
   const strength=self.count/Math.max(1,m.players.reduce((n,p)=>p.team===self.team?n:n+p.count,0))
   const steady=goal && old.situation===situation && Math.abs(Math.log(strength/old.strength))<.25

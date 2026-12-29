@@ -17,7 +17,7 @@ test('KUIPS B: every second, first peaks, exact events and last partial second',
     step(m);step(control)
     for(const p of m.players)if(peaks[p.id].n<p.count)peaks[p.id]={n:p.count,tick:m.ticks}
   }
-  assert.equal(m.ticks,6328)
+  assert.equal(m.ticks,6337)
   assert.equal(m.winner,1)
   assert.deepEqual(m.units,control.units)
   for(let i=0;i<=6300;i+=60)assert.ok(history.samples.has(i),'sample '+i)
@@ -26,8 +26,8 @@ test('KUIPS B: every second, first peaks, exact events and last partial second',
   assert.deepEqual(middle.score,[15,21])
   const end=history.samples.get(m.ticks)
   assert.deepEqual(end.score,[100,48])
-  assert.deepEqual(end.count,[525,211,0,0])
-  assert.equal(end.lost[0],497)
+  assert.deepEqual(end.count,[535,495,0,1])
+  assert.equal(end.lost[0],461)
   assert.deepEqual(history.events[0],{tick:666,kind:'capture',team:1,what:'A'})
   assert.equal(history.events.at(-1).kind,'won')
   for(const event of history.events)assert.ok(history.samples.has(event.tick))

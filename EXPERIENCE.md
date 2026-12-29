@@ -1,8 +1,18 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path, skill-scale, rating-noise, trailer-speed -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path, skill-scale, rating-noise, trailer-speed, object-shape -->
 
 ## Entries
+
+### EXP-0043 · 2026-12-30 · ✅ · #performance #ai
+class: object-shape
+
+**Lesson:** Fields that a virus got later in life gave the array viruses of many shapes, and every access in the physics became a slow lookup. Creating all fields at birth made the whole simulation run twice as fast with the same result to the last virus. Profile with `node --prof` and look for `LoadIC_Megamorphic` before you optimise formulas. **Repro:** compare the hash of a few matches before and after. **Mechanization:** subject-lesson, the comment stands at spawn() in web/match.js.
+
+### EXP-0044 · 2026-12-30 · ❌→✅ · #ai
+class: rating-noise
+
+**Lesson:** Forty matches said a new Hunt mind wins 42% where even is 33%. A hundred and sixty said 25%, it was worse. Judge no change of the computer players below two hundred matches, and measure with three and four colonies too, since two hide what several rivals reveal. **Repro:** `node tools/ai-duel.mjs --base HEAD --modes hunt --players 3 --seeds 1-100`. **Mechanization:** mechanized: tools/ai-duel.mjs prints whether the gap exceeds the error.
 
 ### EXP-0041 · 2026-12-29 · ❌→✅ · #rendering #recovery
 class: draw-cost

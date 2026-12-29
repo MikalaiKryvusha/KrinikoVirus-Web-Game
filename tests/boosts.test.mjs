@@ -395,7 +395,7 @@ test('fertility boosts only the collector at growth sites for 1200 steps, respec
     const u=m.units[team]
     m.sites=[{x:u.x+distance,y:u.y,life:100}]
     let draws=0
-    m.random=()=>++draws===team*3+3?regular*1.249:.5
+    m.random=()=>++draws===team*3+3?regular*1.499:.5
     step(m)
     assert.equal(m.players[team].born,expected)
     assert.equal(m.players[team].count,1+expected)
@@ -414,7 +414,8 @@ test('fertility boosts only the collector at growth sites for 1200 steps, respec
 })
 
 // The owner wanted Budding to breed faster and its births to count, 29 December
-// 2026, 23:43. In open water hunger takes a third of the colony in 20 seconds.
+// 2026, 23:43, and a little less of it on 30 December, 00:08. Half of the viruses
+// divide in 20 seconds while hunger takes a third, so about 1.4 times is left.
 test('with Budding a colony grows in open water, and every birth counts in Harvest and Bloom',()=>{
   for(const mode of ['time','growth']){
     const grown=[true,false].map(budding=>{
@@ -427,7 +428,7 @@ test('with Budding a colony grows in open water, and every birth counts in Harve
       if(mode==='time')assert.equal(score(m.players[0]),born+kills)
       return {share:count/start,born,points:teamScores(m).get(1)}
     })
-    assert.ok(grown[0].share>1.4&&grown[0].share<2.4,mode+' grows by '+grown[0].share)
+    assert.ok(grown[0].share>1.2&&grown[0].share<1.6,mode+' grows by '+grown[0].share)
     assert.ok(grown[1].share<.85&&grown[1].born===0,mode+' shrinks without it '+grown[1].share)
     assert.ok(grown[0].points>grown[1].points+60,mode+' counts them '+grown.map(g=>g.points))
   }

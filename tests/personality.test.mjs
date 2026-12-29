@@ -93,6 +93,36 @@ test('hidden site expiry cannot change a flag, even on a Stimulant detour',()=>{
   }
 })
 
+// The owner, 30 December 2026, 00:28: a computer player knows what the screen
+// shows. A site blinks for its last five seconds, so nobody sails to it in vain.
+// The better, the more often it notices, later the same day, 00:34.
+test('players notice a growth site blink by their level and then do not set out for it',()=>{
+  const missed=[]
+  for(let level=1;level<=7;level++){
+    const goal=(life,y=360)=>{
+      const m=createMatch(1280,720,1,'last',true,level,3)
+      const own=m.units.filter(u=>u.team===1).slice(0,60),foe=m.units.filter(u=>u.team===0).slice(0,60)
+      own.forEach((u,i)=>Object.assign(u,{x:900+5*Math.sqrt(i)*Math.cos(i*2.4),y:360+5*Math.sqrt(i)*Math.sin(i*2.4)}))
+      foe.forEach((u,i)=>Object.assign(u,{x:120+5*Math.sqrt(i)*Math.cos(i*2.4),y:600+5*Math.sqrt(i)*Math.sin(i*2.4)}))
+      m.units=[...foe,...own];m.players[0].count=m.players[1].count=60
+      m.sites=[{x:600,y,life}];m.nextSite=Infinity
+      m.players[1].nextBot=0
+      step(m)
+      assert.equal(m.players[1].plan.tick,m.ticks)
+      return m.players[1].plan.path[0]
+    }
+    const to=p=>p&&p.type==='site'
+    assert.ok(to(goal(40)),'level '+level+' goes for a lasting site')
+    assert.ok(to(goal(5.5)),'level '+level+' cannot know that this one has five and a half seconds')
+    // The place seeds the draw, so ask in a hundred places.
+    missed.push(Array.from({length:100},(_,i)=>goal(3,310+i)).filter(to).length)
+  }
+  console.log('sailed to a blinking site',missed.join(' '),'of 100')
+  assert.equal(missed[6],0,'a Grandmaster never does')
+  for(let i=1;i<7;i++)assert.ok(missed[i]<=missed[i-1]+6,'fewer with every level '+missed)
+  assert.ok(missed[0]>70&&missed[0]<100&&missed[3]>30&&missed[3]<70,missed.join())
+})
+
 test('a cautious swarm holds in open water, an aggressive one pursues the same enemy',()=>{
   for(let level=1;level<=7;level++){
     const safe=duel(level,1,100,150),bold=duel(level,5,100,150)
@@ -170,7 +200,7 @@ test('strong players know what every boost does for them and for a rival',()=>{
       for(const kind of kinds){
         const taking=kind==='immunity'||kind==='phobia'
         const own=goes(level,mine,theirs,[[kind]])
-        // Since 29 December 2026 Budding nearly doubles a colony in 20 seconds, so
+        // Since 3.0.0 a colony grows by four tenths under Budding in 20 seconds, so
         // an even fight for the site is worth it, a free site is as good.
         if(kind==='budding')assert.ok(own==='free'||own==='take'&&mine===theirs,'own budding '+where)
         else assert.equal(own,taking?'take':'free','own '+kind+' '+where)

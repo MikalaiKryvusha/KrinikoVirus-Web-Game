@@ -503,3 +503,24 @@ test('a trailing Hunter lets few rivals breed, then harvests, a leading one fini
   assert.equal(preyShortage(50,60,50,200,true),0)
   assert.equal(preyShortage(50,25,200,0,true),0)
 })
+
+// The owner's word of 30 December 2026, 00:02. A dead colony can still win on the
+// board. Map 4 of three Grandmasters: 58 viruses with the Queen, 11 points short,
+// and 7 viruses left. They could double on the way, which nobody can count on.
+test('a Grandmaster behind a dead leader does not bet the Hunt on prey that still has to grow',()=>{
+  const goal=(prey,dead)=>{
+    const m=createMatch(1280,760,4,'hunt',true,7,3,[1,2,3].map(i=>({role:'ai',team:i,color:i,level:7,temper:3})),true)
+    const size=[58,prey,0],place=[{x:591,y:414},{x:449,y:300}]
+    m.units=place.flatMap((c,team)=>{const list=Array.from({length:size[team]},()=>({...m.units.find(u=>u.team===team)}));disc(list,c);return list})
+    m.players.forEach((p,i)=>{p.count=size[i];p.huntScore=[19,27,dead][i];p.flags=[]})
+    flag(m,0,place[0]);flag(m,1,{x:432,y:256})
+    m.queen={...place[0],player:0,team:1}
+    m.sites=[{x:577,y:611},{x:432,y:256}]
+    m.boosts.item=null;m.ticks=2880
+    const out={}
+    decide(m,RADIUS,CRUISE,0,STEP,out)
+    return Math.hypot(out.path[0].x-432,out.path[0].y-256)
+  }
+  assert.ok(goal(7,30)>250,'it leaves the prey and its site alone')
+  assert.ok(goal(20,20)<50,'with enough prey it strikes')
+})

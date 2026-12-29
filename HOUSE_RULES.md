@@ -26,6 +26,8 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 [OWNER] 2026-12-28 15:58 +03:00. Keep the two matching README headers, approved English and Russian slogans and short descriptions, language anchors, launch URLs, soundtrack attribution and project links. Use actual play for gallery images and motion. The compact game tags describe the game. Leave open-source claims out while the game licence is undecided. See the [common task rules](AGENT_GUIDE.md#before-every-task--checklist). <!-- attribution-ok: current chat, approval and clarifications 1–7 -->
 
+[OWNER] 2026-12-30 00:57 +03:00. Never invite anybody to host the game on another site, neither in the README nor in release notes nor anywhere else on GitHub. «Убери везде на гитхабе текст про "разместить игру на вашем сайте". Мы не призываем к этому. И в релизноутсах такого больше не пиши, и в ридми не пиши.» [AI] Removed from the notes 1.2.0 to 2.2.0 on 30 December 2026. Before publishing run `git grep -n -i "own site\|своём сайте\|web\.zip" -- README.md releases`, it must find nothing. <!-- attribution-ok: current chat, 2026-12-30 00:57 +03:00 -->
+
 [OWNER] 2026-12-28 18:23 +03:00. «Облако тегов ты так и не сделал в репозиторий проекта. А я просил сделать.» [AI] Maintain the GitHub Topics in the repository About section in addition to the compact README tags. <!-- attribution-ok: current chat, 2026-12-28 18:23 +03:00 -->
 
 [OWNER] 2026-12-29 00:57 +03:00. Centre every sign, digit, letter and icon by its optical weight. Measure the centre of the inked area, not the bounding box, and place that point in the middle. tests/centre-browser.mjs measures the marks in the score, the results and on the field. <!-- attribution-ok: current chat, 2026-12-29 00:57 +03:00 -->
@@ -35,6 +37,19 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 [OWNER] 2026-12-29 22:13 and 22:20 +03:00. One judge at a time, and only for a large slice of work. Read its report, fix, then start the next fresh one. Never run several in parallel and never call one for a small edit. This holds for every chat of the project. «Только один ревьювер за раз» «Отсудил, читаешь, чинишь, новый запускаешь» «Запиши в правилах проекта, один судья за раз на крупные срезы работы» <!-- attribution-ok: current chat, 2026-12-29 22:13 and 22:20 +03:00 -->
 
 [OWNER] 2026-12-29 22:55 +03:00. Describe a mode to the player by its idea and its rules, never by how it is built. Say what the fight is about, what earns the win and what the rivals will do. Simple words, as one player tells another. «Не технические данные режима поясняем, а идею и правила режима для игрока.» «Просто, идею, а не механики» His own examples and the short descriptions he dictated word for word stand in [plan 24](plans/24_mode_texts.md). Ask Google Gemini for a draft and check it against them. <!-- attribution-ok: current chat, 2026-12-29 22:55 +03:00 -->
+
+[OWNER] 2026-12-30 00:27–00:28 +03:00. A computer player sees and knows exactly what the player sees on the screen: the sizes of all colonies, the scores, the clock, the carried boosts, the warnings. No level guesses a number that the screen shows. «Игрок видит эти цифры и знает размеры колоний, значит и ИИ должен знать размеры колониц точно» «Что видит игрок на экрана, то и должен видеть и знать ИИ» «То что видно публично на экране - доступная к знанию информация» <!-- attribution-ok: current chat, 2026-12-30 00:27–00:29 +03:00 -->
+
+[OWNER] 2026-12-30 00:37 +03:00. Whenever a rule of the game changes or a new one is added, the computer players are taught it in the same change. «Заводим за правило проекта: каждый раз когда правила меняются, дополняются - ОБЯЗАТЕЛЬНО ДОРАБАТЫВАТЬ ИИ ПОД НОВЫЕ ПРАВИЛА.» <!-- attribution-ok: current chat, 2026-12-30 00:37 +03:00 -->
+
+[AI] The steps, all before the commit that changes a rule or adds a sign to the screen:
+
+1. Name what the player now sees and what now decides, and find it in botTurn() of web/match.js, web/ai.js, imagine() and value() of web/mind.js. Numbers that both sides use stand once in web/boostrules.js or web/objectives.js.
+2. Teach the players. Everybody can see it, how often, how soon and how well a level uses it stands in web/skills.js.
+3. Add a test that fails while the players do not know the rule.
+4. Measure with tools/ai-ladder.mjs and with `node tools/ai-duel.mjs --base HEAD --players 3 --seeds 1-100` against the previous mind, also with two and four colonies. A change that plays worse stays out.
+
+[OWNER] 2026-12-30 00:39 +03:00. «И давай заведём под это хук» <!-- attribution-ok: current chat, 2026-12-30 00:39 +03:00 --> [AI] tools/hooks/ai-follows-rules.mjs stops a commit that changes web/match.js, web/objectives.js or web/boostrules.js without the computer players and a test. When no rule changed, add the line `AI: ` with the reason to the commit message. tests/hooks.test.mjs proves it. A new rule file goes into its RULES list. In Codex approve the hook once in Settings → Hooks.
 
 [OWNER] 2026-12-29 17:37–17:38 +03:00. «Нужно использовать DRY» «для консистентсности использовать те же элементы, что в других местах игры уже реализованы и используются. Делать их универсальными, адаптивными» <!-- attribution-ok: current chat, 2026-12-29 17:37 and 17:38 +03:00 -->
 

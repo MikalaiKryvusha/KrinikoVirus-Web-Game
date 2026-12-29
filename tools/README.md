@@ -28,6 +28,8 @@ Run npm test for the rules. With Playwright and Chromium available in the projec
 
 `node tools/ai-log.mjs --mode last --levels 7,4 --seeds 1-10` plays whole matches without a browser and prints what each level did. The tables show results, growth, flags, how far a prediction was from what came true, and how often a level used each technique. Add `--explain 25` to see the options weighed in the first decision after that second, or `--log .work/match.jsonl` to keep every decision.
 
+`node tools/ai-duel.mjs --base HEAD --modes hunt --players 3 --seeds 1-100` plays the present computer players against those of a commit under the present rules and says whether they became stronger. Run it for every change of the rules or of the players, also with 2 and 4 colonies.
+
 `node tools/ai-ladder.mjs --modes hunt --seeds 6001-6010` lets every level meet every other on the same maps with swapped seats and fits one rating per level. `--pairs 7:4,7:1` measures chosen pairs, `--players 4` fills a match with four levels, `--core` points to another copy of the game. Keep maps used for tuning apart from maps used for the final numbers. About 1700 matches take six minutes on eight workers.
 
 All skills of the levels stand in one table, web/skills.js.

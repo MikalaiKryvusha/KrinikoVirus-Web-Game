@@ -27,5 +27,16 @@ export const throwAt=(kind,distance)=>{
 }
 // These two work at once. Nobody carries them, so no timer shows them.
 export const isInstant=kind=>kind==='wave'||kind==='biobomb'
+// Growth sites and pickups blink for so many seconds before they vanish.
+export const EXPIRY_WARNING=5
 export const RUSH_FACTOR=1.25
 export const BOOST_SECONDS=20
+// More births at a growth site under the Stimulant. It was a quarter more until
+// the owner asked for a half on 30 December 2026, 00:12.
+export const STIMULANT_FACTOR=1.5
+// Half of the viruses divide while Budding lasts. A colony far from any growth
+// site gains four in ten, hunger included. One of four left it shrinking, six
+// of ten was a little too much for the owner, 30 December 2026, 00:08.
+export const BUDDING_SHARE=.5
+// The same as births per virus and second, for the estimates of the computer players.
+export const BUDDING_RATE=-Math.log(1-BUDDING_SHARE)/BOOST_SECONDS
