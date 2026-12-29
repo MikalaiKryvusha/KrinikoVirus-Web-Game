@@ -325,6 +325,9 @@ export function fitField(m,width,height){
   return {scale,x,y,width:m.w*scale,height:m.h*scale,margins:Math.max(x,y)>2}
 }
 
+// The dashed ring of a control point. The white flag wears the same one while
+// it lies on the ground.
+const RING_RADIUS=34
 const objectiveScale=(m,width)=>Math.max(1,m.w/Math.max(1,width)*.64)
 const quietObjectives=matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -335,7 +338,7 @@ export function flagGeometry(p,m,width,height) {
   // Mount a command flag on the rim so that the control point cannot
   // hide its cloth. Hit testing uses this same geometry and the real base.
   if(m.objective?.points){
-    const r=34*objectiveScale(m,width)
+    const r=RING_RADIUS*objectiveScale(m,width)
     for(const point of m.objective.points){
       if(Math.hypot(p.x-point.x,p.y-point.y)<r+15)y=Math.min(y,point.y-r+4)
     }
@@ -656,6 +659,15 @@ function paintTaking(c,m,p){
 }
 const TURN_SECONDS=30
 const ringAngle=time=>quietObjectives.matches?0:time*2*Math.PI/TURN_SECONDS
+// Equal dashes close the circle without a seam. A dark edge under a lighter
+// line lifts them off a swarm of one colour.
+function dashedRing(c,ink,{radius,dashes,dash,line,edge,shadow}){
+  c.setLineDash([dash,radius*2*Math.PI/dashes-dash])
+  disk(c,0,0,radius,null,'rgba(2,19,36,'+shadow+')',edge)
+  disk(c,0,0,radius,null,ink,line)
+}
+const PLACE_RING={radius:RING_RADIUS,dashes:13,dash:9,line:2.2,edge:5,shadow:.85}
+const CARRIER_RING={radius:13,dashes:9,dash:5,line:1.9,edge:3.4,shadow:.69}
 function paintRings(c,m,time,width){
   const scale=objectiveScale(m,width)
   for(const [i,p] of m.objective.points.entries()){
@@ -672,12 +684,8 @@ function paintRings(c,m,time,width){
     }
     // The left ring turns clockwise, the right one the other way.
     c.rotate(i?-ringAngle(time):ringAngle(time))
-    // Thirteen long dashes with round ends close the circle without a seam.
     c.lineCap='round'
-    c.setLineDash([9,68*Math.PI/13-9])
-    // A lighter tint and a dark edge lift the dashes off a swarm of one colour.
-    disk(c,0,0,34,null,'#021324d9',5)
-    disk(c,0,0,34,null,lookOf(m,p).bright,2.2)
+    dashedRing(c,lookOf(m,p).bright,PLACE_RING)
     c.restore()
   }
 }
@@ -755,21 +763,32 @@ function carriedPose(m){
 }
 
 // The white flag has the size and the cloth of a player's flag. Its rays and
-// the ring of the carrier lie beneath every flag.
+// its ring lie beneath every flag. On the ground the ring is as large as the
+// one of a control point and holds the whole flag, so that a free flag calls
+// for attention. A carrier wears the small one. The ring grows and shrinks
+// between the two in real time.
+// [TESTED: 2026-12-30 · tests/looks-browser.mjs, tests/objectives-browser.mjs, testcases/reports/2026-12-30_free_flag.md]
+const FLAG_MIDDLE={x:16.5,y:-19}
 const whiteCloth={...evenWave,white:true}
-function paintCarrier(c,m,time,q,centre=m.objective.flag){
+function paintCarrier(c,m,time,q,width,centre=m.objective.flag){
   const f=m.objective.flag
   c.save()
   c.translate(q.x+q.side*17,q.y-27)
   goldenRays(c,quietObjectives.matches?0:time,42,lightTint(m,'flag',f.player))
   c.restore()
+  const lying=f.player===null
+  const [r,g,b,free]=ease(m,'ring',[...channels(lying?'#ffffff':colors[m.players[f.player].color-1]),lying?1:0])
+  const mix=(small,large)=>small+(large-small)*free
+  const ring={}
+  for(const key in PLACE_RING)ring[key]=mix(CARRIER_RING[key],PLACE_RING[key])
+  // The large ring keeps the size of a control point on every screen.
+  const scale=mix(1,objectiveScale(m,width))
   c.save()
-  c.translate(centre.x,centre.y)
+  c.translate(mix(centre.x,q.x+q.side*FLAG_MIDDLE.x),mix(centre.y,q.y+FLAG_MIDDLE.y))
+  c.scale(scale,scale)
   c.rotate(ringAngle(time))
-  // Nine dashes close the circle without a seam.
-  c.setLineDash([5,26*Math.PI/9-5])
-  disk(c,0,0,13,null,'#021324b0',3.4)
-  disk(c,0,0,13,null,f.player===null?'#ffffff':colors[m.players[f.player].color-1],1.9)
+  c.lineCap=free>.5?'round':'butt'
+  dashedRing(c,rgba([r,g,b]),ring)
   c.restore()
 }
 function paintWhiteFlag(c,m,time,q){
@@ -881,7 +900,7 @@ export function illustrate(canvas,topic){
       for(const [x,team] of [[64,null],[218,1],[378,2]]){
         if(team)swarm(team-1,x,83,8)
         const view={...scene,objective:{flag:{x,y:85,team,player:team?team-1:null}}},pose={x,y:85,side:1}
-        paintCarrier(c,view,1,pose)
+        paintCarrier(c,view,1,pose,480)
         paintWhiteFlag(c,view,1,pose)
       }
       arrow(156,66);arrow(310,66)
@@ -1225,7 +1244,7 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   flags.sort((a,b)=>depth(a)-depth(b))
   trackBanners(flags,m.w)
   const white=flags.find(f=>f.white)
-  if(white)paintCarrier(c,m,time,white,m.objective.carrier?pose(m.objective.carrier):source)
+  if(white)paintCarrier(c,m,time,white,width,m.objective.carrier?pose(m.objective.carrier):source)
   for(const f of flags){
     banner(c,f,f.white&&quietObjectives.matches?0:time)
   }

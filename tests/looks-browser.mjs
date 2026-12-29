@@ -53,8 +53,14 @@ try{
     }
     const D=make('domination'),[A,B]=D.objective.points
     out.left=shift(D,A.x,A.y,34);out.right=shift(D,B.x,B.y,34)
-    const F=make('ctf')
-    out.carrier=shift(F,F.objective.flag.x,F.objective.flag.y,13)
+    // The large ring of the free flag stands round the middle of the cloth and
+    // the pole, the small one round the virus that carries the flag.
+    const F=make('ctf'),free=F.objective.flag
+    out.free=shift(F,free.x+16.5,free.y-19,34)
+    const H=make('ctf',1),taken=H.objective
+    Object.assign(H.units[0],{x:taken.flag.x,y:taken.flag.y})
+    Object.assign(taken.flag,{team:1,player:0});taken.carrier=H.units[0]
+    out.carrier=shift(H,taken.flag.x,taken.flag.y,13)
     // The largest brightness jump between neighbouring pixels of a cloth.
     const L=make('last',1);L.units[0].x=900;flag(L,0,{x:400,y:300},0)
     let jump=0,low=999,high=0,blink=0,before=null
@@ -89,7 +95,7 @@ try{
     return out
   })
   console.log('Rings, cloth and halos',JSON.stringify(seen))
-  assert.ok(seen.left>0 && seen.right<0 && seen.carrier>0,'left and carrier clockwise, right the other way')
+  assert.ok(seen.left>0 && seen.right<0 && seen.free>0 && seen.carrier>0,'left and white flag clockwise, right the other way')
   assert.ok(seen.cloth.jump<=8 && seen.cloth.high-seen.cloth.low>20,'light moves without steps')
   assert.ok(seen.cloth.blink<=6,'light jumps between two frames, '+seen.cloth.blink)
   assert.ok(seen.dash[0]>130 && seen.dash[1]>240,'light dashes of an owner '+seen.dash)
@@ -103,6 +109,9 @@ try{
   const white=await p.evaluate(async()=>{
     const {make,P,c,bg,flag,settle,pixel}=stand,m=make('ctf',1),f=m.objective.flag
     m.units[0].x=900
+    // The white dashes round a free flag would count as cloth.
+    const solid=c.stroke.bind(c)
+    c.stroke=(...a)=>{if(!c.getLineDash().length)solid(...a)}
     Object.assign(f,{x:400,y:300})
     await settle(m,300)
     flag(m,0,{x:400,y:300},0)
@@ -199,6 +208,46 @@ try{
   assert.ok(motion.lag>0&&motion.lag<=3.01,'pole stays inside the carrier ring')
   assert.equal(motion.next,589)
   assert.equal(motion.drop,591)
+  // A free flag calls for attention with the ring of a control point round the
+  // whole flag. On a carrier the ring is small. It grows and shrinks smoothly.
+  const ring=await p.evaluate(()=>{
+    const {make,P,c,bg}=stand,arc=c.arc.bind(c),stroke=c.stroke.bind(c),dash=c.setLineDash.bind(c)
+    let now=performance.now(),size,seen
+    Object.defineProperty(performance,'now',{configurable:true,value:()=>now})
+    c.arc=(...a)=>{size=a[2];return arc(...a)}
+    c.setLineDash=v=>{if(v.length)seen=[];return dash(v)}
+    c.stroke=(...a)=>{
+      const pattern=c.getLineDash()
+      if(pattern.length){
+        const t=c.getTransform()
+        seen.push({x:t.e,y:t.f,radius:size*Math.hypot(t.a,t.b),dashes:2*Math.PI*size/(pattern[0]+pattern[1]),width:c.lineWidth,dash:pattern[0],cap:c.lineCap,ink:c.strokeStyle})
+      }
+      return stroke(...a)
+    }
+    const draw=m=>{now+=16;m.ticks++;P.paint(c,m,bg);return seen}
+    // The rings of a neutral control point, the last one painted.
+    const place=draw(make('domination')).map(({x,y,...look})=>look)
+    const m=make('ctf',1),o=m.objective,f=o.flag,virus=m.units[0]
+    const [edge,line]=draw(m),lying=[edge,line].map(({x,y,...look})=>look)
+    // The bounds of the flag, read from a field without the ring and the rays.
+    const at=[line.x-f.x,line.y-f.y]
+    Object.assign(virus,{x:f.x,y:f.y});o.carrier=virus;f.team=1;f.player=0
+    const shrink=Array.from({length:120},()=>draw(m)[1])
+    o.carrier=null;f.team=f.player=null
+    const grow=Array.from({length:120},()=>draw(m)[1])
+    delete performance.now
+    for(const key of ['arc','stroke','setLineDash'])delete c[key]
+    const steps=list=>Math.max(...list.map((v,i)=>i?Math.abs(v.radius-list[i-1].radius):0))
+    return {place,lying,at,start:shrink[0].radius,small:shrink.at(-1),home:[f.x,f.y],back:grow.at(-1).radius,
+      step:Math.max(steps(shrink),steps(grow)),falls:shrink.every((v,i)=>!i||v.radius<=shrink[i-1].radius),rises:grow.every((v,i)=>!i||v.radius>=grow[i-1].radius)}
+  })
+  console.log('Ring of the white flag',JSON.stringify(ring))
+  assert.deepEqual(ring.lying,ring.place,'a free flag has the ring of a control point')
+  // Pole from -41 to 3 and a cloth up to 34 units wide with its waves.
+  for(const [x,y] of [[-3,3],[-3,-41],[34,-41],[34,-12]])assert.ok(Math.hypot(x-ring.at[0],y-ring.at[1])<ring.lying[1].radius-1,'the ring holds the whole flag')
+  assert.ok(Math.abs(ring.small.radius-13)<.05 && Math.abs(ring.small.dashes-9)<.01,'small ring on the carrier '+JSON.stringify(ring.small))
+  assert.ok(Math.hypot(ring.small.x-ring.home[0],ring.small.y-ring.home[1])<.05,'round the carrier itself')
+  assert.ok(ring.start>30 && ring.step<3 && ring.falls && ring.rises && Math.abs(ring.back-34)<.05,'the ring changes its size smoothly')
   await p.close()
 
   const reduced=await open({reducedMotion:'reduce'})
@@ -221,6 +270,9 @@ try{
     const {make,P,c,bg}=stand,m=make('ctf',1),out={cells:0,flicker:0},widths=[]
     m.units[0].x=60;m.units[0].y=60
     Object.assign(m.objective.flag,{x:483,y:327})
+    // The dashes of the free flag cross the light. Measure the light alone.
+    const stroke=c.stroke.bind(c)
+    c.stroke=(...a)=>{if(!c.getLineDash().length)stroke(...a)}
     const draw=c.drawImage.bind(c)
     c.drawImage=(...a)=>{if(a.length===9&&a[0].width===1280&&a[0].height===960)out.cells++;return draw(...a)}
     const frame=second=>{m.ticks=1+Math.round(60*second);P.paint(c,m,bg);return c.getImageData(400,200,200,200).data}
