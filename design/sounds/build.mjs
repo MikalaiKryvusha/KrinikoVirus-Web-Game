@@ -15,9 +15,10 @@ try{
   const p=await browser.newPage(),errors=[]
   p.on('pageerror',e=>errors.push(e.message))
   await p.setContent('<script type="module">'+strip('design/sounds/kit.js')+strip('design/sounds/sounds.js')+';Object.assign(window,{sounds,render})</script>')
-  const list=await p.evaluate(order=>order.map(kind=>({kind,name:sounds[kind].name,film:sounds[kind].film,variants:sounds[kind].variants.map(({name,says})=>({name,says}))})),ORDER)
+  const list=await p.evaluate(order=>order.map(kind=>({kind,name:sounds[kind].name,film:sounds[kind].film,variants:sounds[kind].variants.map(({no,name,says},i)=>({no:no??i+1,name,says}))})),ORDER)
   const jobs=list.flatMap(({kind,variants})=>variants.map((_,i)=>[kind,i])).filter(([kind])=>!only||only.includes(kind))
   for(const [kind,i] of jobs){
+    const {no,name}=list.find(s=>s.kind===kind).variants[i]
     const {data,seconds,bad}=await p.evaluate(async([kind,i])=>{
       const b=await render(sounds[kind].variants[i]),l=b.getChannelData(0),r=b.getChannelData(1),pcm=new Int16Array(2*b.length)
       let bad=0,text=''
@@ -27,12 +28,12 @@ try{
       return {data:btoa(text),seconds:b.duration,bad}
     },[kind,i])
     if(bad)throw Error(kind+' '+(i+1)+' has broken samples')
-    const ff=spawn('ffmpeg',['-y','-loglevel','error','-f','s16le','-ar','48000','-ac','2','-i','-','-c:a','aac','-b:a','192k','-movflags','+faststart',out+kind+'-'+(i+1)+'.m4a'],{stdio:['pipe','inherit','inherit']})
+    const ff=spawn('ffmpeg',['-y','-loglevel','error','-f','s16le','-ar','48000','-ac','2','-i','-','-c:a','aac','-b:a','192k','-movflags','+faststart',out+kind+'-'+no+'.m4a'],{stdio:['pipe','inherit','inherit']})
     ff.stdin.end(Buffer.from(data,'base64'))
     if((await once(ff,'close'))[0])throw Error('ffmpeg')
-    console.log(kind+'-'+(i+1),list.find(s=>s.kind===kind).variants[i].name,seconds.toFixed(1)+' s')
+    console.log(kind+'-'+no,name,seconds.toFixed(1)+' s')
   }
   if(errors.length)throw Error(errors.join('\n'))
-  writeFileSync(out+'index.html',readFileSync('design/sounds/index.html','utf8').replace('//MODULES',()=>strip('web/boostart.js')).replace('/*LIST*/null',()=>JSON.stringify(list)))
+  writeFileSync(out+'index.html',readFileSync('design/sounds/index.html','utf8').replace('//MODULES',()=>strip('web/boostart.js')).replace('/*LIST*/null',()=>JSON.stringify(list)).replace('/*STAMP*/0',()=>Date.now()))
   console.log(out+'index.html')
 }finally{await browser.close()}

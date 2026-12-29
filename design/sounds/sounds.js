@@ -14,6 +14,19 @@ function hall(k,seconds,options){const v=k.room(seconds,options);v.connect(k.out
 const blow=(k,from,to,fall,loud,length,at=0)=>k.chain(k.tone('sine',[[0,from],[fall,to],[length,to*.8]],length,at),k.level([[0,.0001],[.004,loud],[length*.35,loud*.55],[length,.0001]],at),k.drive(2.2))
 const burst=(k,{colour='pink',seconds,cut,q=.6,loud,seed=1,at=0,type='lowpass'})=>k.chain(k.noise(seconds,{colour,seed,at}),k.filter(type,cut,q,at),k.level(loud,at))
 
+// Parts the bombs share. The discharge opens the first one, the warhead is the
+// body of the fifth. The owner liked both on 29 December 2026, 20:09, and asked
+// for no bells, so nothing metallic rings in the tail.
+function discharge(k,room,loud){
+  into(k,k.chain(k.tone('sawtooth',[[0,3400],[.05,700],[.16,62],[.3,40]],.3),k.filter('lowpass',[[0,9000],[.2,500]],4),k.level([[0,.7*loud],[.05,.6*loud],[.3,.0001]]),k.drive(3)),room,.5,.75)
+}
+function warhead(k,room,loud=1,at=0){
+  into(k,k.chain(k.noise(.03,{seed:2,at}),k.level([[0,1.6*loud],[.03,.0001]],at)),room,.5)
+  into(k,burst(k,{colour:'brown',seconds:3,cut:[[0,3800],[.2,900],[1.2,260],[3,70]],loud:[[0,.0001],[.006,2.6*loud],[.25,1.7*loud],[1.2,.6*loud],[3,.0001]],seed:19,at}),room,.8)
+  into(k,burst(k,{seconds:.8,cut:[[0,9000],[.8,300]],loud:[[0,.0001],[.004,.95*loud],[.8,.0001]],seed:20,at}),room,.6)
+  into(k,blow(k,92,23,.9,1.7*loud,2.6,at),room,.1)
+}
+
 export const sounds={
   biobomb:{name:'БиоБомба',film:'biobomb-1',variants:[
     {name:'Плазменный заряд',says:'резкий разряд, огонь, треск искр',seconds:3,make(k){
@@ -24,48 +37,44 @@ export const sounds={
       into(k,blow(k,130,34,.35,1.25,1.3),v,.15)
       into(k,k.chain(k.sparks(1.5,[[0,260],[.5,90],[1.5,8]],{seed:9,at:.06}),k.filter('bandpass',3400,.8),k.level([[0,.6],[1.5,.05]],.06)),v,.4,.55)
     }},
-    {name:'Имплозия',says:'сначала втягивает воздух, потом бьёт',seconds:3.2,make(k){
-      const v=hall(k,2.6,{dark:2300,seed:22}),hit=.17
-      into(k,k.chain(k.noise(.17,{seed:8}),k.filter('bandpass',[[0,300],[.16,4200]],2.4),k.level([[0,.004],[.15,.95],[.168,.0001]])),v,.2)
-      into(k,k.chain(k.tone('sine',[[0,70],[.16,760]],.17),k.level([[0,.01],[.15,.5],[.168,.0001]])),null)
-      into(k,burst(k,{seconds:2,cut:[[0,12000],[.08,3400],[.5,600],[2,90]],loud:[[0,.0001],[.003,1.9],[.09,1.1],[.7,.3],[2,.0001]],seed:12,at:hit}),v,.75)
-      into(k,blow(k,170,30,.28,1.5,1.5,hit),v,.15)
-      into(k,k.chain(k.struck(210,metal,{at:hit,seconds:1.2,seed:6,bend:.4}),k.level(.09),k.drive(2)),v,.8,.5)
-    }},
-    {name:'Квантовый разрыв',says:'металлический звон, дробится на осколки',seconds:3.2,make(k){
-      const v=hall(k,2.6,{dark:4200,seed:23}),{ctx}=k
-      const carrier=ctx.createOscillator(),bend=ctx.createOscillator(),depth=ctx.createGain()
-      carrier.frequency.value=172;bend.frequency.value=172*1.414
-      carrier.frequency.exponentialRampToValueAtTime(48,1.1);bend.frequency.exponentialRampToValueAtTime(61,1.1)
-      depth.gain.setValueAtTime(2600,0);depth.gain.exponentialRampToValueAtTime(30,1.1)
-      bend.connect(depth).connect(carrier.frequency)
-      for(const o of [carrier,bend]){o.start(0);o.stop(1.5)}
-      // The body breaks into slices, first fast and then slower.
-      const slices=ctx.createGain();slices.gain.setValueAtTime(1,0)
-      let t=.11;for(let i=0;i<9;i++){const gap=.038+.011*i;slices.gain.setValueAtTime(.12,t);slices.gain.setValueAtTime(.95*.86**i,t+gap*.45);t+=gap}
-      into(k,k.chain(carrier,k.level([[0,.0001],[.003,.75],[.4,.4],[1.5,.0001]]),slices),v,.65,.8)
-      into(k,burst(k,{seconds:1.4,cut:[[0,11000],[.1,3000],[1.4,160]],loud:[[0,.0001],[.003,1.4],[.1,.7],[1.4,.0001]],seed:15}),v,.6)
-      into(k,blow(k,150,36,.3,1.2,1.2),v,.1)
-    }},
-    {name:'Биореактор',says:'глухой взрыв, затем кипит и шипит',seconds:3.2,make(k){
-      const v=hall(k,1.9,{dark:2600,seed:24}),r=k.seeded(77)
-      into(k,burst(k,{seconds:1.3,cut:[[0,5200],[.1,1500],[1.3,110]],loud:[[0,.0001],[.004,1.7],[.15,.9],[1.3,.0001]],seed:18}),v,.5)
-      into(k,blow(k,115,36,.4,1.35,1.3),v,.12)
-      // Bubbles, each a short chirp upwards.
-      for(let i=0;i<34;i++){
-        const at=.14+1.9*(i/34)**1.25+.05*r(),f=160+620*r()*r(),d=.035+.06*r(),loud=.95*(1-i/44)*(.4+.6*r())
-        into(k,k.chain(k.tone('sine',[[0,f],[d,f*(1.7+r())]],d,at),k.level([[0,.0001],[.006,loud],[d,.0001]],at),k.side(1.4*r()-.7)),v,.35)
-      }
-      into(k,k.chain(k.noise(2,{seed:31,at:.1}),k.filter('highpass',4200,.8),k.level([[0,.0001],[.15,.17],[.8,.09],[2,.0001]],.1)),v,.3)
-    }},
-    {name:'Тяжёлая боеголовка',says:'самый низкий и долгий, как в кино',seconds:4.2,make(k){
+    {no:5,name:'Тяжёлая боеголовка',says:'прежний пятый без колоколов в конце',seconds:4.2,make(k){
       const v=hall(k,3.8,{dark:1500,seed:25})
-      into(k,k.chain(k.noise(.03,{seed:2}),k.level([[0,1.6],[.03,.0001]])),v,.5)
-      into(k,burst(k,{colour:'brown',seconds:3,cut:[[0,3800],[.2,900],[1.2,260],[3,70]],loud:[[0,.0001],[.006,2.6],[.25,1.7],[1.2,.6],[3,.0001]],seed:19}),v,.8)
-      into(k,burst(k,{seconds:.8,cut:[[0,9000],[.8,300]],loud:[[0,.0001],[.004,.95],[.8,.0001]],seed:20}),v,.6)
-      into(k,blow(k,92,23,.9,1.7,2.6),v,.1)
-      const r=k.seeded(5)
-      for(let i=0;i<11;i++){const at=.25+1.5*r();into(k,k.chain(k.struck(1500+2600*r(),metal.slice(0,5),{at,seconds:.4,seed:i+2}),k.level(.035),k.side(1.6*r()-.8)),v,.9,.6)}
+      warhead(k,v)
+    }},
+    {no:6,name:'Плазма и боеголовка',says:'разряд из первого, тяжёлое тело и хвост из пятого',seconds:4.2,make(k){
+      const v=hall(k,3.8,{dark:1700,seed:26})
+      discharge(k,v,.8)
+      warhead(k,v,.9)
+      into(k,k.chain(k.sparks(1.1,[[0,220],[.4,70],[1.1,6]],{seed:109,at:.08}),k.filter('bandpass',2600,.8),k.level([[0,.45],[1.1,.03]],.08)),v,.4,.5)
+    }},
+    {no:7,name:'Двойной подрыв',says:'удар, через миг второй, ещё тяжелее, и глухой обвал',seconds:4.4,make(k){
+      const v=hall(k,3.8,{dark:1500,seed:27}),second=.17,r=k.seeded(15)
+      into(k,k.chain(k.noise(.025,{seed:132}),k.level([[0,1.3],[.025,.0001]])),v,.4)
+      into(k,burst(k,{seconds:.4,cut:[[0,6500],[.4,500]],loud:[[0,.0001],[.004,1],[.4,.0001]],seed:133}),v,.5)
+      into(k,blow(k,140,52,.12,.9,.3),v,.1)
+      warhead(k,v,1,second)
+      // Dull lumps fall, no ring in them.
+      for(let i=0;i<13;i++){const at=.65+2*r(),f=130+190*r();into(k,k.chain(burst(k,{colour:'brown',seconds:.22,cut:[[0,f*2.4],[.22,f*.6]],loud:[[0,.0001],[.012,1.5*(1-.28*at)],[.22,.0001]],seed:140+i,at}),k.side(1.5*r()-.75)),v,.7)}
+    }},
+    {no:8,name:'Плазменный шторм',says:'разряд, потом долго ревёт и гаснет пламя',seconds:4,make(k){
+      const v=hall(k,3,{dark:2200,seed:28}),r=k.seeded(19)
+      discharge(k,v,1)
+      into(k,blow(k,120,30,.45,1.5,1.7),v,.12)
+      into(k,burst(k,{seconds:.7,cut:[[0,9500],[.12,2800],[.7,500]],loud:[[0,.0001],[.004,1.5],[.7,.0001]],seed:151}),v,.6)
+      // The fire flutters, slower and darker while it dies.
+      const flame=k.level(1)
+      flame.gain.setValueAtTime(1,0)
+      for(let t=.12;t<3;t+=.045+.03*t)flame.gain.linearRampToValueAtTime(.35+.65*r(),t)
+      into(k,k.chain(k.noise(3.2,{colour:'pink',seed:152}),k.filter('lowpass',[[0,3200],[.5,1500],[3.2,190]],.9),flame,k.level([[0,.0001],[.06,1.5],[.7,.8],[3.2,.0001]])),v,.4)
+      into(k,k.chain(k.sparks(2,[[0,200],[.6,60],[2,6]],{seed:153,at:.1}),k.filter('bandpass',2900,.8),k.level([[0,.4],[2,.04]],.1)),v,.4,.5)
+    }},
+    {no:9,name:'Глубинный заряд',says:'самый низкий, воздух проваливается и возвращается',seconds:5,make(k){
+      const v=hall(k,4.6,{dark:1100,seed:29})
+      into(k,k.chain(k.noise(.02,{seed:161}),k.level([[0,1.2],[.02,.0001]])),v,.4)
+      into(k,k.chain(k.tone('triangle',[[0,120],[.9,27],[3,21]],3),k.level([[0,.0001],[.005,1.6],[.8,1.1],[3,.0001]]),k.drive(4.5),k.filter('lowpass',[[0,900],[3,160]])),v,.2)
+      // The blow empties the air, then the pressure rolls back.
+      into(k,burst(k,{colour:'brown',seconds:4,cut:[[0,4200],[.12,700],[.6,420],[4,65]],loud:[[0,.0001],[.005,2.8],[.1,.9],[.3,.35],[.75,1.7],[1.6,.8],[4,.0001]],seed:162}),v,.8)
+      into(k,burst(k,{seconds:.45,cut:[[0,8000],[.45,350]],loud:[[0,.0001],[.004,.9],[.45,.0001]],seed:163}),v,.6)
     }}
   ]},
   wave:{name:'Толчок',film:'push-1',variants:[

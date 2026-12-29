@@ -25,11 +25,12 @@ button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 <main></main>
 <script type="module">
 //MODULES
-const list=/*LIST*/null
+// A new build must not play the old files from the cache of the browser.
+const list=/*LIST*/null,stamp=/*STAMP*/0
 const main=document.querySelector('main'),BLAST_AT=1.25,LEAD=.55
 let audio,now=null
 const files=new Map()
-const load=name=>files.get(name)??files.set(name,fetch(name+'.m4a').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})).get(name)
+const load=name=>files.get(name)??files.set(name,fetch(name+'.m4a?'+stamp).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()})).get(name)
 function stop(){
   if(!now)return
   const {source,button,video,timer}=now
@@ -77,16 +78,16 @@ for(const {kind,name,film,variants} of list){
   s.innerHTML='<h2><canvas width="96" height="96"></canvas>'+name+'</h2>'+(film?'<video src="../blasts/'+film+'-near.mp4#t='+(BLAST_AT-LEAD)+'" muted playsinline preload="auto"></video>':'')
   drawBoostCanvas(s.querySelector('canvas'),kind,.6)
   const video=s.querySelector('video')
-  variants.forEach((v,i)=>{
+  variants.forEach(v=>{
     const b=document.createElement('button')
-    b.innerHTML='<b>'+(i+1)+'</b><strong>'+v.name+'</strong><small>'+v.says+'</small><i></i>'
-    b.setAttribute('aria-pressed','false');b.dataset.sound=kind+'-'+(i+1)
-    b.onclick=()=>start(kind+'-'+(i+1),b,video).catch(e=>{stop();console.error(e)})
+    b.innerHTML='<b>'+v.no+'</b><strong>'+v.name+'</strong><small>'+v.says+'</small><i></i>'
+    b.setAttribute('aria-pressed','false');b.dataset.sound=kind+'-'+v.no
+    b.onclick=()=>start(kind+'-'+v.no,b,video).catch(e=>{stop();console.error(e)})
     s.append(b)
   })
   main.append(s)
 }
 document.documentElement.dataset.ready='yes'
 // Fetch everything quietly, then a tap answers at once.
-;(async()=>{for(const {kind,variants} of list)for(let i=1;i<=variants.length;i++)await load(kind+'-'+i).catch(()=>files.delete(kind+'-'+i))})()
+;(async()=>{for(const {kind,variants} of list)for(const {no} of variants)await load(kind+'-'+no).catch(()=>files.delete(kind+'-'+no))})()
 </script></body></html>

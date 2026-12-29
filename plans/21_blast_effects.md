@@ -56,6 +56,9 @@
 - [x] Caffeine. The first sparks are back in the game and on the page, B1 and B2 are variations of them.
 - [x] Budding. C1 with two nuclei at the poles is in the game until the owner picks C1 or C2, everything else has left the page except the first C for comparison.
 - [x] design/sounds/ holds the workshop kit.js, 31 recipes and the listening page dist/instagram/sounds/. Five for the bomb, five for the Push, three for each carried boost.
+[OWNER] 2026-12-29 20:09. «По взрыву 1 и 5 неплохо, только в 5 колокола не нужны были в конце. Правим 5, и пробуем ещё варианты» <!-- attribution-ok: current chat, 2026-12-29 20:09 +03:00 -->
+
+- [x] The bomb keeps 1 and 5, 5 lost the ringing shards. 6 to 9 are new and grow from these two. 2 to 4 left the page, their recipes are in commit f9867c4.
 - [ ] The owner chooses the sounds, one of three Caffeines and one of two Buddings. Then move the chosen recipes into the game, render them once in the background after the menu is ready, play them on pickup below the music and respect the sound switch.
 
 ## Decisions made without the owner
