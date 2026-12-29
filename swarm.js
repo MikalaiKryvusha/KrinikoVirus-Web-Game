@@ -54,7 +54,8 @@ function open(){
     gl.shaderSource(shader,code);gl.compileShader(shader);gl.attachShader(program,shader)
   }
   gl.linkProgram(program)
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null
+  // A context can die while it is being opened. Then try again next time.
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return gl.isContextLost()?undefined:null
   gl.useProgram(program)
   gl.enable(gl.BLEND)
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true)
@@ -112,9 +113,10 @@ function open(){
     gl.vertexAttribPointer(3,1,gl.UNSIGNED_SHORT,false,BYTES,first*BYTES+28)
   }
 
-  let count=0,runs=[],saved=[],lastImage=null,lastSpot=null
+  let count=0,runs=[],saved=[],lastImage=null,lastSpot=null,shape=[]
   const batch={
     canvas,globalAlpha:1,globalCompositeOperation:'source-over',calls:0,
+    lost:()=>gl.isContextLost(),
     save(){saved.push([batch.globalAlpha,batch.globalCompositeOperation])},
     restore(){[batch.globalAlpha,batch.globalCompositeOperation]=saved.pop()},
     // The two forms of the canvas call that the game uses. This runs up to
@@ -146,8 +148,12 @@ function open(){
       runs=[];count=0;saved=[];batch.globalAlpha=1;batch.globalCompositeOperation='source-over'
       if(!total)return
       const target=c.canvas,m=c.getTransform()
-      if(canvas.width!==target.width||canvas.height!==target.height){canvas.width=target.width;canvas.height=target.height}
-      const [w,h]=region??[canvas.width,canvas.height]
+      const [w,h]=region??[target.width,target.height]
+      // As large as the field, or as a light map that needs more than that. A
+      // new size clears the canvas and costs time, so change it rarely.
+      if(shape[0]!==target.width||shape[1]!==target.height){shape=[target.width,target.height];[canvas.width,canvas.height]=shape}
+      if(canvas.width<w)canvas.width=w
+      if(canvas.height<h)canvas.height=h
       const slot=ring[turn=(turn+1)%RING]
       gl.bindVertexArray(slot.array);gl.bindBuffer(gl.ARRAY_BUFFER,slot.buffer)
       gl.bufferSubData(gl.ARRAY_BUFFER,0,floats,0,total*FLOATS)
@@ -176,7 +182,7 @@ function open(){
         c.globalAlpha=alpha
         c.globalCompositeOperation=over??layer
         if(region)c.drawImage(canvas,0,0,w,h,0,0,w*region[2],h*region[2])
-        else{c.setTransform(1,0,0,1,0,0);c.drawImage(canvas,0,0)}
+        else{c.setTransform(1,0,0,1,0,0);c.drawImage(canvas,0,0,w,h,0,0,w,h)}
         c.restore()
       }
     }
@@ -187,6 +193,25 @@ function open(){
 }
 
 // One batch lives as long as the page. A browser may take the context away in
-// the background, the next frame opens a new one.
+// the background, the next frame opens a new one, even before the event has
+// arrived. Null stays, this browser has no WebGL 2.
 let shared
-export const swarmBatch=()=>shared===undefined?shared=open():shared
+export function swarmBatch(){
+  if(shared?.lost())shared=undefined
+  return shared===undefined?shared=open():shared
+}
+
+// Pictures are drawn once and copied ever after. When the graphics process of
+// the browser dies, their canvases go blank together with the card. Every module
+// keeps its pictures on a shelf, and one call clears all shelves, so that the
+// next frame draws them anew.
+const shelves=[]
+export function shelf(){
+  const pictures={}
+  shelves.push(pictures)
+  return pictures
+}
+export function forgetPictures(){
+  for(const pictures of shelves)for(const name in pictures)delete pictures[name]
+  shared=undefined
+}

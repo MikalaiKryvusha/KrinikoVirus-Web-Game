@@ -5,7 +5,7 @@ import {gameBuild} from './version.js'
 
 // Several variants of one kind take turns by chance. This chance never touches
 // the random streams of the match, so players of a room may hear different ones.
-export const pickupSounds={wave:['wave-1','wave-2','wave-3','wave-4','wave-5'],berserk:['berserk-6'],biobomb:['biobomb-11'],reserve:['reserve-5'],budding:['budding-4'],immunity:['immunity-19'],phobia:['phobia-17'],rush:['rush-13'],fertility:['fertility-9']}
+export const pickupSounds={wave:['wave-1','wave-2','wave-4','wave-5'],berserk:['berserk-6'],biobomb:['biobomb-11'],reserve:['reserve-5'],budding:['budding-4'],immunity:['immunity-19'],phobia:['phobia-17'],rush:['rush-13'],fertility:['fertility-9']}
 // The offline build puts the files right here.
 const packed=/*PACKED SOUNDS*/{}
 const LOUDNESS=.5,WIDTH=.55
@@ -48,16 +48,19 @@ export function playPickup(audio,kind,side=0){
 }
 
 // Which pickups are new since the last frame? A room may rewind and play the
-// same ticks again, so remember each one by its owner, kind and tick.
+// same ticks again, so remember each one by its owner, kind and tick. The caller
+// stays away while a room replays minutes that have passed long ago.
 export function createEars(){
   const known=new Map()
   return m=>{
     const fresh=[]
     for(const [owner,effects] of (m.boosts?.effects??[]).entries())for(const kind in effects){
       const {from,x}=effects[kind],key=owner+kind
+      if(!known.has(key))known.set(key,[])
+      const heard=known.get(key)
       // A rewind can move a pickup by a few ticks, that is still the same one.
-      if(Math.abs(from-(known.get(key)??-Infinity))<20)continue
-      known.set(key,from)
+      if(heard.some(tick=>Math.abs(from-tick)<20))continue
+      heard.push(from)
       // Whoever joins late does not hear old pickups.
       if(m.ticks-from<30)fresh.push({kind,side:2*x/m.w-1})
     }

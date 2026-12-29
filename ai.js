@@ -1,7 +1,7 @@
 import { PICKUP_RADIUS, BOMB_RADIUS, BLASTS, blastRadius, bombKills, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
-import { foresee, preyShortage } from './mind.js'
+import { foresee, preyShortage, wardOf } from './mind.js'
 import { artOf, artDraw, often } from './skills.js'
 
 // One decision per colony. How well a level masters each art stands in
@@ -126,6 +126,8 @@ function pickupValue(kind,mode,risk,hunger,nearby,exposed,hasSite){
 // blast. `toll` counts expected kills, or throws in units of the longest one.
 // A shove of a few steps changes nothing.
 const SHOVE=60
+// Who guards a Queen or a carrier, and how many of them are enough.
+const GUARD_RANGE=80,GUARDS=30
 const blastValue=(kind,toll,risk)=>kind==='biobomb'
   ?toll/(toll+6)*(2.5+.45*risk):toll/(toll+12)*(1.95-.5*risk)
 
@@ -133,9 +135,16 @@ const blastValue=(kind,toll,risk)=>kind==='biobomb'
 // worth and by the size of the group each of them needs. `can` tells whether
 // the player thinks of a technique now, `blur` how neatly it places a pole.
 const FLANK_CREW=SITE_FEEDS+40,PINCER_CREW=220,DECOY_CREW=50
-function split(first,options,{m,self,origin,level,foresight,radius,distance,rivals,remaining,can,blur}){
+// The distance at which a pole has lost half of its pull, see drift().
+const FLAG_REACH=125,LURE=.15
+function split(first,options,{m,self,origin,level,foresight,radius,distance,rivals,remaining,can,blur,ward}){
   if(!first)return []
   const chosen=[first.point],extra=[]
+  // Every virus feels all poles. One outside the swarm and near the own Queen
+  // or flag carrier would lead her away from her guards.
+  const pull=p=>(1+((p.x-ward.x)**2+(p.y-ward.y)**2)/FLAG_REACH**2)**-2
+  const lures=p=>ward && distance(p)>6*Math.sqrt(self.count) &&
+    pull(p)>LURE*chosen.reduce((sum,q)=>sum+pull(q),0) && can('ward')
   const apart=p=>chosen.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>radius)
   // The imagination weighs a move of the whole swarm. A stream is cheap.
   const worth=o=>o.habit??o.score
@@ -177,7 +186,7 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
       limit=Math.max(limit,both?2:1)
       for(const k of both?[1,-1]:[open]){
         const p=blur({x:r.x+Math.cos(a+k*.9)*1.2*radius,y:r.y+Math.sin(a+k*.9)*1.2*radius},'flank')
-        if(extra.length<limit && p.x>0&&p.y>0&&p.x<m.w&&p.y<m.h && apart(p)){add(p);crew-=50}
+        if(extra.length<limit && p.x>0&&p.y>0&&p.x<m.w&&p.y<m.h && apart(p) && !lures(p)){add(p);crew-=50}
       }
     }
   }
@@ -191,6 +200,7 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
     // Do not feed a small stream to a strong group already waiting there.
     // A bomb and a Push are made for exactly that place.
     if(o.contested && o.type==='item' && !isInstant(o.point.kind) && can('restraint'))continue
+    if(lures(o.point))continue
     add(o.point)
     crew-=cost[o.type]
   }
@@ -311,6 +321,14 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     return awareness*(advantage-threat-resistance-separation-reinforcements)
   }
   const origin={x,y}
+  // The own Queen or flag carrier needs company. How much of it is missing?
+  const ward=wardOf(m,id)
+  let bare=0
+  if(ward && self.count>1){
+    let guards=-1
+    for(const u of m.units)if(u.team===id && (u.x-ward.x)**2+(u.y-ward.y)**2<GUARD_RANGE**2)guards++
+    bare=artOf('ward',level)*Math.max(0,1-guards/Math.min(GUARDS,.5*(self.count-1)))
+  }
   const rivals=observations(m,id,origin,self.plan,secondsPerTick,cruise)
   const growthDue=readiness(m.sightings?.sites,m.ticks,level)
   const itemDue=active&&!m.boosts.item?readiness(m.sightings?.items,m.ticks,level):0
@@ -525,6 +543,16 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const graze=site===pasture?2.2*herding*Math.max(0,Math.min(1,self.count/Math.max(1,hostile.length)-2)):0
     consider(site,value+incoming-flexibility+diet-graze,'site',{residents,danger})
   }
+  // Call the swarm and the own Queen or carrier together. Both walk, so they
+  // meet between them, nearer to the swarm. Any goal that she would reach
+  // before the swarm can wait.
+  function regroup(value){
+    for(const o of options){
+      const ahead=distance(o.point)-Math.hypot(o.point.x-ward.x,o.point.y-ward.y)
+      o.score-=1.5*bare*Math.max(0,Math.min(1,ahead/150))
+    }
+    consider({x:ward.x+.6*(x-ward.x),y:ward.y+.6*(y-ward.y)},value+2.2*bare,'escort')
+  }
   const objective=m.objective
   // The first crown is available to every colony, even without boosts.
   if(m.dna)consider(m.dna,2.4+.5*foresight,'dna',{eta:eta(distance(m.dna)-PICKUP_RADIUS),contested:true})
@@ -539,7 +567,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       consider(q,1.65+risk*.32-(rebuild?.9:0)-3*foresight*outnumbered-(danger>eta(distance(q))?foresight:0),'attack',{danger})
     }else if(q.player!==id){
       consider(q,1.3,'escort')
-    }
+    }else if(bare>.1)regroup(1)
   }
   if(objective?.points){
     // Let allies take different routes. A zone stays captured when vacated.
@@ -574,7 +602,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     }else{
       // Protect the carrier with the swarm. Prefer a reachable food source.
       for(const option of options)if(option.type==='site')option.score+=.82
-      consider(f,1.16,'escort')
+      if(bare>.1)regroup(1.16)
+      else consider(f,1.16,'escort')
     }
   }
   // The score so far is a habit, quick and rough. Every player also plays its
@@ -593,7 +622,20 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     if(o.type===goal.type && (o.type==='attack'?(o.point.player??o.point.team)===goal.rival:Math.hypot(o.point.x-goal.x,o.point.y-goal.y)<25))
       o.score+=RESOLVE*foresight
   const route=routePlan(options,{m,id,origin,level,risk,remaining,radius,cruise,left:kind=>left(id,kind)})
-  const extra=split(route.path[0],options,{m,self,origin,level,foresight,radius,distance,rivals,remaining,can,blur})
+  const extra=split(route.path[0],options,{m,self,origin,level,foresight,radius,distance,rivals,remaining,can,blur,ward})
+  // A large swarm hunts with a stream and keeps the own Queen or carrier at
+  // home. Without a pole of her own she would lead the stream, since a pole far
+  // away pulls everybody alike.
+  if(ward && self.count>=120 && route.path[0]){
+    const poles=[route.path[0].point,...extra],pull=p=>(1+((p.x-ward.x)**2+(p.y-ward.y)**2)/FLAG_REACH**2)**-2
+    let out=0,all=0
+    for(const p of poles){all+=pull(p);if(distance(p)>6*Math.sqrt(self.count))out+=pull(p)}
+    const prey=hostile.reduce((n,u)=>n+((u.x-poles[0].x)**2+(u.y-poles[0].y)**2<(2*radius)**2),0)
+    if(out>.25*all && self.count>3*prey && can('ward')){
+      const k=Math.min(1,60/Math.max(1,distance(ward)))
+      extra.push({x:ward.x+k*(x-ward.x),y:ward.y+k*(y-ward.y)})
+    }
+  }
   // The trace explains the decision to tools/ai-log.mjs. The game reads only
   // the extra poles and the first step of the path.
   if(trace)Object.assign(trace,{tick:m.ticks,feelings,practice,situation,strength:steady?old.strength:strength,rivals,growthDue,itemDue,extra,options,

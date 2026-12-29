@@ -191,7 +191,7 @@ export function reshapeField(m,w,h){
   if(m.objective?.carrier)Object.assign(white,{x:m.objective.carrier.x,y:m.objective.carrier.y})
   else move(white)
   move(m.boosts?.item)
-  m.boosts?.blasts.forEach(move)
+  for(const blast of m.boosts?.blasts??[]){move(blast);blast.victims.forEach(move)}
   for(const effects of m.boosts?.effects??[])Object.values(effects).forEach(move)
   for(const p of m.players){
     p.flags.forEach(move)
