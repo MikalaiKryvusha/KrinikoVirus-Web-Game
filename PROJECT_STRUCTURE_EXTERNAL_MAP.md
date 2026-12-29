@@ -1,5 +1,6 @@
 # Krinik-O-Virus — File map
 
+- tools/preview.mjs puts the current game on the owner's private page dist/instagram/play/ as separate files.
 - web/swarm.js collects all pictures of the viruses and draws them with one instanced WebGL 2 command. tests/swarm-browser.mjs compares it with the plain canvas, --capture keeps the pictures. See [plan 22](plans/22_gpu_swarm.md).
 - web/auras.js draws the carried boosts on the viruses, tests/auras-browser.mjs reads them. design/auras/ holds the open proposals and shows the chosen ones through the same code, design/blasts/ films the blasts, find.mjs names the maps and moments. design/sounds/ renders the proposed pickup sounds, kit.js is the workshop, sounds.js the recipes. `node design/sounds/build.mjs --game` puts the chosen ones into web/sounds/, web/sounds.js loads and plays them, tests/sounds-browser.mjs listens. All write private pages to dist/instagram/. No imports into web/. tools/boost-worth.mjs swaps one pickup in otherwise equal matches and measures what each kind is worth.
 - web/blast.js draws the BioBomb and the Push over the finished frame, web/main.js adds the jolt of the camera. Radii stand in web/boostrules.js. tests/blast-browser.mjs reads the result. See [plan 21](plans/21_blast_effects.md).

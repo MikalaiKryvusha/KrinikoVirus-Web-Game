@@ -1,11 +1,11 @@
 // Render the proposed sounds in Chromium and build the listening page.
 //   node design/sounds/build.mjs [kind,kind]   writes dist/instagram/sounds/
-//   node design/sounds/build.mjs --game        renders the chosen ones into web/sounds/
+//   node design/sounds/build.mjs --game        renders missing chosen ones into web/sounds/
 // The films of the blasts come from design/blasts/record.mjs.
 import {createRequire} from 'node:module'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {pickupSounds} from '../../web/sounds.js'
 const require=createRequire(import.meta.url)
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
@@ -21,7 +21,8 @@ try{
   const jobs=list.flatMap(({kind,variants})=>variants.map((_,i)=>[kind,i])).filter(([kind])=>!only||only.includes(kind))
   for(const [kind,i] of jobs){
     const {no,name}=list.find(s=>s.kind===kind).variants[i]
-    if(game&&!chosen.includes(kind+'-'+no))continue
+    // An approved file stays as it was heard. Delete it to render it anew.
+    if(game&&(!chosen.includes(kind+'-'+no)||existsSync('web/sounds/'+kind+'-'+no+'.mp3')))continue
     const {data,seconds,bad}=await p.evaluate(async([kind,i])=>{
       // Leave the codec some room above the peaks.
       const b=await render(sounds[kind].variants[i],sounds[kind].light),l=b.getChannelData(0),r=b.getChannelData(1),pcm=new Int16Array(2*b.length)

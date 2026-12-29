@@ -113,7 +113,22 @@
 [OWNER] 2026-12-29 20:46. «Взрывом нужно сильнее трясти экран» <!-- attribution-ok: current chat, 2026-12-29 20:46 +03:00 -->
 
 - [x] The bomb shakes the camera by 15 units instead of 6 and for half as long again.
-- [ ] The owner chooses the sounds of the bomb, Immunity, Caffeine, Autophagy, Stimulator, Budding and Biophobia. Add each to pickupSounds and render.
+[OWNER] 2026-12-29 21:10. «Взрыв и 11 и 14 получились с призвуком "бочки", некрасиво» <!-- attribution-ok: current chat, 2026-12-29 21:10 +03:00 -->
+
+- [x] Bombs 15 to 17 strike with wide noise alone. A lone smooth pressure pulse is a bass drum. 11 is again the very first one for comparison, 14 left the page, the game plays 15 for now.
+[OWNER] 2026-12-29 21:11. «Иммунитет все говно. Переизобретаем! Перестаем пробовать этот звук деревянного щита» <!-- attribution-ok: current chat, 2026-12-29 21:11 +03:00 -->
+
+- [x] Immunity 12 to 15 are a new idea, a sphere of force that closes and an army of voices. Shields of metal and wood are closed for good.
+[OWNER] 2026-12-29 21:12. «Попробуй для кофеина эти разгоны двигателей сильно быстрее делать, чтобы вначале был резкий фронт разгона» <!-- attribution-ok: current chat, 2026-12-29 21:12 +03:00 -->
+
+- [x] Caffeine 8 to 11 leap to full speed within 0.13 to 0.22 seconds. 4 to 7 left the page.
+[OWNER] 2026-12-29 21:12. «Аутофагия 5» <!-- attribution-ok: current chat, 2026-12-29 21:12 +03:00 -->
+
+- [x] Autophagy 5 is in the game.
+[OWNER] 2026-12-29 21:15. «Стимулятор 6, но сердца почти не слышно переделать сердце. И перезвоны музыки такие какие-то вибрирующие сильно, что аж хрипит динамик» · «Почкование 4 нравится, но там тоже чуть-чуть похрипывает динамик» · «Биофобия, звук 10, в конце есть два очень красивых звуов. Попробуй чисто из них сделать мелодии несколько вариантов» <!-- attribution-ok: current chat, 2026-12-29 21:15 +03:00 -->
+
+- [x] Soft tones are never bent any more and lose what lies below 85 Hz. Stimulator 9 to 11 have an audible heart and single clean tones, Budding 4 is the same without the rattle, Biophobia 12 to 16 are melodies on the two last beats of 10.
+- [ ] The owner chooses the sounds of the bomb, Immunity, Caffeine, Stimulator, Budding and Biophobia. Add each to pickupSounds and render.
 
 ## Decisions made without the owner
 

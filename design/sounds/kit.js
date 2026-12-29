@@ -133,25 +133,6 @@ export function workshop(ctx,out){
       g.gain.value=1;play(swell,at).connect(g.gain)
       source.connect(g);return g
     },
-    // A battered shield. Dozens of close tones without any harmony, all gone
-    // within tenths of a second, chatter instead of a ring. `weight` lowers it.
-    clank({seed=1,at=0,weight=1,fade=.16,bright=1}){
-      const r=seeded(seed),seconds=3.2*fade
-      return play(buffer(seconds,d=>{
-        // The rim meets its neighbour two or three times in a blink.
-        const hits=[[0,1],[.004+.012*r(),.6],[.016+.02*r(),.35*r()]],src=new Float32Array(d.length)
-        for(const [t,v] of hits)for(let i=0,s=Math.round(t*rate),n=Math.round(.0025*rate);i<n&&s+i<src.length;i++)src[s+i]+=v*(1-i/n)*(2*r()-1)
-        for(let m=0;m<46;m++){
-          const spot=r(),f=(330+7600*spot**1.7)/weight*(1+.02*r())
-          if(f>rate/2.3)continue
-          const life=fade*(.35+.65*r())*Math.min(1,(900/f)**.45),q=Math.exp(-6.9/(life*rate)),c1=2*q*Math.cos(6.283*f/rate),c2=-q*q
-          const gain=(.3+.7*r())*(f>2500?bright:1)*Math.sqrt(1-q)*3
-          let a=0,b=0
-          for(let i=0;i<d.length;i++){const y=gain*src[i]+c1*a+c2*b;b=a;a=y;d[i]+=y}
-        }
-        for(let i=0;i<d.length;i++)d[i]+=.5*src[i]
-      }),at)
-    },
     // A throat. The cords open and close with a pitch of their own, uneven from
     // beat to beat, and the mouth gives the vowel. Rough voices skip beats.
     throat({seconds,pitch,loud,vowels,rough=.5,breath=.25,skip=.45,seed=11,at=0}){
@@ -189,7 +170,9 @@ export function workshop(ctx,out){
 // Bring every variant to the same loudness, a louder one always seems better.
 // The measure is the loudest 0.3 s above the bass. The speaker of a tablet
 // plays hardly anything below 250 Hz.
-export function balance(b,target=.15){
+// `clean` sounds are soft tones. Bending their peaks makes a small speaker
+// rattle, so they are never bent and are rather a little quieter.
+export function balance(b,target=.15,clean=false){
   const n=b.length,window=Math.round(.3*b.sampleRate),k=Math.exp(-6.283*220/b.sampleRate)
   const power=new Float32Array(n);let top=0,most=0,sum=0
   for(let c=0;c<b.numberOfChannels;c++){
@@ -197,23 +180,33 @@ export function balance(b,target=.15){
     for(let i=0;i<n;i++){y=k*(y+d[i]-x);x=d[i];z=k*(z+y-w);w=y;power[i]+=z*z/b.numberOfChannels;top=Math.max(top,Math.abs(d[i]))}
   }
   for(let i=0;i<n;i++){sum+=power[i]-(i>=window?power[i-window]:0);most=Math.max(most,sum)}
-  const loud=Math.sqrt(most/Math.min(n,window))||1,gain=target/loud
+  const loud=Math.sqrt(most/Math.min(n,window))||1,gain=clean?Math.min(target/loud,.95/top):target/loud
   // Peaks above full scale bend softly instead of clipping.
   for(let c=0;c<b.numberOfChannels;c++){
     const d=b.getChannelData(c)
-    for(let i=0;i<n;i++){const v=d[i]*gain,a=Math.abs(v);d[i]=a<=.6?v:Math.sign(v)*(.6+.38*Math.tanh((a-.6)/.38))}
+    for(let i=0;i<n;i++){const v=d[i]*gain,a=Math.abs(v);d[i]=clean||a<=.6?v:Math.sign(v)*(.6+.38*Math.tanh((a-.6)/.38))}
   }
   return {loud,top,gain,peak:top*gain}
 }
-export async function render({seconds,make},light=false,rate=48000){
+async function perform({seconds,make},light,rate){
   const ctx=new OfflineAudioContext(2,Math.ceil(seconds*rate),rate),out=ctx.createGain()
   const end=ctx.createGain()
   end.gain.setValueAtTime(1,Math.max(0,seconds-.12));end.gain.linearRampToValueAtTime(0,seconds)
   const bass=ctx.createBiquadFilter()
   bass.type='lowshelf';bass.frequency.value=190;bass.gain.value=light?-8:0
   out.connect(bass).connect(end).connect(ctx.destination)
-  make(workshop(ctx,out))
-  const b=await ctx.startRendering()
-  b.stats=balance(b)
+  await make(workshop(ctx,out))
+  return ctx.startRendering()
+}
+// A recipe may take another one as its instrument, see twoNotes() in sounds.js.
+export const sample=(recipe,light=false,rate=48000)=>perform(recipe,light,rate)
+export async function render(recipe,light=false,rate=48000){
+  let b=await perform(recipe,light,rate)
+  if(recipe.clean){
+    // Below 85 Hz a small speaker only strains. Two steep steps cut it off.
+    const ctx=new OfflineAudioContext(2,b.length,rate),s=ctx.createBufferSource(),[f,g]=[.54,1.31].map(Q=>{const n=ctx.createBiquadFilter();n.type='highpass';n.frequency.value=85;n.Q.value=20*Math.log10(Q);return n})
+    s.buffer=b;s.connect(f).connect(g).connect(ctx.destination);s.start();b=await ctx.startRendering()
+  }
+  b.stats=balance(b,.15,recipe.clean)
   return b
 }

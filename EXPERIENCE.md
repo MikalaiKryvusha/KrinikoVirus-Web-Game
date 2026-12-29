@@ -4,6 +4,16 @@
 
 ## Entries
 
+### EXP-0039 · 2026-12-29 · ❌→✅ · #sound #audio
+class: small-speaker
+
+**Lesson:** Equal loudness by bending peaks makes pure tones rattle on a tablet, and a heart at 45 to 80 Hz only makes its membrane flap. Keep tonal sounds free of saturation, cut them below 85 Hz, put the body of a beat between 90 and 600 Hz. A lone smooth pressure pulse is heard as a bass drum, struck partials as bells, sliding tones as a blaster. **Repro:** `node design/sounds/build.mjs`, `clean:true` in a recipe. **Mechanization:** render() handles clean recipes.
+
+### EXP-0040 · 2026-12-29 · ❌→✅ · #delivery #demo
+class: slow-link
+
+**Lesson:** The offline file starts only when all 52 MB have arrived. Over a relayed Tailscale link the owner saw an endless loading screen, while every local check was instant. Publish separate files and test the page at 3 Mbit/s. **Repro:** `node tools/preview.mjs`, then throttle the network. **Mechanization:** tools/preview.mjs.
+
 ### EXP-0038 · 2026-12-29 · ✅ · #rendering #performance #shader
 class: draw-cost
 
