@@ -155,7 +155,7 @@ export const sounds={
     }}
   ]},
   wave:{name:'Толчок',film:'push-2',variants:[
-    {name:'Гаусс-пушка',says:'щелчок, гулкая труба, ровный раскат',seconds:4.6,make(k){
+    {no:1,name:'Гаусс-пушка',says:'щелчок, гулкая труба, ровный раскат',seconds:4.6,make(k){
       const v=hall(k,4.2,{dark:2100,seed:41})
       const shot=k.chain(k.tone('sine',[[0,8200],[.012,1900],[.05,240],[.16,58]],.2),k.level([[0,1.2],[.04,1],[.2,.0001]]),k.drive(4))
       into(k,shot,v,.9)
@@ -164,7 +164,7 @@ export const sounds={
       into(k,blow(k,150,36,.16,1.35,.9),v,.35)
       into(k,rumble(k,3.8,0.8,520),v,.25)
     }},
-    {name:'Тяжёлый бластер',says:'фантастический выстрел с долгим хвостом',seconds:4.2,make(k){
+    {no:2,name:'Тяжёлый бластер',says:'фантастический выстрел с долгим хвостом',seconds:4.2,make(k){
       const v=hall(k,3.6,{dark:2600,seed:42})
       for(const [type,detune,side] of [['sawtooth',1,-.35],['square',1.012,.35]]){
         const beam=k.chain(k.tone(type,[[0,3600*detune],[.05,1300*detune],[.19,150*detune],[.34,70*detune]],.36),k.filter('lowpass',[[0,11000],[.3,700]],3),k.level([[0,.0001],[.003,.55],[.14,.4],[.36,.0001]]),k.side(side))
@@ -174,16 +174,7 @@ export const sounds={
       into(k,blow(k,170,40,.12,1.3,.8),v,.4)
       into(k,rumble(k,3.4,0.7,620),v,.25)
     }},
-    {name:'Рельсотрон',says:'сухой удар с электрическим гулом',seconds:4.6,make(k){
-      const v=hall(k,4.2,{dark:1800,seed:43})
-      into(k,k.chain(k.noise(.16,{seed:13}),k.filter('lowpass',[[0,16000],[.16,900]]),k.level([[0,2],[.02,1.1],[.16,.0001]]),k.drive(3)),v,1)
-      const hum=k.chain(k.tone('square',[[0,104],[.6,52]],.75),k.filter('bandpass',[[0,2600],[.7,240]],1.6),k.level([[0,1.1],[.12,.6],[.75,.0001]]),k.drive(4))
-      into(k,hum,v,.35,.55)
-      into(k,k.chain(k.sparks(.7,[[0,420],[.7,20]],{seed:14}),k.filter('highpass',2200),k.level([[0,.7],[.7,.05]])),v,.4,.6)
-      into(k,blow(k,200,31,.14,1.6,1.1),v,.5)
-      into(k,rumble(k,3.8,0.9,460),v,.25)
-    }},
-    {name:'Гравитационный удар',says:'пространство прогибается, волна уходит вдаль',seconds:4.8,make(k){
+    {no:4,name:'Гравитационный удар',says:'пространство прогибается, волна уходит вдаль',seconds:4.8,make(k){
       const v=hall(k,4.2,{dark:1500,seed:44}),{ctx}=k
       const deep=ctx.createOscillator(),wob=ctx.createOscillator(),depth=ctx.createGain()
       deep.frequency.setValueAtTime(250,0);deep.frequency.exponentialRampToValueAtTime(29,.55)
@@ -196,7 +187,7 @@ export const sounds={
       // The front races past to both sides.
       for(const [side,seed] of [[-.8,51],[.8,52]])into(k,k.chain(k.noise(1.5,{colour:'pink',seed}),k.filter('bandpass',[[0,260],[.24,1900],[1.5,130]],1.3),k.level([[0,.01],[.22,1.5],[1.5,.0001]]),k.side(side)),v,.5)
     }},
-    {name:'Громовой раскат',says:'короткий импульс и очень долгий ровный гул',seconds:6,make(k){
+    {no:5,name:'Громовой раскат',says:'короткий импульс и очень долгий ровный гул',seconds:6,make(k){
       const v=hall(k,5.6,{dark:1300,seed:45})
       into(k,k.chain(k.tone('sawtooth',[[0,5200],[.03,640],[.12,70]],.16),k.filter('lowpass',7000),k.level([[0,1],[.16,.0001]]),k.drive(3)),v,1)
       into(k,k.chain(k.noise(.11,{seed:17}),k.filter('lowpass',[[0,14000],[.11,1200]]),k.level([[0,1.7],[.11,.0001]])),v,1.2)

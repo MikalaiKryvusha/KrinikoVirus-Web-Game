@@ -11,6 +11,7 @@ import { loadSounds, playPickup, createEars } from './sounds.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate, teamDigits } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
+import { forgetPictures } from './swarm.js'
 import { OBJECTIVE_TARGET, scoreTargets, isRace, modeInfo, TICKS_PER_SECOND, DECAY_SECONDS } from './objectives.js'
 import { gameBuild } from './version.js'
 import { FrameRate, frameRates } from './frames.js'
@@ -558,6 +559,14 @@ function drawMatch(phase=1){
   paintBlasts(ctx,m,phase)
 }
 new ResizeObserver(resize).observe(field)
+// A driver reset or a full memory takes the graphics process away from the
+// browser. Every canvas is blank afterwards, so draw all pictures again.
+field.addEventListener('contextrestored',()=>{
+  forgetPictures()
+  prepareTexture()
+  backgroundMode=undefined
+  resize()
+})
 
 function focus(el) {
   document.querySelector('.pad')?.classList.remove('pad')
@@ -1507,7 +1516,8 @@ function frame(now) {
     else while(accumulator>=STEP){step(m);accumulator-=STEP}
     for(const id of cursors.keys())if(!m.players[id].count)cursors.delete(id)
     if(kills<m.players.reduce((n,p)=>n+p.kills,0) && m.ticks%6===0) tone(100,50,.08)
-    hearPickups()
+    // A late guest replays the match in large steps. What rang then is over.
+    if(!net.isBehind())hearPickups()
     if(m.winner!==null)finishMatch()
     else if(render){
       const elapsed=net.active()?(now-roomTickAt)/1000:accumulator

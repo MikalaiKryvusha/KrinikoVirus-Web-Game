@@ -22,7 +22,7 @@ async function draw(plain){
   },plain)
   await p.goto(url);await p.waitForSelector('#play')
   await p.evaluate(()=>{
-    window.scene=async(kind,{count=400,mode='last',ticks=390}={})=>{
+    window.scene=async(kind,{count=400,mode='last',ticks=390,camera=null}={})=>{
       const {createMatch,randomSource}=await import('./match.js'),P=await import('./paint.js')
       const canvas=window.board??=(()=>{const el=document.createElement('canvas');el.width=1600;el.height=1000;el.style.cssText='position:fixed;inset:0;width:1000px;height:625px;z-index:99';document.body.append(el);return el})()
       const c=canvas.getContext('2d',{willReadFrequently:false}),bg=window.boardBack??=(()=>{const el=document.createElement('canvas');el.width=1600;el.height=1000;const g=el.getContext('2d'),r=g.createLinearGradient(0,0,1600,1000);r.addColorStop(0,'#0b2a3c');r.addColorStop(1,'#2a1030');g.fillStyle=r;g.fillRect(0,0,1600,1000);return el})()
@@ -38,14 +38,17 @@ async function draw(plain){
       const S=await import('./swarm.js');let before=0
       const k=1600/1264;c.setTransform(k,0,0,k,0,0)
       // Survival eases its light in, so let it settle first.
-      for(let i=mode==='survival'?90:0;i>=0;i--){m.ticks=ticks-i;c.setTransform(k,0,0,k,0,0);for(const q in seen)seen[q]=0;before=S.swarmBatch()?.calls??0;P.paint(c,m,bg)}
+      // The jolt of a bomb zooms and shifts, a screen of another shape has margins.
+      const aim=()=>camera?c.setTransform(...camera):c.setTransform(k,0,0,k,0,0)
+      if(camera){c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1600,1000)}
+      for(let i=mode==='survival'?90:0;i>=0;i--){m.ticks=ticks-i;aim();for(const q in seen)seen[q]=0;before=S.swarmBatch()?.calls??0;P.paint(c,m,bg)}
       Object.assign(proto,was)
       return {data:c.getImageData(0,0,1600,1000).data,commands:Object.values(seen).reduce((a,b)=>a+b,0),gpu:(S.swarmBatch()?.calls??0)-before}
     }
   })
   return p
 }
-const scenes=[['none'],['rush'],['reserve'],['fertility'],['budding'],['phobia'],['immunity'],['berserk'],['all'],['flight'],['victims'],['deaths'],['none',{mode:'survival'}],['rush',{count:2880}]]
+const scenes=[['none'],['rush'],['reserve'],['fertility'],['budding'],['phobia'],['immunity'],['berserk'],['all'],['flight'],['victims'],['deaths'],['none',{mode:'survival'}],['rush',{count:2880}],['none',{camera:[1.05,0,0,1.05,140,60]}],['all',{camera:[.82,0,0,.82,-90,120]}]]
 try{
   const [fast,plain]=await Promise.all([draw(false),draw(true)])
   for(const [kind,options] of scenes){
@@ -60,7 +63,7 @@ try{
       }
       return {mean:+(sum/(own.length/4)).toFixed(3),far:+(100*far/(own.length/4)).toFixed(3),lit:+(100*lit/(own.length/4)).toFixed(1)}
     },bytes)
-    const name=kind+(options?.mode?' '+options.mode:'')+(options?.count?' '+options.count:'')
+    const name=kind+(options?.mode?' '+options.mode:'')+(options?.count?' '+options.count:'')+(options?.camera?' camera':'')
     console.log(name.padEnd(16),'canvas commands',String(b.commands).padStart(6),'->',a.commands,'+ gpu',a.gpu,'| mean difference',d.mean,'of 255, far off',d.far+'%, lit',d.lit+'%')
     if(SHOW)for(const [n,p] of [['gpu',fast],['plain',plain]])await p.locator('canvas').last().screenshot({path:'.work/swarm-'+name.replaceAll(' ','-')+'-'+n+'.png'})
     // About one step of brightness within a picture, from the way each of the
@@ -69,6 +72,21 @@ try{
     assert.ok(a.gpu>0&&b.gpu===0,name+' uses the card')
     assert.ok(a.commands+a.gpu<=40,name+' in a handful of commands, '+a.commands)
   }
+  // The Queen stands above the crowd. Compare her with a Queen on an empty field.
+  const queen=await fast.evaluate(async()=>{
+    const {createMatch}=await import('./match.js'),P=await import('./paint.js'),c=window.board.getContext('2d')
+    const shot=crowd=>{
+      const m=createMatch(1264,790,3,'hunt',false,3,3,[1,2].map(i=>({role:'manual',team:i,color:i,level:3,temper:3})),true),u=m.units[0]
+      m.sites=[];m.ticks=300;m.hunt.queen={...u,team:0,x:600,y:400,vx:0,vy:0,alive:true}
+      m.units=[m.hunt.queen,...Array.from({length:crowd},(_,i)=>({...u,team:1,x:600+30*Math.cos(i),y:400+30*Math.sin(i*1.7),vx:0,vy:0}))]
+      c.setTransform(1.2,0,0,1.2,0,0);P.paint(c,m,window.boardBack)
+      return [...c.getImageData(714,474,12,12).data]
+    }
+    const alone=shot(0),among=shot(260);let far=0
+    for(let i=0;i<alone.length;i++)far=Math.max(far,Math.abs(alone[i]-among[i]))
+    return far
+  })
+  assert.ok(queen<=12,'the Queen stands above her swarm, off by '+queen)
   // The browser takes the context away. The next frames still show the swarm.
   const after=await fast.evaluate(async()=>{
     window.layer.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()

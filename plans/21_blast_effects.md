@@ -91,7 +91,7 @@
 - [x] Bomb 11 strikes once, 14 is the same with a heavier strike and less flame. The others are in commit afa6d83.
 [OWNER] 2026-12-29 20:38. «Для толчка берем все 5, выбирается случайным образом. Все очень красивые» · 20:39. «Берсерк 6 берём» <!-- attribution-ok: current chat, 2026-12-29 20:38 and 20:39 +03:00 -->
 
-- [x] web/sounds.js plays the pickups. The Push draws one of five by chance, never the same twice in a row, Berserk has 6, the bomb 11 until the owner confirms it. `node design/sounds/build.mjs --game` renders the chosen recipes into web/sounds/, the offline build packs them. The place on the field moves the sound a little to the left or right, the sound switch silences it.
+- [x] web/sounds.js plays the pickups. The Push draws one of its approved sounds by chance, never the same twice in a row, Berserk has 6, the bomb 11 until the owner confirms it. `node design/sounds/build.mjs --game` renders the chosen recipes into web/sounds/, the offline build packs them. The place on the field moves the sound a little to the left or right, the sound switch silences it.
 [OWNER] 2026-12-29 20:40. «Иммунитет 4 и 7 что-то интересное имеют. Пробуем еще» <!-- attribution-ok: current chat, 2026-12-29 20:40 +03:00 -->
 
 - [x] Immunity 8 to 11 join the ranks of 4 with the weight and the scrape of 7. 5 and 6 left the page.
@@ -152,6 +152,9 @@
 [OWNER] 2026-12-29 21:56. «Биофобия 17» · «Иммунитет 19» · «Почкование можно чуть-чуть громче, а то отстаёт от других.» <!-- attribution-ok: current chat, 2026-12-29 21:56 +03:00 -->
 
 - [x] All nine pickups have their approved sounds in the game. Budding is three decibels louder.
+[OWNER] 2026-12-29 22:07. «У толчка звук 3 убираем, оставляем 4 утверждённых, которые каждый раз случайно выбираются» <!-- attribution-ok: current chat, 2026-12-29 22:07 +03:00 -->
+
+- [x] The Push plays 1, 2, 4 or 5. 3 left the game and the page, its recipe is in commit 45d8a8b.
 
 ## Decisions made without the owner
 

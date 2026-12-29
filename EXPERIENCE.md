@@ -4,6 +4,16 @@
 
 ## Entries
 
+### EXP-0041 · 2026-12-29 · ❌→✅ · #rendering #recovery
+class: draw-cost
+
+**Lesson:** WEBGL_lose_context takes one context and leaves every 2D canvas intact. When the graphics process of the browser really ends, the prepared pictures go blank too, and a fresh context copies blank pictures. Keep prepared canvases on a shelf that `contextrestored` of the visible canvas clears, and test with `Browser.crashGpuProcess` of the DevTools protocol. Ask `isContextLost()` at the start of a frame, the event comes later. **Repro:** `node tests/recovery-browser.mjs`. **Mechanization:** mechanized: the same suite.
+
+### EXP-0042 · 2026-12-29 · ❌→✅ · #ai
+class: forward-model
+
+**Lesson:** A model of whole groups hides the one virus that matters. The owner saw a Grandmaster drive its Queen away alone. Give the Queen and the flag carrier a group of their own as soon as they leave the swarm, then the plan values their guards by itself. **Repro:** `node --test tests/hunt.test.mjs tests/mind.test.mjs`. **Mechanization:** mechanized: the same tests.
+
 ### EXP-0039 · 2026-12-29 · ❌→✅ · #sound #audio
 class: small-speaker
 
@@ -75,9 +85,9 @@ class: overlay-layout
 class: trailer-speed
 
 **Lesson:** The original trailer passed timing and frame-difference checks but Bloom squeezed 23 seconds of play into 3.43 seconds. Inspect simulation time as well as export time. Pick an event that fits the shot, then use one game tick per frame at 60 fps. See [scenario 16](plans/16_trailer_realtime.md).
-**Repro:** `node design/trailer/rehearsal.mjs` checks the minute, tick sequence and actual events.
+**Repro:** `node design/trailer/render.mjs --stills` checks the tick sequence and the actual events of every scene.
 **Trigger:** Planning or editing gameplay in a trailer. **Not for:** graphics, scorecards and intentional stills.
-**Mechanization:** mechanized: design/trailer/rehearsal.mjs
+**Mechanization:** mechanized: design/trailer/render.mjs
 
 ### EXP-0026 · 2026-12-29 · ✅ · #ai #measurement
 class: rating-noise

@@ -57,8 +57,10 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
   assert.deepEqual([strings.ru.rush,strings.ru.wave,strings.en.rush,strings.en.wave],['Кофеин','Толчок','Caffeine','Push'])
   assert.deepEqual([strings.ru.reserve,strings.en.reserve],['Аутофагия','Autophagy'])
   const expected={boostHelp:[18],rushInfo:[20,25],reserveInfo:[20],immunityInfo:[20],berserkInfo:[20],fertilityInfo:[20,25],
-    buddingInfo:[20],phobiaInfo:[20],survivalInfo:[1,12,20],limit:[10],
-    dominationInfo:[1,2,5,100],ctfInfo:[1,5,100]}
+    buddingInfo:[20],phobiaInfo:[20],survivalInfo:[20],survivalHint:[1,20],limit:[10],
+    // The owner wants the idea of a mode here and no rates or delays, plan 24.
+    // Only the score that wins stays, a count of one or two may be written in digits.
+    dominationInfo:[100],ctfInfo:[100]}
   for(const [code,t] of Object.entries(strings)){
     assert.notEqual(t.losses,t.kills,code+' distinguishes own losses and enemies killed')
     assert.match(t.berserkInfo,/20\s*[%٪]/,code+' survival chance')
@@ -70,7 +72,7 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
         // Arabic uses the singular and dual forms of "point" for these rates.
         const numeric=code==='ar' && ['dominationInfo','ctfInfo'].includes(key)
           ?value.replace('نقطة كل ثانية','1').replace('ونقطتين مقابل الموقعين',' 2 '):value
-        const values=[...new Set(numeric.match(/\d+/g)?.map(Number))].sort((a,b)=>a-b)
+        const values=[...new Set(numeric.match(/\d+/g)?.map(Number).filter(v=>v>2||!['dominationInfo','ctfInfo'].includes(key)))].sort((a,b)=>a-b)
         if(key==='limit'&&values[0]===1)values.shift()
         assert.deepEqual(values,expected[key],code+'.'+key)
       }

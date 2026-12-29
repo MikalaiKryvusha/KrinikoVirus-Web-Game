@@ -2,7 +2,7 @@ import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT, dnaVie
 import { blastRadius, isInstant } from './boostrules.js'
 import { prepareBlasts } from './blast.js'
 import { softSpot, paintBlush, paintSparks, paintAuras, paintFlights, wheel } from './auras.js'
-import { swarmBatch } from './swarm.js'
+import { swarmBatch, shelf } from './swarm.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
@@ -148,11 +148,11 @@ function auraSheet(){
       pixel=vec4(tint*alpha,alpha);
     }`,true)
 }
-let texture,aura
+const plates=shelf()
 export function prepareTexture(){
-  texture=liquid()
-  aura=auraSheet()
-  return Boolean(texture)
+  plates.texture=liquid()
+  plates.aura=auraSheet()
+  return Boolean(plates.texture)
 }
 
 function cell(team) {
@@ -204,13 +204,12 @@ function cell(team) {
   c.beginPath();c.arc(-6,-6,125,3.54,4.55);c.stroke()
   return el
 }
-export const art=[cell(0),cell(1)]
-const tiny=[]
+export const art={get 0(){return plates.first??=cell(0)},get 1(){return plates.second??=cell(1)}}
+const tiny=shelf()
 // Rasterize once for all protected cells. Keep the centre transparent.
-let bubble
 function sphereSprite(){
-  if(bubble)return bubble
-  bubble=layer(72)
+  if(plates.bubble)return plates.bubble
+  const bubble=plates.bubble=layer(72)
   const c=bubble.getContext('2d')
   c.translate(36,36)
   c.scale(2,2)
@@ -246,7 +245,7 @@ export function backdrop(w,h,menu,image) {
     return el
   }
   c.fillStyle='#061727'; c.fillRect(0,0,w,h)
-  if (texture) c.drawImage(texture,0,0,w,h)
+  if (plates.texture) c.drawImage(plates.texture,0,0,w,h)
   const compact=w/h>1.75
   const d=Math.min(w,h)
   glow(c,0,h*.72,w*.75,menu?'#00898977':'#005d6826')
@@ -510,9 +509,8 @@ function growthMarker(c,{x,y,life},time){
 // The soft golden rays shared by the Queen and the neutral flag. They lie
 // behind the subject, turn with nothing and shimmer a little.
 const TINT=.4
-let tinted=null
 function goldenRays(c,time,size,tint=null){
-  if(aura){
+  if(plates.aura){
     const {cell,columns,rows,seconds}=AURA,frames=columns*rows
     const at=(time/seconds%1+1)%1*frames,first=Math.floor(at)
     const reach=size*1.6
@@ -521,14 +519,14 @@ function goldenRays(c,time,size,tint=null){
       target.globalCompositeOperation='lighter'
       for(const [frame,weight] of [[first,1-at+first],[(first+1)%frames,at-first]]){
         target.globalAlpha=weight
-        target.drawImage(aura,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,x,y,size,size)
+        target.drawImage(plates.aura,frame%columns*cell,Math.floor(frame/columns)*cell,cell,cell,x,y,size,size)
       }
     }
     c.save()
     if(!tint || tint.strength<.01)blend(c,-reach,-reach,2*reach)
     else{
       // The gold takes on a hint of the team colour.
-      tinted??=layer(cell)
+      const tinted=plates.tinted??=layer(cell)
       const t=tinted.getContext('2d')
       t.globalCompositeOperation='copy'
       t.fillStyle='#0000';t.fillRect(0,0,cell,cell)
@@ -1055,8 +1053,7 @@ function paintQueen(c,m,queen,clock=m.ticks*STEP){
 // each pixel, then lay it over the field as light. A coarse layer is enough
 // for something this soft and costs little.
 const HALO_CELL=3
-const halos=[]
-let haloField
+const halos=shelf()
 function haloSprite(t){
   if(!halos[t]){
     halos[t]=layer(24)
@@ -1073,8 +1070,8 @@ function paintOvergrowth(c,m,time,units){
   const pulse=quietObjectives.matches?.5:.5-.5*Math.cos(time*2*Math.PI/2.4)
   const w=Math.ceil(m.w/HALO_CELL),h=Math.ceil(m.h/HALO_CELL),size=(34+8*pulse)/HALO_CELL
   const batch=swarmBatch()
-  if(!batch&&(haloField?.width!==w||haloField.height!==h))haloField=layer(w,h)
-  const f=batch??haloField.getContext('2d')
+  if(!batch&&(plates.haloField?.width!==w||plates.haloField.height!==h))plates.haloField=layer(w,h)
+  const f=batch??plates.haloField.getContext('2d')
   c.save()
   c.globalCompositeOperation='screen'
   for(const p of m.players)if(shown[p.id]>=.01){
@@ -1091,7 +1088,7 @@ function paintOvergrowth(c,m,time,units){
     f.globalCompositeOperation='lighten'
     for(const u of units)if(u.team===p.id)f.drawImage(halo,u.x/HALO_CELL-size/2,u.y/HALO_CELL-size/2,size,size)
     c.globalAlpha=alpha
-    c.drawImage(haloField,0,0,w*HALO_CELL,h*HALO_CELL)
+    c.drawImage(plates.haloField,0,0,w*HALO_CELL,h*HALO_CELL)
   }
   c.restore()
 }
@@ -1108,11 +1105,10 @@ function paintMargins(c,m,left,top){
 
 // Those who died in the core of a bomb fly out of the fire, glow and burn up.
 const BURN_SECONDS=.95
-let ember
 function paintVictims(c,m,blast,age){
   const k=age/BURN_SECONDS
   if(k>=1||!blast.victims.length)return
-  ember??=softSpot('#ff8a2b')
+  const ember=plates.ember??=softSpot('#ff8a2b')
   const out=1-(1-k)**3
   c.save()
   for(const v of blast.victims){
@@ -1126,8 +1122,7 @@ function paintVictims(c,m,blast,age){
 }
 
 // A lost virus leaves a thin ring that opens. Sixteen stages are enough.
-let crest
-const rings={}
+const rings=shelf()
 const deathRing=tint=>wheel(1,48,2*Math.PI,(g,turn,age)=>disk(g,0,0,3+6*age,null,tint,1.25),16,20)
 
 // Above the physics rate, blend two observed positions of the same survivor.
@@ -1191,7 +1186,7 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   }
   if(effects?.some(e=>e.berserk)){
     // A small amber crest disappears as soon as the extra hit is spent.
-    crest??=wheel(1,64,2*Math.PI,g=>{
+    const crest=plates.crest??=wheel(1,64,2*Math.PI,g=>{
       g.beginPath();g.moveTo(-5,-9);g.lineTo(0,-5);g.lineTo(5,-9)
       g.lineWidth=2.5;g.strokeStyle='#ffae68';g.stroke()
     },1,24)

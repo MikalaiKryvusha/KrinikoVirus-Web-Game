@@ -42,7 +42,10 @@ export const arts={
   herding:  [.02,.07,.16,.3,.48,.7,1],
   // How well a player foresees whom a bomb kills and where a Push throws
   // everybody, in the own hands and in those of a rival.
-  blast:    [.03,.1,.21,.35,.53,.74,1]
+  blast:    [.03,.1,.21,.35,.53,.74,1],
+  // The own Queen or flag carrier. Keep the swarm around her and plant no
+  // pole that leads her out of it.
+  ward:     [.03,.1,.21,.35,.53,.74,1]
 }
 export const TOP_LEVEL=arts.ticks.length
 export const artOf=(name,level)=>arts[name][level-1]

@@ -27,6 +27,7 @@ const DECIDED=20
 const SMALL_COLONY=17
 const CLAIM_SECONDS=CLAIM_TICKS/TICKS_PER_SECOND
 const SITE_LASTS=50
+const CROWN_WORTH=.7
 
 const swarmRadius=n=>6*Math.sqrt(n)
 const within=v=>Math.max(0,Math.min(1,v))
@@ -45,7 +46,18 @@ export function preyShortage(need,prey,own,rest,hunter){
 }
 const span=(a,b)=>Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2)
 
-// Split each colony by the flag every virus is nearest to.
+// The one virus of a colony that matters more than the others, the Queen or the
+// carrier of the white flag. Everybody sees where it is.
+export function wardOf(m,id){
+  if(m.queen)return m.queen.player===id?m.queen:null
+  const flag=m.objective?.flag
+  return flag&&flag.player===id?flag:null
+}
+// Its nearest companions, and how far from the swarm it counts as alone.
+const COMPANY=60,STRAY=40
+
+// Split each colony by the flag every virus is nearest to. A Queen or a carrier
+// who strayed from the swarm makes a group of her own with her companions.
 export function groupsOf(m){
   const groups=[]
   for(const p of m.players){
@@ -71,6 +83,19 @@ export function groupsOf(m){
       const host=filled.reduce((a,b)=>span(b,g)<span(a,g)?b:a),n=host.n+g.n
       host.x=(host.x*host.n+g.x*g.n)/n;host.y=(host.y*host.n+g.y*g.n)/n;host.n=n
     }
+    const ward=wardOf(m,p.id)
+    if(ward){
+      const off=g=>span(g,ward)-swarmRadius(g.n),home=filled.reduce((a,b)=>off(b)<off(a)?b:a)
+      if(off(home)<=STRAY)home.ward=true
+      else{
+        const n=Math.min(home.n-1,m.units.reduce((k,u)=>k+(u.team===p.id&&(u.x-ward.x)**2+(u.y-ward.y)**2<COMPANY**2),0))
+        if(n<1)home.ward=true
+        else{
+          home.n-=n
+          filled.push({player:p.id,team:p.team,n,x:ward.x,y:ward.y,aim:home.aim,ward:true})
+        }
+      }
+    }
     groups.push(...filled)
   }
   return groups
@@ -80,19 +105,25 @@ export function groupsOf(m){
 // colony, `reply` the assumed behaviour of the rivals.
 export function imagine(world,route,reply){
   const {m,id,seconds,radius,cruise,left,risk,clarity=1,blast=1,quiet=QUIET_SECONDS}=world
-  const groups=world.groups.map(g=>({...g}))
+  const groups=world.groups.map(g=>({...g,crown:0}))
   const team=m.players[id].team,o=m.objective
   const count=m.players.map(p=>p.count),kills=m.players.map(()=>0),born=m.players.map(()=>0)
   const points=o?.points?.map(p=>({...p,claim:p.progress*CLAIM_SECONDS}))
   const flag=o?.flag&&{x:o.flag.x,y:o.flag.y,player:o.flag.player}
   const gained={},calm=m.players.map(()=>0)
   let elapsed=0
-  // Nobody knows which virus falls next, so the Queen is a matter of odds.
-  // Each loss of her colony hands a part of the role to the one who dealt it.
+  // Nobody knows which virus of a swarm falls next, so the Queen is a matter of
+  // odds. Each loss of her group hands a part of the role to the one who dealt
+  // it. Alone she falls with her few companions.
   const hunted=m.players.map(()=>0),role=m.players.map(p=>p.id===m.queen?.player?1:0)
-  const pass=(from,to,lost)=>{
-    const part=role[from]*Math.min(1,lost/Math.max(1,count[from]))
-    role[from]-=part;role[to]+=part
+  const largest=player=>groups.reduce((a,g)=>g.player===player&&g.n&&(!a||g.n>a.n)?g:a,null)
+  let keeper=groups.find(g=>g.ward)??largest(m.queen?.player??flag?.player)
+  if(m.queen&&keeper)keeper.crown=1
+  const pass=(from,to,lost,size)=>{
+    const part=from.crown*Math.min(1,lost/Math.max(1,size))
+    if(!part)return
+    from.crown-=part;role[from.player]-=part
+    to.crown+=part;role[to.player]+=part
   }
   let leg=0,wait=0,mine=null
   // A weak player sees the future as people do. It counts on births, forgets
@@ -101,10 +132,10 @@ export function imagine(world,route,reply){
   // A bomb kills a share of the exposed groups, less towards its edge, then the
   // front throws everybody who does not belong to the owner. A weak player
   // hardly counts on either.
-  let loose=isInstant(m.boosts?.item?.kind)?m.boosts.item:null
+  let loose=isInstant(m.boosts?.item?.kind)?m.boosts.item:null,spent=false
   const goOff=(at,owner,t)=>{
     const side=m.players[owner].team
-    loose=null
+    loose=null;spent=true
     for(const g of groups)if(g.team!==side&&g.n){
       const d=span(g,at),r=swarmRadius(g.n)
       if(at.kind==='biobomb'&&!has(g.player,'immunity',t)){
@@ -112,8 +143,8 @@ export function imagine(world,route,reply){
         const caught=g.n*within((BOMB_RADIUS+r-d)/(2*small))*Math.min(1,(BOMB_RADIUS/Math.max(1,r))**2)
         // Two thirds of the radius is the average distance within a disc.
         const lost=blast*caught*bombKills(Math.min(.85*BOMB_RADIUS,Math.sqrt(d*d+(small*2/3)**2)))
+        if(m.queen){hunted[owner]+=lost*role[owner];pass(g,largest(owner)??g,lost,g.n)}
         g.n-=lost;kills[owner]+=lost
-        if(m.queen){hunted[owner]+=lost*role[owner];pass(g.player,owner,lost)}
       }
       const far=blast*throwAt(at.kind,d)/Math.max(1,d)
       g.x=Math.max(8,Math.min(m.w-8,g.x+(g.x-at.x)*far))
@@ -136,7 +167,9 @@ export function imagine(world,route,reply){
     // The edge of the swarm touches a pickup or a zone long before its centre.
     if(target && span(lead,target)-(stop.reach?.85*swarmRadius(lead.n):0)<(stop.reach??18)){
       wait+=dt
-      if(stop.kind&&!mine){
+      // A bomb or a Push works once. After a rival has set it off, the own
+      // swarm finds nothing there.
+      if(stop.kind&&!mine&&!(spent&&isInstant(stop.kind))){
         mine={kind:stop.kind,until:t+BOOST_SECONDS}
         if(isInstant(stop.kind))goOff(stop,id,t)
       }
@@ -161,6 +194,15 @@ export function imagine(world,route,reply){
       const step=Math.min(d,cruise*(has(g.player,'rush',t)?RUSH_FACTOR:1)*.9*dt)
       g.x+=(aim.x-g.x)/d*step
       g.y+=(aim.y-g.y)/d*step
+    }
+    // Back in the swarm the Queen or the carrier is one of many again.
+    if(keeper?.n&&keeper.ward){
+      const host=largest(keeper.player)
+      if(host!==keeper&&span(host,keeper)<swarmRadius(host.n)){
+        host.n+=keeper.n;host.crown+=keeper.crown;host.ward=true
+        keeper.n=keeper.crown=0
+        keeper=host
+      }
     }
     // Growth on the sites, hunger everywhere else.
     const life=Math.exp(-t/SITE_LASTS)
@@ -205,15 +247,23 @@ export function imagine(world,route,reply){
       const pain=player=>player===id?.3+.7*clarity:1
       const lossA=safeA?0:clash*(has(a.player,'berserk',t)?.8:1)*pain(a.player)
       const lossB=safeB?0:clash*(has(b.player,'berserk',t)?.8:1)*pain(b.player)
-      a.n-=lossA;b.n-=lossB
-      kills[a.player]+=lossB;kills[b.player]+=lossA
       if(m.queen){
         hunted[a.player]+=lossB*role[a.player];hunted[b.player]+=lossA*role[b.player]
-        pass(a.player,b.player,lossA);pass(b.player,a.player,lossB)
+        pass(a,b,lossA,a.n);pass(b,a,lossB,b.n)
       }
+      a.n-=lossA;b.n-=lossB
+      kills[a.player]+=lossB;kills[b.player]+=lossA
     }
     count.fill(0)
-    for(const g of groups){if(g.n<.5)g.n=0;count[g.player]+=g.n}
+    for(const g of groups){
+      if(g.n<.5){
+        // The last of a group hands on what is left of the role.
+        const heir=g.crown&&largest(g.player)
+        if(heir&&heir!==g){heir.crown+=g.crown;g.crown=0}
+        g.n=0
+      }
+      count[g.player]+=g.n
+    }
     // Survival pays for the time a colony spends small and alive.
     if(m.mode==='survival')for(const p of m.players)if(count[p.id]>=1)calm[p.id]+=dt*Math.min(1,(SMALL_COLONY/count[p.id])**4)
     elapsed+=dt
@@ -234,14 +284,12 @@ export function imagine(world,route,reply){
         if(!shared&&p.team!==null)gained[p.team]=(gained[p.team]??0)+dt
       }
     }else if(flag){
-      // The flag travels with the largest group of its carrier.
-      let holder=null
-      for(const g of groups)if(g.n&&g.player===flag.player&&(!holder||g.n>holder.n))holder=g
-      if(holder){flag.x=holder.x;flag.y=holder.y}
+      // The flag travels with the group of its carrier and falls with it.
+      if(flag.player!==null&&keeper?.n){flag.x=keeper.x;flag.y=keeper.y}
       else{
         flag.player=null
         let near=16
-        for(const g of groups)if(g.n){const d=span(g,flag)-swarmRadius(g.n);if(d<near){near=d;flag.player=g.player}}
+        for(const g of groups)if(g.n){const d=span(g,flag)-swarmRadius(g.n);if(d<near){near=d;flag.player=g.player;keeper=g}}
       }
       if(flag.player!==null){const side=m.players[flag.player].team;gained[side]=(gained[side]??0)+dt}
     }
@@ -253,11 +301,13 @@ export function imagine(world,route,reply){
   }
   if(decided!==null)return {count,hunted,gained,elapsed,worth:decided===team?DECIDED:-DECIDED}
   const hunter=m.players.reduce((sum,p)=>sum+(p.team===team?role[p.id]:0),0)>.5
-  return {count,hunted,gained,elapsed,worth:value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,herding:world.herding??0})}
+  // From -1, a rival has the Queen, to 1, she is ours.
+  const crown=m.players.reduce((sum,p)=>sum+(p.team===team?role[p.id]:-role[p.id]),0)
+  return {count,hunted,gained,elapsed,worth:value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,crown,herding:world.herding??0})}
 }
 
 // What the imagined end is worth, in terms of the way this mode is won.
-function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,herding}){
+function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,crown=0,herding}){
   let own=0,theirs=0,points=0,rival=0
   const alive=new Set(m.players.filter(p=>count[p.id]>=1).map(p=>p.team))
   const side={},lasting=m.mode==='survival'
@@ -300,7 +350,9 @@ function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,h
     case 'hunt':{
       const rest=m.limitSeconds-m.ticks/TICKS_PER_SECOND-elapsed
       const breed=herding&&herding*preyShortage(rival-points,theirs,own,rest,hunter)
-      return .8*(power+breed*(2.4+.75*risk)*Math.log(theirs+6))+(points-rival)/45*(1-.8*breed)
+      // Only the colony of the Queen scores, so she is worth the points of the
+      // time that is left.
+      return .8*(power+breed*(2.4+.75*risk)*Math.log(theirs+6))+(points-rival)/45*(1-.8*breed)+CROWN_WORTH*crown*Math.min(1,Math.max(0,rest)/30)
     }
     default:return power
   }

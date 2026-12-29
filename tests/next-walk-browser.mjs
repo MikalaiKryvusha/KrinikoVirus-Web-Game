@@ -70,7 +70,7 @@ try{
   }else{read(6,'few events, no rail',events);assert.ok(events<10)}
   await p.screenshot({path:'.work/walk-events.png'})
   await p.tap('#back')
-  for(const [lang,word] of [['ru','осталась в колонии одна'],['en','alone in her colony'],['ja','自分だけが残った']]){
+  for(const [lang,word] of [['ru','осталась в колонии одна'],['en','alone in her colony'],['ja','最後の1体になって餓死']]){
     await p.waitForSelector('#stage[data-state=home]')
     await p.selectOption('#quickLang',lang)
     await p.tap('#help');await p.tap('#helpModes');await p.tap('#lesson-hunt')

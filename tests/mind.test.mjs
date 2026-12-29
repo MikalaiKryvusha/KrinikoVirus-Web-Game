@@ -390,6 +390,25 @@ test('the imagination knows the bomb, the Queen, the board and dead owners',()=>
   // The swarm needs eight seconds to get there, the look goes on for twenty.
   assert.ok(zone(1).gained[1]<12,'paid '+zone(1).gained[1])
 })
+test('a Queen away from her swarm counts as a group of her own and is soon lost',()=>{
+  const see=(x,mode='hunt')=>{
+    const m=scene(150,30),ward={x,y:360,player:1,team:2}
+    // One virus of colony 1 stands where the Queen is, the swarm at 480.
+    Object.assign(m.units.find(u=>u.team===1),{x,y:360})
+    m.mode=mode;m.limitSeconds=mode==='hunt'?300:0
+    if(mode==='hunt'){m.queen=ward;for(const p of m.players)p.huntScore=0}
+    else m.objective={flag:ward,scores:{1:0,2:0},target:100}
+    const groups=groupsOf(m)
+    return {groups,end:imagine({m,id:1,seconds:8,radius:RADIUS,cruise:CRUISE,left:left(m),groups,risk:0},[{x,y:360}],false)}
+  }
+  const safe=see(500),lost=see(690)
+  assert.equal(safe.groups.filter(g=>g.player===1).length,1)
+  assert.equal(lost.groups.find(g=>g.ward).n,1)
+  assert.equal(lost.groups.filter(g=>g.player===1).reduce((n,g)=>n+g.n,0),150,'nobody counts twice')
+  assert.ok(safe.end.worth>lost.end.worth+.3,safe.end.worth+' '+lost.end.worth)
+  // The white flag falls with a lonely carrier and stops paying.
+  assert.ok(see(500,'ctf').end.gained[2]>see(690,'ctf').end.gained[2]+2)
+})
 test('a strong colony sends a stream for a bomb beside the rival',()=>{
   const m=scene(170,110)
   // Colony 1 is larger here, the bomb lies at the edge of the rival's crowd.
@@ -430,6 +449,11 @@ test('the stronger the player, the better it foresees a bomb and a Push',()=>{
   const stay=levels.map(l=>imagine({m:threat,id:1,seconds:.5,quiet:0,radius:RADIUS,cruise:CRUISE,left:left(threat),groups:groupsOf(threat),risk:0,blast:artOf('blast',l)},[{x:480,y:300}],false).count[1])
   for(let i=1;i<7;i++)assert.ok(stay[i]<stay[i-1],'left '+stay)
   assert.ok(stay[0]-stay[6]>3,'left '+stay)
+  // One pickup, one blast. When the rival gets there first, the own swarm
+  // finds nothing and walks on as if the bomb had never been its goal.
+  const taken=scene(110,110),mark={x:640,y:345},toBomb=kind=>imagine({m:taken,id:1,seconds:12,radius:RADIUS,cruise:CRUISE,left:left(taken),groups:groupsOf(taken),risk:0,blast:1},[{...mark,...kind,reach:26}],false)
+  taken.boosts.item={kind:'biobomb',...mark,until:60/STEP}
+  assert.deepEqual(toBomb({kind:'biobomb'}),toBomb({}),'a bomb set off by the rival goes off once')
   // Only a good player sees that a Push drives the rival off its food.
   const pushed=l=>{const m=scene(90,110);return see(m,[{...at,kind:'wave',reach:26}],l).count[0]}
   assert.ok(pushed(1)>pushed(4)&&pushed(4)>pushed(7),'fed '+levels.map(pushed))

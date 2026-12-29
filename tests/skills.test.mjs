@@ -98,6 +98,14 @@ const scenes={
     flag(m,0,{x:610,y:360})
     return m
   },
+  // The Queen stands at the edge of her swarm, towards a few rivals far away.
+  ward:level=>{
+    const m=crowd(level,240,25,{x:900,y:360},{x:260,y:360},'hunt')
+    m.limitSeconds=1e9;m.sites=[]
+    m.queen={x:800,y:360,player:1,team:2}
+    m.players[0].huntScore=0;m.players[1].huntScore=300
+    return m
+  },
   // The Hunter trails by fifty points and only 25 rivals are left.
   herding:level=>{
     const m=crowd(level,200,25,undefined,undefined,'hunt')
@@ -147,7 +155,7 @@ test('each art plays a part in the decisions of each level',()=>{
   const places={
     any:[field],
     slips:[scenes.slips],caution:[scenes.caution],thrift:[scenes.thrift],quiet:[scenes.quiet],flank:[scenes.flank],pincer:[scenes.pincer],
-    decoy:[scenes.decoy],restraint:[scenes.restraint],herding:[scenes.herding],blast:[scenes.blast],
+    decoy:[scenes.decoy],restraint:[scenes.restraint],herding:[scenes.herding],blast:[scenes.blast],ward:[scenes.ward],
     memory:[level=>{const m=field(level);m.sites=[];m.boosts.item=null;return m}],
     lead:[level=>{const m=crowd(level,320,60);flag(m,0,{x:200,y:120});return m}],
     reading:[level=>{const m=crowd(level,320,60);flag(m,0,{x:200,y:120});return m}],

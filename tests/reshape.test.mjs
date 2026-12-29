@@ -12,6 +12,18 @@ const places=m=>[...m.units,...m.sites,...(m.objective?.points??[]),m.objective?
   ...(m.boosts?.effects.flatMap(Object.values)??[])].filter(Boolean)
 const inside=m=>places(m).every(p=>p.x>=0&&p.y>=0&&p.x<=m.w&&p.y<=m.h)
 
+test('the burning victims of a bomb turn with the field',()=>{
+  const m=createMatch(...wide,3,'last',false,3,3,roster(2),true)
+  const u=m.units.find(u=>u.team===0),foe=m.units.find(u=>u.team===1)
+  for(const v of m.units)if(v.team===1)Object.assign(v,{x:u.x+20,y:u.y+20})
+  m.boosts.item={kind:'biobomb',x:u.x,y:u.y,until:600};step(m)
+  const [blast]=m.boosts.blasts
+  assert.ok(blast.victims.length>10&&foe)
+  const share=[blast,...blast.victims].map(p=>[p.x/m.w,p.y/m.h])
+  reshapeField(m,...phone)
+  ;[blast,...blast.victims].forEach((p,i)=>assert.ok(Math.abs(p.x/m.w-share[i][0])<1e-9&&Math.abs(p.y/m.h-share[i][1])<1e-9))
+})
+
 test('fullscreen in the middle of any match keeps places, sizes and counts',()=>{
   for(const mode of modes){
     const m=createMatch(...wide,11,mode,true,3,3,roster(4),true)

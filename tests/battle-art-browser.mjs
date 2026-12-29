@@ -23,7 +23,7 @@ async function open(browser,url=hosted,track=null){
     const sources=new WeakMap(),draw=CanvasRenderingContext2D.prototype.drawImage
     CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
       if(image instanceof HTMLImageElement && image.parentNode?.id==='battleArt')sources.set(this.canvas,image)
-      if(this.canvas.id==='field' && rest[2]>500){
+      if(this.canvas.id==='field' && rest.length===4 && rest[2]>500){
         window.seenLayer=image
         window.seenImage=sources.get(image)
       }

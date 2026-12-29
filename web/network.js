@@ -228,6 +228,7 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     // Interpolate the confirmed clock up to a bounded horizon between polls.
     const extra=s.paused?0:Math.min(0,Math.floor((performance.now()-s.stamp)*.06)-18)
     const target=Math.min(s.tick+extra,m.ticks+180)
+    s.behind=target<s.tick+extra
     while(m.ticks<target&&m.winner===null){
       while(s.orders[s.index]?.tick<=m.ticks+1)applyOrder(m,s.orders[s.index++])
       step(m)
@@ -245,6 +246,6 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     reset()
   }
   return {invite,join,revoke,start,order,advance,pause,leave,confirm:()=>request(session,'confirm'),
-    isPaused:()=>!!session?.paused,active:()=>!!session?.started,guest:()=>session?.guest!=null,
+    isPaused:()=>!!session?.paused,isBehind:()=>!!session?.behind,active:()=>!!session?.started,guest:()=>session?.guest!=null,
     hasInvite:seat=>waiting.has(seat),joined:seat=>session?.ready.includes(seat)??false}
 }

@@ -454,7 +454,11 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 @container(max-height:360px) {
   .gameHeader {gap:8px}
   .modeCard {padding:1px 8px;line-height:1.1}
-  #setup #description {font-size:12px}
+  #setup {padding-block:3px}
+  .setupFooter {margin-top:4px}
+  .gameHeader .modeCard {max-width:74%}
+  #setup #description {font-size:11px;line-height:1.1}
+  #ruleName {line-height:1.2}
   #boosts {min-height:34px;font-size:14px}
 }
 #hud .count {position:relative}
@@ -561,6 +565,14 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
  #choose small{font-size:13px}
  #modeBack{min-height:37px;margin:2px auto}
 }
+@container(max-height:430px){
+ #choose{padding-top:7px}
+ #choose h2{margin-bottom:5px}
+ #choose #modes{gap:5px}
+ #choose #modes button{min-height:clamp(44px,16cqh,66px);padding:4px 10px;gap:1px 8px}
+ #choose #modes button span{font-size:12px;line-height:1.13}
+ #modeBack{min-height:35px;margin:0 auto}
+}
 @container(max-width:680px){
  #choose{width:96cqw}
  #choose #modes button{font-size:12px;gap:2px 6px}
@@ -569,15 +581,16 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 }
 
 @container(max-height:360px) {
-  #choose { padding:5px 12px 0 }
-  #choose h2 { font-size:19px; margin-bottom:4px }
+  #choose { padding:3px 12px 0 }
+  #choose h2 { font-size:17px; margin-bottom:2px }
   #choose #modes { gap:3px }
-  #choose #modes button { min-height:clamp(48px,19cqh,65px); padding:3px 8px }
-  #modeBack { min-height:35px; margin:0 auto }
+  #choose #modes button { min-height:clamp(44px,17cqh,65px); padding:2px 8px; gap:0 6px }
+  #choose #modes button span { font-size:11px; line-height:1.13 }
+  #modeBack { min-height:31px; margin:0 auto }
 }
 
 #stage[data-state=brief] #overlay { background:#010b16a3; backdrop-filter:blur(4px) }
-#stage[data-state=brief] .panel { width:min(440px,83cqw); padding:clamp(16px,4cqh,32px); background:#071b2cf5 }
+#stage[data-state=brief] .panel { width:min(560px,83cqw); padding:clamp(16px,4cqh,32px); background:#071b2cf5 }
 #stage[data-state=brief] h2 { margin:0 0 12px }
 #ruleIcon svg { margin:auto; width:38px; height:38px }
 #winRule { font-size:17px; line-height:1.45; margin:14px auto; text-wrap:balance }
@@ -591,6 +604,15 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
   #winRule {margin:8px auto;font-size:15px;line-height:1.27}
   #controlRule,#readyState {margin:6px auto}
   #stage[data-state=brief] #action {margin-top:8px}
+}
+/* A rule of six lines on the smallest phone. */
+@container(max-height:360px) {
+  #stage[data-state=brief] .panel {width:min(620px,94cqw);padding:8px 18px}
+  #stage[data-state=brief] h2 {font-size:19px;margin-bottom:2px}
+  #ruleIcon svg {width:24px;height:24px}
+  #winRule {margin:5px auto;font-size:14px;line-height:1.24}
+  #controlRule,#readyState {margin:4px auto}
+  #stage[data-state=brief] #action {margin-top:5px;min-height:42px}
 }
 
 /* Illustrated guide. Keep navigation and the exit in reach on a small phone. */

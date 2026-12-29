@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {decide} from '../web/ai.js'
 import {randomUUID} from 'node:crypto'
-import {createMatch,step,teamScores,outcome,queenView,dnaView,flag} from '../web/match.js'
+import {createMatch,step,teamScores,outcome,queenView,dnaView,flag,RADIUS,CRUISE,STEP} from '../web/match.js'
 import {createSession} from '../tools/play.mjs'
 import {exchange} from '../rooms/worker.mjs'
 import {roomFixture} from './room-fixture.mjs'
@@ -204,6 +205,37 @@ test('the AI pursues the neutral DNA through normal flags',()=>{
   while(m.ticks<1800&&!m.hunt.queen&&m.winner===null)step(m)
   assert.equal(queenView(m)?.player,1)
   assert.equal(dnaView(m),null)
+})
+
+// The owner saw a Grandmaster drive its Queen away from the swarm, bug 67. The
+// carrier of the white flag is just as dear. The better the player, the more
+// company it keeps around them.
+test('a lonely Queen or carrier is called back, and no pole leads her out of the swarm',()=>{
+  const place=(m,sizes)=>{
+    m.units=sizes.flatMap(([team,n,x,y])=>Array.from({length:n},(_,i)=>({...m.units.find(u=>u.team===team),id:undefined,x:x+5.5*Math.sqrt(i)*Math.cos(i*2.4),y:y+5.5*Math.sqrt(i)*Math.sin(i*2.4),vx:0,vy:0})))
+    for(const p of m.players){p.count=m.units.filter(u=>u.team===p.id).length;p.level=7;p.plan=undefined}
+  }
+  const pull=(p,q)=>(1+((p.x-q.x)**2+(p.y-q.y)**2)/125**2)**-2
+  for(const mode of ['hunt','ctf']){
+    const view=(level,ward,sizes)=>{
+      const m=createMatch(1280,720,5,mode,false,7,3)
+      place(m,sizes);m.players[1].level=level;m.sites=[]
+      const w={x:ward[0],y:ward[1],player:1,team:2},plan={}
+      decide({...m,sites:[],boosts:null,...mode==='hunt'?{queen:w,limitSeconds:300,objective:null}:{objective:{flag:w,scores:{1:0,2:0},target:100}}},RADIUS,CRUISE,1,STEP,plan)
+      return {plan,w,poles:[plan.path[0],...plan.extra]}
+    }
+    // 200 of her own at the right, she and one other far to the left of them.
+    const stray=[[1,200,950,360],[1,2,560,360],[0,190,250,360]]
+    const {plan}=view(7,[560,360],stray)
+    assert.equal(plan.path[0].type,'escort',mode)
+    assert.ok(plan.path[0].x>640&&plan.path[0].x<950,'they meet between them, '+plan.path[0].x)
+    // At the rim of a large swarm with a few rivals far away she stays inside.
+    const {w,poles}=view(7,[850,360],[[1,240,950,360],[0,12,200,360]])
+    // A pole right beside her holds her, it leads nowhere.
+    const outside=p=>Math.hypot(p.x-950,p.y-360)>6*Math.sqrt(240) && Math.hypot(p.x-w.x,p.y-w.y)>60
+    const out=poles.filter(outside).reduce((n,p)=>n+pull(p,w),0),all=poles.reduce((n,p)=>n+pull(p,w),0)
+    assert.ok(out<=.25*all,mode+' leads her out with '+(out/all).toFixed(2)+' '+JSON.stringify(poles))
+  }
 })
 
 test('ordinary flags produce the same transfers and team totals on replay',()=>{

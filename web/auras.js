@@ -4,6 +4,7 @@
 // Effects swell in and melt away with the timer. Plan 21 records the choice.
 // [TESTED: 2026-12-29 · tests/auras-browser.mjs, testcases/reports/2026-12-29_auras.md]
 import {STEP,palette} from './match.js'
+import {shelf} from './swarm.js'
 
 const TAU=2*Math.PI,swell=(t,p)=>.5-.5*Math.cos(t+p)
 // A round light that fades with the quintic curve and shows no rim.
@@ -18,7 +19,7 @@ export function softSpot(colour,size=48){
   c.fillStyle=g;c.fillRect(0,0,size,size)
   return el
 }
-const spots={}
+const spots=shelf(),streaks=shelf()
 const spot=(name,colour)=>spots[name]??=softSpot(colour)
 
 // From 0 to 1 within half a second after the pickup and back at the end.
@@ -104,7 +105,8 @@ export function paintSparks(c,units,effects,time,ticks){
   const violet=spot('spark','#b06cff')
   c.save()
   carriers(units,effects,'rush',ticks,(u,power)=>{
-    const h=heading(u,time)
+    // The course follows the match, also when reduced motion stops the sparks.
+    const h=heading(u,ticks*STEP)
     if(h.speed<.05)return
     for(let i=0;i<SPARKS;i++){
       const f=part01(time*1.7+u.phase+i/SPARKS),side=4*Math.sin(u.phase*7+i*2.4),r=4.2*(1-f)+1.2,a=.95*power*h.speed*(1-f)
@@ -118,9 +120,8 @@ export function paintSparks(c,units,effects,time,ticks){
 }
 
 // A virus in the air draws a pale streak, longer at speed.
-let gust
 export function paintFlights(c,units){
-  gust??=wheel(48,40,TAU,g=>{
+  const gust=streaks.gust??=wheel(48,40,TAU,g=>{
     const r=g.createLinearGradient(0,0,-15,0)
     r.addColorStop(0,'#eafcffb0');r.addColorStop(1,'#eafcff00')
     g.strokeStyle=r;g.lineWidth=3.4;g.lineCap='round'
@@ -156,8 +157,7 @@ const paintSpindle=colour=>(g,turn,apart)=>{
   for(const side of apart?[-1,1]:[1])paintNucleus(g,side*x,colour,turn,r)
 }
 
-const spindles=[],SPINDLE_STAGES=16,SPINDLE_SPAN=13
-let arrows
+const spindles=shelf(),SPINDLE_STAGES=16,SPINDLE_SPAN=13
 export function paintAuras(c,units,effects,time,ticks,players){
   c.save()
   // Autophagy. A well-fed core breathes in green, the rim keeps its colour.
@@ -180,7 +180,7 @@ export function paintAuras(c,units,effects,time,ticks,players){
     spindle(c,2*u.phase+.35*time,u.x,u.y,SPINDLE_SPAN/2,swell(1.5*time,u.phase)**1.5)
   })
   // Biophobia. Three small arrows push outwards and turn slowly.
-  arrows??=wheel(40,64,TAU/3,g=>{
+  const arrows=streaks.arrows??=wheel(40,64,TAU/3,g=>{
     g.lineCap=g.lineJoin='round';g.lineWidth=1.5;g.strokeStyle='#ff7188'
     for(let i=0;i<3;i++){
       g.beginPath();g.moveTo(11.2,-2.5);g.lineTo(13.2,0);g.lineTo(11.2,2.5);g.stroke()

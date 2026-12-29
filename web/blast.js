@@ -153,6 +153,7 @@ const lensCode=`#version 300 es
 // the background, then the next blast opens a new one.
 let lens
 function openLens(){
+  if(lens?.gl.isContextLost())lens=undefined
   if(lens!==undefined)return lens
   lens=null
   const el=document.createElement('canvas')
@@ -170,7 +171,11 @@ function openLens(){
     gl.attachShader(program,shader)
   }
   gl.linkProgram(program)
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))return lens
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+    // It died while it was being opened, the next blast tries again.
+    if(gl.isContextLost())lens=undefined
+    return null
+  }
   gl.useProgram(program)
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture())
   for(const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
@@ -219,6 +224,8 @@ export function paintBlasts(c,m,phase=1){
     return [...[1,3,5].map(i=>parseInt(colour.slice(i,i+2),16)/255),b.from%97]
   }))
   gl.drawArrays(gl.TRIANGLES,0,3)
+  // Without its context the lens is blank. Keep the plain frame then.
+  if(gl.isContextLost())return
   c.save()
   c.setTransform(1,0,0,1,0,0)
   c.globalCompositeOperation='copy'
