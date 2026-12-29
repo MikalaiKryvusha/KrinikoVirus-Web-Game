@@ -5,13 +5,10 @@
 // plain rings of paintBoost().
 // [TESTED: 2026-12-29 · tests/blast-browser.mjs, testcases/reports/2026-12-29_blast.md]
 import {STEP,palette} from './match.js'
-import {BOMB_RADIUS} from './boostrules.js'
+import {BOMB_RADIUS,BLASTS} from './boostrules.js'
 
 const calmBlasts=matchMedia('(prefers-reduced-motion: reduce)')
-const BLAST_SECONDS={wave:1.7,biobomb:1.8},MOST_BLASTS=4
-// Both fronts cross almost the whole field and weaken on the way. The Push is
-// at full strength within its working radius.
-const PUSH_REACH=660,BOMB_REACH=640
+const MOST_BLASTS=4,number=v=>v.toFixed(2)
 // Units of the field at the first instant, seconds until a third is left. The
 // Push moves the camera in the shader instead of shaking it.
 const SHAKE={biobomb:[6,.17]}
@@ -75,8 +72,8 @@ const lensCode=`#version 300 es
         // The Push. Three waves of glass shoot outwards, each one weaker. Their
         // face is steep and their back is long. They bend the picture, and a
         // lamp from the upper left shows their shape.
-        float k=t/${BLAST_SECONDS.wave.toFixed(2)},power=pow(1.-k,1.55)*smoothstep(0.,.025,t);
-        float front=mix(10.,${PUSH_REACH.toFixed(1)},1.-pow(1.-k,3.1)),wide=mix(20.,62.,sqrt(k));
+        float k=t/${number(BLASTS.wave.seconds)},power=pow(1.-k,1.55)*smoothstep(0.,.025,t);
+        float front=${number(BLASTS.wave.reach)}*(1.-pow(1.-k,3.)),wide=mix(20.,62.,sqrt(k));
         float height=0.,slope=0.;
         for(int j=0;j<3;j++){
           float s=(r-front*(1.-.2*float(j)))/(wide*(1.-.16*float(j)));
@@ -95,10 +92,10 @@ const lensCode=`#version 300 es
         light+=glass*power*.3*(.5+noise(n*6.+seed))*smoothstep(-1.1,.3,s)*(1.-smoothstep(.3,.72,s));
         light+=vec3(.8,.98,1.)*exp(-16.*t)*bell(r/64.);
       }else{
-        float k=t/${BLAST_SECONDS.biobomb.toFixed(2)},power=pow(1.-k,1.45);
+        float k=t/${number(BLASTS.biobomb.seconds)},power=pow(1.-k,1.45);
         // The front races over the field and gets wider and fainter. Warm haze
         // trails behind it instead of a drawn line.
-        float front=mix(6.,${BOMB_REACH.toFixed(1)},1.-pow(1.-k,2.4)),wide=mix(9.,40.,k);
+        float front=${number(BLASTS.biobomb.reach)}*(1.-pow(1.-k,3.)),wide=mix(9.,40.,k);
         float s=(r-front)/wide,hump=bell(s),slope=-2.*s*hump;
         bend+=n*wide*power*(.4*hump+.34*slope);
         rim+=n*wide*power*hump*.05;
@@ -184,24 +181,9 @@ function openLens(){
 // Compile before the first pickup. The match must not stutter on a blast.
 export const prepareBlasts=()=>Boolean(!calmBlasts.matches && openLens())
 
-// Collect the pickups of this match. The simulation forgets them after a
-// second or with the death of the colony, the light goes on.
-const blastLists=new WeakMap()
-function blastsOf(m,phase){
-  if(!m.boosts || !prepareBlasts())return []
-  let list=blastLists.get(m)
-  if(!list)blastLists.set(m,list=[])
-  for(const effects of m.boosts.effects)for(const kind in BLAST_SECONDS){
-    const e=effects[kind]
-    if(e && !list.some(b=>b.from===e.from && b.kind===kind && b.owner===e.owner))
-      list.push({kind,x:e.x,y:e.y,from:e.from,owner:e.owner})
-  }
-  for(const b of list)b.age=Math.max(0,(m.ticks-1+phase-b.from)*STEP)
-  // A room can rewind to a moment before the pickup.
-  const live=list.filter(b=>b.from<=m.ticks && b.age<BLAST_SECONDS[b.kind]).slice(-MOST_BLASTS)
-  blastLists.set(m,live)
-  return live
-}
+// The simulation keeps a blast while its front runs.
+const blastsOf=(m,phase)=>!m.boosts?.blasts.length||!prepareBlasts()?[]:
+  m.boosts.blasts.slice(-MOST_BLASTS).map(b=>({...b,age:Math.max(0,(m.ticks-1+phase-b.from)*STEP)}))
 
 // A little jolt of the camera after a bomb. The slight zoom hides the edge of the picture.
 export function blastShake(m,phase=1){

@@ -1,4 +1,4 @@
-import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, BOMB_RADIUS } from './boostrules.js'
+import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, BOMB_CORE, isInstant, throwAt } from './boostrules.js'
 import { CLAIM_TICKS, ZONE_RADIUS, TICKS_PER_SECOND } from './objectives.js'
 import { artOf } from './skills.js'
 
@@ -116,14 +116,20 @@ export function imagine(world,route,reply){
       wait+=dt
       if(stop.kind&&!mine){
         mine={kind:stop.kind,until:t+BOOST_SECONDS}
-        // The bomb takes a third of the exposed rivals around the pickup.
+        // The bomb kills the exposed rivals in its core.
         if(stop.kind==='biobomb')for(const g of groups){
           if(g.team===team||has(g.player,'immunity',t))continue
-          const r=swarmRadius(g.n),near=Math.min(1,Math.max(0,(BOMB_RADIUS+r-span(g,stop))/(2*Math.min(r,BOMB_RADIUS))))
-          const lost=g.n*near*Math.min(1,(BOMB_RADIUS/Math.max(1,r))**2)/3
+          const r=swarmRadius(g.n),near=Math.min(1,Math.max(0,(BOMB_CORE+r-span(g,stop))/(2*Math.min(r,BOMB_CORE))))
+          const lost=g.n*near*Math.min(1,(BOMB_CORE/Math.max(1,r))**2)
           g.n-=lost;kills[id]+=lost
           if(m.queen){hunted[id]+=lost*role[id];pass(g.player,id,lost)}
         }
+      }
+      // The front throws whole groups away from the pickup.
+      if(isInstant(stop.kind)&&mine.until===t+BOOST_SECONDS)for(const g of groups)if(g.team!==team){
+        const d=Math.max(1,span(g,stop)),far=throwAt(stop.kind,d)
+        g.x=Math.max(8,Math.min(m.w-8,g.x+(g.x-stop.x)/d*far))
+        g.y=Math.max(8,Math.min(m.h-8,g.y+(g.y-stop.y)/d*far))
       }
       if(wait>=(stop.stay??0) && leg<route.length-1){leg++;wait=0}
     }
