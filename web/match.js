@@ -688,4 +688,5 @@ export function step(m) {
     p.longest=Math.max(p.longest,p.streak)
   }
   m.winner=outcome(m)
+  m.history?.record(m)
 }

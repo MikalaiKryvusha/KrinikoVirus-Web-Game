@@ -6,6 +6,7 @@ import worker from '../rooms/worker.mjs'
 import {roomFixture} from './room-fixture.mjs'
 
 const local=process.argv.includes('--local')
+const results=local&&process.argv.includes('--results')
 if(local===process.argv.includes('--public'))throw Error('Specify either --local or --public')
 const boosts=process.argv.includes('--boosts')
 const mode=process.argv.includes('--hunt')?'hunt':process.argv.includes('--ctf')?'ctf':process.argv.includes('--domination')?'domination':'growth'
@@ -261,10 +262,40 @@ try{
     assert.equal(await host.textContent('#clock'),await guest.textContent('#clock'))
     console.log('Restored paused guest from seed, including both AI settings')
   }
+  if(results){
+    // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_220.md] Move the local relay's paused clock back before the
+    // first order. Both clients must rebuild their reports from the seed.
+    assert.equal(minutes,1)
+    room.sql.exec("UPDATE rooms SET body=json_set(body,'$.paused',json_extract(body,'$.start'))")
+    for(const p of [host,guest])await p.waitForSelector('#stats[data-tick="0"]')
+  }
   await guest.click('#action')
   await host.waitForSelector('#stage[data-state=play]')
-  await host.tap('#pause')
-  await host.waitForSelector('#stage[data-state=pause]')
+  if(results){
+    room.sql.exec("UPDATE rooms SET body=json_set(body,'$.start',json_extract(body,'$.start')-61000)")
+    const reports=[]
+    for(const p of [host,guest]){
+      await p.waitForSelector('#tab-summary')
+      assert.equal(await p.isVisible('#action'),false)
+      await p.click('#tab-events')
+      const events=await p.locator('[data-event]').evaluateAll(nodes=>nodes.map(el=>el.dataset.event))
+      assert.equal(events.at(-1),'3600')
+      await p.locator('[data-event]').last().click()
+      assert.equal(await p.getAttribute('#plot','aria-valuenow'),'3600')
+      await p.click('[data-metric=count]')
+      await p.setViewportSize({width:844,height:390})
+      await p.waitForFunction(()=>document.querySelector('#plot svg').viewBox.baseVal.width===document.querySelector('#plot').clientWidth)
+      reports.push({events,paths:await p.locator('#plot polyline').evaluateAll(lines=>lines.map(l=>l.getAttribute('points')))})
+    }
+    assert.deepEqual(reports[0],reports[1])
+    await guest.goBack()
+    await guest.waitForSelector('#tab-summary[aria-selected=true]')
+    assert.equal(await guest.evaluate(()=>history.state.kvMenu),'guestPlay')
+    console.log('Rewind, complete room, same events and curves, no rematch')
+  }else{
+    await host.tap('#pause')
+    await host.waitForSelector('#stage[data-state=pause]')
+  }
   await host.tap('#back')
   await guest.waitForSelector('#stage[data-state=home]')
   assert.deepEqual(errors,[])

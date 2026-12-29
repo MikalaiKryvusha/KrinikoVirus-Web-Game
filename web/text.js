@@ -1,5 +1,6 @@
 import { east } from './east.js'
 import { world } from './world.js'
+import { resultWords } from './resultwords.js'
 
 // Both selectors use the same endonyms and order.
 export const languageNames={
@@ -181,6 +182,7 @@ export const strings = {
     ok: 'Got it', empty: 'Battlefield', pad: 'Stick · move     A · flag     Start · pause'
   }
 }
+for(const lang of Object.keys(strings))Object.assign(strings[lang],resultWords[lang])
 export function language(saved, preferred) {
   return [saved, ...preferred].map(tag => tag?.toLowerCase().split(/[-_]/)[0])
     .find(key => Object.hasOwn(languageNames, key)) ?? 'en'
