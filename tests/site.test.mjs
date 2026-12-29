@@ -83,6 +83,7 @@ test('structured data is valid and repeats the visible facts',()=>{
 })
 
 test('icons exist in the promised sizes',()=>{
+  assert.match(html.slice(0,html.indexOf('</head>')),/<link rel="icon"/,'the icon belongs to the head')
   const icons=Array.from(html.matchAll(/<link rel="(icon|apple-touch-icon)" href="([^"]+)"[^>]*sizes="([^"]+)"/g),([,rel,href,sizes])=>({rel,href,sizes}))
   assert.deepEqual(icons.map(t=>[t.rel,t.href]).sort(),[['apple-touch-icon','site/apple-touch.png'],['icon','site/icon-96.png']])
   for(const t of icons)assert.equal(size(t.href).join('x'),t.sizes)

@@ -10,6 +10,7 @@
 import {writeFileSync} from 'node:fs'
 import {parseArgs} from 'node:util'
 import {createMatch,step,STEP,RADIUS,teamScores} from '../web/match.js'
+import {arts} from '../web/skills.js'
 
 const {values:o}=parseArgs({options:{mode:{type:'string',default:'last'},levels:{type:'string',default:'7,4'},tempers:{type:'string',default:'3'},
   seeds:{type:'string',default:'1-10'},limit:{type:'string',default:'200'},minutes:{type:'string',default:'2'},boosts:{type:'string',default:'yes'},
@@ -21,11 +22,11 @@ const round=(v,d=2)=>Number(v.toFixed(d))
 const groups=new Map(),journal=[]
 const group=level=>{
   if(!groups.has(level))groups.set(level,{level,seats:0,wins:0,turns:0,kinds:{},poles:0,samples:0,fed:0,wall:0,born:0,hunger:0,kills:0,
-    changed:0,zigzag:0,overruled:0,errors:[],drift:[],leader:0,calls:0,time:0,worst:0})
+    changed:0,zigzag:0,overruled:0,errors:[],drift:[],leader:0,calls:0,time:0,worst:0,legs:0,practice:{}})
   return groups.get(level)
 }
 const margin=(p,m)=>Math.min(p.x,m.w-p.x,p.y,m.h-p.y)
-let games=0,length=0
+let games=0,length=0,told=o.explain===undefined
 for(let seed=from;seed<=to;seed++)for(let turn=0;turn<levels.length;turn++){
   // Every level plays every seat once per map.
   const seats=levels.map((_,i)=>levels[(i+turn)%levels.length])
@@ -41,7 +42,9 @@ for(let seed=from;seed<=to;seed++)for(let turn=0;turn<levels.length;turn++){
       const plan=p.plan
       if(plan?.tick!==m.ticks)continue
       const g=group(p.level),chosen=plan.path[0]
-      g.turns++;g.time+=spent;g.worst=Math.max(g.worst,spent)
+      g.turns++;g.legs+=plan.path.length;g.time+=spent;
+      for(const [art,[chances,uses]] of Object.entries(plan.practice)){const t=g.practice[art]??=[0,0];t[0]+=chances;t[1]+=uses}
+     g.worst=Math.max(g.worst,spent)
       const kind=chosen?.type??'none'
       g.kinds[kind]=(g.kinds[kind]??0)+1
       // A new goal far from the old one, and a return to the goal before it
@@ -62,7 +65,7 @@ for(let seed=from;seed<=to;seed++)for(let turn=0;turn<levels.length;turn++){
         chosen:chosen&&{type:chosen.type,x:Math.round(chosen.x),y:Math.round(chosen.y)},then:plan.path.slice(1).map(q=>q.type),
         extra:plan.extra.length,expect:plan.expect&&{seconds:plan.expect.seconds,count:plan.expect.count.map(Math.round)},options:options()})
       if(!explained&&m.ticks*STEP>=Number(o.explain)&&plan.expect){
-        explained=true
+        explained=told=true
         console.log(`Map ${seed}, second ${round(m.ticks*STEP,1)}, level ${p.level} of colony ${p.id+1}. Sizes ${m.players.map(q=>q.count).join(' : ')}`)
         console.log(`Chose ${chosen.type}, then ${plan.path.slice(1).map(q=>q.type).join(', ')||'nothing'}. In ${plan.expect.seconds} s expects ${plan.expect.count.map(Math.round).join(' : ')}`)
         console.table(options())
@@ -97,16 +100,20 @@ for(let seed=from;seed<=to;seed++)for(let turn=0;turn<levels.length;turn++){
     g.born+=p.born;g.kills+=p.kills
   }
 }
+if(!told)console.log('No decision with a choice came after second '+o.explain)
 console.log(`${o.mode}, maps ${from}-${to}, ${games} matches, ${round(length/games,0)} s on average`)
 console.table(Object.fromEntries([...groups.values()].sort((a,b)=>b.level-a.level).map(g=>{
   const mean=list=>list.reduce((a,b)=>a+b,0)/Math.max(1,list.length)
   return ['level '+g.level,{
     'wins %':round(100*g.wins/g.seats,0),'on a site %':round(100*g.fed/g.samples,0),'at a wall %':round(100*g.wall/g.samples,0),
-    'flags':round(g.poles/g.samples),'born':round(g.born/g.seats,0),'kills':round(g.kills/g.seats,0),
+    'flags':round(g.poles/g.samples),'legs of a route':round(g.legs/g.turns),'born':round(g.born/g.seats,0),'kills':round(g.kills/g.seats,0),
     'new goals a minute':round(g.changed/(g.samples/120),1),'zigzags a minute':round(g.zigzag/(g.samples/120),1),'foresight overrules %':round(100*g.overruled/g.turns,0),
     'foretells the leader %':g.calls?round(100*g.leader/g.calls,0):null,'error x':g.errors.length?round(Math.exp(mean(g.errors))):null,
     'bias x':g.drift.length?round(Math.exp(mean(g.drift))):null,'ms per turn':round(g.time/g.turns),'worst ms':round(g.worst,1)}]
 })))
 console.table(Object.fromEntries([...groups.values()].sort((a,b)=>b.level-a.level).map(g=>['level '+g.level,
   Object.fromEntries(['site','item','attack','retreat','point','flag','escort','stage','hold'].map(k=>[k,round(100*(g.kinds[k]??0)/g.turns,0)]))])))
+// Uses of a technique in percent of the moments that called for it.
+console.table(Object.fromEntries([...groups.values()].sort((a,b)=>b.level-a.level).map(g=>['level '+g.level,
+  Object.fromEntries(Object.keys(arts).filter(k=>[...groups.values()].some(q=>q.practice[k])).map(k=>[k,g.practice[k]?`${round(100*g.practice[k][1]/g.practice[k][0],0)}% of ${g.practice[k][0]}`:'']))])))
 if(o.log){writeFileSync(o.log,journal.map(line=>JSON.stringify(line)).join('\n')+'\n');console.log(journal.length,'decisions written to',o.log)}

@@ -94,6 +94,9 @@ try{
       assert.equal(await p.evaluate(()=>localStorage.getItem('kv.stars.cold_iron_maneuver')),'0')
       await p.evaluate(()=>localStorage.removeItem('kv.stars.cold_iron_maneuver'))
       await p.reload()
+      // A browser may wait for a touch before it lets a fresh page sound.
+      await p.waitForSelector('#play')
+      await p.touchscreen.tap(422,8)
       await p.waitForSelector('#player[data-size=small]:not([inert])')
     }
     await p.waitForFunction(()=>window.recording?.currentTime>.08)

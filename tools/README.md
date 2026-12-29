@@ -20,6 +20,14 @@ To run from source, unpack the [main branch archive](https://github.com/MikalaiK
 
 Run npm test for the rules. With Playwright and Chromium available in the project or sibling KUIPS checkout, run npm run browser and node tests/launch.mjs after building. The source of the public website is the web/ subtree. After verification and authorization, publish with `git subtree push --prefix=web origin gh-pages` and check the Pages build and both README links.
 
+## Watching the computer players
+
+`node tools/ai-log.mjs --mode last --levels 7,4 --seeds 1-10` plays whole matches without a browser and prints what each level did. The tables show results, growth, flags, how far a prediction was from what came true, and how often a level used each technique. Add `--explain 25` to see the options weighed in the first decision after that second, or `--log .work/match.jsonl` to keep every decision.
+
+`node tools/ai-ladder.mjs --modes hunt --seeds 6001-6010` lets every level meet every other on the same maps with swapped seats and fits one rating per level. `--pairs 7:4,7:1` measures chosen pairs, `--players 4` fills a match with four levels, `--core` points to another copy of the game. Keep maps used for tuning apart from maps used for the final numbers. About 1700 matches take six minutes on eight workers.
+
+All skills of the levels stand in one table, web/skills.js.
+
 # Play from an agent
 
 All three interfaces use the browser's match engine. Each session owns one independent match, with a 1280 × 720 field. The origin is at the top left. The agent plays turquoise. Time advances only on request. Commands expose the current battlefield, site occupancy and results. The player cannot set population, grant points or move individual viruses.

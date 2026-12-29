@@ -9,7 +9,40 @@ const server=await serve(),browser=await chromium.launch()
 const origin='http://127.0.0.1:'+server.address().port+'/?lang=en'
 const errors=[]
 const opacity=(p,sel)=>p.locator(sel).evaluateAll(nodes=>nodes.map(n=>+getComputedStyle(n).opacity))
+// Growth sites and pickups keep clear of the score as it is really drawn, for
+// every roster on the smallest phones. Take the room of a marker into account.
+async function freeArea(){
+  const p=await browser.newPage({viewport:{width:568,height:320}})
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
+  await p.route('**/match.js*',async route=>{
+    const source=await (await route.fetch()).text()
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+  })
+  await p.goto(origin)
+  const covered=[]
+  for(const [width,height] of [[568,320],[667,375],[844,390]])for(const mode of ['domination','survival'])for(const teams of [[1,2],[1,1,2,2],[1,1,1,2],[1,2,3],[1,2,3,4]]){
+    await p.setViewportSize({width,height})
+    await p.evaluate(teams=>localStorage.setItem('kv.roster7',JSON.stringify([0,1,2,3].map(i=>({seat:i,role:i>=teams.length?'empty':i?'ai':'human',color:i+1,team:teams[i]??i+1,level:4,temper:3,control:'mouse'})))),teams)
+    await p.reload()
+    await p.waitForFunction(()=>!document.querySelector('#boot'))
+    const hit=await p.evaluate(async mode=>{
+      for(const id of ['play',mode,'begin','action'])document.getElementById(id).click()
+      await new Promise(done=>setTimeout(done,60))
+      const {underScore}=await import('./match.js'),{fitField}=await import('./paint.js'),f=document.querySelector('#field'),v=fitField(match,f.clientWidth,f.clientHeight)
+      const boxes=[...document.querySelectorAll('.hudTeam,.teamMeter,#clock')].map(e=>{const b=e.getBoundingClientRect();return {l:(b.left-v.x)/v.scale,r:(b.right-v.x)/v.scale,t:(b.top-v.y)/v.scale,b:(b.bottom-v.y)/v.scale}})
+      let hit=0
+      for(let x=95;x<match.w-95;x+=5)for(let y=95;y<match.h-95;y+=5)if(!underScore(match,{x,y})&&boxes.some(z=>x+12>z.l&&x-12<z.r&&y+12>z.t&&y-12<z.b))hit++
+      return {hit,teams:match.players.length,boxes:boxes.length}
+    },mode)
+    assert.equal(hit.teams,teams.length)
+    if(hit.hit)covered.push([width,mode,teams.join(''),hit.hit].join(' '))
+  }
+  assert.deepEqual(covered,[],'places under the drawn score')
+  await p.close()
+}
 try{
+  await freeArea()
   for(const [width,height] of [[1280,800],[390,844]]){
     const p=await browser.newPage({viewport:{width,height},hasTouch:true,isMobile:true})
     p.setDefaultTimeout(6000)

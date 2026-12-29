@@ -127,6 +127,45 @@ async function zoneSignals(){
   assert.ok(contested[1][0]>contested[1][2]&&pulse[1][2]>contested[1][2])
   assert.deepEqual(owned[2],pulse[2])
 }
+// Beside the score stand the zones that pay, in the colour of the team. A
+// disputed zone leaves without a loss sign, only a team without any zone
+// loses points.
+async function scoreSigns(){
+  const p=await browser.newPage({viewport:{width:960,height:540}})
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
+  await p.route('**/match.js*',async route=>{
+    const source=await (await route.fetch()).text()
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+  })
+  await p.goto(url)
+  await p.click('#play');await p.click('#domination');await p.click('#begin');await p.click('#action')
+  const signs=await p.evaluate(async()=>{
+    const [a,b]=match.objective.points,out={}
+    for(const q of match.players)q.role='manual'
+    match.nextSite=Infinity
+    match.units.forEach((u,i)=>Object.assign(u,{x:40+i%30*8,y:40+Math.floor(i/30)*8}))
+    match.units.forEach(u=>{if(u.team)u.x+=600})
+    const read=async(name,first,second,fight)=>{
+      Object.assign(a,{team:first,claimant:null,claim:0,battle:0,contested:false});Object.assign(b,{team:second,claimant:null,claim:0,battle:0,contested:false})
+      Object.assign(match.objective.scores,{1:40,2:0})
+      // A fight that has lasted a while, both sides stand in the zone.
+      const pair=[0,1].map(t=>match.units.find(u=>u.team===t)),old=pair.map(u=>[u.x,u.y])
+      if(fight){Object.assign(a,{battle:30,contested:true});pair.forEach((u,i)=>Object.assign(u,{x:a.x-14+i*28,y:a.y,vx:0,vy:0}))}
+      await new Promise(done=>setTimeout(done,150))
+      const el=document.querySelectorAll('.teamMeter')[0].children[2]
+      out[name]=[el.textContent,getComputedStyle(el).color,match.objective.scores[1]]
+      pair.forEach((u,i)=>{[u.x,u.y]=old[i]})
+    }
+    await read('one',1,null);await read('other',null,1);await read('both',1,1);await read('none',null,null);await read('fight',1,null,true)
+    return out
+  })
+  console.log('Signs beside the score',JSON.stringify(signs))
+  assert.deepEqual(Object.values(signs).map(v=>v[0]),['A','B','AB','−',''])
+  assert.equal(signs.both[1],'rgb(79, 255, 225)')
+  assert.equal(signs.fight[2],40)
+  await p.close()
+}
 async function match(mode,boosts,offline){
   const p=await browser.newPage({viewport:{width:960,height:540},locale:'ru-RU',offline})
   p.setDefaultTimeout(15000)
@@ -198,6 +237,7 @@ async function match(mode,boosts,offline){
 }
 try{
   await zoneSignals()
+  await scoreSigns()
   await smallScreen(568,320,4)
   await smallScreen(844,390,3)
   await smallScreen(480,270,2)

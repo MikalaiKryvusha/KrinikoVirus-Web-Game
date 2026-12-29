@@ -186,6 +186,7 @@ test('allies share a zone, a rival contests only that zone, leaving restores con
   assert.equal(a.team,1)
   assert.equal(a.contested,false)
   assert.deepEqual(o.rates,{1:1,2:1})
+  o.scores[1]=40
   // During a fight the zone pays nobody. It still belongs to its team.
   const u=place(m,2,a.x+20)
   claim(m)
@@ -196,6 +197,7 @@ test('allies share a zone, a rival contests only that zone, leaving restores con
   const {[1]:kept}=o.scores
   // The fight stops the income, not more. The team still owns the zone.
   run(m,900)
+  assert.ok(kept>=40)
   assert.equal(o.scores[1],kept)
   u.y=450
   run(m,60)
@@ -266,6 +268,10 @@ test('the last team in Domination still needs the target, total extinction draws
   assert.equal(outcome(m),null)
   m.players[0].count=0
   assert.equal(outcome(m),-1)
+  // The target reached on the tick of the last death still wins.
+  m.objective.scores[2]=100
+  assert.equal(outcome(m),2)
+  m.objective.scores[2]=0
 })
 
 test('the last team on the field wins Capture the Flag on the tick its last rival dies',()=>{

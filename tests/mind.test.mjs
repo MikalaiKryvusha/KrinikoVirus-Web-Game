@@ -68,6 +68,50 @@ test('twenty seconds ahead the sizes are right within a factor and the leader is
   assert.ok(clear>=4 && named>=clear-1)
 })
 
+// Both swarms head for one site. The old model expected mutual annihilation
+// within seconds, in play half a minute later many still live.
+test('two swarms that meet on one site wear each other down as slowly as in play',()=>{
+  const site={x:640,y:380},seconds=15
+  for(const [mine,theirs,a,b] of [[105,103,300,300],[105,60,300,300],[105,103,150,300],[60,105,150,300]]){
+    const meet=seed=>{
+      const m=createMatch(1280,760,seed,'last',false,7,3),size=[mine,theirs]
+      m.units=[a,-b].flatMap((d,team)=>{const list=m.units.filter(u=>u.team===team).slice(0,size[team]);disc(list,{x:site.x-d,y:site.y});return list})
+      m.players.forEach((p,i)=>{p.count=size[i]})
+      flag(m,0,site);flag(m,1,site)
+      m.sites=[{...site,life:60}];m.nextSite=Infinity
+      return m
+    }
+    const real=[0,0]
+    for(const seed of [1,2,3,4]){
+      const m=meet(seed)
+      while(m.ticks<(seconds+7)/STEP&&m.winner===null)step(m)
+      m.players.forEach((p,i)=>{real[i]+=p.count/4})
+    }
+    const m=meet(1)
+    const {count}=imagine({m,id:0,seconds,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0},null,false)
+    const off=Math.exp(Math.abs(ratio(...count)-ratio(...real)))
+    console.log('meeting',mine+':'+theirs,'real',real.map(Math.round).join(':'),'imagined',count.map(Math.round).join(':'),'x'+off.toFixed(2))
+    assert.ok(off<2.6,'off by x'+off)
+  }
+})
+
+test('an outnumbered colony never seeks its own end, not even the boldest',()=>{
+  for(let level=1;level<=7;level++)for(let temper=1;temper<=5;temper++)for(const mode of ['last','growth','time']){
+    const m=createMatch(1280,720,5,mode,true,level,temper),size=[400,40]
+    m.units=[{x:460,y:360},{x:820,y:360}].flatMap((c,team)=>{
+      const list=Array.from({length:size[team]},()=>({team,vx:0,vy:0,alive:true}))
+      disc(list,c)
+      return list
+    })
+    m.players.forEach((p,i)=>{p.count=size[i]})
+    m.players[0].born=300;m.players[1].born=30
+    m.sites=[{x:1050,y:200}]
+    const out={}
+    decide(m,RADIUS,CRUISE,1,STEP,out)
+    assert.notEqual(out.path[0].type,'attack',[level,temper,mode].join())
+  }
+})
+
 test('imagining draws no random numbers and leaves the match untouched',()=>{
   const m=scene(90,90,[['phobia']])
   for(const key of ['random','siteRandom'])Object.defineProperty(m,key,{value:()=>assert.fail('read '+key)})
@@ -117,6 +161,81 @@ test('a colony takes revenge on the rival who hurt it',()=>{
     return out.options.filter(o=>o.type==='attack').sort((a,b)=>b.score-a.score)[0].point.team
   }
   for(const level of [1,2,3])assert.deepEqual([aim(level,1),aim(level,2)],[1,2],'level '+level)
+})
+test('fear and anger change what a colony does, not only a number',()=>{
+  // The largest rival it still attacks in open water, after a scare and in a
+  // rage. A Grandmaster keeps a cool head.
+  const nerve=(level,value)=>{
+    let largest=0
+    for(let theirs=20;theirs<=400;theirs+=10){
+      const m=createMatch(1280,720,5,'time',true,level,3),size=[theirs,150]
+      m.units=[{x:500,y:360},{x:820,y:360}].flatMap((c,team)=>{
+        const list=Array.from({length:size[team]},()=>({team,vx:0,vy:0,alive:true}))
+        disc(list,c)
+        return list
+      })
+      m.players.forEach((p,i)=>{p.count=size[i]})
+      m.sites=[{x:1000,y:520}]
+      m.players[1].plan={feelings:{count:150,born:0,kills:0,tick:0,nerve:value,grudge:[0,0]},path:[],rivals:[]}
+      const out={}
+      decide(m,RADIUS,CRUISE,1,STEP,out)
+      if(out.path[0].type==='attack')largest=theirs
+    }
+    return largest
+  }
+  for(const level of [1,2,3,4])assert.ok(nerve(level,1)>=nerve(level,-1)+20,'level '+level+' '+nerve(level,1)+' '+nerve(level,-1))
+  assert.ok(nerve(7,1)-nerve(7,-1)<nerve(1,1)-nerve(1,-1))
+})
+test('two teams leave no choice, so a grudge changes nothing there',()=>{
+  const values=grudge=>{
+    const m=scene(90,90)
+    Object.assign(m.players[1],{level:2,temper:4})
+    m.players[1].plan={feelings:{count:90,born:0,kills:0,tick:0,nerve:0,grudge},path:[],rivals:[]}
+    const out={}
+    decide(m,RADIUS,CRUISE,1,STEP,out)
+    return out.options.map(o=>o.score)
+  }
+  assert.deepEqual(values([1,0]),values([0,0]))
+})
+test('ten flags fold into a few groups that keep every virus',()=>{
+  const m=createMatch(1280,760,4,'last',false,7,3)
+  for(let i=0;i<10;i++)flag(m,0,{x:80+i*70,y:80+(i%3)*180})
+  m.units.filter(u=>u.team===0).forEach((u,i)=>Object.assign(u,{x:80+i%10*70,y:90+(i%10%3)*180}))
+  const own=groupsOf(m).filter(g=>g.player===0)
+  assert.equal(own.length,4)
+  assert.ok(Math.abs(own.reduce((n,g)=>n+g.n,0)-m.players[0].count)<1e-9)
+})
+test('the imagination knows the bomb, the Queen, the board and dead owners',()=>{
+  const see=(m,route,id=1,seconds=10)=>imagine({m,id,seconds,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0},route,false)
+  // A bomb beside the crowd costs the rival about a third of its reach.
+  const field=scene(90,110),spot={x:620,y:350}
+  const bomb=see(field,[{...spot,kind:'biobomb',reach:26},{...far}]).count,calm=see(field,[{...spot,reach:26},{...far}]).count
+  assert.ok(bomb[0]<.9*calm[0],bomb+' '+calm)
+  // Whoever kills the Queen earns from then on, so the attacker has points too.
+  const hunt=scene(110,90)
+  hunt.mode='hunt';hunt.limitSeconds=120
+  hunt.queen={...near,player:0,team:1}
+  for(const p of hunt.players)p.huntScore=0
+  const {hunted}=see(hunt,[{...near,follow:0}])
+  assert.ok(hunted[0]>5 && hunted[1]>5,'points '+hunted)
+  // Harvest ends with the last rival and the board names the winner.
+  const race=(own,theirs)=>{
+    const m=scene(110,8)
+    m.mode='time';m.limitSeconds=300
+    m.players[1].born=own;m.players[0].born=theirs
+    return see(m,[{...near}]).worth
+  }
+  assert.ok(race(900,100)>10 && race(100,900)<-10)
+  // A zone stops paying once its team is gone.
+  const zone=owner=>{
+    const m=scene(110,8)
+    m.mode='domination'
+    m.objective={points:[{name:'A',x:1100,y:600,team:owner,contested:false,claimant:null,progress:0}],scores:{1:0,2:0}}
+    return see(m,[{...near}],1,20)
+  }
+  assert.ok(zone(1).count[0]<1)
+  // The swarm needs eight seconds to get there, the look goes on for twenty.
+  assert.ok(zone(1).gained[1]<12,'paid '+zone(1).gained[1])
 })
 test('a strong colony sends a stream for a bomb beside the rival',()=>{
   const m=scene(170,110)

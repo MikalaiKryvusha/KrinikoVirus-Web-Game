@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createMatch,step,flag,dist2,STEP,RADIUS,CRUISE} from '../web/match.js'
-import {decide,skill} from '../web/ai.js'
+import {decide} from '../web/ai.js'
+import {arts} from '../web/skills.js'
 import {readiness} from '../web/strategy.js'
 import {createSession} from '../tools/play.mjs'
 
@@ -29,14 +30,29 @@ function grow(m,id,size){
   m.players[id].count=size
   return m
 }
-test('seven levels increase route depth and send only the surplus to further poles',()=>{
-  const results=skill.map((_,i)=>plan(trial(i+1)))
-  results.forEach((p,i)=>assert.ok(p.path.length>=1 && p.path.length<=[1,1,1,2,2,3,3][i],'depth of level '+(i+1)))
-  assert.ok(results.at(-1).path.length===3 && results[3].path.length===2)
+// Techniques come and go with the moment, so average over many of them.
+function habit(build,read,moments=60){
+  return arts.ticks.map((_,i)=>{
+    const m=build(i+1)
+    let sum=0
+    for(let k=0;k<moments;k++){
+      m.ticks=480*k;m.players[1].plan=undefined;m.players[1].turns=k
+      if(m.boosts.item)m.boosts.item.until=m.ticks+1080
+      sum+=read(plan(m))
+    }
+    return sum/moments
+  })
+}
+test('seven levels plan deeper step by step and send only the surplus to further poles',()=>{
+  const still=level=>Object.assign(trial(level),{limitSeconds:1e9})
+  const depth=habit(still,p=>p.path.length)
+  console.log('legs of a route',depth.map(v=>v.toFixed(2)).join(' '))
+  for(let i=1;i<7;i++)assert.ok(depth[i]>=depth[i-1]-.1,'depth '+depth)
+  assert.ok(depth[0]>1 && depth[0]<1.3 && depth[6]===3)
   // A strong rival nearby leaves no easy prey. One site feeds about 170
   // viruses, so a good player keeps the swarm there and sends a thin stream
   // for the pickup. A weak one leaves the site as a whole.
-  const lean=skill.map((_,i)=>plan(grow(trial(i+1,190),0,400)))
+  const lean=arts.ticks.map((_,i)=>plan(grow(trial(i+1,190),0,400)))
   for(const p of lean.slice(0,3))assert.equal(p.path[0].type,'item')
   for(const p of lean.slice(4)){
     const goals=[p.path[0],...p.extra].map(({x,y})=>x+','+y)
@@ -44,16 +60,15 @@ test('seven levels increase route depth and send only the surplus to further pol
   }
   // Forty viruses are easy prey for a crowd. Strong players see it, go for
   // the kill and close the flanks with further poles.
-  const crowded=skill.map((_,i)=>plan(grow(trial(i+1),1,600)))
-  assert.deepEqual(crowded.slice(0,2).map(p=>p.extra.length),[0,0])
+  const crowded=arts.ticks.map((_,i)=>plan(grow(trial(i+1),1,600)))
+  const poles=habit(level=>grow(still(level),1,600),p=>1+p.extra.length)
+  console.log('poles of a crowd',poles.map(v=>v.toFixed(2)).join(' '))
+  for(let i=1;i<7;i++)assert.ok(poles[i]>=poles[i-1]-.1,'poles '+poles)
+  assert.ok(poles[0]>1 && poles[0]<1.4 && poles[6]>=3)
   assert.equal(crowded.at(-1).path[0].type,'attack')
   const [centre]=[{x:320,y:542}],flanks=crowded.at(-1).extra
   assert.ok(flanks.length>=2,'poles '+flanks.length)
   assert.ok(flanks.filter(f=>Math.hypot(f.x-centre.x,f.y-centre.y)<2*RADIUS).length===2)
-  // The novice nearly always uses one pole and now and then grabs a second.
-  const novice=trial(1)
-  const slips=Array.from({length:16},(_,turns)=>{novice.players[1].turns=turns;return plan(novice).extra.length})
-  assert.equal(slips.filter(Boolean).length,2)
   // The simulation plants exactly the planned poles and releases old ones.
   const m=grow(trial(),1,600)
   m.players[1].nextBot=1
@@ -62,6 +77,8 @@ test('seven levels increase route depth and send only the surplus to further pol
   assert.equal(bot.flags.length,1+bot.plan.extra.length)
   assert.ok(bot.flags.some(f=>f.x===650&&f.y===345))
   for(const goal of bot.plan.extra)assert.ok(bot.flags.some(f=>Math.hypot(f.x-goal.x,f.y-goal.y)<1e-2))
+  // Browsers differ in the last bit of a cosine, so goals are rounded.
+  for(const f of bot.flags)for(const v of [f.x,f.y])assert.ok(Math.abs(v*1000-Math.round(v*1000))<1e-6,'goal '+v)
   m.sites=[]
   m.boosts.item=null
   bot.nextBot=2
@@ -70,7 +87,7 @@ test('seven levels increase route depth and send only the surplus to further pol
   assert.ok(bot.plan.extra.length<=2)
 })
 
-test('only observed intervals inform readiness, the novice waits and remembers nothing',()=>{
+test('only observed intervals inform readiness, the novice waits and remembers next to nothing',()=>{
   const m=grow(trial(),0,400)
   m.sites=[]
   m.boosts.item=null
@@ -84,14 +101,18 @@ test('only observed intervals inform readiness, the novice waits and remembers n
   const unseen=plan(m)
   assert.equal(unseen.growthDue,0)
   assert.notDeepEqual(seen.path[0],unseen.path[0])
-  assert.equal(readiness([120,480,840],1200,1),0)
+  const due=arts.ticks.map((_,i)=>readiness([120,480,840],1200,i+1))
+  for(let i=1;i<7;i++)assert.ok(due[i]>due[i-1])
+  assert.ok(due[0]>0 && due[0]<.05)
   const game=createMatch(1280,720,4,'time',true,1,3,null,true)
   for(let i=0;i<719;i++)step(game)
   assert.equal(game.players[1].flags.length,0)
   assert.equal(game.sightings.sites[0],180)
   assert.equal(game.sightings.items.length,1)
   step(game)
-  assert.equal(game.players[1].plan.rivals.length,0)
+  // It sees where a rival is and hardly where it is going.
+  const [rival]=game.players[1].plan.rivals
+  assert.ok(Math.hypot(rival.aim.x-rival.x,rival.aim.y-rival.y)<5)
 })
 
 test('changing only a visible enemy flag changes the predicted interception',()=>{

@@ -1,4 +1,5 @@
 import { BOOST_SECONDS, PICKUP_RADIUS, RUSH_FACTOR } from './boostrules.js'
+import { artOf, often } from './skills.js'
 
 // Keep a short record of public events, with no identity, expiry or seed.
 // A long wait raises readiness to reposition, never predicts a location.
@@ -8,12 +9,13 @@ export function rememberArrival(times,tick){
 }
 
 export function readiness(times,tick,level){
-  if(level<3 || !times || times.length<2)return 0
+  if(!times || times.length<2)return 0
+  const memory=artOf('memory',level)
   const last=times.at(-1)
-  const intervals=Math.min(times.length-1,level-2)
+  const intervals=Math.min(times.length-1,1+Math.round(4*memory))
   const typical=(last-times.at(-1-intervals))/intervals
   if(typical<=0)return 0
-  return Math.min(1,(tick-last)/typical)*(level-2)/5
+  return Math.min(1,(tick-last)/typical)*memory
 }
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -21,8 +23,7 @@ const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 // Estimate where the opposing colony is going from its last two visible
 // centres and its nearest flag. Do not query another bot's plan.
 export function observations(m,id,origin,previous,secondsPerTick,cruise){
-  const level=m.players[id].level
-  if(level<2)return []
+  const reading=artOf('reading',m.players[id].level)
   const centres=m.players.map(()=>({x:0,y:0}))
   for(const u of m.units){
     const c=centres[u.team]
@@ -36,7 +37,7 @@ export function observations(m,id,origin,previous,secondsPerTick,cruise){
     const old=previous?.rivals.find(r=>r.id===index)
     let intent,dist=Infinity
     for(const f of p.flags)if(gap(f,centre)<dist){intent=f;dist=gap(f,centre)}
-    const seconds=Math.min([0,.5,1.5,2.5,4,6,8][level-1],gap(centre,origin)/cruise)
+    const seconds=Math.min(reading,gap(centre,origin)/cruise)
     const speed=cruise*(m.boosts?.effects[index].rush?RUSH_FACTOR:1)
     const lead=intent?Math.min(1,seconds*speed/Math.max(1,dist)):0
     const motion=old && elapsed>0 ? Math.min(seconds/elapsed,seconds*speed/Math.max(1,gap(centre,old))) : 0
@@ -52,9 +53,9 @@ export function observations(m,id,origin,previous,secondsPerTick,cruise){
 
 // Evaluate short sequences of distinct destinations. Only the first move
 // is committed. A fresh observation can invalidate any later leg.
-export function routePlan(options,{origin,level,risk,remaining,radius,cruise,left,mode,count}){
-  const depth=[1,1,1,2,2,3,3][level-1]
-  const discount=[0,0,0,.09,.19,.3,.43][level-1]
+export function routePlan(options,{m,id,origin,level,risk,remaining,radius,cruise,left}){
+  const depth=1+often(m,id,'legs',level)
+  const discount=artOf('prospect',level)
   // Seconds spent at a destination before the next leg.
   const stop=o=>o.stay??(o.type==='site'?3:1)
   function visit(from,at,path,held){

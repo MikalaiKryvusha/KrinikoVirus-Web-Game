@@ -1,7 +1,7 @@
 // Spacing of flags and the clear area under the score. See bug 50 and issue 23.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,step,flag,moveFlag,underScore,SCORE_DEPTH,STEP} from '../web/match.js'
+import {createMatch,step,flag,moveFlag,STEP} from '../web/match.js'
 import {applyOrder} from '../web/network.js'
 
 const roster=(role,n=4)=>Array.from({length:n},(_,i)=>({role,team:i+1,color:i+1,level:7-i,temper:3}))
@@ -76,25 +76,32 @@ test('computer players never stack poles and replay identically',()=>{
 })
 
 test('no growth site or pickup ever appears under the score',()=>{
-  let sites=0,items=0
-  for(const [w,h] of [[1472,679],[1265,791],[1155,866]])for(let seed=1;seed<=60;seed++){
-    const m=createMatch(w,h,seed,'time',false,3,3,roster('manual',2),true)
+  let sites=0,items=0,high=0
+  // Two colonies, three allies below each other, four teams side by side.
+  const rosters=[[[1,2],140,.32],[[1,1,1,2],215,.32],[[1,2,3,4],140,.37]]
+  for(const [w,h] of [[1472,679],[1265,791],[1155,866],[1700,590]])for(let seed=1;seed<=60;seed++){
+    const [teams,depth,half]=rosters[seed%3]
+    const m=createMatch(w,h,seed,'time',false,3,3,teams.map((team,i)=>({role:'manual',team,color:i+1,level:3,temper:3})),true)
     m.units.forEach(u=>{u.x=u.team?w*.6:w*.4;u.y=300})
     let last=null,count=0
     for(let i=0;i<3600;i++){
       // Placement needs a few survivors on both sides, never a full crowd.
       if(i%120===0){
-        m.units=[0,1].flatMap(id=>m.units.filter(u=>u.team===id).slice(0,14))
+        m.units=teams.flatMap((_,id)=>m.units.filter(u=>u.team===id).slice(0,14))
         for(const p of m.players)p.count=m.units.filter(u=>u.team===p.id).length
       }
       step(m)
-      if(m.spawned>count){count=m.spawned;sites++;assert.ok(!underScore(m,m.sites.at(-1)),[w,h,seed].join())}
-      if(m.boosts.item&&m.boosts.item!==last){last=m.boosts.item;items++;assert.ok(!underScore(m,last),[w,h,seed].join())}
+      // The numbers stand here on purpose, the game must not grade itself.
+      const free=p=>p.y>=depth || Math.abs(p.x/w-.5)>=half
+      if(m.spawned>count){count=m.spawned;sites++;assert.ok(free(m.sites.at(-1)),[w,h,seed].join())}
+      if(m.boosts.item&&m.boosts.item!==last){last=m.boosts.item;items++;if(last.y<170)high++;assert.ok(free(last),[w,h,seed].join())}
       if(m.winner!==null)break
     }
   }
-  console.log('Checked',sites,'growth sites and',items,'pickups above',SCORE_DEPTH)
+  console.log('Checked',sites,'growth sites and',items,'pickups')
   assert.ok(sites>300 && items>100)
+  // Pickups do come near the score on low fields.
+  assert.ok(high>5,'high pickups '+high)
 })
 
 test('a late order of the other side never strands a flag or doubles it',()=>{

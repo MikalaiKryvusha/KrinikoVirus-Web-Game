@@ -41,7 +41,7 @@ async function open(options={},script){
 try{
   const p=await open()
   const seen=await p.evaluate(async()=>{
-    const {make,P,c,bg,flag,settle}=stand,out={}
+    const {make,P,c,bg,flag,settle,pixel}=stand,out={}
     // Read the brightness around a ring at two moments and find the shift.
     const ring=(m,x,y,r)=>{P.paint(c,m,bg);const d=c.getImageData(0,0,1000,600).data
       return Array.from({length:720},(_,i)=>{const a=i*Math.PI/360,k=(Math.round(y+r*Math.sin(a))*1000+Math.round(x+r*Math.cos(a)))*4;return d[k]+d[k+1]+d[k+2]})}
@@ -68,12 +68,19 @@ try{
       await settle(m)
       for(let i=0;i<150;i++){m.ticks++;P.paint(c,m,bg);seen.push(stand.pixel(100,288)[1])}
       return Math.max(...seen)-Math.min(...seen)}
+    // The dashes of an owned zone are lighter than the colour of its team, so
+    // they stay visible inside a swarm of that colour.
+    const O=make('domination');O.objective.points[0].team=1
+    await settle(O)
+    const q=O.objective.points[0];out.dash=[0,0,0]
+    for(let i=0;i<360;i++){const a=i*Math.PI/180,v=pixel(Math.round(q.x+34*Math.cos(a)),Math.round(q.y+34*Math.sin(a)));if(v[1]>out.dash[1]||v[1]===out.dash[1]&&v[0]>out.dash[0])out.dash=v}
     out.twenty=await halo(20);out.crowd=await halo(25)
     return out
   })
   console.log('Rings, cloth and halos',JSON.stringify(seen))
   assert.ok(seen.left>0 && seen.right<0 && seen.carrier>0,'left and carrier clockwise, right the other way')
   assert.ok(seen.cloth.jump<=8 && seen.cloth.high-seen.cloth.low>20,'light moves without steps')
+  assert.ok(seen.dash[0]>130 && seen.dash[1]>240,'light dashes of an owner '+seen.dash)
   assert.equal(seen.twenty,0)
   assert.ok(seen.crowd>=6)
 

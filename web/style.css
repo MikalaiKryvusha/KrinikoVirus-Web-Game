@@ -105,7 +105,7 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
   #stage[data-state=library] #player { top:max(6px,env(safe-area-inset-top)) }
   #stage[data-state=library] #player[data-size=large] { --zoom:.78 }
 }
-#musicPercent { color:var(--mint); text-align:right }
+#musicPercent { color:var(--mint); text-align:end }
 #musicList { overflow:auto; max-height:37cqh; overscroll-behavior:contain }
 #musicNotice { font-size:14px; color:var(--soft) }
 .musicEntry { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--edge) }
@@ -150,7 +150,7 @@ svg { display:block; width:22px; height:22px }
 #modes button { flex:1; border-radius:14px; padding:0 3px; color:var(--soft); font-size:15px }
 #description { min-height:54px; padding:8px 0; display:grid; place-items:center; color:var(--soft); font-size:15px }
 .primary { width:100%; background:linear-gradient(110deg,#97ffe4,#41e6cb); color:var(--ink); min-height:62px; font-size:20px; font-weight:750; box-shadow:0 6px 40px #27ffd026,inset 0 2px #c5fff093 }
-.level { display:grid; grid-template-columns:auto 1fr; text-align:left; font-size:15px; margin:0 3px 6px }
+.level { display:grid; grid-template-columns:auto 1fr; text-align:start; font-size:15px; margin:0 3px 6px }
 #skill,#nature { color:var(--mint); font-weight:700; text-align:right }
 /* A single native range keeps taps, keyboard and pad input aligned.
    The 6px dot tiles follow the thumb centre along its usable travel. */
@@ -443,7 +443,7 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 
 #choose { width:min(80cqw,750px); margin:auto; padding:24px; border-radius:28px; background:#051524e8; border:1px solid var(--edge) }
 #choose h2 { margin:0 0 18px }
-#choose #modes { display:grid; gap:9px; border:0; background:none; padding:0 }
+#choose #modes { display:grid; gap:9px; border:0; background:none; padding:0; justify-self:stretch }
 #choose #modes button { width:100%; min-height:72px; padding:10px 18px; text-align:left; display:grid; grid-template-columns:32px 23% 1fr 54px; gap:12px; border:1px solid var(--edge); background:#10293bd4; font-weight:500; color:var(--soft) }
 #choose:focus { outline:none }
 #choose #modes button { filter:none; transition:transform .15s; touch-action:pan-y }

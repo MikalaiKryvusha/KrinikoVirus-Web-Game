@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { updateSites, SITE_MIN_LIFE, SITE_MAX_LIFE, INITIAL, CRUISE, createMatch, step, drift, flag, moveFlag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
-import { decide, skill } from '../web/ai.js'
+import { decide } from '../web/ai.js'
+import { arts } from '../web/skills.js'
 import { language } from '../web/text.js'
 
 const run = (m,n) => { for(let i=0;i<n;i++) step(m) }
@@ -194,10 +195,11 @@ test('35 combinations, personality shifts target at constant skill',()=>{
       m.capacity=INITIAL*1.35
       choices.push(decide(m,RADIUS,CRUISE).x)
       assert.equal(a.count,b.count)
-      assert.equal(m.players[1].nextBot,skill[level-1].ticks)
+      assert.equal(m.players[1].nextBot,arts.ticks[level-1])
       m.ticks=m.players[1].nextBot-1
       step(m)
-      assert.equal(b.flags.length,1)
+      // One goal, now and then a second one.
+      assert.ok(b.flags.length>=1 && b.flags.length<=2)
     }
     // A rival without food starves while the colony grows. Strong players
     // foresee the win whatever their temperament.

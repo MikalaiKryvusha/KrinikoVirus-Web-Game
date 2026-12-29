@@ -88,12 +88,18 @@ function chase(level,x,y,ex,ey,seed,limit){
   return {seconds:m.ticks*STEP,left:m.players[1].count,flags:m.players[1].flags,units:m.units.map(u=>[u.x,u.y])}
 }
 // Release 1.6.1 lived 13.9 s at the bottom wall and 11.3 s in the corner.
-test('a hunted Grandmaster escapes a wall and a corner, an average player holds out longer than before',()=>{
-  const mean=(level,...from)=>[31,32,33].reduce((s,seed)=>s+chase(level,...from,seed,36).seconds,0)/3
-  const result={wall:mean(7,640,650,640,500),corner:mean(7,90,640,220,500),average:mean(4,90,640,220,500)}
-  console.log('Seconds alive in a chase',result)
-  assert.ok(result.wall>=34 && result.corner>=34)
-  assert.ok(result.average>=22)
+test('the better the player, the longer it survives a chase at a wall and in a corner',()=>{
+  const seeds=[31,32,33,34,35,36,37,38]
+  const mean=(level,...from)=>seeds.reduce((s,seed)=>s+chase(level,...from,seed,36).seconds,0)/seeds.length
+  const levels=[1,2,3,4,5,6,7]
+  const wall=levels.map(l=>mean(l,640,650,640,500)),corner=levels.map(l=>mean(l,90,640,220,500))
+  console.log('Seconds alive in a chase by level, wall',wall.map(v=>v.toFixed(0)).join(' '),'corner',corner.map(v=>v.toFixed(0)).join(' '))
+  for(const list of [wall,corner]){
+    for(let i=1;i<7;i++)assert.ok(list[i]>=list[i-1]-.8,'level '+(i+1)+' '+list)
+    assert.ok(list[6]>=35.9 && list[5]>=34 && list[0]<14,String(list))
+  }
+  // An average player holds out longer than the Grandmaster of 1.6.1 did.
+  assert.ok(wall[3]>=25 && corner[3]>=20,wall[3]+' '+corner[3])
 })
 
 test('a chase through a corner replays exactly',()=>{

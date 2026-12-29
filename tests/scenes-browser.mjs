@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {serve} from '../tools/serve.mjs'
 import {soundtrack} from '../web/soundtrack.js'
 import {sceneTracks} from '../web/music.js'
+import {createMatch,step} from '../web/match.js'
 const require=createRequire(import.meta.url)
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
 const browser=await chromium.launch()
@@ -83,7 +84,29 @@ try{
   assert.deepEqual(await playing(preview),[])
   await single(preview,'preview')
   await preview.close()
-  for(const [seed,outcome] of [[1,'win'],[3,'lose'],[10,'tied'],[9,'result']]){
+  // A minute of Survival without a touch ends in every possible way. Look for
+  // the maps here, so that a cleverer rival does not break this script.
+  const scout=await open()
+  await scout.route('**/match.js*',async route=>{
+    const source=await (await route.fetch()).text(),head='export function createMatch('
+    assert.ok(source.includes(head))
+    await route.fulfill({contentType:'text/javascript',body:source.replace(head,'export function createMatch(...a){globalThis.setup=a;return build(...a)}\nfunction build(')})
+  })
+  await scout.reload()
+  await scout.click('#play');await scout.click('#survival')
+  await scout.selectOption('#minutes','1')
+  await scout.click('#begin')
+  const setup=await scout.evaluate(()=>JSON.parse(JSON.stringify(setup)))
+  await scout.close()
+  const maps={}
+  for(let seed=1;seed<=400&&Object.keys(maps).length<3;seed++){
+    const m=createMatch(...setup.map((v,i)=>i===2?seed:v??undefined))
+    while(m.winner===null)step(m)
+    maps[m.winner===-1?'tied':m.winner===m.players[m.human].team?'win':'lose']??=seed
+  }
+  console.log('Maps for each end',JSON.stringify(maps))
+  for(const [seed,outcome] of [[maps.win,'win'],[maps.lose,'lose'],[maps.tied,'tied'],[9,'result']]){
+    assert.ok(seed,'no map ends with '+outcome)
     const p=await open()
     await p.click('#play')
     await p.click('#survival')

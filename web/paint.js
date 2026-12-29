@@ -283,7 +283,7 @@ export function paintMenu(c,scene,time){
 // A match keeps the shape it started with, while a rotation, the browser
 // bars or fullscreen can reshape the screen. Fit the whole field at one
 // scale and centre it. Drawing and hit testing share this layout.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/viewport-browser.mjs, testcases/reports/2026-12-29_200.md]
 export function fitField(m,width,height){
   const scale=Math.min(width/m.w,height/m.h)
   const x=(width-m.w*scale)/2,y=(height-m.h*scale)/2
@@ -315,7 +315,7 @@ export function flagGeometry(p,m,width,height) {
 // stacked flags peek out from behind one another. A flag above others turns
 // slightly transparent, a flag with nothing beneath it stays opaque.
 // Room replays recreate the flag objects, so match by owner and place too.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/overlap-browser.mjs, testcases/reports/2026-12-29_200.md]
 const COVER_ALPHA=[1,.7,.58,.48]
 const COVER_FADE_MS=280
 const TURN_MS=260
@@ -518,7 +518,7 @@ function goldenRays(c,time,size,tint=null){
 
 // The body of a control point lies under the swarm and hides no virus. Its
 // dashed ring is drawn above, so the place stays readable in a crowd.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/objectives-browser.mjs, tests/looks-browser.mjs, testcases/reports/2026-12-29_200.md]
 // Colour and battle light ease towards the state of the simulation.
 const LOOK_FADE_MS=450
 const matchLooks=new WeakMap()
@@ -571,7 +571,7 @@ function lightTint(m,name,player){
 // A capture fills a ring outside the dashes, clockwise from the top, in the
 // colour of the team that takes the zone. An arc that is complete or gives
 // way to another team fades out where it stands.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/objectives-browser.mjs, testcases/reports/2026-12-29_200.md]
 const TAKE_RADIUS=44
 const takeLooks=new WeakMap()
 function paintTaking(c,m,p){

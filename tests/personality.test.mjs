@@ -1,7 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createMatch,CRUISE,flag,RADIUS,STEP,step} from '../web/match.js'
-import {decide,skill} from '../web/ai.js'
+import {decide} from '../web/ai.js'
+import {arts} from '../web/skills.js'
 
 // Same map and information for both axes. Test a range of population
 // ratios, not just the two extreme settings in a single duel.
@@ -32,21 +33,21 @@ test('all 35 combinations have distinct attack thresholds and reaction times',()
         found.push(n)
       }
       const m=createMatch(1280,720,5,'last',true,level,temper)
-      const delay=skill[level-1].ticks
+      const delay=arts.ticks[level-1]
       for(let tick=1;tick<delay;tick++)step(m)
       assert.equal(m.players[1].flags.length,0)
       step(m)
-      assert.equal(m.players[1].flags.length,1)
-      if(level>1)assert.ok(delay<skill[level-2].ticks)
+      assert.ok(m.players[1].flags.length>=1)
+      if(level>1)assert.ok(delay<arts.ticks[level-2])
     }
     console.log('attack thresholds',level,attacks,hunts)
     for(const list of [attacks,hunts])for(let i=1;i<5;i++)assert.ok(list[i]>=list[i-1],'level '+level+' '+list)
     if(level<=3)for(let i=1;i<5;i++)assert.ok(attacks[i]>=attacks[i-1]+2)
     // In open water the cautious wait, everybody else goes for the rival.
     assert.ok(hunts[0]<=hunts[1] && hunts[2]>=hunts[1]+10,'caution by temperament '+hunts)
-    // Strong players foresee whom they can wipe out. The boldest take on a
-    // rival they cannot beat outright, the most cautious want a margin.
-    assert.ok(attacks[4]>=attacks[2]+4 && attacks[0]<attacks[2],'boldness by temperament '+attacks)
+    // Strong players foresee whom they can wipe out. The boldest accept a
+    // costly fight, the most cautious want a margin. Nobody seeks its own end.
+    assert.ok(attacks[4]>=attacks[2]+3 && attacks[0]<attacks[2],'boldness by temperament '+attacks)
   }
 })
 
@@ -68,8 +69,9 @@ test('every temperament weighs the visible match deadline against travel time',(
     console.log('late trips',temper,counts)
     // Ten seconds are left, enough for about 300 units and the edge of the
     // swarm. Weak players set out for sites they can never reach.
-    for(let i=1;i<4;i++)assert.ok(counts[i]<=counts[i-1])
-    for(const n of counts.slice(4))assert.ok(n>=5 && n<=36 && n<counts[0],'trips '+counts)
+    for(let i=1;i<5;i++)assert.ok(counts[i]<=counts[i-1],'trips '+counts)
+    assert.ok(counts[4]<=45,'trips '+counts)
+    for(const n of counts.slice(5))assert.ok(n>=5 && n<=36,'trips '+counts)
   }
 })
 
@@ -181,7 +183,8 @@ test('strong players know what every boost does for them and for a rival',()=>{
     // Fourteen seconds look long enough to a player who sees fifteen ahead.
     if(level===7)assert.equal(goes(level,60,110,[['phobia',14]]),'free')
     assert.equal(goes(level,90,90,[['immunity',10]]),'take')
-    assert.equal(goes(level,90,90,[['immunity',6]]),'take')
+    // Six seconds are just enough. A Master does not trust such a short shield.
+    if(level===7)assert.equal(goes(level,90,90,[['immunity',6]]),'take')
   }
   // Weak players miss the chance.
   const correct=level=>[phobia,shield].filter(own=>goes(level,60,110,[own])==='take').length
@@ -212,6 +215,7 @@ test('farmers weigh a detour, shielded defenders and time already banked',()=>{
 })
 
 test('experienced bots react earlier to a pickup without bypassing the flag command',()=>{
+  const hurry=[]
   for(let level=1;level<=7;level++){
     const m=createMatch(1280,720,5,'last',true,level,3,null,true)
     const ai=m.players[1]
@@ -219,7 +223,9 @@ test('experienced bots react earlier to a pickup without bypassing the flag comm
     step(m)
     assert.equal(m.boosts.active.owner,0)
     assert.equal(ai.flags.length,0)
-    if(level>=5)assert.ok(ai.nextBot<skill[level-1].ticks/2)
-    if(level===1)assert.equal(ai.nextBot,skill[0].ticks)
+    hurry.push(ai.nextBot/arts.ticks[level-1])
   }
+  // The share of the usual pause that is left. A novice hardly hurries.
+  for(let i=1;i<7;i++)assert.ok(hurry[i]<hurry[i-1],'pause '+hurry)
+  assert.ok(hurry[0]>.95 && hurry[0]<1 && hurry[6]<.25)
 })

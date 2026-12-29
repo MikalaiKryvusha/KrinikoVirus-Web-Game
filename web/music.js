@@ -115,7 +115,7 @@ export function prepareTheme(){startTheme()}
 // The game owns one audio element for its whole life. Browsers grant sound
 // to an element after a tap, so a second one could stay silent. A change of
 // track fades this element out, swaps the recording and fades it back in.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/music-browser.mjs, tests/music-return-browser.mjs, testcases/reports/2026-12-29_200.md]
 function musicMixer(){
   const audio=new Audio()
   audio.preload='none'
