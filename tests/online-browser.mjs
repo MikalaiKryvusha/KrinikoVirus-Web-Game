@@ -28,6 +28,8 @@ try{
   for(const p of [host,guest]){
     p.setDefaultTimeout(25000)
     p.on('pageerror',err=>errors.push(err.name))
+    // Same live room and replay under two different local rendering budgets.
+    if(results)await p.addInitScript(rate=>localStorage.setItem('kv.fps',rate),p===host?'30':'120')
     // Observe the image drawn by each client, including a guest who rejoins.
     if(local)await p.addInitScript(()=>{
       const draw=CanvasRenderingContext2D.prototype.drawImage
@@ -284,7 +286,11 @@ try{
       assert.equal(await p.getAttribute('#plot','aria-valuenow'),'3600')
       await p.click('[data-metric=count]')
       await p.setViewportSize({width:844,height:390})
-      await p.waitForFunction(()=>document.querySelector('#plot svg').viewBox.baseVal.width===document.querySelector('#plot').clientWidth)
+      // Mounting the legend can change only the height before ResizeObserver fires.
+      await p.waitForFunction(()=>{
+        const graph=document.querySelector('#plot'),box=graph.querySelector('svg').viewBox.baseVal
+        return box.width===graph.clientWidth&&box.height===graph.clientHeight
+      })
       reports.push({events,paths:await p.locator('#plot polyline').evaluateAll(lines=>lines.map(l=>l.getAttribute('points')))})
     }
     assert.deepEqual(reports[0],reports[1])

@@ -9,6 +9,7 @@ import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTe
 import { boostArt, drawBoostCanvas } from './boostart.js'
 import { OBJECTIVE_TARGET, TICKS_PER_SECOND, DECAY_SECONDS } from './objectives.js'
 import { gameBuild } from './version.js'
+import { FrameRate, frameRates } from './frames.js'
 
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
@@ -73,6 +74,23 @@ $('minutes').onchange=()=>{
 const modeText={last:'last',time:'time',domination:'domination',ctf:'ctf',growth:'growthMode',survival:'survival',hunt:'hunt'}
 const savedMode=read('mode')
 let t=strings[locale], mode=savedMode==='kills'?'domination':modes.includes(savedMode)?savedMode:'last'
+// An explicit rate is a device preference, independent of the room and roster.
+const displayRate=new FrameRate(read('fps'))
+const fpsPicker=$('fps')
+fpsPicker.add(new Option('','auto'))
+for(const rate of frameRates)fpsPicker.add(new Option(rate+' FPS',String(rate)))
+function showRate(){
+  const measured=displayRate.detected
+  fpsPicker.options[0].textContent=t.automatic+(measured?' · '+measured+' FPS':'')
+  const choice=String(displayRate.choice??'auto')
+  if(fpsPicker.value!==choice)fpsPicker.value=choice
+  $('fpsValue').textContent=fpsPicker.selectedOptions[0].textContent
+}
+fpsPicker.onchange=()=>{
+  displayRate.choose(fpsPicker.value)
+  save('fps',String(displayRate.choice??'auto'))
+  showRate()
+}
 // The topic list and the card grid share the dialog's focus loop.
 const lessons={growth:'rule1',hunger:'hungerInfo',self:'rule2',pull:'pullInfo',combat:'rule3',team:'teamInfo',padName:'controls'}
 let selectedTopic='growth'
@@ -437,6 +455,7 @@ function labels() {
   music.render()
   $('locale').textContent=languageNames[locale]
   $('lang').value=locale
+  showRate()
   $('quickLang').value=locale
   $('languageCode').textContent=locale.toUpperCase()
   $('quickLang').title=t.language
@@ -500,7 +519,7 @@ for(const type of ['pointerdown','focusin','keydown'])
 // Focus may be inside the top-layer popup during a rotation.
 window.addEventListener('resize',()=>placePicker(document.activeElement?.closest('select')))
 const stillMenu=matchMedia('(prefers-reduced-motion: reduce)')
-let menuTime=0,lastMenuFrame=-Infinity
+let menuTime=0,roomTickAt=0
 // Both clients draw from the room seed without advancing any simulation stream.
 // The same seed also survives reshaping the local briefing. Cache by image,
 // since a rematch can keep the viewport size while changing the background.
@@ -530,10 +549,10 @@ function resize() {
 }
 // Derive the transform for every frame. A rematch can bring a field of
 // another shape without any change in the size of the canvas.
-function drawMatch(){
+function drawMatch(phase=1){
   const view=fitField(m,field.width,field.height)
   ctx.setTransform(view.scale,0,0,view.scale,view.x,view.y)
-  paint(ctx,m,bg,cursors.values(),previews(),view)
+  paint(ctx,m,bg,cursors.values(),previews(),view,phase)
 }
 new ResizeObserver(resize).observe(field)
 
@@ -662,6 +681,8 @@ function show(next) {
   report=null
   menuHistory(next)
   cancelGesture()
+  // Freeze the committed positions after cancelling any lifted flag.
+  if(next==='pause' && state==='play'){drawMatch();hud()}
   if(next==='setup')lobby.sync(padList(),preferred)
   $('action').disabled=false
   $('action').hidden=false
@@ -1002,7 +1023,10 @@ $('action').onclick=()=>{
   else start()
 }
 $('back').onclick=home
-document.addEventListener('visibilitychange',()=>{if(document.hidden && state==='play') pause()})
+document.addEventListener('visibilitychange',()=>{
+  displayRate.restart()
+  if(document.hidden && state==='play')pause()
+})
 
 // The list survives pause and replay. Each badge is keyed by colony
 // and kind, with one simulation-clock ring even after a repeat pickup.
@@ -1383,7 +1407,7 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes',...lobby.controls(),'cancel'],preferences:['lang','sound','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','uploadLink','closeMusic'],
+    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes',...lobby.controls(),'cancel'],preferences:['lang','fps','sound','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','uploadLink','closeMusic'],
       help:['action','helpBasics','helpModes','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
     const items=report?[...$('overlay').querySelectorAll('button,[role=slider]')].filter(el=>el.offsetWidth&&!el.closest('[inert]')&&!el.disabled)
       :(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
@@ -1416,6 +1440,8 @@ window.addEventListener('blur',()=>heldKeys.clear())
 function finishMatch(){
   const locals=m.players.filter(p=>p.control)
   const won=locals.some(p=>p.team===m.winner)
+  cancelGesture()
+  drawMatch()
   hud()
   show(m.winner===-1?'tied':locals.length===1?(won?'win':'lose'):'result')
   tone(315,won?810:100,.45)
@@ -1424,15 +1450,14 @@ function frame(now) {
   const dt=clamp((now-lastTime)/1000,0,.1)
   lastTime=now
   if(!$('boot'))gamepad(dt)
+  if(!document.hidden && displayRate.measure(now))showRate()
+  const render=!document.hidden && displayRate.due(now)
   // Menu panels share the background clock. A live or paused match owns its canvas.
   if(!m&&!stillMenu.matches&&!document.hidden){
     menuTime+=dt
-    if(now-lastMenuFrame>=1000/30-1){
-      paintMenu(ctx,bg,menuTime)
-      lastMenuFrame=now
-    }
+    if(render)paintMenu(ctx,bg,menuTime)
   }
-  if(state==='help'&&!$('boostRules').hidden){
+  if(render && state==='help'&&!$('boostRules').hidden){
     for(const {el,kind} of guideCards)drawBoostCanvas(el.firstChild,kind,now/1000,true)
   }
   if(state==='pause' && net.isPaused()){
@@ -1445,15 +1470,20 @@ function frame(now) {
     accumulator+=dt
     const kills=m.players.reduce((n,p)=>n+p.kills,0)
     if(net.active()){
+      const before=m.ticks
       for(const g of gestures.values())if(g.moved && heldFlag(g))sendDrag(g)
       net.advance(m);accumulator=0
+      if(m.ticks!==before)roomTickAt=now
     }
     else while(accumulator>=STEP){step(m);accumulator-=STEP}
     for(const id of cursors.keys())if(!m.players[id].count)cursors.delete(id)
     if(kills<m.players.reduce((n,p)=>n+p.kills,0) && m.ticks%6===0) tone(100,50,.08)
-    drawMatch()
-    hud()
     if(m.winner!==null)finishMatch()
+    else if(render){
+      const elapsed=net.active()?(now-roomTickAt)/1000:accumulator
+      drawMatch(displayRate.target>TICKS_PER_SECOND?clamp(elapsed/STEP,0,1):1)
+      hud()
+    }
   }
   requestAnimationFrame(frame)
 }

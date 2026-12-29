@@ -11,7 +11,7 @@ const inline=names=>names.map(name=>
 ).join('\n\n')
 const catalogue=inline(['east','world','resultwords','text'])
 const fieldModules=['boostrules','skills','objectives','strategy','mind','ai','match','boostart','paint']
-const script=inline(['version',...fieldModules,'music','lobby','network','history','results','main'])
+const script=inline(['version',...fieldModules,'music','lobby','network','history','results','frames','main'])
 // All modules share one scope offline. Parse the result now, so that a name
 // declared in two of them fails the build and not the player's browser. Only
 // a strict block refuses two functions of one name.

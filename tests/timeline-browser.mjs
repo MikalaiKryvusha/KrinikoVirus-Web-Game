@@ -88,7 +88,11 @@ async function smoke(){
   await at(6300)
   for(const [width,height] of [[390,844],[568,320],[1280,800]]){
     await p.setViewportSize({width,height})
-    await p.waitForFunction(()=>document.querySelector('#plot svg').viewBox.baseVal.width===document.querySelector('#plot').clientWidth)
+    // Mounting the legend can change only the height before ResizeObserver fires.
+    await p.waitForFunction(()=>{
+      const graph=document.querySelector('#plot'),box=graph.querySelector('svg').viewBox.baseVal
+      return box.width===graph.clientWidth&&box.height===graph.clientHeight
+    })
     const b=await graph.boundingBox()
     await p.touchscreen.tap(b.x+1,b.y+1)
     await at(0)
