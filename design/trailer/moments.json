@@ -1,0 +1,199 @@
+{
+ "modes": [
+  {
+   "mode": "last",
+   "players": 2,
+   "seed": 5,
+   "tick": 1710,
+   "x": 798,
+   "y": 571,
+   "scale": 1.7
+  },
+  {
+   "mode": "time",
+   "players": 4,
+   "seed": 11,
+   "tick": 1120,
+   "x": 367,
+   "y": 427,
+   "scale": 1.9
+  },
+  {
+   "mode": "growth",
+   "players": 2,
+   "seed": 8,
+   "tick": 1540,
+   "x": 600,
+   "y": 414,
+   "scale": 1.9
+  },
+  {
+   "mode": "survival",
+   "players": 4,
+   "seed": 2,
+   "tick": 1170,
+   "x": 525,
+   "y": 165,
+   "scale": 2.4
+  }
+ ],
+ "fields": {
+  "mode": "growth",
+  "players": 2,
+  "seed": 8,
+  "tick": 1500,
+  "x": 600,
+  "y": 414,
+  "scale": 2.3
+ },
+ "bomb": {
+  "kind": "bomb",
+  "seed": 2,
+  "tick": 4614,
+  "x": 499,
+  "y": 456,
+  "owner": 1,
+  "dead": 36,
+  "near": 154,
+  "wide": 595,
+  "mine": 246,
+  "left": 621,
+  "right": 38,
+  "score": 277
+ },
+ "push": {
+  "kind": "push",
+  "seed": 14,
+  "tick": 4091,
+  "x": 1036,
+  "y": 255,
+  "owner": 1,
+  "dead": 0,
+  "near": 82,
+  "wide": 239,
+  "mine": 2,
+  "left": 209,
+  "right": 0,
+  "score": 159.6
+ },
+ "ctf": {
+  "kind": "ctf",
+  "seed": 6,
+  "tick": 843,
+  "team": 2,
+  "both": 59,
+  "score": 128.40214632707685
+ },
+ "hunt": {
+  "kind": "hunt",
+  "seed": 1,
+  "tick": 2728,
+  "from": 0,
+  "to": 1,
+  "x": 631,
+  "y": 363,
+  "score": 89.3422064124901
+ },
+ "zone": {
+  "kind": "zone",
+  "seed": 5,
+  "tick": 2233,
+  "point": 0,
+  "team": 1,
+  "poles": 52,
+  "fight": 16,
+  "score": 171.42857142857144
+ },
+ "online": {
+  "kind": "online",
+  "mode": "ctf",
+  "seed": 25,
+  "tick": 3360,
+  "score": 1604,
+  "all": 1409
+ },
+ "rush": {
+  "kind": "rush",
+  "seed": 44,
+  "tick": 2034,
+  "owner": 3,
+  "x": 632,
+  "y": 588,
+  "crowd": 35,
+  "foes": 0,
+  "poles": 1.5384615384615385,
+  "score": 2.399567855042612
+ },
+ "immunity": {
+  "kind": "immunity",
+  "seed": 11,
+  "tick": 5931,
+  "owner": 3,
+  "x": 855,
+  "y": 594,
+  "crowd": 37,
+  "foes": 2,
+  "poles": 0.09090909090909091,
+  "score": 9.86446462523268
+ },
+ "berserk": {
+  "kind": "berserk",
+  "seed": 21,
+  "tick": 1794,
+  "owner": 2,
+  "x": 322,
+  "y": 569,
+  "crowd": 24,
+  "foes": 13,
+  "poles": 0.2,
+  "score": 30.974458156884037
+ },
+ "reserve": {
+  "kind": "reserve",
+  "seed": 42,
+  "tick": 1303,
+  "owner": 1,
+  "x": 861,
+  "y": 232,
+  "crowd": 30,
+  "foes": 0,
+  "poles": 0.7777777777777778,
+  "score": 33.49355015675086
+ },
+ "fertility": {
+  "kind": "fertility",
+  "seed": 17,
+  "tick": 1010,
+  "owner": 2,
+  "x": 327,
+  "y": 556,
+  "crowd": 36,
+  "foes": 3,
+  "poles": 0.7142857142857143,
+  "score": 29.38173350751363
+ },
+ "budding": {
+  "kind": "budding",
+  "seed": 13,
+  "tick": 3819,
+  "owner": 1,
+  "x": 834,
+  "y": 166,
+  "crowd": 28,
+  "foes": 0,
+  "poles": 1,
+  "score": 44.65943129915509
+ },
+ "phobia": {
+  "kind": "phobia",
+  "seed": 40,
+  "tick": 1666,
+  "owner": 0,
+  "x": 550,
+  "y": 571,
+  "crowd": 23,
+  "foes": 33,
+  "poles": 0.2,
+  "score": 48.15841970173797
+ }
+}

@@ -7,6 +7,10 @@ import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {serve} from './serve.mjs'
 import {openMatch} from '../design/stage.mjs'
+// The same matches of computer players as in the trailers.
+const moments=JSON.parse(readFileSync('design/trailer/moments.json','utf8'))
+// Seconds before and after the blast, frames per second and size of the clip.
+const CLIP={before:.8,after:2.4,fps:25,size:[760,475]}
 const require=createRequire(import.meta.url)
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
 const names=process.argv.slice(2)
@@ -29,7 +33,9 @@ async function save(page,name,lang){
 async function grab(lang,mode,n,seed,marks){
   const motion=mode==='domination'&&lang==='en'&&wanted('swarm')
   if(!motion&&!marks.some(([,name])=>wanted(name)))return
-  const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1.25,locale:lang})
+  // This window gives the match the very field of the trailers, 1264 by 790.
+  const [width,height]=marks.some(([,,hit])=>hit)?[1282,801]:[1280,800]
+  const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1.25,locale:lang})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   // The driver steps the actual engine directly. Repaint without scheduling
@@ -66,11 +72,11 @@ async function grab(lang,mode,n,seed,marks){
   },seed)
   await page.mouse.move(2,2)
   await page.waitForTimeout(380)
-  async function advance(tick,canvas=false){
-    return page.evaluate(async({tick,canvas})=>{
+  async function advance(tick,canvas=false,each=0){
+    return page.evaluate(async({tick,canvas,each,size})=>{
       const {step}=await import('./match.js')
       while(match.ticks<tick&&match.winner===null){
-        const edge=Math.min(tick,match.ticks+12)
+        const edge=Math.min(tick,match.ticks+(each||12))
         while(match.ticks<edge&&match.winner===null)step(match)
         // Do not advance the match a second time during the UI update.
         paintTime+=50
@@ -78,6 +84,14 @@ async function grab(lang,mode,n,seed,marks){
       }
       if(canvas){
         const src=document.getElementById('field')
+        if(each){
+          const c=new OffscreenCanvas(...size).getContext('2d')
+          c.imageSmoothingQuality='high'
+          c.drawImage(src,0,0,...size)
+          const bytes=new Uint8Array(await (await c.canvas.convertToBlob({type:'image/png'})).arrayBuffer())
+          let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768))
+          return btoa(s)
+        }
         const view=window.view??=document.createElement('canvas')
         view.width=760;view.height=420
         const c=view.getContext('2d')
@@ -85,8 +99,8 @@ async function grab(lang,mode,n,seed,marks){
         c.drawImage(src,154,158,1292,714,0,0,760,420)
         return view.toDataURL('image/png').split(',')[1]
       }
-      return {time:match.ticks,size:[match.w,match.h],units:match.units.length,queen:match.hunt?.queen?.team,flag:match.objective?.flag?.team,zones:match.objective?.points?.map(p=>p.team),teams:match.players.map(p=>p.count)}
-    },{tick,canvas})
+      return {time:match.ticks,size:[match.w,match.h],units:match.units.length,queen:match.hunt?.queen?.team,blast:match.boosts?.blasts.at(-1)?.from,flag:match.objective?.flag?.team,zones:match.objective?.points?.map(p=>p.team),teams:match.players.map(p=>p.count)}
+    },{tick,canvas,each,size:CLIP.size})
   }
   if(motion){
     const frames=new Set()
@@ -100,8 +114,15 @@ async function grab(lang,mode,n,seed,marks){
     ff(['-framerate','15','-i',input,'-vf','trim=end_frame=108,palettegen=stats_mode=diff','-frames:v','1',work+'/palette.png'])
     ff(['-framerate','15','-i',input,'-i',work+'/palette.png','-lavfi','paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle','-frames:v','108','-loop','0','design/swarm.gif'])
   }
-  for(const [tick,name] of marks){
+  for(const [tick,name,hit] of marks){
     if(!wanted(name))continue
+    if(name.endsWith('-clip')){
+      const frames=Math.round((CLIP.before+CLIP.after)*CLIP.fps),first=hit-Math.round(CLIP.before*60)
+      await advance(first)
+      for(let i=0;i<frames;i++)writeFileSync(work+'/'+name+'-'+String(i).padStart(3,'0')+'.png',Buffer.from(await advance(first+Math.round((i+1)*60/CLIP.fps),true,1),'base64'))
+      ff(['-framerate',String(CLIP.fps),'-i',work+'/'+name+'-%03d.png','-frames:v',String(frames),'-c:v','libwebp_anim','-quality','72','-compression_level','6','-loop','0','design/gallery/'+name.replace('-clip','')+'.webp'])
+      continue
+    }
     const status=await advance(tick)
     console.log(lang,name,JSON.stringify(status))
     assert.equal(status.time,tick)
@@ -109,6 +130,7 @@ async function grab(lang,mode,n,seed,marks){
     if(name==='hunt-before')assert.equal(status.queen,1)
     if(name==='hunt-after')assert.equal(status.queen,0)
     if(name==='ctf')assert.ok(status.flag)
+    if(hit)assert.equal(status.blast,hit)
     if(name==='domination')assert.equal(new Set(status.zones.filter(Boolean)).size,2)
     await save(page,name,lang)
   }
@@ -132,6 +154,12 @@ try{
   for(const lang of ['en','ru']){
     await grab(lang,'domination',4,4,[[1440,'domination']])
     await grab(lang,'ctf',4,9,[[1230,'ctf']])
+    for(const [name,after] of [['bomb',15],['push',21]]){
+      const {seed,tick}=moments[name]
+      await grab(lang,'last',4,seed,[[tick+after,name,tick]])
+      // A blast moves, so the README shows it as a short loop as well.
+      if(lang==='en')await grab(lang,'last',4,seed,[[tick,name+'-clip',tick]])
+    }
     await grab(lang,'hunt',2,1,[[150,'hunt-dna'],[1700,'hunt-before'],[1790,'hunt-after']])
     if(lang==='en')await grab(lang,'growth',2,8,[[1550,'field']])
   }

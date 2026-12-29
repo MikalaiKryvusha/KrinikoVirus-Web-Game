@@ -54,13 +54,15 @@ Viruses multiply near golden growth sites. You can see the flags and the golden 
 
 ### Seven ways to win
 
-- **Deathmatch.** Keep at least one allied colony alive and eliminate every rival team.
-- **Harvest.** Score the most points before time runs out. Each birth and enemy kill earns one point.
-- **Domination.** Hold a neutral zone, A or B, for five seconds and it becomes yours. A rival’s zone takes five seconds to turn neutral and five more to change hands. A ring in the colour of the attacking team fills around the zone. Your zone keeps paying after your viruses leave, until a rival takes it. One zone earns your team one point per second, both earn two. While rivals share a zone, it turns white, glows gold and pays nobody. With neither zone, your team loses one point every five seconds.
-- **Capture the Flag.** A virus picks up the white flag on contact. Its team earns one point per second. The flag drops when the carrier dies. Teams without it lose one point every five seconds.
-- **Hunt.** The large virus with a golden halo is the Queen. Her colony is the Hunter, marked with a crown on the scoreboard. Only the Hunter earns one point per enemy killed. Kill the Queen to take the role. The team with the most points wins.
-- **Bloom.** Finish with the largest combined population.
-- **Survival.** Start with 12 viruses. Set the longest uninterrupted run with 1–20 living viruses in a single colony.
+- **Deathmatch.** A fight to the death with no rules and no time limit. Destroy every rival colony before they destroy yours. The last team alive wins.
+- **Harvest.** A race for points against the clock. Every virus born and every enemy killed earns your team a point. Breed in peace at the growth sites, or go out and attack. The team with the richest harvest wins.
+- **Domination.** There are two zones on the field, A and B. Lead your swarm to a zone and hold out there for a few seconds to make it yours. It earns points every second, even after the swarm has left. Two zones earn twice as much. Rivals will want them back, so return to defend what is yours. The first team to 100 points wins.
+- **Capture the Flag.** Teams fight over the white flag. A virus picks it up and carries it, and its team earns a point for every second it holds the flag. Rivals will try to take it from you, so protect the carrier. The first team to 100 points wins.
+- **Hunt.** A DNA helix lies in the centre of the field. The first virus to touch it becomes the Queen, and its colony becomes the Hunter. Only the Hunter scores for killing enemies. Everyone else wants to kill the Queen and take her power. Protect your own Queen and hunt down a rival one. When time runs out, the team with the highest score wins.
+- **Bloom.** A contest to grow the largest swarm. Take the growth sites, protect your viruses and keep your rivals from spreading. The last second decides everything. The team with the most viruses alive at that moment wins.
+- **Survival.** Here the small and the careful win. Your clock runs while the colony has no more than 20 viruses. If the swarm outgrows that, the count starts over. Feed it little by little, leave the growth site in time and hide from enemies. The team whose colony holds out longest wins.
+
+In Domination it takes five seconds to capture a neutral zone. A rival’s zone first takes five seconds to turn neutral and then five more to become yours. A ring in the colour of the attacking team fills around it. One zone earns a point per second, both earn two. While rivals share a zone, it turns white and glows gold. In Capture the Flag the white flag drops when its carrier dies. A team without a zone or without the flag loses one point every five seconds. In Survival every colony starts with 12 viruses.
 
 For Harvest, Bloom, Hunt and Survival, choose 1 to 10 minutes in Match setup. The game remembers each choice separately. The default is 5 minutes. In online matches, the host sets the time. The other three modes have no time limit.
 
@@ -101,6 +103,8 @@ An unclaimed boost disappears after 18 seconds. The icon pulses for the last fiv
 - **Stimulant** increases the chance of a birth at a growth site by 25% for 20 seconds. Only the colony that collected it gets the bonus.
 - **Budding** gives each virus in your colony a chance to split in two anywhere on the field for 20 seconds.
 - **Biophobia** makes enemies recoil from your viruses for 20 seconds.
+
+You can see on every virus which boosts its colony carries. Caffeine leaves violet sparks behind, Autophagy glows green inside, Stimulant breathes in pink. With Budding the nucleus splits in two, Biophobia points small arrows outwards, Immunity wraps each virus in a blue sphere and Berserk gives it an amber crest. Each of the nine boosts also has a sound of its own. Turn the sounds off in Settings.
 
 Each ring at the bottom left shows the time left for one boost. Each colony has its own row and ring colour. Push and BioBomb take effect immediately. Collect any of the seven timed boosts again to add 20 seconds. Different boosts work together.
 
@@ -202,13 +206,15 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 ### Семь способов победить
 
-- **Смертельный матч.** Уничтожьте все вражеские колонии. Команда побеждает, если у неё осталась хотя бы одна живая колония.
-- **Жатва.** Наберите больше очков, чем соперники. Команда получает по очку за каждого выращенного вируса и каждого убитого врага.
-- **Доминирование.** Удерживайте ничью точку A или B пять секунд, и она станет вашей. Чужая точка за пять секунд становится ничьей и ещё за пять переходит к вам. Вокруг точки заполняется кольцо в цвет команды, которая её захватывает. Ваша точка приносит очки и после ухода вирусов, пока её не отвоюют. За одну точку команда получает очко в секунду, за обе — два. Когда на точке встречаются соперники, она белеет и пульсирует золотом. Пока идёт бой, эта точка никому не приносит очков. Команда без точек теряет по очку каждые пять секунд.
-- **Захват флага.** Вирус поднимает белый флаг при касании. Пока он несёт флаг, его команда получает по очку в секунду. При гибели носителя флаг падает. Команды без флага теряют по очку каждые пять секунд.
-- **Охота.** Крупный вирус с золотым ореолом — Королева. Её колония становится Охотником. У счёта этой колонии появляется корона. Только Охотник получает по очку за каждого убитого врага. Убейте Королеву, чтобы перехватить звание. Побеждает команда с наибольшим числом очков.
-- **Расцвет.** К концу партии у вашей команды должно остаться больше вирусов, чем у соперников.
-- **Выживание.** На старте у каждой колонии 12 вирусов. Задача — дольше всех удерживать численность от 1 до 20. Команде засчитывается лучший непрерывный отрезок одной из её колоний.
+- **Смертельный матч.** Битва насмерть без правил и ограничений по времени. Уничтожьте чужие колонии раньше, чем они уничтожат вашу. Побеждает команда, которая последней осталась в живых.
+- **Жатва.** Гонка за очками, пока не вышло время. Каждый новый вирус и каждый убитый враг приносят команде очко. Можно спокойно размножаться у точек роста, можно нападать на соперников. Побеждает команда, которая собрала самый богатый урожай.
+- **Доминирование.** На поле две точки, A и B. Приведите рой на точку и продержитесь там несколько секунд, тогда она станет вашей. Точка приносит очки каждую секунду, даже когда рой ушёл. Две точки приносят вдвое больше. Соперники захотят отбить их. Возвращайтесь и защищайте своё. Побеждает команда, которая первой наберёт 100 очков.
+- **Захват флага.** Команды сражаются за белый флаг. Вирус поднимает флаг и несёт его, а команда зарабатывает очко за каждую секунду, пока флаг у неё. Соперники постараются отобрать флаг. Берегите того, кто его несёт. Побеждает команда, которая первой наберёт 100 очков.
+- **Охота.** В центре поля лежит спираль ДНК. Первый вирус, который её коснётся, станет Королевой, а его колония — Охотником. Очки за убитых врагов получает только Охотник. Остальные хотят убить Королеву, чтобы забрать её силу себе. Берегите свою Королеву и охотьтесь на чужую. Когда время выйдет, победит команда с самым большим счётом.
+- **Расцвет.** Соревнование, кто вырастит самый большой рой. Занимайте точки роста, берегите свои вирусы и мешайте соперникам разрастаться. Всё решает последняя секунда. Побеждает команда, у которой в этот миг больше всего живых вирусов.
+- **Выживание.** В этом режиме побеждают маленькие и осторожные. Ваше время идёт, пока в колонии не больше 20 вирусов. Если рой разрастётся, отсчёт начнётся заново. Подкармливайте колонию понемногу, вовремя уводите её от точки роста и прячьтесь от врагов. Побеждает команда, чья колония продержалась дольше всех.
+
+В «Доминировании» ничью точку захватывают за пять секунд. Чужая точка сначала за пять секунд становится ничьей и ещё за пять переходит к вам. Вокруг точки заполняется кольцо в цвет команды, которая её захватывает. Одна точка приносит очко в секунду, обе — два. Когда на точке встречаются соперники, она белеет и светится золотом. В «Захвате флага» белый флаг падает, если носитель погиб. Команда без точек или без флага теряет по очку каждые пять секунд. В «Выживании» у каждой колонии на старте 12 вирусов.
 
 В «Жатве», «Расцвете», «Охоте» и «Выживании» на экране «Состав партии» выберите от 1 до 10 минут. По умолчанию партия длится 5 минут. Игра запомнит время для каждого режима отдельно. В сетевой игре время выбирает организатор. В остальных трёх режимах время не ограничено.
 
@@ -249,6 +255,8 @@ At the start of a battle the game picks a battle track that has finished downloa
 - **Стимулятор** на 20 секунд повышает вероятность рождения вируса у точек роста на 25 %. Буст действует на колонию, которая его подобрала.
 - **Почкование**. В течение 20 секунд каждый вирус вашей колонии может разделиться надвое даже вдали от точек роста.
 - **Биофобия**. На 20 секунд враги начинают отскакивать от вирусов вашей колонии.
+
+По виду вирусов сразу видно, какой буст действует у колонии. За вирусами с Кофеином летят фиолетовые искры, при Аутофагии внутри вируса горит зелёный свет, при Стимуляторе колония дышит розовым. При Почковании ядро делится надвое, Биофобия окружает вирус маленькими стрелками. У Иммунитета синяя сфера, у Берсерка янтарный гребень. У каждого из девяти бустов свой звук, выключить звуки можно в настройках.
 
 В левом нижнем углу кольцо вокруг значка показывает, сколько времени осталось. У каждой колонии свой ряд значков и свой цвет колец. «Толчок» и «БиоБомба» срабатывают сразу. Для остальных семи бустов повторный подбор добавляет 20 секунд к оставшемуся времени. Несколько разных бустов действуют одновременно.
 
