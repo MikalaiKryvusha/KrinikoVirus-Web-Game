@@ -89,7 +89,31 @@
 [OWNER] 2026-12-29 20:37. «Взрыв 11 нравится, но там вначале есть какое-то двоение звука взрыва. Если можно - сделать попробовать один» <!-- attribution-ok: current chat, 2026-12-29 20:37 +03:00 -->
 
 - [x] Bomb 11 strikes once, 14 is the same with a heavier strike and less flame. The others are in commit afa6d83.
-- [ ] The owner chooses the sounds. Then move the chosen recipes into the game, render them once in the background after the menu is ready, play them on pickup below the music and respect the sound switch.
+[OWNER] 2026-12-29 20:38. «Для толчка берем все 5, выбирается случайным образом. Все очень красивые» · 20:39. «Берсерк 6 берём» <!-- attribution-ok: current chat, 2026-12-29 20:38 and 20:39 +03:00 -->
+
+- [x] web/sounds.js plays the pickups. The Push draws one of five by chance, never the same twice in a row, Berserk has 6, the bomb 11 until the owner confirms it. `node design/sounds/build.mjs --game` renders the chosen recipes into web/sounds/, the offline build packs them. The place on the field moves the sound a little to the left or right, the sound switch silences it.
+[OWNER] 2026-12-29 20:40. «Иммунитет 4 и 7 что-то интересное имеют. Пробуем еще» <!-- attribution-ok: current chat, 2026-12-29 20:40 +03:00 -->
+
+- [x] Immunity 8 to 11 join the ranks of 4 with the weight and the scrape of 7. 5 and 6 left the page.
+[OWNER] 2026-12-29 20:41. «Кофеин я бы все послушал еще раз без посторонних пшиков, стуков, выстрелов» <!-- attribution-ok: current chat, 2026-12-29 20:41 +03:00 -->
+
+- [x] Caffeine 4 to 7 keep only the rotor and the hum. Heart beats, arcs, hisses and discharges are gone.
+[OWNER] 2026-12-29 20:42. «Аутофагия 5 нравится, но вначале нужно мягче стук, глубже» <!-- attribution-ok: current chat, 2026-12-29 20:42 +03:00 -->
+
+- [x] Autophagy 5 opens with one deep dull beat, 8 hardly beats at all. 4, 6 and 7 left the page.
+[OWNER] 2026-12-29 20:43. «Стимулятор 6, и нужно мягкое на фоне сердцебиение глубокое басовое делать» <!-- attribution-ok: current chat, 2026-12-29 20:43 +03:00 -->
+
+- [x] Stimulator 6 has a deep soft heart under the bloom, 8 is slower with a clearer heart. 4, 5 and 7 left the page.
+[OWNER] 2026-12-29 20:44. «Почкование 4 что-то интересное имеет, но плохо все. Пробуем еще, что-то типа звуки лопания пузыриков, как умножение на 2 на 4 на 8» <!-- attribution-ok: current chat, 2026-12-29 20:44 +03:00 -->
+
+- [x] Budding 7 to 10 burst bubbles, one, two, four, eight. 4 stays for comparison, 5 and 6 left the page.
+[OWNER] 2026-12-29 20:45. «Биофобия все плохо, нужно что-то пульсирующее» <!-- attribution-ok: current chat, 2026-12-29 20:45 +03:00 -->
+
+- [x] Biophobia 8 to 11 pulse, a dark chord breathes outwards in waves. 4 to 7 left the page.
+[OWNER] 2026-12-29 20:46. «Взрывом нужно сильнее трясти экран» <!-- attribution-ok: current chat, 2026-12-29 20:46 +03:00 -->
+
+- [x] The bomb shakes the camera by 15 units instead of 6 and for half as long again.
+- [ ] The owner chooses the sounds of the bomb, Immunity, Caffeine, Autophagy, Stimulator, Budding and Biophobia. Add each to pickupSounds and render.
 
 ## Decisions made without the owner
 

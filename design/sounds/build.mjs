@@ -1,14 +1,16 @@
 // Render the proposed sounds in Chromium and build the listening page.
 //   node design/sounds/build.mjs [kind,kind]   writes dist/instagram/sounds/
+//   node design/sounds/build.mjs --game        renders the chosen ones into web/sounds/
 // The films of the blasts come from design/blasts/record.mjs.
 import {createRequire} from 'node:module'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
+import {pickupSounds} from '../../web/sounds.js'
 const require=createRequire(import.meta.url)
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
 const strip=file=>readFileSync(file,'utf8').replace(/^import .*$/gm,'').replace(/^export /gm,'')
-const out='dist/instagram/sounds/',only=process.argv[2]?.split(','),ORDER=['biobomb','wave','berserk','immunity','rush','reserve','fertility','budding','phobia']
+const out='dist/instagram/sounds/',game=process.argv.includes('--game'),chosen=Object.values(pickupSounds).flat(),only=game?null:process.argv[2]?.split(','),ORDER=['biobomb','wave','berserk','immunity','rush','reserve','fertility','budding','phobia']
 mkdirSync(out,{recursive:true})
 const browser=await chromium.launch()
 try{
@@ -19,6 +21,7 @@ try{
   const jobs=list.flatMap(({kind,variants})=>variants.map((_,i)=>[kind,i])).filter(([kind])=>!only||only.includes(kind))
   for(const [kind,i] of jobs){
     const {no,name}=list.find(s=>s.kind===kind).variants[i]
+    if(game&&!chosen.includes(kind+'-'+no))continue
     const {data,seconds,bad}=await p.evaluate(async([kind,i])=>{
       // Leave the codec some room above the peaks.
       const b=await render(sounds[kind].variants[i],sounds[kind].light),l=b.getChannelData(0),r=b.getChannelData(1),pcm=new Int16Array(2*b.length)
@@ -29,12 +32,12 @@ try{
       return {data:btoa(text),seconds:b.duration,bad}
     },[kind,i])
     if(bad)throw Error(kind+' '+(i+1)+' has broken samples')
-    const ff=spawn('ffmpeg',['-y','-loglevel','error','-f','s16le','-ar','48000','-ac','2','-i','-','-c:a','aac','-b:a','192k','-movflags','+faststart',out+kind+'-'+no+'.m4a'],{stdio:['pipe','inherit','inherit']})
+    const ff=spawn('ffmpeg',['-y','-loglevel','error','-f','s16le','-ar','48000','-ac','2','-i','-',...game?['-c:a','libmp3lame','-b:a','160k','web/sounds/'+kind+'-'+no+'.mp3']:['-c:a','aac','-b:a','192k','-movflags','+faststart',out+kind+'-'+no+'.m4a']],{stdio:['pipe','inherit','inherit']})
     ff.stdin.end(Buffer.from(data,'base64'))
     if((await once(ff,'close'))[0])throw Error('ffmpeg')
     console.log(kind+'-'+no,name,seconds.toFixed(1)+' s')
   }
   if(errors.length)throw Error(errors.join('\n'))
-  writeFileSync(out+'index.html',readFileSync('design/sounds/index.html','utf8').replace('//MODULES',()=>strip('web/boostart.js')).replace('/*LIST*/null',()=>JSON.stringify(list)).replace('/*STAMP*/0',()=>Date.now()))
-  console.log(out+'index.html')
+  if(!game)writeFileSync(out+'index.html',readFileSync('design/sounds/index.html','utf8').replace('//MODULES',()=>strip('web/boostart.js')).replace('/*LIST*/null',()=>JSON.stringify(list)).replace('/*STAMP*/0',()=>Date.now()))
+  console.log(game?'web/sounds/':out+'index.html')
 }finally{await browser.close()}

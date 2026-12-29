@@ -7,6 +7,7 @@ import { createMusic } from './music.js'
 import { portrait, dismissHint } from './controls.js'
 import { prepareBlasts, blastShake, paintBlasts } from './blast.js'
 import { isInstant } from './boostrules.js'
+import { loadSounds, playPickup, createEars } from './sounds.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate, teamDigits } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
@@ -245,6 +246,18 @@ function tone(hz, end=hz*1.25, length=.12) {
     o.connect(gain).connect(audio.destination)
     o.start(); o.stop(now+length)
   } catch { /* Audio availability must not block a match. */ }
+}
+
+let listen=createEars()
+function hearPickups(){
+  for(const {kind,side} of listen(m)){
+    if(!sound || !window.AudioContext)continue
+    try{
+      audio ??= new AudioContext()
+      if(audio.state==='suspended') audio.resume().catch(()=>{})
+      playPickup(audio,kind,side)
+    }catch{ /* Audio availability must not block a match. */ }
+  }
 }
 
 const fullscreenButton=$('fullscreen')
@@ -923,7 +936,8 @@ function beginMatch(roster,seed,w,h,rule,withBoosts,minutes,target){
     cursors.set(p.id,{x:w/2,y:h/2,color:p.color})
   }
   setupHud()
-  if(m.boosts)prepareBlasts()
+  listen=createEars()
+  if(m.boosts){prepareBlasts();loadSounds()}
   accumulator=0
   show('brief')
   resize()
@@ -1493,6 +1507,7 @@ function frame(now) {
     else while(accumulator>=STEP){step(m);accumulator-=STEP}
     for(const id of cursors.keys())if(!m.players[id].count)cursors.delete(id)
     if(kills<m.players.reduce((n,p)=>n+p.kills,0) && m.ticks%6===0) tone(100,50,.08)
+    hearPickups()
     if(m.winner!==null)finishMatch()
     else if(render){
       const elapsed=net.active()?(now-roomTickAt)/1000:accumulator

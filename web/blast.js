@@ -10,8 +10,9 @@ import {BOMB_RADIUS,BLASTS} from './boostrules.js'
 const calmBlasts=matchMedia('(prefers-reduced-motion: reduce)')
 const MOST_BLASTS=4,number=v=>v.toFixed(2)
 // Units of the field at the first instant, seconds until a third is left. The
-// Push moves the camera in the shader instead of shaking it.
-const SHAKE={biobomb:[6,.17]}
+// Push moves the camera in the shader instead of shaking it. The owner asked
+// for a stronger jolt of the bomb on 29 December 2026, 20:46.
+const SHAKE={biobomb:[15,.28]}
 
 const lensCode=`#version 300 es
   precision highp float;

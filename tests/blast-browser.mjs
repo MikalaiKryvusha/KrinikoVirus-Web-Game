@@ -120,7 +120,7 @@ try{
     assert.ok(b.fronts[3]>b.fronts[0]+60,name+' front '+b.fronts)
     assert.deepEqual(b.end,[0,1,0],name+' leaves nothing behind')
   }
-  assert.ok(bomb.zooms[0]>1.002&&bomb.zooms[3]<bomb.zooms[0],'the bomb jolts the camera '+bomb.zooms)
+  assert.ok(bomb.zooms[0]>1.02&&bomb.zooms[1]>1.01&&bomb.zooms[3]<bomb.zooms[1],'the bomb jolts the camera hard '+bomb.zooms)
   // The Push does not shake. It bends the whole space, also far from itself,
   // and its front goes on over the field.
   assert.ok(push.zooms.every(z=>z===1),'no shaking '+push.zooms)

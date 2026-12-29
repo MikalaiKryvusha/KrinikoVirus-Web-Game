@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 
 import { soundtrack } from '../web/soundtrack.js'
+import { pickupSounds } from '../web/sounds.js'
 import { syncVersion } from './version.mjs'
 
 const build=syncVersion()
@@ -11,7 +12,7 @@ const inline=names=>names.map(name=>
 ).join('\n\n')
 const catalogue=inline(['east','world','resultwords','text'])
 const fieldModules=['boostrules','skills','objectives','strategy','mind','ai','match','boostart','blast','auras','paint']
-const script=inline(['version',...fieldModules,'controls','music','lobby','network','history','results','frames','main'])
+const script=inline(['version',...fieldModules,'controls','music','lobby','network','history','results','frames','sounds','main'])
 // All modules share one scope offline. Parse the result now, so that a name
 // declared in two of them fails the build and not the player's browser. Only
 // a strict block refuses two functions of one name.
@@ -29,6 +30,8 @@ new AsyncFunction('"use strict";try{'+catalogue+'\nconst catalogue={strings,lang
   if(!entry.includes('href="style.css'+key+'"'))throw Error('web/index.html: style.css needs '+key)
 }
 // Tags for browsers and social networks need a public address.
+const packed=JSON.stringify(Object.fromEntries(Object.values(pickupSounds).flat().map(name=>
+  [name,'data:audio/mpeg;base64,'+readFileSync('web/sounds/'+name+'.mp3').toString('base64')])))
 const page=playlist=>load('index.html')
   .replace(/src="(field-[a-z0-9-]+\.webp)"/g,(_,name)=>'src="data:image/webp;base64,'+readFileSync('web/'+name).toString('base64')+'"')
   .replace(/  <!-- site:begin[\s\S]*?<!-- site:end -->\r?\n/,'')
@@ -38,7 +41,7 @@ const page=playlist=>load('index.html')
   .replace(/<link rel="stylesheet" href="style\.css[^"]*" media="print" id="skin">/,()=>'<style>'+load('style.css')+'</style>')
   .replace("const catalogue=await import('./text.js')",()=>catalogue+'\nconst catalogue={strings,language}')
   .replace("import('./music.js').then(m=>{themeReady=m.startTheme?.(menuVisible)})","Promise.resolve()")
-  .replace("await import('./main.js')",()=>"const soundtrack="+JSON.stringify(playlist)+";\n"+script)
+  .replace("await import('./main.js')",()=>"const soundtrack="+JSON.stringify(playlist)+";\n"+script.replace('/*PACKED SOUNDS*/{}',()=>packed))
 mkdirSync('dist',{recursive:true})
 // Standalone design preview. Keep it outside web/ and the game downloads.
 const queen=readFileSync('design/queen.html','utf8').replace(/^import .*$/gm,'')
