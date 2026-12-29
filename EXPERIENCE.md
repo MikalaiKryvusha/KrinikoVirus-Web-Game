@@ -1,8 +1,16 @@
 # EXPERIENCE — development lessons
 
-<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path, skill-scale, rating-noise -->
+<!-- classes: kuips-capture, movement-inertia, room-clock, birth-drought, enemy-contact, guest-confirmation, svg-insets, picker-rotation, menu-history, archive-eol, marker-visibility, overlay-layout, forward-model, crowd-jitter, optical-centre, scripted-path, skill-scale, rating-noise, trailer-speed -->
 
 ## Entries
+
+### EXP-0027 · 2026-12-29 · ❌ · #video #movement
+class: trailer-speed
+
+**Lesson:** The original trailer passed timing and frame-difference checks but Bloom squeezed 23 seconds of play into 3.43 seconds. Inspect simulation time as well as export time. Pick an event that fits the shot, then use one game tick per frame at 60 fps. See [scenario 16](plans/16_trailer_realtime.md).
+**Repro:** `node design/trailer/rehearsal.mjs` checks the minute, tick sequence and actual events.
+**Trigger:** Planning or editing gameplay in a trailer. **Not for:** graphics, scorecards and intentional stills.
+**Mechanization:** mechanized: design/trailer/rehearsal.mjs
 
 ### EXP-0026 · 2026-12-29 · ✅ · #ai #measurement
 class: rating-noise

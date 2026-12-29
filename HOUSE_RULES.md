@@ -10,6 +10,10 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 ## Project conventions
 
+1. For promotional captions, verify both languages through web search and submit the full RU and EN lists to Google Gemini for editorial review. Read mode names and score labels from the shipped game catalogue. Keep the owner's approved slogans verbatim. Check suggestions against the source before applying them. Record the sources and any check that could not run.
+
+[OWNER] 2026-12-29 13:27–13:28 +03:00 · [Trailer wording and provenance](plans/16_trailer_realtime.md#текст-в-кадре). <!-- attribution-ok: current chat, 2026-12-29 13:27 and 13:28 +03:00 -->
+
 [OWNER] 2026-12-28 18:24 +03:00. «Через gh cli работаем!» Use GitHub CLI (`gh`) for GitHub operations in this project. <!-- attribution-ok: current chat, 2026-12-28 18:24 +03:00 -->
 
 [OWNER] 28 December 2026. The game is Krinik-O-Virus. Keep the existing repository slug and local folder. The project lives in its own folder and RemoteLLM entry. Use Russian in chat. Write internal technical documents and code comments in English. Keep player text in both languages and extend through the catalogue. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 9328, 346, 451 -->
