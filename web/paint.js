@@ -1,5 +1,6 @@
 import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT, dnaView } from './match.js'
-import { WAVE_RADIUS } from './boostrules.js'
+import { blastRadius } from './boostrules.js'
+import { prepareBlasts } from './blast.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
@@ -7,12 +8,14 @@ const colors = palette
 function paintBoost(c,m,time,width){
   const {item,effects}=m.boosts
   for(const active of effects.flatMap(Object.values)){
-    const age=(m.ticks-active.from)*STEP
+    const age=(m.ticks-active.from)*STEP,instant=active.kind==='wave'||active.kind==='biobomb'
+    // web/blast.js bends the whole picture. These rings stand in for it.
+    if(instant && prepareBlasts())continue
     if(age<.65){
       c.save()
       c.globalAlpha=1-age/.65
       const bomb=active.kind==='biobomb'
-      const radius=active.kind==='wave'||bomb?WAVE_RADIUS:55
+      const radius=instant?blastRadius(active.kind):55
       const front=10+(radius-10)*(1-(1-age/.65)**2)
       if(bomb){
         glow(c,active.x,active.y,front,'#ffb21eb0')
@@ -1099,6 +1102,12 @@ function paintMargins(c,m,left,top){
 // Keep the renderer's coordinates out of collisions and the room digest.
 // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_fps.md]
 const unitPoses=new WeakMap()
+// A blast throws viruses up to sixty units in one tick. Draw them on the way.
+const SLIDE_SECONDS=.34
+function slide(pose,unit,now){
+  const s=unit.shove,left=s?1-(now-s.at)*STEP/SLIDE_SECONDS:0
+  return left>0&&left<=1?{...pose,x:pose.x+s.x*left**3,y:pose.y+s.y*left**3}:pose
+}
 function betweenTicks(unit,tick,phase){
   let pose=unitPoses.get(unit)
   if(!pose){
@@ -1121,7 +1130,10 @@ function betweenTicks(unit,tick,phase){
 
 export function paint(c, m, bg, cursors, previews, view, phase=1) {
   const time=Math.max(0,m.ticks-1+phase)*STEP
-  const units=phase===1?m.units:m.units.map(u=>betweenTicks(u,m.ticks,phase))
+  const now=m.ticks-1+phase
+  const pose=unit=>slide(phase===1?unit:betweenTicks(unit,m.ticks,phase),unit,now)
+  const thrown=m.boosts && m.units.some(u=>u.shove&&(now-u.shove.at)*STEP<SLIDE_SECONDS)
+  const units=phase===1&&!thrown?m.units:m.units.map(pose)
   const {width,height}=fitField(m,c.canvas.clientWidth,c.canvas.clientHeight)
   // The backdrop covers the canvas, including any margin around the field.
   const left=view?view.x/view.scale:0,top=view?view.y/view.scale:0
@@ -1154,7 +1166,6 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
     disk(c,e.x,e.y,3+6*phase,null,e.collision?'white':colors[m.players[e.team].color-1],1.25)
   }
   c.globalAlpha=1
-  const pose=unit=>phase===1?unit:unitPoses.get(unit)
   if(m.hunt?.queen)paintQueen(c,m,pose(m.hunt.queen),time)
   // Keep the site and any flag planted on it above the swarm and its effects.
   for(const p of m.sites)growthMarker(c,p,time)

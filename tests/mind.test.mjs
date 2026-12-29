@@ -288,8 +288,12 @@ test('two against two leaves a choice of rivals and room for revenge',()=>{
 test('a decision on the final Survival tick never divides by a zero horizon',()=>{
   const roster=[1,2,3,4].map(team=>({team,color:team,role:'ai',level:7,temper:3}))
   const m=createMatch(1280,720,27,'survival',true,3,3,roster,true,1)
-  while(m.winner===null)step(m)
-  const plan=m.players.find(p=>p.plan.tick===m.ticks)?.plan
+  while(m.ticks<m.limitSeconds/STEP-1&&m.winner===null)step(m)
+  // Make sure that somebody decides on the very last tick.
+  for(const p of m.players)p.nextBot=0
+  step(m)
+  assert.notEqual(m.winner,null)
+  const plan=m.players.find(p=>p.plan?.tick===m.ticks)?.plan
   assert.ok(plan?.options.length>1)
   assert.ok(plan.options.every(o=>Number.isFinite(o.score)))
   assert.equal(plan.expect,null)

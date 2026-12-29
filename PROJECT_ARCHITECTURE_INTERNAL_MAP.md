@@ -4,6 +4,8 @@ web/controls.js attaches a rail to the first child of every .scrollPane at start
 
 freeSpot() keeps five units between poles. A free white flag counts as a pole, a carried one does not. step() moves a dropped white flag aside with the same offsets, so replays agree.
 
+paintBlasts() copies the canvas of the field into one persistent WebGL 2 context and draws the bent picture back, only while a blast lasts. It keeps its own list of blasts per match, since the simulation forgets an instant pickup after a second. unit.shove is written by pushWave() for the renderer alone, no rule reads it.
+
 A local field follows the shape of the screen at any moment through reshapeField(). The area is always a million square units, positions keep their share of the width and height. A room never reshapes.
 
 In Hunt hunger skips the Queen while her colony has another virus. The last Queen drops the DNA at m.hunt.dna, where it also starts. A trailing AI spares rivals through preyShortage() in web/mind.js until the harvest is enough for the win.

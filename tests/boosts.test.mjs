@@ -485,12 +485,14 @@ test('a colony eliminated by knockback loses its boosts before the final snapsho
   assert.deepEqual(observe(m).boosts.effects.map(e=>e.kind),['wave'])
 })
 
+// The owner's order of 29 December 2026, 17:57. The Push reaches further than
+// the bomb, 180 units against 120, since pushing is all it does.
 test('wave spares allies, pushes enemies once and resolves contact along the path',()=>{
-  const m=scene('wave',[[0,500],[1,560],[1,650]])
+  const m=scene('wave',[[0,500],[1,560],[1,650],[1,685]])
   step(m)
-  assert.deepEqual(m.units.map(u=>u.x),[500,590,650])
+  assert.deepEqual(m.units.map(u=>Math.round(u.x)),[500,600,660,685])
   step(m)
-  assert.deepEqual(m.units.map(u=>u.x),[500,590,650])
+  assert.deepEqual(m.units.map(u=>Math.round(u.x)),[500,600,660,685])
   assert.deepEqual(m.players.map(p=>p.kills),[0,0])
   const crossing=scene('wave',[[0,500],[0,575],[1,550]])
   step(crossing)

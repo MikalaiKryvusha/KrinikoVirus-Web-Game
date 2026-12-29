@@ -1,5 +1,6 @@
 # Krinik-O-Virus — File map
 
+- web/blast.js draws the BioBomb and the Push over the finished frame, web/main.js adds the jolt of the camera. Radii stand in web/boostrules.js. tests/blast-browser.mjs reads the result. See [plan 21](plans/21_blast_effects.md).
 - web/controls.js holds the scroll rail and the information hint for every screen, their styles stand under «Shared controls» in web/style.css. modeIcon() in web/main.js colours the mode symbols. tests/shared-controls-browser.mjs compares them between screens. See [plan 20](plans/20_interface_light.md). tests/reshape.test.mjs and tests/viewport-browser.mjs cover the change of shape during a match.
 
 - web/frames.js selects and paces the local display target. web/main.js connects the Settings picker, clocks and draws. web/paint.js interpolates positions between ticks. tests/frames.test.mjs, tests/fps-browser.mjs and tests/online-browser.mjs --local --results verify pacing, persistence and mixed-rate rooms. See [plan 18](plans/18_render_rate.md).

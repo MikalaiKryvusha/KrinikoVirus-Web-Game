@@ -1,4 +1,4 @@
-import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { PICKUP_RADIUS, blastRadius, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 import { foresee, preyShortage } from './mind.js'
@@ -421,7 +421,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     // for the turn and spread of the swarm before committing.
     if(travel*(.7+.55*foresight)<budget){
       let nearby=0,exposed=0
-      for(const u of m.units)if(enemy(u)&&(u.x-item.x)**2+(u.y-item.y)**2<WAVE_RADIUS**2){
+      for(const u of m.units)if(enemy(u)&&(u.x-item.x)**2+(u.y-item.y)**2<blastRadius(item.kind)**2){
         nearby++
         if(!at(u.team,'immunity',travel))exposed++
       }
