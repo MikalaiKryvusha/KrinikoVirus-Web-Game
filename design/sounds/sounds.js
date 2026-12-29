@@ -146,22 +146,6 @@ function fear(k,{times,weights=times.map((_,i)=>i%2?.62:1),seconds,sink=.91}){
   dread({...k,out:beat},null,{at:0,seconds,base:73,loud:.62,cut:1050,end:sink})
   k.chain(k.tone('triangle',[[0,55],[seconds,46*sink/.91]],seconds),k.level(.55),beat)
 }
-// The two last beats of Biophobia 10, which the owner called very beautiful on
-// 29 December 2026, 21:15. Each is performed alone by the original recipe and
-// then played like an instrument, [moment, which of the two, pitch].
-async function tune(k,{speed,score}){
-  const ten=sounds.phobia.variants.find(v=>v.no===10),notes=[]
-  for(const [time,weight] of [[1.84,1],[2.08,.62]])notes.push(await sample({seconds:3.4,make:w=>ten.make(w,[time],[weight])}))
-  // Lift what a small speaker can play, the two sounds are known by it.
-  const longest=1.5,lift=k.filter('highshelf',240,.7);lift.gain.value=11
-  lift.connect(k.out)
-  for(const [at,which,pitch] of score){
-    const s=k.ctx.createBufferSource(),from=[1.84,2.08][which]
-    s.buffer=notes[which];s.playbackRate.value=speed*pitch;s.start(at,from,longest)
-    k.chain(s,k.level([[0,which?1.6:1],[.7*longest/pitch/speed,which?1.6:1],[longest/pitch/speed,.0001]],at),lift)
-  }
-}
-
 export const sounds={
   biobomb:{name:'БиоБомба',film:'biobomb-1',variants:[
     {no:11,name:'Огненный шар',says:'пламя вспухает, ревёт и опадает',seconds:4.6,make(k){
@@ -224,9 +208,7 @@ export const sounds={
     {no:6,name:'Сонный великан',says:'самый мягкий, рокот на выдохе',seconds:3.1,make(k){beast(k,{size:.7,rough:.32,skip:.3,edge:1.15,cut:1500,seconds:2.4,seed:211,open:.8,breath:.8})}}
   ]},
   immunity:{name:'Иммунитет',light:true,variants:[
-    {no:12,name:'Купол',says:'прежний, смыкается за 0,62 секунды',seconds:2.4,make(k){dome(k,.62)}},
-    {no:19,name:'Купол, чуть быстрее',says:'тот же двенадцатый, подъём 0,45 секунды',seconds:2.23,make(k){dome(k,.45)}},
-    {no:20,name:'Купол, ещё немного быстрее',says:'тот же двенадцатый, подъём 0,35 секунды',seconds:2.13,make(k){dome(k,.35)}}
+    {no:19,name:'Купол',says:'энергия сходится с двух сторон и смыкается над колонией',seconds:2.23,make(k){dome(k,.45)}}
   ]},
   rush:{name:'Кофеин',light:true,variants:[
     // Number 6 with a shorter way up, 0.4 seconds instead of 1.23.
@@ -259,15 +241,6 @@ export const sounds={
     }}
   ]},
   phobia:{name:'Биофобия',light:true,variants:[
-    {no:10,name:'Два удара страха',says:'три пары, прежний, ничего не изменено',seconds:2.8,make(k,times=[0,.24,.92,1.16,1.84,2.08],weights=[1,.62,1,.62,1,.62]){fear(k,{times,weights,seconds:2.6})}},
-    {no:12,name:'Только они',says:'те самые два звука, чисто, дважды',seconds:3,clean:true,make(k){
-      return tune(k,{speed:2.3,score:[[0,0,1],[.26,1,1],[1.05,0,1],[1.31,1,1]]})
-    }},
-    {no:17,name:'Четыре пары',says:'десятый как есть, только пар четыре',seconds:4,make(k){fear(k,{times:pairs(4,.92,.24),seconds:3.75})}},
-    {no:18,name:'Четыре пары, теснее',says:'то же звучание, пары идут быстрее друг за другом',seconds:3.1,make(k){fear(k,{times:pairs(4,.68,.22),seconds:2.85})}},
-    {no:19,name:'Только они, четыре пары',says:'двенадцатый как есть, только пар четыре',seconds:4.2,clean:true,make(k){
-      return tune(k,{speed:2.3,score:pairs(4,.86,.26).map((at,i)=>[at,i%2,1])})
-    }},
-    {no:20,name:'Четыре пары в глубину',says:'каждая следующая пара сползает ниже',seconds:3.7,make(k){fear(k,{times:pairs(4,.84,.24),seconds:3.45,sink:.7})}}
+    {no:17,name:'Четыре пары',says:'четыре пары глухих ударов страха',seconds:4,make(k){fear(k,{times:pairs(4,.92,.24),seconds:3.75})}}
   ]}
 }

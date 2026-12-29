@@ -195,11 +195,9 @@ async function perform({seconds,make},light,rate){
   const bass=ctx.createBiquadFilter()
   bass.type='lowshelf';bass.frequency.value=190;bass.gain.value=light?-8:0
   out.connect(bass).connect(end).connect(ctx.destination)
-  await make(workshop(ctx,out))
+  make(workshop(ctx,out))
   return ctx.startRendering()
 }
-// A recipe may take another one as its instrument, see twoNotes() in sounds.js.
-export const sample=(recipe,light=false,rate=48000)=>perform(recipe,light,rate)
 export async function render(recipe,light=false,rate=48000){
   let b=await perform(recipe,light,rate)
   if(recipe.clean){

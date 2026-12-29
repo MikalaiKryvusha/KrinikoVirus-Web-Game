@@ -2,7 +2,7 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [Boosts](05_boosts.md)
-> **Status:** Blasts and the bomb rule implemented for the next version, not published. Sounds, Caffeine and Budding wait for the owner's choice · 2026-12-29 19:52 +03:00
+> **Status:** All looks and sounds approved by the owner and in the game, 2026-12-29 21:56 +03:00. Not published, goes into 3.0.0
 > **Outbound:** None yet, see [plan 20](20_interface_light.md).
 
 [OWNER] 2026-12-29 17:57 +03:00. «Идея для импрувмента: взрыв БиоБомбы должен чуть-чуть трясти экран и иметь красивые VFX шейдеры взрыва биобомбы, ударной волны, коротая далеко визуально на всё поле почти разлетается. Похожим образом делаем эффект толчка, но там делаем упор на визуальный эффект сильной ударной волны с визуальным искривлением пространства при её распространении. И радиус Толчка нужно сделать больше, чем у биобомбы, так как у Толчка это главный эффект» <!-- attribution-ok: current chat, 2026-12-29 -->
@@ -149,7 +149,9 @@
 [OWNER] 2026-12-29 21:46. «Кофеин 13 берем» · «Стимулятор 9 добавь в конце еще пару стука сердца» <!-- attribution-ok: current chat, 2026-12-29 21:46 +03:00 -->
 
 - [x] Caffeine 13 is in the game. Stimulator 9 ends with a fourth double beat.
-- [ ] The owner confirms Immunity 19 or takes 20, and chooses Biophobia. Add the number to pickupSounds, remove the other variants, render.
+[OWNER] 2026-12-29 21:56. «Биофобия 17» · «Иммунитет 19» · «Почкование можно чуть-чуть громче, а то отстаёт от других.» <!-- attribution-ok: current chat, 2026-12-29 21:56 +03:00 -->
+
+- [x] All nine pickups have their approved sounds in the game. Budding is three decibels louder.
 
 ## Decisions made without the owner
 
