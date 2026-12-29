@@ -1,5 +1,7 @@
 # Krinik-O-Virus — Prototype boundaries
 
+The browser attaches a MatchHistory to each new match. step() notifies it after scoring. network.advance() resets it after replacing a rewound match in place. Samples, events and peak frames stay local and outside the room digest, saves, AI and command API. Both the table and graph use standings(), which counts survivors for Last standing and delegates to teamScores() elsewhere.
+
 In Capture the Flag, carriedPose() in web/paint.js smooths the cloth, number, pole and light with a 45 ms response. The offset is capped at three world units. The weak key is the physical flag, and loss of its carrier, handoff and replay reset the view. The dashed ring, AI and scoring read the exact simulation position.
 
 The six battle textures in 2.1.0 are prerendered. At the briefing a private random stream derived from the match seed picks an image, independent of all simulation draws. A rematch can change the cached image at constant size. A late image redraws only its own active field. Menu texture warm-up cannot replace it. A white flag turns inward at the right edge with hysteresis. Its digit compresses without mirroring. Command flag directions and individual cloth waves remain independent of visibility, with no fade when flags overlap.

@@ -638,6 +638,60 @@
    "file": "design/flow-map/screens/results.webp",
    "x": 3400,
    "y": 12142
+  },
+  {
+   "id": "resultGraphs",
+   "name": "Численность колоний",
+   "address": "/stage.html?scene=results",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "wait": "#stage[data-staged]"
+    },
+    {
+     "click": "#tab-graphs"
+    }
+   ],
+   "file": "design/flow-map/screens/resultGraphs.webp",
+   "x": 380,
+   "y": 13400
+  },
+  {
+   "id": "resultEvents",
+   "name": "События партии",
+   "address": "/stage.html?scene=results",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "wait": "#stage[data-staged]"
+    },
+    {
+     "click": "#tab-events"
+    }
+   ],
+   "file": "design/flow-map/screens/resultEvents.webp",
+   "x": 1890,
+   "y": 13400
+  },
+  {
+   "id": "resultPlayer",
+   "name": "Колония игрока",
+   "address": "/stage.html?scene=results",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "wait": "#stage[data-staged]"
+    },
+    {
+     "click": "[data-person=\"0\"]"
+    }
+   ],
+   "file": "design/flow-map/screens/resultPlayer.webp",
+   "x": 3400,
+   "y": 13400
   }
  ],
  "links": [
@@ -715,6 +769,21 @@
    "from": "help",
    "to": "modeGuide",
    "label": "Режимы"
+  },
+  {
+   "from": "results",
+   "to": "resultGraphs",
+   "label": "Численность колоний"
+  },
+  {
+   "from": "results",
+   "to": "resultEvents",
+   "label": "События партии"
+  },
+  {
+   "from": "results",
+   "to": "resultPlayer",
+   "label": "Колония игрока"
   }
  ],
  "layout": [
@@ -907,11 +976,43 @@
      0
     ]
    ]
+  },
+  {
+   "name": "Разбор партии",
+   "places": [
+    [
+     "resultGraphs",
+     0,
+     0
+    ],
+    [
+     "resultEvents",
+     1,
+     0
+    ],
+    [
+     "resultPlayer",
+     2,
+     0
+    ]
+   ]
   }
  ],
  "library": {
   "schemeAddress": "/",
   "components": [
+   {
+    "id": "resultTabs",
+    "name": "Вкладки",
+    "layer": "Итоги партии",
+    "selector": "#resultNav [role=tablist]",
+    "address": "/stage.html?scene=results",
+    "steps": [
+     {
+      "wait": "#stage[data-staged]"
+     }
+    ]
+   },
    {
     "id": "start",
     "name": "В бой",
@@ -1095,10 +1196,15 @@
    "name": "Точки, счёт и итоги",
    "y": 12142,
    "height": 878
+  },
+  {
+   "name": "Разбор партии",
+   "y": 13400,
+   "height": 878
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 13520
+  "height": 14778
  }
 }

@@ -10,7 +10,9 @@ Use gh for GitHub operations. The existing public Sites room service remains on 
 
 ## Where to continue
 
-[AI] 2026-12-29 14:04 +03:00. Николай выбрал [B, «Вкладки»](interviews/interview_008_results.md) для 2.2.0. [План и проверки](plans/17_results.md). В работе локальный кандидат. Сравнение трёх макетов остаётся в dist/instagram/results/ на прежнем маршруте. [Исследование](researches/16_match_results.md) · [Проверки макетов](testcases/reports/2026-12-29_results_design.md).
+[AI] 2026-12-29 14:29 +03:00. Кандидат 2.2.0 (201) с [вкладками B](interviews/interview_008_results.md) собран локально. [Проверки](testcases/reports/2026-12-29_220.md) · [план](plans/17_results.md) · [описание выпуска](releases/2.2.0.md) · [авторская вычитка](homeworks/10_release_220_copy.md). Оба пакета в dist/release-2.2.0/. На прежнем закрытом маршруте dist/instagram/ есть 2.2.0/ с игрой, четырьмя кадрами и файлами. Макеты остаются в results/.
+
+Публичная версия 2.1.0. Для выпуска 2.2.0 нужно отдельное решение Николая. До него оставить изменения локально. Ссылки на загрузку в README подготовлены для будущего тега v2.2.0. Если дата выпуска изменится, обновить дату в package.json и заметках, повторить сборку и сверку пакетов.
 
 The revised 60 fps trailer scenario and 29.15 s RU/EN proofs are at 2.1.0/next/ on the same route. Keep the approved labels from web/text.js. Follow HOUSE_RULES.md for promotional text review. The previous pair remains available. No full reshoot requested yet.
 
@@ -23,4 +25,4 @@ For future promo footage, start with [scenario 16](plans/16_trailer_realtime.md)
 5. Tune the computer players only in web/skills.js and measure with tools/ai-ladder.mjs, see [tools](tools/README.md). The branch work-2.0.0 was a backup and equals the tag up to the closing notes.
 6. npm run build refuses README, GOAL.md or the flow map written more than an hour after the last load of the writing portrait. Load and read it first, then edit.
 
-KNOWLEDGE: EXP-0027 records the difference between video fps and game speed. Research 16 records the distribution of team scores and individual deaths, and the absence of historical samples in the current game.
+KNOWLEDGE: EXP-0027 covers video speed. EXP-0028 through EXP-0030 cover results, touch navigation and long values. Starting in 2.2.0, MatchHistory records the current match in memory, including the first peak of each colony. A room rewind resets the history. See the [map](PROJECT_ARCHITECTURE_INTERNAL_MAP.md).

@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 2.1.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.1.0/Krinik-O-Virus-2.1.0.html) · One HTML file with all ten tracks.
+[Download 2.2.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.2.0/Krinik-O-Virus-2.2.0.html) · One HTML file with all ten tracks.
 
 ### Key features
 
@@ -71,6 +71,14 @@ In Hunt, the first Hunter and its Queen are chosen at random. If the Queen dies 
 In Domination and Capture the Flag, allies share a score, and the first team to reach 100 wins. The last team on the field wins Capture the Flag at once. In Domination it still has to reach 100. If two teams reach 100 together or every virus dies before anyone scores 100, the match ends in a draw.
 
 Open **How to play → Modes** for seven illustrated lessons. See how the Hunter role changes hands and how scoring changes when you hold both zones. The Capture the Flag lesson explains where to put your flag to intercept the carrier.
+
+### Match results
+
+In **Summary**, tap a player’s name to see how many viruses were born, how many died and when the colony reached its peak. Tap **Match timeline** to go straight to that moment.
+
+In **Graphs**, drag across the chart to see the numbers at any second. Compare colonies or whole teams. Tap a name below the chart to hide or show its line. Tap the last visible line’s name to bring all the lines back.
+
+In **Events**, tap a change of lead to see the team standings at that instant.
 
 ### Map boosts
 
@@ -156,7 +164,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 2.1.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.1.0/Krinik-O-Virus-2.1.0.html) · Игра и все десять композиций в одном HTML-файле.
+[Скачать 2.2.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.2.0/Krinik-O-Virus-2.2.0.html) · Игра и все десять композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -207,6 +215,14 @@ At the start of a battle the game picks a battle track that has finished downloa
 В «Доминировании» и «Захвате флага» у союзников общий счёт, и побеждает команда, которая первой наберёт 100 очков. В «Захвате флага» команда, оставшаяся на поле одна, побеждает сразу. В «Доминировании» ей всё равно нужно набрать 100 очков. Если две команды одновременно набрали 100 очков или все вирусы погибли до того, как кто-нибудь набрал 100, партия заканчивается вничью.
 
 Откройте **«Как играть» → «Режимы»**. У каждого из семи режимов свой урок. На рисунках видно, как звание Охотника переходит от одной колонии к другой и сколько очков приносят одна и две точки. В уроке «Захват флага» вы узнаете, куда поставить свой флаг, чтобы перехватить носителя.
+
+### Итоги партии
+
+На вкладке **«Итоги»** нажмите на имя игрока. В карточке колонии вы увидите, сколько вирусов родилось, сколько погибло и когда колония достигла наибольшей численности. Нажмите **«Ход партии»**, чтобы перейти к этому моменту на графике.
+
+На вкладке **«Графики»** проведите пальцем по графику, чтобы посмотреть численность колоний в любую секунду партии. Нажмите **«Команды»**, чтобы сравнить численность команд. Касание имени под графиком скрывает линию, повторное касание возвращает её. Если на графике осталась одна линия, нажатие на её название вернёт остальные.
+
+На вкладке **«События»** выберите смену лидера, чтобы увидеть результат каждой команды в этот момент.
 
 ### Бусты на карте
 

@@ -34,6 +34,8 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 ## Stands, environments and devices
 
+Run `node tests/timeline-browser.mjs` (also with `--webkit`) for the final report, including the seed 4 KUIPS scenario. Run `node tests/online-browser.mjs --local --results` for two browsers with the local worker clock rewound and advanced to the end of a one-minute game.
+
 This checkout used Node 24 and the existing sibling KUIPS 1.3.1 checkout. Run npm start and open the address it prints. Use npm test and npm run browser. The browser test can use Playwright installed in the project or in KUIPS. No dependencies are required to play. Keep device verification separate from browser emulation.
 
 [OWNER] 28 December 2026 00:14. Open each language section of the single root README with the genre, goal and the way the player controls the colony. Keep the play action prominent. Describe the game as a whole. Leave update notes and implementation details in the project history and developer guide. <!-- attribution-ok: Krinik-O-Virus founding conversation, 27–28 Dec 2026, private RemoteLLM entry 9838 -->

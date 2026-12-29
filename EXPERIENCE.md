@@ -4,6 +4,23 @@
 
 ## Entries
 
+### EXP-0030 · 2026-12-29 · ❌→✅ · #layout #results
+class: overlay-layout
+
+**Lesson:** Four zero scores fit where four Survival records clipped the fourth button and end of the plot. Exercise all team names at once with full-length values. **Repro:** `node tests/timeline-browser.mjs`. **Mechanization:** mechanized: both chart states in 15 locales.
+
+### EXP-0029 · 2026-12-29 · ❌→✅ · #touch #results
+class: menu-history
+
+**Lesson:** A custom slider can start inside the 26 px Back zone. Check the active tab after touchend, as well as the readout during a drag. **Repro:** `node tests/timeline-browser.mjs`. **Mechanization:** mechanized: Chromium touch dispatch at 568×320.
+
+### EXP-0028 · 2026-12-29 · ✅ · #results #room #layout
+class: overlay-layout
+
+**Lesson:** Scope shared score table styling by state. The old visible-table selector shrank the new panel and clipped Korean survival records. A shared pause digest also excludes the local report, so compare both clients' event ticks and curves after rewinding.
+**Repro:** `node tests/results-browser.mjs`, `node tests/online-browser.mjs --local --results`.
+**Mechanization:** mechanized: both browser scripts, plus tests/timeline-browser.mjs for the four-team case.
+
 ### EXP-0027 · 2026-12-29 · ❌ · #video #movement
 class: trailer-speed
 

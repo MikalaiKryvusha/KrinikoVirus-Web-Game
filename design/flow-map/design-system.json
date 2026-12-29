@@ -5,6 +5,20 @@
  "taken": "2026-12-29",
  "components": [
   {
+   "id": "resultTabs",
+   "name": "Вкладки",
+   "layer": "Итоги партии",
+   "selector": "#resultNav [role=tablist]",
+   "address": "/stage.html?scene=results",
+   "file": "design/flow-map/library/resultTabs.webp",
+   "measure": {
+    "width": 642,
+    "height": 47,
+    "radius": "14px",
+    "background": "rgba(3, 21, 37, 0.71)"
+   }
+  },
+  {
    "id": "start",
    "name": "В бой",
    "layer": "Команды",

@@ -2,7 +2,7 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [Interview 008, Q1](../interviews/interview_008_results.md) · [Research 16](../researches/16_match_results.md)
-> **Status:** 2026-12-29 14:04 +03:00 · implementation
+> **Status:** 2026-12-29 14:29 +03:00 · local candidate 2.2.0 (201) verified
 > **Outbound:** Local candidate and bilingual copy for proofreading. No publication.
 
 **Goal vector.** Show how the final standings came about. Keep play, pause, scoring and the room protocol unchanged.
@@ -11,9 +11,9 @@
 INTENT: 2.1.0 показывает таблицу. По решению 008 в 2.2.0 к ней добавляются графики и события партии.
 FORK: A | B | C · placement and touch area · interview 008 B. Per-frame vs per-tick recording · missed peaks and replay · research 16 and the KUIPS fixture.
 
-- [ ] Record local samples, peaks and events, including room replay. Compare against the fixture and all modes in tests/history.test.mjs.
-- [ ] Implement the three tabs, details and help from B on the existing overlay. Exercise the cases below and the existing results and pause checks.
-- [ ] Review the complete diff independently, verify findings and repeat to a clean round. Refresh KUIPS, README and release notes. Check the build, suites and both local packages.
+- [x] Record local samples, peaks and events, including room replay. Compare against the fixture and all modes in tests/history.test.mjs.
+- [x] Implement the three tabs, details and help from B on the existing overlay. Exercise the cases below and the existing results and pause checks.
+- [x] Review the complete diff independently, verify findings and repeat to a clean round. Refresh KUIPS, README and release notes. Check the build, suites and both local packages.
 
 ## Cases and risks
 
@@ -27,3 +27,7 @@ FORK: A | B | C · placement and touch area · interview 008 B. Per-frame vs per
 | High | Run the offline HTML and the extracted ZIP | 2.2.0 opens independently, results reachable |
 
 [AI] Evidence in [the run report](../testcases/reports/2026-12-29_220.md). Device emulation excludes physical touch hardware. EXP-0014, 0016, 0022 and 0023 apply.
+
+## Decisions made without the owner
+
+[AI] Keep the report in memory only for the current match. Count losses from the initial population plus births minus survivors. Show the metric that determines the standings in each mode. Record first sole leads, changes of leader, ownership changes in objective modes, changes of Hunter and the final outcome. Back closes the current detail before leaving the results. On narrow screens the four values sit below their labels.
