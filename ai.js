@@ -2,17 +2,10 @@ import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostr
 import { readiness, observations, routePlan } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 import { foresee } from './mind.js'
+import { artOf, artDraw, often } from './skills.js'
 
-// One decision per colony. Intelligence changes reaction and travel estimates.
-export const skill = [
-  { ticks: 720, foresight: 0 },
-  { ticks: 480, foresight: .12 },
-  { ticks: 300, foresight: .29 },
-  { ticks: 195, foresight: .48 },
-  { ticks: 128, foresight: .66 },
-  { ticks: 87, foresight: .84 },
-  { ticks: 55, foresight: 1 }
-]
+// One decision per colony. How well a level masters each art stands in
+// skills.js, temperament sets the appetite for risk.
 export const appetite = [-.67,-.32,0,.32,.67]
 
 // Fall straight back while there is open water behind the swarm. Near a
@@ -22,8 +15,9 @@ export const appetite = [-.67,-.32,0,.32,.67]
 //
 // Walls and above all corners are traps. The stronger the player, the more
 // they cost. Once a swarm is pinned, a flag on the rim flattens it against
-// the wall to about half its depth, and strong players slip out that way.
-// [NOT-TESTED]
+// the wall to about half its depth. The better the player, the closer to the
+// rim it plants that flag and slips out.
+// [TESTED: 2026-12-29 · tests/edge-retreat.test.mjs, testcases/reports/2026-12-29_200.md]
 const HEADINGS=24
 // One growth site feeds about this many viruses. The rest go hungry.
 const SITE_FEEDS=170
@@ -62,7 +56,7 @@ function openWater(m,hostile,radius){
     return free/all-.15*(a+b+2*a*b)
   }
 }
-function retreatPoint(m,origin,threat,range,radius,hostile,water,rivals,foresight,previous){
+function retreatPoint(m,origin,threat,range,radius,hostile,water,rivals,foresight,glide,previous){
   const {x,y}=origin
   const away=Math.hypot(x-threat.x,y-threat.y)>1e-6
     ? Math.atan2(y-threat.y,x-threat.x) : Math.atan2(m.h/2-y,m.w/2-x)
@@ -101,8 +95,8 @@ function retreatPoint(m,origin,threat,range,radius,hostile,water,rivals,foresigh
     }
     if(value>score){best=goal;score=value}
   }
-  const rim=radius*(.7-.6*foresight)
-  const pinned=foresight>.4 && Math.min(x,m.w-x,y,m.h-y)<1.2*radius
+  const rim=radius*(.7-.6*glide)
+  const pinned=Math.min(x,m.w-x,y,m.h-y)<1.2*radius
   for(let i=0;i<HEADINGS;i++){
     const angle=away+i*2*Math.PI/HEADINGS
     consider(angle,body)
@@ -128,11 +122,11 @@ function pickupValue(kind,mode,risk,hunger,nearby,exposed,hasSite){
   }
 }
 
-// Each further pole draws off a stream of viruses. How many poles a level
-// handles at once, and how large a group it needs for each kind of errand.
-const POLES=[1,1,2,2,3,3,4]
-const HASTY=[8,7,6]
-function split(first,options,{m,self,origin,level,foresight,radius,distance,rivals,remaining}){
+// Each further pole draws off a stream of viruses. The errands go by their
+// worth and by the size of the group each of them needs. `can` tells whether
+// the player thinks of a technique now, `blur` how neatly it places a pole.
+const FLANK_CREW=SITE_FEEDS+40,PINCER_CREW=220,DECOY_CREW=50
+function split(first,options,{m,self,origin,level,foresight,radius,distance,rivals,remaining,can,blur}){
   if(!first)return []
   const chosen=[first.point],extra=[]
   const apart=p=>chosen.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>radius)
@@ -140,38 +134,42 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
   const worth=o=>o.habit??o.score
   const add=p=>{chosen.push(p);extra.push({x:p.x,y:p.y})}
   const errands=options.filter(o=>['site','item','point','flag','escort'].includes(o.type) && o!==first).sort((a,b)=>worth(b)-worth(a))
-  // A novice now and then grabs a second goal without counting its viruses.
-  if(level<=3 && (self.turns??0)%HASTY[level-1]===HASTY[level-1]-1){
-    const o=errands.find(o=>apart(o.point))
-    if(o)add(o.point)
+  // Now and then a player grabs a second goal without counting its viruses.
+  // The weaker, the more often.
+  const second=errands.find(o=>apart(o.point))
+  if(second && can('slips',self.turns??0)){
+    add(second.point)
     return extra
   }
-  const limit=POLES[level-1]-1
-  if(!limit || m.mode==='survival')return extra
+  if(m.mode==='survival')return extra
+  let limit=often(m,self.id,'streams',level)
   let crew=self.count
   // One site feeds about 170 viruses. A strong planner sends out only the
   // surplus, a weaker one splits too soon and slows its own growth.
   const reserve=SITE_FEEDS*(.35+.65*foresight)
   const cost={item:14,site:45,point:28,flag:35,escort:35}
   if(first.type==='retreat'){
-    if(level>=6 && crew>=50){
+    if(crew>=DECOY_CREW && rivals.length && can('decoy')){
       const a=Math.atan2(first.point.y-origin.y,first.point.x-origin.x)
       const goal=[1,-1].map(k=>({x:origin.x+Math.cos(a+k*1.9)*1.8*radius,y:origin.y+Math.sin(a+k*1.9)*1.8*radius}))
         .filter(p=>p.x>20&&p.y>20&&p.x<m.w-20&&p.y<m.h-20)
         .sort((p,q)=>Math.min(...rivals.map(r=>Math.hypot(r.x-q.x,r.y-q.y)))-Math.min(...rivals.map(r=>Math.hypot(r.x-p.x,r.y-p.y))))[0]
       // A second lane draws part of the pursuit away from the main group.
-      if(goal)add(goal)
+      if(goal)add(blur(goal,'decoy'))
     }
     return extra
   }
-  if(first.type==='attack' && level>=6 && crew>=SITE_FEEDS+40 && first.value>.3){
+  if(first.type==='attack' && crew>=FLANK_CREW && first.value>.3){
     // Close the open side of a weaker swarm, then its other flank.
     // The point is a virus of the rival, or its Queen with a player and a team.
     const r=rivals.find(r=>r.id===(first.point.player??first.point.team))??rivals.find(r=>Math.hypot(r.x-first.point.x,r.y-first.point.y)<2*radius)
-    if(r){
+    if(r && can('flank')){
       const a=Math.atan2(r.y-origin.y,r.x-origin.x)
-      for(const k of level===7&&crew>=220?[1,-1]:[(m.h/2-r.y)*Math.cos(a)-(m.w/2-r.x)*Math.sin(a)>0?1:-1]){
-        const p={x:r.x+Math.cos(a+k*.9)*1.2*radius,y:r.y+Math.sin(a+k*.9)*1.2*radius}
+      const open=(m.h/2-r.y)*Math.cos(a)-(m.w/2-r.x)*Math.sin(a)>0?1:-1
+      const both=crew>=PINCER_CREW && can('pincer')
+      limit=Math.max(limit,both?2:1)
+      for(const k of both?[1,-1]:[open]){
+        const p=blur({x:r.x+Math.cos(a+k*.9)*1.2*radius,y:r.y+Math.sin(a+k*.9)*1.2*radius},'flank')
         if(extra.length<limit && p.x>0&&p.y>0&&p.x<m.w&&p.y<m.h && apart(p)){add(p);crew-=50}
       }
     }
@@ -185,7 +183,7 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
     if(crew-cost[o.type]<reserve*(o.type==='item'||o.type==='point'?.35:1))continue
     // Do not feed a small stream to a strong group already waiting there.
     // A bomb is made for exactly that place.
-    if(o.contested && level>=5 && o.type==='item' && o.point.kind!=='biobomb')continue
+    if(o.contested && o.type==='item' && o.point.kind!=='biobomb' && can('restraint'))continue
     add(o.point)
     crew-=cost[o.type]
   }
@@ -197,7 +195,7 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
 // feeling shifts the appetite for risk and cools down within seconds. It
 // carries a novice away and hardly touches a Grandmaster. Besides, a colony
 // remembers who hurt it and picks that rival first when there is a choice.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/mind.test.mjs, testcases/reports/2026-12-29_200.md]
 const EMOTION=[.6,.5,.4,.3,.2,.1,.04]
 const NERVE_SECONDS=9,GRUDGE_SECONDS=30,HARD_BLOW=.25,HUNGER_HALF_LIFE=38
 function feel(m,self,x,y,appetite,secondsPerTick){
@@ -229,7 +227,21 @@ function feel(m,self,x,y,appetite,secondsPerTick){
 export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const self=m.players[id]
   if(!self?.count)return
-  const { foresight }=skill[self.level-1]
+  const level=self.level,foresight=artOf('foresight',level)
+  // Techniques are a matter of practice. A weak player rarely thinks of one
+  // and places it roughly, a Grandmaster never misses it. The trace counts
+  // the chances and the uses.
+  const practice={}
+  const can=(name,turn)=>{
+    const yes=artDraw(m,id,name,turn)<artOf(name,level),count=practice[name]??=[0,0]
+    count[0]++
+    if(yes)count[1]++
+    return yes
+  }
+  const blur=(p,name)=>{
+    const a=6.28*artDraw(m,id,'lead'),r=.6*radius*(1-artOf(name,level))
+    return {x:Math.max(9,Math.min(m.w-9,p.x+r*Math.cos(a))),y:Math.max(9,Math.min(m.h-9,p.y+r*Math.sin(a)))}
+  }
   const hunger=m.mode==='survival' ? Math.max(-.6,1-self.count/10) : 1-self.count/m.capacity
   let x=0,y=0
   for(const u of m.units) if(u.team===id){x+=u.x;y+=u.y}
@@ -286,7 +298,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const reinforcements=at(other,'budding',travel)?.23-.16*risk:0
     return awareness*(advantage-threat-resistance-separation-reinforcements)
   }
-  const origin={x,y},level=self.level
+  const origin={x,y}
   const rivals=observations(m,id,origin,self.plan,secondsPerTick,cruise)
   const growthDue=readiness(m.sightings?.sites,m.ticks,level)
   const itemDue=active&&!m.boosts.item?readiness(m.sightings?.items,m.ticks,level):0
@@ -296,7 +308,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const water=()=>map??=openWater(m,hostile,radius)
   function consider(p,value,type='hold',details={}){
     const keep=self.flags.some(q=>Math.hypot(q.x-p.x,q.y-p.y)<25)
-    const inertia=level===1?.4:level===2?.24:.12
+    const inertia=.12+.28*(1-foresight)**2*Math.sqrt(1-foresight)
     const score=value-distance(p)*.00065+(keep?inertia:0)
     options.push({point:p,type,value,score,eta:eta(distance(p)-radius),danger:0,deadline:Infinity,...details})
   }
@@ -314,7 +326,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   // When there is no safe target, a cautious colony may wait or fall
   // back instead of always rushing the only enemy on the board.
   // Waiting beside a wall invites a trap. Better planners wait further in.
-  const clear=1.6*radius*Math.max(0,foresight-.3)
+  const clear=1.12*radius*foresight**2
   const post={x:Math.max(clear,Math.min(m.w-clear,x)),y:Math.max(clear,Math.min(m.h-clear,y))}
   // Survival rewards 1 to 20 viruses. Feed when few, then leave the site in
   // time. A weak planner leaves late and outgrows the limit.
@@ -322,7 +334,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   if(m.mode==='survival' && self.count>few){
     let quiet=post
     const near=sites.find(s=>Math.hypot(s.x-post.x,s.y-post.y)<1.7*radius)
-    if(near && foresight>.2){
+    if(near && can('quiet')){
       const a=Math.atan2(post.y-near.y,post.x-near.x)
       let best=-Infinity
       for(let i=0;i<16;i++){
@@ -346,15 +358,17 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     // Biophobia drives rivals away before contact. It wins ground, not kills.
     const chase=at(id,'phobia',travel)?-1.2*awareness:0
     const attack=pressure(onArrival(u.team,travel),onArrival(id,travel))+edge(u.team,travel)+chase+revenge(u.team)
-    if(danger && foresight>=.75)consider(post,.1)
+    const wary=danger && can('caution')
+    if(wary)consider(post,.1)
     const rival=rivals.find(r=>r.id===u.team)
     const aim=rival?.aim
     const shifting=aim&&Math.hypot(aim.x-rival.x,aim.y-rival.y)>15
-    const intercept=shifting && level>=3 && d>radius*1.5
-      ? {x:u.x+(aim.x-u.x)*foresight,y:u.y+(aim.y-u.y)*foresight,team:u.team}:u
+    const lead=artOf('lead',level)
+    const intercept=shifting && d>radius*1.5
+      ? {x:u.x+(aim.x-u.x)*lead,y:u.y+(aim.y-u.y)*lead,team:u.team}:u
     consider(intercept,attack,'attack',{danger:left(u.team,'immunity')})
-    if(d<radius*(2-risk) && (attack<0 || (danger&&foresight>=.75))){
-      const point=retreatPoint(m,origin,u,radius*(1-risk),radius,hostile,water,rivals,foresight,self.plan?.path?.[0])
+    if(d<radius*(2-risk) && (attack<0 || wary)){
+      const point=retreatPoint(m,origin,u,radius*(1-risk),radius,hostile,water,rivals,foresight,artOf('glide',level),self.plan?.path?.[0])
       consider(point,.45-attack*.45,'retreat')
     }
   }
@@ -387,7 +401,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       // A useful pickup on the way to a site keeps most of its growth.
       const detour=payoff>1&&hasSite?pull*Math.max(0,1-(travel+onward)/DETOUR_SECONDS):0
       const race=predicted(item).some(r=>Math.hypot(r.x-item.x,r.y-item.y)<distance(item))
-      if((payoff>0||foresight<.5) && (!wasted||foresight<.75))
+      // A beginner takes whatever glitters.
+      if((payoff>0 && !wasted) || !can('thrift'))
         consider(item,value+detour-(race?foresight*(.52-.38*risk):0),'item',
           {eta:travel,deadline:budget,contested:nearby>0||race})
     }
@@ -484,9 +499,10 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       consider(f,1.16,'escort')
     }
   }
-  // The score so far is a habit, quick and rough. From level four on a player
-  // also plays every option forward and lets the outcome correct the habit.
-  const future=m.mode==='survival'?null:foresee(m,id,options,{level,radius,cruise,left,risk})
+  // The score so far is a habit, quick and rough. Every player also plays its
+  // options forward and lets the outcome correct the habit. A novice sees a
+  // blink ahead and hardly believes it, a Grandmaster twenty seconds.
+  const future=foresee(m,id,options,{level,radius,cruise,left,risk})
   if(future)options.forEach((o,i)=>{o.habit=o.score;o.foresight=future.gain[i];o.score+=future.gain[i]})
   // Events change a plan, the clock does not. Until something visible happens
   // a strong player stays with the goal it has chosen.
@@ -498,11 +514,11 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   if(steady && goal.type!=='retreat')for(const o of options)
     if(o.type===goal.type && (o.type==='attack'?(o.point.player??o.point.team)===goal.rival:Math.hypot(o.point.x-goal.x,o.point.y-goal.y)<25))
       o.score+=RESOLVE*foresight
-  const route=routePlan(options,{origin,level,risk,remaining,radius,cruise,left:kind=>left(id,kind),mode:m.mode,count:self.count})
-  const extra=split(route.path[0],options,{m,self,origin,level,foresight,radius,distance,rivals,remaining})
+  const route=routePlan(options,{m,id,origin,level,risk,remaining,radius,cruise,left:kind=>left(id,kind)})
+  const extra=split(route.path[0],options,{m,self,origin,level,foresight,radius,distance,rivals,remaining,can,blur})
   // The trace explains the decision to tools/ai-log.mjs. The game reads only
   // the extra poles and the first step of the path.
-  if(trace)Object.assign(trace,{tick:m.ticks,feelings,situation,strength:steady?old.strength:strength,rivals,growthDue,itemDue,extra,options,
+  if(trace)Object.assign(trace,{tick:m.ticks,feelings,practice,situation,strength:steady?old.strength:strength,rivals,growthDue,itemDue,extra,options,
     expect:future&&{seconds:future.seconds,count:future.count[options.indexOf(route.path[0])]},
     path:route.path.map(({type,point})=>({type,x:point.x,y:point.y,rival:type==='attack'?point.player??point.team:undefined}))})
   return route.path[0]?.point

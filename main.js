@@ -713,7 +713,7 @@ async function refreshSnapshot(){
 // One block per team. Its colonies stand together and the value that decides
 // the match stands once, on the right. The winners come first, with a crown
 // and a soft golden light. The pause menu shows the same table without them.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/results-browser.mjs, testcases/reports/2026-12-29_200.md]
 const CROWN='<svg viewBox="0 0 24 20" aria-hidden="true"><path d="'+crownPath(12,10,1)+'"/></svg>'
 function scoreboard(){
   const stats=$('stats')
@@ -1045,9 +1045,10 @@ function hud() {
       meter.setAttribute('aria-valuenow',value)
     }
     // The carrying team shows the white flag itself, an owner the letters of
-    // the zones that pay it. A disputed zone pays nobody.
-    const zones=m.objective.points?.filter(p=>p.team===Number(id)&&!p.contested).map(p=>p.name).join('')
-    const label=rate?zones??'flag':value?'−':''
+    // the zones that pay it. A disputed zone pays nobody and costs nothing.
+    const owned=m.objective.points?.filter(p=>p.team===Number(id))
+    const zones=owned?.filter(p=>!p.contested).map(p=>p.name).join('')
+    const label=rate?zones??'flag':value&&!owned?.length?'−':''
     if(speed.dataset.shown!==label){
       speed.dataset.shown=label
       if(label==='flag')speed.innerHTML='<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M2 13V1.5"/><path d="M2 2c3-1.4 5 1.2 8.6 0v5.4C7 8.6 5 6 2 7.4z"/></svg>'
@@ -1061,7 +1062,7 @@ function hud() {
 }
 // Let the game show through the score and the active boosts. A whole block
 // fades while viruses or flags are under any part of it.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/overlap-browser.mjs, testcases/reports/2026-12-29_200.md]
 const VEIL_TICKS=6
 let veilSeen={}
 function veilScore(){

@@ -1,26 +1,32 @@
 import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, WAVE_RADIUS } from './boostrules.js'
 import { CLAIM_TICKS, ZONE_RADIUS, TICKS_PER_SECOND } from './objectives.js'
+import { artOf } from './skills.js'
 
-// The imagination of a strong player. Instead of adding up preferences it
+// The imagination of a computer player. Instead of adding up preferences it
 // plays each candidate forward with the rules of the game and compares how
 // the match would stand. The idea of aims comes from KARMA: a move is worth
-// what it does for the way to win, see plans/14_epic12_D_mind.md.
+// what it does for the way to win, see plans/14_epic12_phases.md.
 //
 // Whole groups move, not single viruses. Everything here is public: places,
 // sizes, planted flags, running boosts, the score. No random stream is read.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/mind.test.mjs, testcases/reports/2026-12-29_200.md]
 const STEP_SECONDS=.5
-const BIRTH=.095,HUNGER=Math.LN2/38,BUDDING=.0144
-const FIGHT_RATE=.7
+// Fitted to 850 moments of real matches, played on for 20 seconds with the
+// flags frozen. See testcases/reports/2026-12-29_200.md.
+const BIRTH=.1,HUNGER=Math.LN2/38,BUDDING=.0144
+// An even fight stays at the front, where both sides fall. A shielded swarm
+// runs through the crowd and kills three times as fast.
+const FIGHT_RATE=.3,SHIELD_RATE=.9,FIGHT_EDGE=2.5
 const PUSH=45
 const QUIET_SECONDS=7
 const MOST_GROUPS=4
 const ANSWER=.5,ANSWER_COST=1.2
+// Beyond any difference in size a colony can have.
+const DECIDED=20
+// The rules count up to twenty. Imagined sizes are averages, so stay below.
+const SMALL_COLONY=17
 const CLAIM_SECONDS=CLAIM_TICKS/TICKS_PER_SECOND
 const SITE_LASTS=50
-// Seconds a level looks ahead, and how much it trusts what it sees there.
-export const HORIZON=[0,0,0,6,10,15,20]
-const TRUST=[0,0,0,1,2,3.2,4.4]
 
 const swarmRadius=n=>6*Math.sqrt(n)
 const span=(a,b)=>Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2)
@@ -59,13 +65,14 @@ export function groupsOf(m){
 // Play one plan forward. `route` holds the destinations of the thinking
 // colony, `reply` the assumed behaviour of the rivals.
 export function imagine(world,route,reply){
-  const {m,id,seconds,radius,cruise,left,risk}=world
+  const {m,id,seconds,radius,cruise,left,risk,clarity=1}=world
   const groups=world.groups.map(g=>({...g}))
   const team=m.players[id].team,o=m.objective
   const count=m.players.map(p=>p.count),kills=m.players.map(()=>0),born=m.players.map(()=>0)
   const points=o?.points?.map(p=>({...p,claim:p.progress*CLAIM_SECONDS}))
   const flag=o?.flag&&{x:o.flag.x,y:o.flag.y,player:o.flag.player}
-  const gained={}
+  const gained={},calm=m.players.map(()=>0)
+  let elapsed=0
   // Nobody knows which virus falls next, so the Queen is a matter of odds.
   // Each loss of her colony hands a part of the role to the one who dealt it.
   const hunted=m.players.map(()=>0),role=m.players.map(p=>p.id===m.queen?.player?1:0)
@@ -74,7 +81,9 @@ export function imagine(world,route,reply){
     role[from]-=part;role[to]+=part
   }
   let leg=0,wait=0,mine=null
-  const has=(player,kind,t)=>left(player,kind)>t || player===id && mine?.kind===kind && t<mine.until
+  // A weak player sees the future as people do. It counts on births, forgets
+  // the hunger, hopes to come out of a fight unhurt and overlooks the timers.
+  const has=(player,kind,t)=>left(player,kind)*clarity>t || player===id && mine?.kind===kind && t<mine.until
   // Like a quiescence search in chess. Never stop in the middle of a fight or
   // on the last second of a shield, look on until the swarms part.
   let contact=false
@@ -129,7 +138,7 @@ export function imagine(world,route,reply){
       fed*=life
       const rate=fed*BIRTH*(has(g.player,'fertility',t)?1.25:1)+(has(g.player,'budding',t)?BUDDING:0)
       const births=count[g.player]>=m.capacity?0:g.n*rate*dt
-      const hungry=has(g.player,'reserve',t)?0:g.n*(1-fed)*HUNGER*dt
+      const hungry=has(g.player,'reserve',t)?0:g.n*(1-fed)*HUNGER*dt*(g.player===id?clarity:1)
       g.n+=births-hungry
       if(m.queen&&role[g.player]){
         // A starved Queen leaves the role to a rival.
@@ -159,10 +168,12 @@ export function imagine(world,route,reply){
       if(depth<=0)continue
       contact||=a.team===team||b.team===team
       const front=Math.min(1,depth/Math.min(ra,rb))
-      const clash=Math.min(a.n,b.n,(FIGHT_RATE*Math.min(a.n,b.n)+3)*front*dt)
       const safeA=has(a.player,'immunity',t),safeB=has(b.player,'immunity',t)
-      const lossA=safeA?0:clash*(has(a.player,'berserk',t)?.8:1)
-      const lossB=safeB?0:clash*(has(b.player,'berserk',t)?.8:1)
+      const pace=safeA===safeB?FIGHT_RATE:SHIELD_RATE
+      const clash=Math.min(a.n,b.n,(pace*Math.min(a.n,b.n)+FIGHT_EDGE)*front*dt)
+      const pain=player=>player===id?.3+.7*clarity:1
+      const lossA=safeA?0:clash*(has(a.player,'berserk',t)?.8:1)*pain(a.player)
+      const lossB=safeB?0:clash*(has(b.player,'berserk',t)?.8:1)*pain(b.player)
       a.n-=lossA;b.n-=lossB
       kills[a.player]+=lossB;kills[b.player]+=lossA
       if(m.queen){
@@ -172,8 +183,13 @@ export function imagine(world,route,reply){
     }
     count.fill(0)
     for(const g of groups){if(g.n<.5)g.n=0;count[g.player]+=g.n}
+    // Survival pays for the time a colony spends small and alive.
+    if(m.mode==='survival')for(const p of m.players)if(count[p.id]>=1)calm[p.id]+=dt*Math.min(1,(SMALL_COLONY/count[p.id])**4)
+    elapsed+=dt
     if(points){
       for(const p of points){
+        // A zone cannot serve a team that has died out.
+        if(p.team!==null&&!m.players.some(q=>q.team===p.team&&count[q.id])){p.team=p.claimant=null;p.claim=0}
         let who=null,shared=false
         for(const g of groups)if(g.n&&span(g,p)<ZONE_RADIUS+.8*swarmRadius(g.n)){
           if(who!==null&&who!==g.team)shared=true
@@ -199,52 +215,61 @@ export function imagine(world,route,reply){
       if(flag.player!==null){const side=m.players[flag.player].team;gained[side]=(gained[side]??0)+dt}
     }
   }
-  return {count,worth:value({m,team,count,kills,born,hunted,gained,risk})}
+  return {count,hunted,gained,worth:value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed})}
 }
 
 // What the imagined end is worth, in terms of the way this mode is won.
-function value({m,team,count,kills,born,hunted,gained,risk}){
+function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed}){
   let own=0,theirs=0,points=0,rival=0
-  const side={}
+  const side={},lasting=m.mode==='survival'
   for(const p of m.players){
     if(p.team===team)own+=count[p.id]
     else theirs+=count[p.id]
     // Count the score on the board too. It decides when the match ends.
     const gain=m.mode==='hunt'?p.huntScore+hunted[p.id]:p.kills+p.born+kills[p.id]+born[p.id]
-    side[p.team]=(side[p.team]??0)+gain
+    side[p.team]=lasting?Math.max(side[p.team]??0,p.longest,p.streak+calm[p.id]*TICKS_PER_SECOND):(side[p.team]??0)+gain
   }
   for(const t in side)if(Number(t)===team)points=side[t];else rival=Math.max(rival,side[t])
   // Growth multiplies, so compare sizes by their ratio. Temperament sets what
   // matters more, the losses of the rival or the own colony.
   const power=(1-.45*risk)*Math.log(own+6)-(1+.75*risk)*Math.log(theirs+6)
-  // A match for points ends when one team is left, and the board names the
+  // Nothing is worse than to die out and nothing better than to win now. A
+  // match for points ends when one team is left, and the board names the
   // winner, even if that team has died out.
-  if((own<1||theirs<1) && (m.mode==='hunt'||m.mode==='time'))return points>rival?3:points<rival?-3:0
-  if(own<1)return -4
+  if(own<1||theirs<1){
+    const board=lasting||m.mode==='hunt'||m.mode==='time'
+    return DECIDED*(board?Math.sign(points-rival):own>=1?1:theirs<1?-.5:-1)
+  }
   switch(m.mode){
     case 'domination':
     case 'ctf':{
       let best=0
       for(const t in gained)if(Number(t)!==team)best=Math.max(best,gained[t])
       const lead=(gained[team]??0)-best
-      return .8*power+lead/12+(m.mode==='ctf'&&theirs<1?2:0)
+      return .8*power+lead/12
+    }
+    case 'survival':{
+      let mine=0,rival=0
+      for(const p of m.players)if(p.team===team)mine=Math.max(mine,calm[p.id]);else rival=Math.max(rival,calm[p.id])
+      return (2*mine-rival)/elapsed
     }
     case 'time':return .7*power+(points-rival)/140
     case 'hunt':return .8*power+(points-rival)/45
-    default:return power+(theirs<1&&m.mode==='last'?2:0)
+    default:return power
   }
 }
 
 // Compare the candidates by their imagined ends. The best gets zero.
 export function foresee(m,id,options,{level,radius,cruise,left,risk}){
-  const seconds=Math.min(HORIZON[level-1],m.limitSeconds?Math.max(1,m.limitSeconds-m.ticks/TICKS_PER_SECOND):Infinity)
-  if(!HORIZON[level-1]||options.length<2)return null
+  if(options.length<2)return null
+  const trust=artOf('trust',level),clarity=artOf('clarity',level),answer=ANSWER*artOf('answer',level)
+  const seconds=Math.min(artOf('look',level),m.limitSeconds?Math.max(1,m.limitSeconds-m.ticks/TICKS_PER_SECOND):Infinity)
   const groups=groupsOf(m)
   for(const g of groups){
     let near=420
     for(const s of m.sites){const d=span(g,s);if(d<near){near=d;g.food=s}}
   }
-  const world={m,id,seconds,radius,cruise,left,groups,risk}
+  const world={m,id,seconds,radius,cruise,left,groups,risk,clarity}
   const food=from=>{
     let best,near=Infinity
     for(const s of m.sites){const d=span(from,s);if(d<near){near=d;best=s}}
@@ -259,17 +284,15 @@ export function foresee(m,id,options,{level,radius,cruise,left,risk}){
     return next?[first,next]:[first]
   })
   const ends=routes.map(route=>imagine(world,route,false))
-  // Strong players also expect an answer. It never helps them, and they can
-  // still react to it, so it costs no more than a part of the prospects.
-  // Hopeless plans need no second look.
-  if(level>=6){
-    const hope=Math.max(...ends.map(e=>e.worth))-ANSWER*ANSWER_COST
-    for(const [i,end] of ends.entries())if(end.worth>=hope){
-      const answered=imagine(world,routes[i],true).worth
-      end.worth-=ANSWER*Math.max(0,Math.min(ANSWER_COST,end.worth-answered))
-    }
+  // Expect an answer of the rival too. It never helps, and the player can
+  // still react to it, so it costs no more than a part of the prospects. A
+  // weak player hardly gives it a thought. Hopeless plans need no second look.
+  const hope=Math.max(...ends.map(e=>e.worth))-answer*ANSWER_COST
+  for(const [i,end] of ends.entries())if(end.worth>=hope){
+    const answered=imagine(world,routes[i],true).worth
+    end.worth-=answer*Math.max(0,Math.min(ANSWER_COST,end.worth-answered))
   }
   // Browsers can differ in the last bit of a logarithm.
   const best=Math.max(...ends.map(e=>e.worth))
-  return {seconds,count:ends.map(e=>e.count),gain:ends.map(e=>Math.round(TRUST[level-1]*Math.max(-2.5,e.worth-best)*1e6)/1e6)}
+  return {seconds,count:ends.map(e=>e.count),gain:ends.map(e=>Math.round(trust*Math.max(-2.5,e.worth-best)*1e6)/1e6)}
 }

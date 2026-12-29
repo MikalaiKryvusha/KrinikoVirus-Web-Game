@@ -1,4 +1,5 @@
-import { decide, skill } from './ai.js'
+import { decide } from './ai.js'
+import { TOP_LEVEL, artOf, often } from './skills.js'
 import { rememberArrival } from './strategy.js'
 import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { createObjective, updateObjective, objectiveView, OBJECTIVE_TARGET, TICKS_PER_SECOND } from './objectives.js'
@@ -58,10 +59,15 @@ export function nearest(p, points) {
 // The score covers the top centre of the map on every screen. Growth sites
 // and pickups stay clear of it, with room for a flag planted on them. World
 // units keep the rule identical for both sides of a room.
-// [NOT-TESTED]
-export const SCORE_DEPTH=140
-const SCORE_HALF_WIDTH=.32
-export const underScore=(m,p)=>p.y<SCORE_DEPTH && Math.abs(p.x/m.w-.5)<SCORE_HALF_WIDTH
+// [TESTED: 2026-12-29 · tests/overlap-browser.mjs, tests/poles.test.mjs, testcases/reports/2026-12-29_200.md]
+// Measured on the smallest phones. Three allies stand below each other, three
+// or four teams stand side by side.
+export function scoreArea(players){
+  const teams=new Map()
+  for(const p of players)teams.set(p.team,(teams.get(p.team)??0)+1)
+  return {depth:Math.max(...teams.values())>2?215:140,half:teams.size>2?.37:.32}
+}
+export const underScore=(m,p)=>p.y<m.scoreArea.depth && Math.abs(p.x/m.w-.5)<m.scoreArea.half
 
 function placeSite(m) {
   const random=m.siteRandom
@@ -109,7 +115,7 @@ export function validRoster(entries) {
   if(!Array.isArray(entries)||entries.length<2||entries.length>4)return false
   const legal=(value,max)=>Number.isInteger(value) && value>=1 && value<=max
   return entries.every(p=>p && ['human','ai','manual','guest'].includes(p.role) &&
-    legal(p.team,4) && legal(p.color,palette.length) && legal(p.level,skill.length) && legal(p.temper,5)) &&
+    legal(p.team,4) && legal(p.color,palette.length) && legal(p.level,TOP_LEVEL) && legal(p.temper,5)) &&
     new Set(entries.map(p=>p.color)).size===entries.length &&
     new Set(entries.map(p=>p.team)).size>=2 &&
     entries.filter(p=>p.role==='human'&&p.control).every((p,i,list)=>list.findIndex(q=>q.control===p.control)===i)
@@ -127,11 +133,11 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
   ]
   if(!validRoster(entries))throw new RangeError('Invalid colony setup')
   const players=entries.map((p,id)=>({
-    ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0, streak:0, longest:0, nextBot:skill[p.level-1].ticks
+    ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0, streak:0, longest:0, nextBot:artOf('ticks',p.level)
   }))
   const m={w,h,capacity:CAP,mode,limitSeconds,players,human:players.findIndex(p=>p.role==='human'),
     random:randomSource(seed),units:[],sites:[],ticks:0,nextSite:FIRST_SITE,boosts:null,
-    sightings:{sites:[],items:[]},objective:createObjective(mode,players,w,h),
+    sightings:{sites:[],items:[]},scoreArea:scoreArea(players),objective:createObjective(mode,players,w,h),
     siteRandom:randomSource(Math.imul(seed,2654435761)),spawned:0,winner:null,effects:[],
     grid:new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
     chain:new Int32Array(CAP*players.length),pairs:[]}
@@ -236,7 +242,7 @@ const spatialOrder=(a,b)=>a.x-b.x || a.y-b.y
 // Two poles never share a spot. Computer players all aim at the centre of
 // a site, so a later flag stands right beside the first one. Integer offsets
 // give every browser the same result during a replay.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/poles.test.mjs, testcases/reports/2026-12-29_200.md]
 const POLE_GAP=5
 export const POLE_SHIFT=3*POLE_GAP
 const beside=[1,2,3].flatMap(ring=>[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]
@@ -293,6 +299,7 @@ function botTurn(m,player) {
   const sites=m.sites.map(({x,y})=>({x,y}))
   const boosts=m.boosts && {effects:m.boosts.effects,item:m.boosts.item}
   const plan={}
+  player.turns=(player.turns??0)+1
   const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings,objective:objectiveView(m),queen:queenView(m)},
     RADIUS,CRUISE,player.id,STEP,plan)
   player.plan=plan
@@ -312,10 +319,9 @@ function botTurn(m,player) {
     for(const [old,goal] of moves)moveFlag(m,player.id,old,goal)
     for(const goal of missing)flag(m,player.id,goal)
   }
-  // The least attentive player pauses to watch after every other order.
-  const distracted=player.level===1 && player.turns%2===1
-  player.turns=(player.turns??0)+1
-  player.nextBot=ticks+skill[player.level-1].ticks*(distracted?1.5:1)
+  // An inattentive player often stops to watch after an order.
+  const distracted=often(m,player.id,'daze',player.level,player.turns)
+  player.nextBot=ticks+Math.round(artOf('ticks',player.level)*(1+distracted/2))
 }
 
 export function score(p) { return p.kills + p.born }
@@ -335,7 +341,7 @@ function lose(m, u, collision) {
 // its flag. Each near pair moves apart equally, preserving the centre. One
 // full push per tick threw a dense crowd back and forth. Several gentle passes
 // over the same pairs settle at the same size, and the crowd stays calm.
-// [NOT-TESTED]
+// [TESTED: 2026-12-29 · tests/crowd.test.mjs, testcases/reports/2026-12-29_200.md]
 const PERSONAL_SPACE=12
 const SPREAD_PASSES=3
 const SPREAD_PUSH=.25
@@ -543,12 +549,10 @@ function pushWave(m,source,owner){
 }
 
 // React to visible changes through the normal flag decision, never by
-// steering individual units. Novices keep their usual slow cadence.
+// steering individual units. A novice hardly hurries.
 function reconsider(m){
-  for(const p of m.players)if(p.role==='ai'&&p.count&&p.level>1){
-    const {ticks,foresight}=skill[p.level-1]
-    p.nextBot=Math.min(p.nextBot,m.ticks+Math.ceil(ticks*(1-.8*foresight)))
-  }
+  for(const p of m.players)if(p.role==='ai'&&p.count)
+    p.nextBot=Math.min(p.nextBot,m.ticks+Math.ceil(artOf('ticks',p.level)*(1-.8*artOf('foresight',p.level))))
 }
 
 // The closest survivor wins. Equal distances across colonies defer pickup.

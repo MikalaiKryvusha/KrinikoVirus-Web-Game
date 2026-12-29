@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#04111e">
   <title>Krinik-O-Virus · Browser strategy game about living swarms</title>
+  <link rel="icon" href="site/icon-96.png" type="image/png" sizes="96x96">
   <!-- site:begin · tools/site.mjs draws the files, tests/site.test.mjs checks every line. The offline game omits this block. -->
   <meta name="description" content="A real-time browser strategy game where 2–4 virus colonies compete for survival and growth. Guide your autonomous swarm with attraction flags.">
   <meta name="author" content="Mikalai Kryvusha">
@@ -117,7 +118,6 @@
     performance.mark('boot-visible')
     const themeDeadline=new Promise(resolve=>setTimeout(resolve,3000))
   </script>
-  <link rel="icon" href="site/icon-96.png" type="image/png" sizes="96x96">
   <link rel="stylesheet" href="style.css?v=2.0.0" media="print" id="skin">
   <script>
     const skin=document.getElementById('skin')
@@ -143,6 +143,7 @@
       "./ai.js":"./ai.js?v=2.0.0",
       "./strategy.js":"./strategy.js?v=2.0.0",
       "./mind.js":"./mind.js?v=2.0.0",
+      "./skills.js":"./skills.js?v=2.0.0",
       "./boostrules.js":"./boostrules.js?v=2.0.0",
       "./lobby.js":"./lobby.js?v=2.0.0",
       "./network.js":"./network.js?v=2.0.0"
@@ -162,6 +163,7 @@
   <link rel="modulepreload" href="ai.js?v=2.0.0">
   <link rel="modulepreload" href="strategy.js?v=2.0.0">
   <link rel="modulepreload" href="mind.js?v=2.0.0">
+  <link rel="modulepreload" href="skills.js?v=2.0.0">
   <link rel="modulepreload" href="boostrules.js?v=2.0.0">
   <link rel="modulepreload" href="lobby.js?v=2.0.0">
   <link rel="modulepreload" href="network.js?v=2.0.0">
