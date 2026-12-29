@@ -49,7 +49,7 @@ test('imagined ends name the better move in every boost duel measured in real pl
 test('twenty seconds ahead the sizes are right within a factor and the leader is named',()=>{
   const error=[],still=[]
   let named=0,clear=0
-  for(let seed=1;seed<=8;seed++){
+  for(let seed=1;seed<=24;seed++){
     const m=createMatch(1280,760,seed,'last',true,5,3,[1,2].map(i=>({role:'ai',team:i,color:i,level:5,temper:3})),false)
     while(m.ticks<20/STEP&&m.winner===null)step(m)
     if(m.winner!==null)continue
@@ -65,7 +65,7 @@ test('twenty seconds ahead the sizes are right within a factor and the leader is
   const mean=list=>Math.exp(list.reduce((a,b)=>a+b,0)/list.length)
   console.log('Typical error x'+mean(error).toFixed(2),'without a model x'+mean(still).toFixed(2),'leader',named+'/'+clear)
   assert.ok(mean(error)<1.8 && mean(error)<.75*mean(still))
-  assert.ok(clear>=4 && named>=clear-1)
+  assert.ok(clear>=12 && named>=.85*clear)
 })
 
 // Both swarms head for one site. The old model expected mutual annihilation
@@ -257,6 +257,55 @@ test('fear and anger change what a colony does, not only a number',()=>{
   }
   for(const level of [1,2,3,4])assert.ok(nerve(level,1)>=nerve(level,-1)+20,'level '+level+' '+nerve(level,1)+' '+nerve(level,-1))
   assert.ok(nerve(7,1)-nerve(7,-1)<nerve(1,1)-nerve(1,-1))
+})
+test('two against two leaves a choice of rivals and room for revenge',()=>{
+  const first=offender=>{
+    const m=createMatch(1280,720,3,'last',false,3,4,[1,2,2,1].map((team,i)=>({role:'ai',team,color:i+1,level:3,temper:4})))
+    ;[{x:640,y:360},{x:300,y:360},{x:980,y:360},{x:640,y:120}].forEach((c,id)=>disc(m.units.filter(u=>u.team===id),c))
+    m.sites=[]
+    const grudge=[0,0,0,0];grudge[offender]=1
+    m.players[0].plan={feelings:{count:110,born:0,kills:0,tick:0,nerve:0,grudge},path:[],rivals:[]}
+    const out={}
+    decide(m,RADIUS,CRUISE,0,STEP,out)
+    return out.options.filter(o=>o.type==='attack').sort((a,b)=>b.score-a.score)[0].point.team
+  }
+  assert.deepEqual([first(1),first(2)],[1,2])
+})
+test('nobody looks past the final whistle',()=>{
+  for(const level of [1,4,7])for(const rest of [2,6,12]){
+    const m=createMatch(1280,720,5,'time',true,level,3)
+    disc(m.units.filter(u=>!u.team),{x:560,y:360});disc(m.units.filter(u=>u.team),{x:680,y:360})
+    m.ticks=(m.limitSeconds-rest)/STEP
+    m.sites=[{x:900,y:300}]
+    const out={}
+    decide(m,RADIUS,CRUISE,1,STEP,out)
+    assert.ok(out.expect.until<=rest+1e-9,level+' '+rest+' '+out.expect.until)
+  }
+})
+test('the imagination gives the boosts of travel and growth their true effect',()=>{
+  // How much a boost changes the size after some seconds, played and imagined.
+  const start={x:300,y:360},goal={x:760,y:360}
+  const play=(kind,seconds,site,at,seed)=>{
+    const m=createMatch(1280,720,seed,'last',false,7,3,null,true),own=m.units.filter(u=>u.team===1).slice(0,70),foe=m.units.filter(u=>!u.team).slice(0,5)
+    disc(own,at);disc(foe,{x:60,y:60});m.units=[...foe,...own]
+    m.players[0].count=5;m.players[1].count=70
+    flag(m,1,goal)
+    m.sites=site?[{...goal,life:90}]:[];m.nextSite=m.boosts.next=Infinity
+    if(kind)m.boosts.effects[1][kind]={kind,owner:1,start:0,from:0,until:20/STEP}
+    const {count}=imagine({m,id:1,seconds,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0,quiet:0},[{...goal,stay:0}],false)
+    while(m.ticks<seconds/STEP)step(m)
+    return [m.players[1].count,count[1]]
+  }
+  const effect=(...a)=>{
+    const sum=kind=>[1,2,3,4,5,6].map(seed=>play(kind,...a.slice(1),seed)).reduce((p,q)=>[p[0]+q[0],p[1]+q[1]])
+    const on=sum(a[0]),off=sum(null)
+    return [on[0]/off[0],on[1]/off[1]]
+  }
+  for(const [kind,...scene] of [['rush',22,true,start],['reserve',18,false,start],['fertility',14,true,goal],['budding',18,false,start]]){
+    const [real,seen]=effect(kind,...scene)
+    console.log(kind,'multiplies the colony by',real.toFixed(2),'in play,',seen.toFixed(2),'imagined')
+    assert.ok(real>1.04 && seen>1.04 && Math.abs(Math.log(real/seen))<.13,kind+' '+real+' '+seen)
+  }
 })
 test('two teams leave no choice, so a grudge changes nothing there',()=>{
   const values=grudge=>{

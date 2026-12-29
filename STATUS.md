@@ -1,20 +1,18 @@
 # Krinik-O-Virus — Current status
 
-[AI] 2026-12-29 02:28 +03:00. The next release is 2.0.0, renamed from 1.7.0 by the owner at 00:45. He allowed autonomous work and one follow-up chat, Opus 5.6 with «АВТО» and «Очень высокие», at 01:34. «Не гоню к релизу 2.0.0, делаем качественно.» Release is authorized by his words of 23:06 and 23:14 on 28 December, after review, tests and polish. Strict independent review continues until a clean round.
+[AI] 2026-12-29 04:55 +03:00. 2.0.0 (188) is built, tested and in its fifth independent review. The owner said at 02:35 «Работай автономно в этом чате до переполнения контекста, или до успешного релиза 2.0.0 с выполнением ритуала мягкого закрытия чата». Large batches go to review until a round is clean. <!-- attribution-ok: GOAL.md, 2026-12-29 02:35 +03:00 -->
 
 ## Handover · 2.0.0
 
-The code is on local main and on the backup branch work-2.0.0 at GitHub. The public main still shows 1.6.1, because README links the 2.0.0 downloads. Every request is at the top of [GOAL.md](GOAL.md), the list with states is issue [#50](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/50), milestone 2.0.0. New requests get an issue there and a line in #50.
+The code is on local main and on the backup branch work-2.0.0 at GitHub. The public main still shows 1.6.1, because README links the 2.0.0 downloads. Every request is at the top of [GOAL.md](GOAL.md), the list with states is issue [#50](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/50), milestone 2.0.0.
 
-Done and measured: five second zones with a ring, last team in Capture the Flag, calm crowds, the results table with a crown, zone letters, golden points, optical centring, icons, link card, 15 manifests, the forward model of the AI, feelings, grudges, telemetry. Numbers are in [the run report](testcases/reports/2026-12-29_200.md), cases in [TC_200](testcases/TC_200.md), AI phases in [plan 14](plans/14_epic12_phases.md), the industry note in [research 15](researches/15_game_ai_recon.md).
+New since the previous handover. Every skill of the computer players grows smoothly over seven levels, the table is web/skills.js. Every level looks ahead. Four review rounds with 58 findings are fixed. Numbers are in [the run report](testcases/reports/2026-12-29_200.md), cases in [TC_200](testcases/TC_200.md), AI phases in [plan 14](plans/14_epic12_phases.md).
 
-1. Third review round. The second round of 02:14 found 13 defects, all fixed in the commit after e5ec18a and listed in the report. Give the whole diff c727698..HEAD to two fresh reviewers again, one for rules, AI and network, one for screen, music and site. Briefs in the wording of round two worked well: read-only, a frozen copy from git archive, reproduce every finding, 700 words. Repeat until a round is clean.
-2. Hunt. Level 7 beats level 4 in 61% and level 1 in 70%, the epic wants 60% and 80%. Use `node tools/ai-log.mjs --mode hunt --levels 7,4 --seeds 1-10` and its --explain. Validate on maps 5001 and up with at least 80 matches.
-3. After the last code change run every check again. Rule tests in parallel, browser scripts with .work/suite.mjs and at most four workers, tests/online-browser.mjs with --local and --boosts, --hunt, --domination, --ctf. Never edit web/ while they run.
-4. KUIPS. Capture the results, zones and score again for the flow map, see design/README.md.
-5. Release by the release skill and EXP-0014. Build, tag v2.0.0, push main, publish HTML and ZIP with gh, update gh-pages from web/ with web/site and web/sitemap.xml. The room worker is unchanged since 1.6.1. Verify the public game, both README buttons, an update from a cached 1.6.1, a public room, `node tests/install-browser.mjs --public` and the link card.
-6. Close the issues of the milestone with links to the evidence, #25 and #26 as measured and left out. Mark bugs 45–48, 50, 51 DONE. Bug 49 waits for the owner's tablet.
-7. Update PROJECT_HISTORY.md, this file and the farewell.
+1. Finish the fifth review round on fdbec8f. Verify each finding, fix, repeat until a round is clean.
+2. After the last code change run `npm run build`, the rule tests in parallel, `node .work/suite.mjs k1 4 <browser scripts>`, tests/music-swipe-browser.mjs alone, tests/online-browser.mjs with --local and --boosts, --hunt, --domination, --ctf, and tests/engines-browser.mjs. Never edit web/ while they run.
+3. Release by the release skill and EXP-0014. Unnamed, title Krinik-O-Virus 2.0.0. Tag v2.0.0, push main, `python.exe .work/check200.py v2.0.0` packs and compares HTML and ZIP, gh release create with releases/2.0.0.md, update gh-pages from web/. The room worker is unchanged since 1.6.1. Then `python.exe .work/check200.py v2.0.0 downloaded`, `node .work/accept-public200.mjs`, `node tests/install-browser.mjs --public`, a public room with tests/online-browser.mjs --public, an update from a cached 1.6.1.
+4. Close the issues of the milestone with links to the evidence, #25 and #26 as measured and left out. Mark bugs 45–48, 50, 51 DONE. Bug 49 waits for the owner's tablet.
+5. Update PROJECT_HISTORY.md, this file and the farewell.
 
 Not verified: physical phones and tablets, iOS volume, a live room between two people.
 
@@ -30,4 +28,4 @@ Use gh for GitHub operations. The existing public Sites room service remains on 
 2. Author proofreading of [2.0.0](homeworks/07_release_200_copy.md) and [1.6.1](homeworks/06_release_161_copy.md) stays open.
 3. The generic KAIF hook counts imported files as pending even after a browser run.
 
-KNOWLEDGE: EXP-0020 to EXP-0023 cover the forward model, dense crowds, optical centring and event-driven browser checks.
+KNOWLEDGE: EXP-0020 to EXP-0026 cover the forward model, dense crowds, optical centring, event-driven browser checks, the scale of skills and the noise of ratings.

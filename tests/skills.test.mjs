@@ -145,7 +145,8 @@ test('each art plays a part in the decisions of each level',()=>{
       m.ticks=480*i;m.players[1].plan=undefined;m.players[1].turns=i
       const out={}
       decide(m,RADIUS,CRUISE,1,STEP,out)
-      seen.push([out.path,out.extra,out.growthDue,out.itemDue,out.rivals,out.expect,out.options.map(o=>[o.point.x,o.point.y,o.score])])
+      // Only what a decision is made of. The trace itself proves nothing.
+      seen.push([out.path,out.extra,out.options.map(o=>[o.point.x,o.point.y,o.score])])
     }
     return JSON.stringify(seen)
   }
@@ -212,6 +213,8 @@ test('every level looks ahead, the weak shortly and through rose glasses',()=>{
   }
   const seconds=levels.map(l=>view(l).seconds)
   assert.deepEqual(seconds,arts.look)
+  // The look goes on while swarms fight, a novice still sees a moment only.
+  assert.ok(view(1).until<2.6 && view(7).until===27)
   // Two equal swarms meet. The novice still believes in its own.
   const {count}=view(1)
   assert.ok(count[1]>=99)

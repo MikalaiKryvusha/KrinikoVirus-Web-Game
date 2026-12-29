@@ -249,7 +249,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   const feelings=feel(m,self,x,y,appetite[self.temper-1],secondsPerTick)
   const risk=Math.max(-1,Math.min(1,appetite[self.temper-1]+EMOTION[self.level-1]*feelings.nerve))
   // Revenge needs a choice of rivals.
-  const several=new Set(m.players.filter(p=>p.count).map(p=>p.team)).size>2
+  const several=m.players.filter(p=>p.count&&p.team!==self.team).length>1
   const revenge=other=>several?feelings.grudge[other]*(.3+.2*risk)*(1.2-foresight):0
   const distance=p=>Math.hypot(p.x-x,p.y-y)
   const enemy=u=>m.players[u.team].team!==self.team
@@ -347,9 +347,12 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     // Leaving a site in time comes first. Elsewhere a useful pickup may win.
     consider(quiet,near && self.count>=many?1.9:.85)
   }else if(risk<0 || remaining<30)consider(post,.08)
-  if(!sites.length && !m.boosts?.item && Math.max(growthDue,itemDue)>.25 && m.mode!=='survival'){
+  // Expect the next site or pickup in the middle. The pull grows with the
+  // memory of the player and with the time since the last arrival.
+  const due=Math.max(growthDue,itemDue)
+  if(!sites.length && !m.boosts?.item && due>0 && m.mode!=='survival'){
     const centre={x:m.w/2,y:m.h/2}
-    consider(centre,Math.max(growthDue,itemDue)*(.86-.48*risk),'stage')
+    consider(centre,due*Math.min(1,4*due)*(.86-.48*risk),'stage')
   }
   for(const u of closest)if(u){
     const d=distance(u)
@@ -520,7 +523,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   // The trace explains the decision to tools/ai-log.mjs. The game reads only
   // the extra poles and the first step of the path.
   if(trace)Object.assign(trace,{tick:m.ticks,feelings,practice,situation,strength:steady?old.strength:strength,rivals,growthDue,itemDue,extra,options,
-    expect:future&&{seconds:future.seconds,count:future.count[options.indexOf(route.path[0])]},
+    expect:future&&{seconds:future.seconds,until:future.until,count:future.count[options.indexOf(route.path[0])]},
     path:route.path.map(({type,point})=>({type,x:point.x,y:point.y,rival:type==='attack'?point.player??point.team:undefined}))})
   return route.path[0]?.point
 }

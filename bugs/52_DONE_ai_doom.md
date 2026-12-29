@@ -19,7 +19,7 @@ Two independent faults in web/mind.js.
 
 ## Fix
 
-Extinction and a win now stand beyond any difference in size. In Harvest, Hunt and Survival the board names the winner. The rates follow the measurement. The typical error over 20 seconds is x1.19, before x1.23, head-on meetings stay within x1.7.
+Extinction and a win now stand beyond any difference in size. In Harvest, Hunt and Survival the board names the winner. The rates follow the measurement. On held-back moments the typical error over 20 seconds went from x1.38 to x1.37 and lost its bias, head-on meetings stay within x1.7.
 
 `TWINS: searched constant ends in value() — found the wins of Capture the Flag and To victory, both use the same rule now.`
 

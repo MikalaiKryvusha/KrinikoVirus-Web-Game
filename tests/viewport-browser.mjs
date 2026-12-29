@@ -80,7 +80,8 @@ try{
   for(const [name,width,height] of shapes){
     await p.setViewportSize({width,height})
     const {scale}=await check(p,name)
-    await tapFlag(p,name,.5,.47)
+    // Away from the middle too, a wrong margin shows only there.
+    for(const [x,y] of [[.5,.47],[.27,.6],[.73,.62]])await tapFlag(p,name,x,y)
     console.log(name.padEnd(20),'scale',scale[0].toFixed(3),scale[1].toFixed(3))
   }
   // A tap in the margin belongs to nobody. A drag slides along the rim.
