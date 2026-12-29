@@ -1,6 +1,7 @@
 import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT, dnaView } from './match.js'
 import { blastRadius, isInstant } from './boostrules.js'
 import { prepareBlasts } from './blast.js'
+import { auraPower, paintBlush, paintSparks, paintAuras, twinShift } from './auras.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
@@ -1103,7 +1104,7 @@ function paintMargins(c,m,left,top){
 // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_fps.md]
 const unitPoses=new WeakMap()
 // A blast throws viruses up to sixty units in one tick. Draw them on the way.
-const SLIDE_SECONDS=.34
+const SLIDE_SECONDS=.25
 function slide(pose,unit,now){
   const s=unit.shove,left=s?1-(now-s.at)*STEP/SLIDE_SECONDS:0
   return left>0&&left<=1?{...pose,x:pose.x+s.x*left**3,y:pose.y+s.y*left**3}:pose
@@ -1123,6 +1124,7 @@ function betweenTicks(unit,tick,phase){
     pose.tick=tick
   }
   pose.spentAt=unit.spentAt
+  pose.vx=unit.vx;pose.vy=unit.vy
   pose.x=pose.fromX+(pose.toX-pose.fromX)*phase
   pose.y=pose.fromY+(pose.toY-pose.fromY)*phase
   return pose
@@ -1141,11 +1143,24 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   if(view?.margins)paintMargins(c,m,left,top)
   if(m.objective?.points)paintObjective(c,m,time,width)
   if(m.mode==='survival')paintOvergrowth(c,m,time,units)
-  for(const u of units) {
-    const size=18+2*Math.sin(time*3+u.phase)
-    c.drawImage(sprite(m.players[u.team].color-1),u.x-size/2,u.y-size/2,size,size)
+  const effects=m.boosts?.effects,still=quietObjectives.matches?0:time
+  const parting=effects?.map(e=>auraPower(e.budding,m.ticks))??[]
+  if(effects){
+    paintBlush(c,units,effects,still,m.ticks,m.w)
+    paintSparks(c,units,effects,still,m.ticks)
   }
-  const effects=m.boosts?.effects
+  for(const u of units) {
+    const size=18+2*Math.sin(time*3+u.phase),image=sprite(m.players[u.team].color-1)
+    const x=u.x-size/2,y=u.y-size/2
+    if(parting[u.team]){
+      const [dx,dy,second]=twinShift(u,still,parting[u.team])
+      c.drawImage(image,x-dx,y-dy,size,size)
+      c.globalAlpha=second
+      c.drawImage(image,x+dx,y+dy,size,size)
+      c.globalAlpha=1
+    }else c.drawImage(image,x,y,size,size)
+  }
+  if(effects)paintAuras(c,units,effects,still,m.ticks)
   if(effects?.some(e=>e.immunity)){
     const sphere=sphereSprite()
     for(const u of units)if(effects[u.team].immunity){
