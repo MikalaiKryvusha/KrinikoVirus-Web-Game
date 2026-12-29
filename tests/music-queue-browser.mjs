@@ -108,7 +108,7 @@ async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments
   },{muted,exclude:exclude?[exclude].flat():[]})
   await p.goto(root+'?lang=en',{waitUntil:'domcontentloaded'})
   if(disconnected){
-    await p.waitForFunction(()=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.mp3')).length>=8)
+    await p.waitForFunction(n=>performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.mp3')).length>=n,bytes.length)
     assert.equal(await p.isVisible('#boot'),false)
     assert.equal(await p.isVisible('#play'),true)
     assert.equal(await p.isVisible('#player'),false)
@@ -122,9 +122,9 @@ async function open({hold,muted,exclude,fail,disconnected,slow,damaged,fragments
     await p.waitForFunction(size=>!latest.paused && latest.currentTime>.05 &&
       album.find(item=>item.url===latest.src)?.bytes===size,bytes[index])
   }
-  async function finish(attempts=8){
+  async function finish(attempts=bytes.length){
     release()
-    await loaded(8)
+    await loaded(bytes.length)
     const data=await p.evaluate(()=>({
       ready:performance.getEntriesByName('menu-ready')[0].startTime,
       transfers,
@@ -169,7 +169,7 @@ try{
     assert.ok(Date.now()-start>=180000)
     assert.deepEqual(ranges,['initial','bytes=8192-'])
     console.log('Three-minute stall recovered after',Date.now()-start,'ms',ranges)
-    await finish(9)
+    await finish(bytes.length+1)
     await p.close()
   }
   if(!live && process.argv.includes('--slow')){
@@ -190,12 +190,12 @@ try{
     await p.context().setOffline(true)
     await p.tap('#settings')
     await p.tap('#musicSettings')
-    for(let i=0;i<8;i++){
+    for(let i=0;i<bytes.length;i++){
       await p.locator('.musicEntry > button').nth(i).tap()
       await playing(i)
     }
-    assert.equal(names.length,8)
-    console.log('All eight songs played with networking disabled')
+    assert.equal(names.length,bytes.length)
+    console.log('All ten songs played with networking disabled')
     await p.close()
   }
   if(!live){
@@ -228,13 +228,13 @@ try{
       const corruptTheme=[]
       const {p,finish,playing}=await open({corruptTheme})
       await playing(0)
-      await finish(11)
+      await finish(bytes.length+3)
       assert.deepEqual(corruptTheme,['initial','bytes=12345-','bytes=12345-','initial'])
       console.log('Menu remained usable through range retry and wrong digest',corruptTheme)
       await p.close()
     }
     {
-      const {p,loaded,finish,playing}=await open({hold:1,exclude:soundtrack.slice(1,7).map(t=>t.id)})
+      const {p,loaded,finish,playing}=await open({hold:1,exclude:soundtrack.slice(1,-1).map(t=>t.id)})
       await loaded(1)
       await battle(p)
       assert.equal(await p.isVisible('#player'),false)
@@ -266,7 +266,7 @@ try{
     {
       const fragments=[]
       const {p,finish,playing}=await open({fragments,muted:true})
-      await finish(11)
+      await finish(bytes.length+3)
       assert.deepEqual(fragments,['initial','bytes=12345-','bytes=45678-','bytes=45678-'])
       await p.tap('#settings')
       await p.tap('#musicSettings')
@@ -278,14 +278,14 @@ try{
     {
       const {p,finish,names}=await open({damaged:true,muted:true})
       p.setDefaultTimeout(40000)
-      await finish(11)
+      await finish(bytes.length+3)
       assert.equal(names.filter(n=>n==='siege_at_sector_four.mp3').length,4)
       console.log('Truncated, wrong and interrupted responses were retried until complete')
       await p.close()
     }
     {
       const {p,loaded,release,finish}=await open({hold:1,fail:1})
-      await loaded(7)
+      await loaded(bytes.length-1)
       await p.tap('#settings')
       await p.tap('#musicSettings')
       const note=p.locator('.musicEntry > button').nth(1)
@@ -294,7 +294,7 @@ try{
       await note.tap()
       assert.equal(await note.getAttribute('aria-pressed'),'false')
       release()
-      await finish(9)
+      await finish(bytes.length+1)
       await p.waitForTimeout(500)
       assert.ok(await p.evaluate(()=>latest.paused && localStorage.getItem('kv.musicPaused')==='yes'))
       console.log('Second tap cancelled a pending retry')
@@ -346,7 +346,7 @@ try{
       assert.equal(await p.isVisible('#player'),false)
       await note.tap()
       release()
-      await finish(9)
+      await finish(bytes.length+1)
       assert.equal(names[2],'cold_logic_of_war.mp3')
       assert.equal(names.at(-1),'vector_of_conquest.mp3')
       assert.ok(await p.evaluate(()=>latest.paused))

@@ -197,7 +197,7 @@ try{
     await help.waitFor()
     assert.equal(await p.getAttribute('#musicInfo','aria-label'),strings[lang].musicGuide)
     const titles=['Glass Slide Skirmish','Cold Iron Maneuver','Siege at Sector Four','Vector of Conquest',
-      'Calculated Breach','Terminal Infiltration','Containment Protocol','Cold Logic of War']
+      'Calculated Breach','Terminal Infiltration','Containment Protocol','Colony Under Glass','Pathogen Protocol','Cold Logic of War']
     assert.deepEqual(await p.locator('.musicEntry > span').allTextContents(),titles)
     assert.deepEqual(await p.locator('.musicEntry > span').evaluateAll(rows=>rows.map(r=>r.title)),titles)
     assert.equal(await help.locator('p').allTextContents().then(lines=>lines.join(' ')),
@@ -208,6 +208,6 @@ try{
     await p.tap('#closeMusic')
     await p.waitForFunction(()=>history.state?.kvMenu==='preferences')
   }
-  console.log('All 15 tooltips fit at 568 x 320. Eight original English titles in every locale.')
+  console.log('All 15 tooltips fit at 568 x 320. Ten original English titles in every locale.')
   assert.deepEqual(errors,[])
 }finally{await browser.close();server?.close()}

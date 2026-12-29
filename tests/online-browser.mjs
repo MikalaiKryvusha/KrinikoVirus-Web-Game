@@ -27,6 +27,14 @@ try{
   for(const p of [host,guest]){
     p.setDefaultTimeout(25000)
     p.on('pageerror',err=>errors.push(err.name))
+    // Observe the image drawn by each client, including a guest who rejoins.
+    if(local)await p.addInitScript(()=>{
+      const draw=CanvasRenderingContext2D.prototype.drawImage
+      CanvasRenderingContext2D.prototype.drawImage=function(image,...rest){
+        if(image.parentNode?.id==='battleArt')window.roomArt=image.getAttribute('src')
+        return draw.call(this,image,...rest)
+      }
+    })
     if(local)await p.route('**/room',async route=>{
       const req=route.request()
       if(delayJoin && p===guest && JSON.parse(req.postData()||'{}').op==='join'){
@@ -192,6 +200,11 @@ try{
     assert.deepEqual(errors,[],'Game loop while the guest holds A during confirmation')
   }else await guest.click('#action')
   for(const p of [host,guest])await p.waitForSelector('#stage[data-state=play]')
+  if(local){
+    for(const p of [host,guest])await p.waitForFunction(()=>window.roomArt)
+    assert.equal(await host.evaluate(()=>roomArt),await guest.evaluate(()=>roomArt))
+    console.log('Both players have the same background',await host.evaluate(()=>roomArt))
+  }
   await host.touchscreen.tap(420,220)
   // Read only the guest's flag commands from the host's reply. The first
   // move must already have crossed the network before the guest releases.
@@ -243,6 +256,8 @@ try{
     await guest.waitForSelector('#stage[data-state=pause]')
     await guest.waitForFunction(t=>document.querySelector('#stats').dataset.tick===t,snapshots[0][0])
     assert.equal(await guest.getAttribute('#stats','data-check'),snapshots[0][1])
+    await guest.waitForFunction(()=>window.roomArt)
+    assert.equal(await host.evaluate(()=>roomArt),await guest.evaluate(()=>roomArt))
     assert.equal(await host.textContent('#clock'),await guest.textContent('#clock'))
     console.log('Restored paused guest from seed, including both AI settings')
   }

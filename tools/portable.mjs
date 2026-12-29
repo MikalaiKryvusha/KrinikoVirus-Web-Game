@@ -30,6 +30,7 @@ new AsyncFunction('"use strict";try{'+catalogue+'\nconst catalogue={strings,lang
 }
 // Tags for browsers and social networks need a public address.
 const page=playlist=>load('index.html')
+  .replace(/src="(field-[a-z0-9-]+\.webp)"/g,(_,name)=>'src="data:image/webp;base64,'+readFileSync('web/'+name).toString('base64')+'"')
   .replace(/  <!-- site:begin[\s\S]*?<!-- site:end -->\r?\n/,'')
   .replace('href="site/icon-96.png"',()=>'href="data:image/png;base64,'+readFileSync('web/site/icon-96.png').toString('base64')+'"')
   .replace(/  <script type="importmap">[\s\S]*?<\/script>\r?\n/,'')

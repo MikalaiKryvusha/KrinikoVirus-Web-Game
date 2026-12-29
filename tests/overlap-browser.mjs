@@ -1,4 +1,4 @@
-// The game stays visible under the score, the active boosts and stacked flags.
+// The game stays visible under the score and boosts. Overlapping flags stay opaque.
 // See bug 50 and issue 23. Drives the real page and measures drawn opacity.
 import {createRequire} from 'node:module'
 import assert from 'node:assert/strict'
@@ -158,7 +158,7 @@ try{
     console.log(mode,'signals in the score passed')
     await p.close()
   }
-  // Stacked flags. Read the drawn alpha of each composed flag over time.
+  // Sample the actual cloth, so this also detects fading without a compositing layer.
   const p=await browser.newPage({viewport:{width:900,height:400}})
   p.on('pageerror',e=>errors.push(e.message))
   await p.goto(origin)
@@ -171,17 +171,38 @@ try{
     const c=canvas.getContext('2d'),bg=backdrop(900,400,false)
     const m=createMatch(900,400,3,'last',false,3,3,[1,2,3,4].map(i=>({role:'manual',team:i,color:i,level:3,temper:3})))
     m.units=[]
-    let alphas=[]
-    const draw=c.drawImage.bind(c)
-    // Translucent flags are composed on a sheet first. Read its size on the field.
-    c.drawImage=(...a)=>{if(a.length===9&&a[7]>80&&a[7]<100)alphas.push(c.globalAlpha);draw(...a)}
-    const frames=async n=>{const seen=[];for(let i=0;i<n;i++){alphas=[];m.ticks++;paint(c,m,bg);seen.push(alphas);await new Promise(requestAnimationFrame)}return seen}
+    const frames=async(n,preview)=>{for(let i=0;i<n;i++){m.ticks++;paint(c,m,bg,null,preview);await new Promise(requestAnimationFrame)}}
+    const read=(x,y)=>Array.from(c.getImageData(x-2,y-2,5,5).data)
     flag(m,0,{x:300,y:200},0);flag(m,1,{x:600,y:200},0)
-    const alone=(await frames(30)).flat()
+    await frames(30)
+    const waves=[[],[]]
+    for(let i=0;i<60;i++){
+      m.ticks+=4;paint(c,m,bg)
+      for(const [j,x] of [330,630].entries()){
+        const col=c.getImageData(x,157,1,18).data
+        waves[j].push(Array.from({length:18},(_,k)=>k).find(k=>col[4*k+1-j]>120))
+      }
+    }
     for(const id of [1,2,3]){m.players[id].flags.length=0;flag(m,id,{x:300,y:200},0)}
-    const joining=await frames(45),stacked=joining.at(-1)
+    await frames(30)
     const facing=()=>m.players.map(p=>flagSide(p.flags[0]))
     const sides=facing()
+    // Alternate the colour of the underlying cloth without advancing the clock.
+    const top=m.players[3].flags[0]
+    function compare(x,y,preview){
+      paint(c,m,bg,null,preview)
+      const a=read(x,y)
+      m.players[1].color=6
+      paint(c,m,bg,null,preview)
+      const b=read(x,y)
+      m.players[1].color=2
+      return {delta:Math.max(...a.map((v,i)=>Math.abs(v-b[i]))),rgb:a.slice(48,51)}
+    }
+    const planted=compare(top.x-14,top.y-27)
+    const dragging=[{x:top.x,y:215,source:top}]
+    await frames(25,dragging)
+    const held=compare(top.x-18,173,dragging)
+    await frames(15)
     // The first flag leaves. Nobody else turns.
     moveFlag(m,0,m.players[0].flags[0],{x:120,y:120})
     await frames(30)
@@ -194,23 +215,23 @@ try{
     await frames(30)
     for(const id of [1,2,3])m.players[id].flags.length=0
     flag(m,3,{x:600,y:200},0)
-    const leaving=await frames(45)
-    // Clouds of cloth: record the free edge to compare the cadence.
-    return {alone,sides,kept,rims,first:joining[1],steps:joining.map(a=>a.at(-1)),stacked,after:leaving.at(-1)}
+    await frames(20)
+    return {sides,kept,rims,planted,held,waves,alone:read(614,173).slice(48,51)}
   })
-  assert.deepEqual(result.alone,[],'a flag with nothing beneath it is opaque')
+  assert.ok(result.alone[0]>210,'a lone orange flag is visible')
+  for(const wave of result.waves)assert.ok(new Set(wave).size>=5,'the free edge moves')
+  assert.notDeepEqual(...result.waves,'the cloths move independently')
   // Each newcomer looks to the less crowded side, so two flags share a side.
   assert.deepEqual(result.sides,[1,-1,1,-1])
   assert.deepEqual(result.kept.slice(1),[-1,1,-1],'standing flags keep their direction')
   assert.deepEqual(result.rims,[1,-1])
-  assert.equal(result.stacked.length,2,'only a flag above another cloth is translucent')
-  assert.ok(result.stacked.every(a=>a>=.65&&a<=.75),'layers '+result.stacked)
-  const drops=result.steps.filter(Boolean)
-  assert.ok(drops[0]>.85 && drops.every((a,i)=>!i||a<=drops[i-1]+1e-9),'fades in smoothly from '+drops[0])
-  assert.deepEqual(result.after,[],'opaque again once alone')
+  for(const sample of [result.planted,result.held]){
+    assert.equal(sample.delta,0,'a lower cloth shows through the orange flag')
+    assert.ok(sample.rgb[0]>210 && sample.rgb[1]>120,'orange cloth visible '+sample.rgb)
+  }
   assert.deepEqual(errors,[])
   console.log('Directions',result.sides.join(' '),'after the first one left',result.kept.join(' '))
-  console.log('Stacked flags',result.stacked.map(a=>a.toFixed(2)).join(' '),'over an opaque one')
+  console.log('Opaque cloth above another flag, planted and held',result.planted,result.held)
 }finally{
   await browser.close()
   server.close()

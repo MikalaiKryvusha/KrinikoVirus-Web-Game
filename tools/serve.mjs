@@ -6,7 +6,7 @@ import { extname } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.html':'text/html', '.xml':'application/xml',
-  '.webmanifest':'application/manifest+json', '.png':'image/png', '.jpg':'image/jpeg' }
+  '.webmanifest':'application/manifest+json', '.png':'image/png', '.jpg':'image/jpeg', '.webp':'image/webp' }
 export function serve(port=0, allowed=()=>true, fixtures=null) {
   const server=createServer(async (req,res)=>{
     if (!allowed(req)) return res.writeHead(403).end()

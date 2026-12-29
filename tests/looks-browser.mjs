@@ -98,7 +98,7 @@ try{
   assert.equal(seen.twenty,0)
   assert.ok(seen.crowd>=6)
 
-  // The white flag always streams to the right and hides nothing behind it.
+  // The white flag faces right except when pressed against the right rim.
   // A flag planted at the same place looks the other way.
   const white=await p.evaluate(async()=>{
     const {make,P,c,bg,flag,settle,pixel}=stand,m=make('ctf',1),f=m.objective.flag
@@ -111,7 +111,7 @@ try{
     const right=pixel(418,273),left=pixel(382,273)
     m.players[0].flags.length=0
     await settle(m,500)
-    // Carry it over a planted flag, then to both rims. Nothing changes.
+    // Carry it over a planted flag, then to both rims.
     m.players[0].flags.length=0
     flag(m,0,{x:600,y:300},0)
     await settle(m,300)
@@ -123,18 +123,86 @@ try{
       return r-pole-(pole-l)}
     const reach=[]
     for(const x of [500,60,20,900,955]){f.x=x;await settle(m,400);reach.push(width())}
-    // At the wall itself the pole steps aside and the cloth stays whole.
-    f.x=992;await settle(m,400)
+    // Run the clock in small steps and read the actual cloth transform.
+    let now=performance.now(),matrix,number
+    const gradient=c.createLinearGradient.bind(c),text=c.fillText.bind(c)
+    c.createLinearGradient=(...a)=>{if(a[2]===32)matrix=c.getTransform();return gradient(...a)}
+    c.fillText=(...a)=>{if(a[0]==='2')number=c.getTransform().a;return text(...a)}
+    Object.defineProperty(performance,'now',{configurable:true,value:()=>now})
+    f.team=2;f.player=1
+    const sample=x=>{
+      f.x=x;now+=20;P.paint(c,m,bg)
+      return [matrix.a,matrix.e,number]
+    }
+    const toward=Array.from({length:28},(_,i)=>sample(Math.min(992,956+2*i)))
+    const side=width()
+    f.team=f.player=null
+    sample(992)
     const row=c.getImageData(955,273,45,1).data
     let wall=0;for(let i=0;i<45;i++)if(Math.min(row[i*4],row[i*4+1],row[i*4+2])>165)wall++
-    return {wall,beside:pearl(right)&&teal(left),right,left,over,opaque:over.every(([r,g,b])=>Math.min(r,g,b)>225),reach}
+    const edge=[965,963,966,962].map(x=>sample(x)[0])
+    const away=Array.from({length:18},()=>sample(935)[0])
+    delete performance.now
+    return {wall,side,edge,toward,away,beside:pearl(right)&&teal(left),right,left,over,opaque:over.every(([r,g,b])=>Math.min(r,g,b)>225),reach}
   })
   console.log('White flag',JSON.stringify(white))
   assert.ok(white.beside,'a flag planted at the white one looks left')
   assert.ok(white.opaque,'nothing shines through the white cloth')
-  assert.ok(white.reach.every(v=>v>=24),'always to the right')
+  assert.ok(white.reach.every(v=>v>=24),'right in open space and near the left rim')
+  assert.ok(white.side<=-24,'left against the right rim')
+  assert.deepEqual(white.toward.at(-1),[-1,992,1],'pole on the carrier and digit unmirrored')
+  assert.ok(white.toward.every(([scale,x,digit])=>x+32*Math.max(scale,0)<1000 && digit>=0 && digit<=Math.abs(scale)+.001))
+  assert.deepEqual(white.edge,[-1,-1,-1,-1],'a few pixels of jitter cannot turn the cloth again')
+  assert.equal(white.away.at(-1),1)
+  for(const path of [white.toward.map(v=>v[0]),white.away]){
+    assert.ok(path.some(v=>Math.abs(v)<.25)&&path.every((v,i)=>!i||Math.abs(v-path[i-1])<.25),'smooth turn')
+  }
   assert.ok(white.wall>=24,'whole at the right wall, '+white.wall)
+  // Measure the white cloth and the actual carrier separately while the
+  // virus jitters, sprints, hands off the flag, then dies.
+  const motion=await p.evaluate(()=>{
+    const {make,P,c,bg}=stand,m=make('ctf',2),o=m.objective,f=o.flag
+    o.carrier=m.units[0]
+    f.team=1;f.player=0
+    const gradient=c.createLinearGradient.bind(c),arc=c.arc.bind(c)
+    let pole,ring
+    c.createLinearGradient=(...a)=>{if(a[2]===32)pole=c.getTransform().e;return gradient(...a)}
+    c.arc=(...a)=>{if(a[2]===13)ring=c.getTransform().e;return arc(...a)}
+    function at(x){
+      m.ticks++
+      f.x=x
+      if(o.carrier)o.carrier.x=x
+      P.paint(c,m,bg)
+      if(f.x!==x||ring!==x)throw Error('ring or real position moved')
+      return pole
+    }
+    at(500)
+    const wobble=Array.from({length:36},(_,i)=>at(i%2?502:498)).slice(-20)
+    const lag=Array.from({length:20},(_,i)=>506+4*i-at(506+4*i))
+    o.carrier=m.units[1]
+    const next=at(589)
+    at(591);o.carrier=null;f.team=f.player=null
+    return {span:Math.max(...wobble)-Math.min(...wobble),lag:Math.max(...lag),next,drop:at(591)}
+  })
+  console.log('White flag motion',motion)
+  assert.ok(motion.span>0&&motion.span<2,'damp a four-unit shake')
+  assert.ok(motion.lag>0&&motion.lag<=3.01,'pole stays inside the carrier ring')
+  assert.equal(motion.next,589)
+  assert.equal(motion.drop,591)
   await p.close()
+
+  const reduced=await open({reducedMotion:'reduce'})
+  const direct=await reduced.evaluate(()=>{
+    const {make,P,c,bg}=stand,m=make('ctf'),f=m.objective.flag
+    return [500,992,970,940].map(x=>{
+      f.x=x
+      P.paint(c,m,bg)
+      return P.flagSide(f)
+    })
+  })
+  assert.deepEqual(direct,[1,-1,-1,1])
+  console.log('Reduced motion, both directions',direct)
+  await reduced.close()
 
   // Without WebGL 2 the light of the flag still takes the colour of a team.
   const plain=await open({},()=>{

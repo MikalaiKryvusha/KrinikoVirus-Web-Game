@@ -1,6 +1,6 @@
 import { linkRoom } from './network.js'
 import { createLobby, deviceName, devices } from './lobby.js'
-import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, SMALL_LIMIT, clamp } from './match.js'
+import { modeSeconds, metric, palette, teamScores, createMatch, step, STEP, flag, moveFlag, validFlagMove, score, DEFAULT_MINUTES, MAX_MINUTES, SMALL_LIMIT, clamp, randomSource } from './match.js'
 import { createMusic } from './music.js'
 import { strings, language, languageNames } from './text.js'
 import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate } from './paint.js'
@@ -236,7 +236,7 @@ for(const id of modes){
   $('modes').append(button)
 }
 let audio, sound=read('sound')!=='off'
-let backgroundMode, m, state='home', bg, cursors=new Map(), padUse=false, accumulator=0, lastTime=0
+let backgroundMode, battleImage, m, state='home', bg, cursors=new Map(), padUse=false, accumulator=0, lastTime=0
 
 function tone(hz, end=hz*1.25, length=.12) {
   if(!sound || !window.AudioContext) return
@@ -499,16 +499,28 @@ for(const type of ['pointerdown','focusin','keydown'])
 window.addEventListener('resize',()=>placePicker(document.activeElement?.closest('select')))
 const stillMenu=matchMedia('(prefers-reduced-motion: reduce)')
 let menuTime=0,lastMenuFrame=-Infinity
+// Both clients draw from the room seed without advancing any simulation stream.
+// The same seed also survives reshaping the local briefing. Cache by image,
+// since a rematch can keep the viewport size while changing the background.
+// [TESTED: 2026-12-29 · tests/battle-art-browser.mjs, testcases/reports/2026-12-29_210.md]
+const battleArt=Array.from($('battleArt').children)
+for(const image of battleArt)image.addEventListener('load',()=>{
+  if(m && battleImage===image){
+    bg=backdrop(field.width,field.height,false,image)
+    drawMatch()
+  }
+})
 function resize() {
   cancelGesture()
   const dpr=Math.min(window.devicePixelRatio || 1,2,2000/Math.max(1,field.clientWidth))
   const w=Math.max(1,Math.round(field.clientWidth*dpr))
   const h=Math.max(1,Math.round(field.clientHeight*dpr))
-  if(field.width===w && field.height===h && backgroundMode===!!m)return
-  backgroundMode=!!m
+  const image=m?battleImage:null
+  if(field.width===w && field.height===h && backgroundMode===image)return
+  backgroundMode=image
   field.width=w
   field.height=h
-  bg=backdrop(field.width,field.height,!m)
+  bg=backdrop(field.width,field.height,!m,image)
   // Until START an offline field can still take the new shape of the screen.
   if(state==='brief' && reshape)reshape()
   else if(m)drawMatch()
@@ -884,6 +896,8 @@ function setupHud(){
 let reshape=null
 function beginMatch(roster,seed,w,h,rule,withBoosts,minutes){
   reshape=null
+  const draw=randomSource(Math.imul(seed,0x45d9f3b))()
+  battleImage=battleArt[Math.floor(draw*battleArt.length)]
   m=createMatch(w,h,seed,rule,true,3,3,roster,withBoosts,minutes)
   cursors=new Map()
   for(const p of m.players)if(p.control?.startsWith('pad')){
@@ -1432,9 +1446,9 @@ window.addEventListener('hashchange',openInvitation)
 requestAnimationFrame(frame)
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const warm=()=>{
-    if(prepareTexture()){
-      bg=backdrop(field.width,field.height,!m)
-      if(!m)paintMenu(ctx,bg,menuTime)
+    if(prepareTexture()&&!m){
+      bg=backdrop(field.width,field.height,true)
+      paintMenu(ctx,bg,menuTime)
     }
   }
   if('requestIdleCallback' in window)requestIdleCallback(warm,{timeout:1600})
