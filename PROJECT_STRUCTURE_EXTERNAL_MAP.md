@@ -1,5 +1,7 @@
 # Krinik-O-Virus — File map
 
+- web/frames.js selects and paces the local display target. web/main.js connects the Settings picker, clocks and draws. web/paint.js interpolates positions between ticks. tests/frames.test.mjs, tests/fps-browser.mjs and tests/online-browser.mjs --local --results verify pacing, persistence and mixed-rate rooms. See [plan 18](plans/18_render_rate.md).
+
 - For the isolated results prototypes run `node design/results/data.mjs`, `node design/results/sheet.mjs`, then `node design/results/check.mjs` (optional private URL argument). These produce dist/results/index.html and sheet.html. Only the two HTML files are needed on the private share under dist/instagram/results/. No imports into web/. See [the decision](interviews/interview_008_results.md).
 
 - 2.1.0. web/index.html lists six field-*.webp images and brightness levels. web/main.js selects by match seed, web/paint.js fits the image and draws the flags. tools/portable.mjs inlines the images. tests/battle-art-browser.mjs exercises selection, fallback and rematch. The original, extended and final galleries use the same commands below with no flag, --more or --soft. The last two live in dist/fields-next and dist/fields-soft.
@@ -13,7 +15,7 @@
 
 - web/main.js handles pointer capture and queues live drag positions through web/network.js. web/match.js applies each legal position. tests/drag-browser.mjs compares the swarm with a planted flag and tests/online-browser.mjs checks delivery during the drag. tests/music-settings-browser.mjs covers the library, preview, tooltip and English track titles. tests/results-browser.mjs checks automatic dismissal and panel centring.
 
-- web/match.js owns Hunt selection, scoring and transfer. web/paint.js draws the Queen in the match and the illustrated Modes guide. web/main.js shows the Hunter in the HUD. tests/hunt.test.mjs, tests/hunt-browser.mjs and tests/guide-modes-browser.mjs exercise these paths. rooms/worker.mjs advertises supportsHunt separately from supportsObjectives.
+- web/match.js owns Hunt DNA pickup, scoring and nearby succession. web/paint.js draws DNA and the Queen in the field and the guide. web/main.js owns the score selector and HUD. web/objectives.js supplies the targets, rules text and payment state. rooms/worker.mjs advertises supportsHunt, supportsObjectives and supportsTargets. tests/hunt.test.mjs, tests/hunt-browser.mjs, tests/objectives.test.mjs, tests/brief-browser.mjs, tests/looks-browser.mjs and tests/room-start-browser.mjs cover these paths.
 
 - web/objectives.js tracks the two control points, the neutral flag carrier and each team's score. web/match.js resolves these after movement, contact and pickups. web/main.js draws one meter per alliance and includes objective state in the pause digest. web/paint.js places the gold light at the centre of the moving fabric. tests/objectives.test.mjs and tests/objectives-browser.mjs exercise the two score races.
 

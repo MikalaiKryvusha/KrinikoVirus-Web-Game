@@ -2,7 +2,7 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [Queen Hunt](../ideas/04_mutant.md) · [2.2.0 release condition](18_render_rate.md#release-condition)
-> **Status:** 2026-12-29 15:39 +03:00 · implementation
+> **Status:** 2026-12-29 16:26 +03:00 · implemented and tested, subject to independent release verdict
 > **Outbound:** Independent review before publication.
 
 [OWNER] 2026-12-29 15:35 +03:00. «В режиме Охота, давай сделаем вначале, что не случайная команда получает Королеву. А в центре карты находится поднимаеный предмет - спираль днк, с тремя вращающимися вокруг неё электронамми. Тот, что первый её коснётся из вирусов - тот становится Королевой.» <!-- attribution-ok: current chat -->
@@ -18,10 +18,10 @@
 INTENT: 206 chooses the first Queen at random. The owner orders a central pickup followed by nearby succession on the killing team.
 FORK: random initial draw | contested pickup · fairness and replay · owner at 15:35 and 15:37. Existing boost resolution and flag pickup in web/match.js and web/objectives.js resolve the closest survivor after contact.
 
-- [ ] Inspect a KUIPS preview. Show the helix, three distinct electrons, motion and reduced motion.
-- [ ] Implement the rules, AI goal, command view and event. Check first contact, simultaneity, ally, kill, no nearby candidate, extinction, hunger, immunity, bomb, rematch and deterministic replay in tests/hunt.test.mjs and tests/history.test.mjs.
-- [ ] Update all 15 languages, lesson, briefing, public copy, gallery and KUIPS. Test games offline and online and inspect actual frames.
-- [ ] Independently review all affected code and repeat the release checks.
+- [x] Inspect a KUIPS preview. Show the helix, three distinct electrons, motion and reduced motion.
+- [x] Implement the rules, AI goal, command view and event. Check first contact, simultaneity, ally, kill, no nearby candidate, extinction, hunger, immunity, bomb, rematch and deterministic replay in tests/hunt.test.mjs and tests/history.test.mjs.
+- [x] Update all 15 languages, lesson, briefing, public copy, gallery and KUIPS. Test games offline and online and inspect actual frames.
+- [x] Independently review all affected code and repeat the release checks.
 
 ## White flag
 
@@ -29,7 +29,22 @@ FORK: random initial draw | contested pickup · fairness and replay · owner at 
 
 INTENT: the team number follows the pole at a fixed height. The owner asks for the number to follow the waving fabric.
 
-- [ ] Use the actual cloth wave and its centre for the optical centre of the digit. Exercise 30/60/120, a reversal at the rim, all four numbers, still mode, handoff and drop. Preserve the existing flag size and carrier rule.
+- [x] Use the actual cloth wave and its centre for the optical centre of the digit. Exercise 30/60/120, a reversal at the rim, all four numbers, still mode, handoff and drop. Preserve the existing flag size and carrier rule.
+
+## Mode descriptions and score targets
+
+[OWNER] 2026-12-29 15:52 +03:00. «Режимам на очки делаем выбор, до скольки очков идет игра с шагом 50, от 50 до 300, по умолчанию 100» <!-- attribution-ok: current chat -->
+
+INTENT: the two score races use 100. Make 50, 100, 150, 200, 250 and 300 selectable in Domination and Capture the Flag, retaining 100 by default. Keep timed modes timed.
+
+- [x] Check the six values and invalid input, separate remembered preferences, pre-match rule, rematch, room authority, replay, AI, meter, last standing and early victory. Keep defaults for earlier clients.
+- [x] Apply reviewed wording for the seven modes in all 15 languages. Test legibility, actions and actual scoring.
+
+[OWNER] 2026-12-29 15:47 +03:00. «Тут некрасивая стрелка пересекается со штриховым путем» (снимок «Как играть» → «Основы» → «Точка сбора»). <!-- attribution-ok: current chat -->
+
+[OWNER] 2026-12-29 15:48 +03:00. «Пепепроверь описания режимов. У жатвы выживания и других - очень глупое описание, короткоея непонятное. Спрашивай у гугл Gemini, как написать простой красивый понятный текст на всех локалях. Не технические особенности режима нужно пояснять, а смысл и правила игрового режима для игрока.» <!-- attribution-ok: current chat -->
+
+[AI] Finish the path with one tangent arrowhead. Verify the gap and both flag poles in the rendered lesson. The [Deathmatch labels and calmer setup panel](../researches/18_deathmatch.md) also belong to this candidate.
 
 ## Decisions made without the owner
 

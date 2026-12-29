@@ -2,7 +2,7 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [Foundation](01_foundation.md) · [research 17](../researches/17_render_rate.md)
-> **Status:** 2026-12-29 15:12 +03:00 · local work for 2.2.0
+> **Status:** 2026-12-29 16:26 +03:00 · FPS controls verified in the 2.2.0 candidate
 > **Outbound:** Refresh local packages and private preview only.
 
 [OWNER] 2026-12-29 15:09 +03:00. «Давай сделаем в настройках выбор целевой частоты кадров рендера. 30, 60, 120 FPS» <!-- attribution-ok: current chat, 2026-12-29 15:09 +03:00 -->
@@ -18,6 +18,16 @@
 INTENT: 201 caps menu drawing at 30 and paints every battle callback. The owner asks for 30, 60 or 120, automatic on launch and remembered after selection.
 FORK: gate callback or gate draws · input and timing risk · research 17. [AI] Use the browser cadence. Round measured Hz to compensate timestamp noise and prefer the higher target on equal distance. Auto remains selectable.
 
-- [ ] Preview the existing language picker pattern in KUIPS. Check the smallest landscape size.
-- [ ] Integrate display sampling, preference and frame pacing. Exercise controls and compare simulation, paint cadence and intermediate motion.
-- [ ] Run independent strict review to a clean round. Build and verify the updated candidate.
+- [x] Preview the existing language picker pattern in KUIPS. Check the smallest landscape size.
+- [x] Integrate display sampling, preference and frame pacing. Exercise controls and compare simulation, paint cadence and intermediate motion.
+- [x] Run independent strict review to a clean round. Build and verify the updated candidate. [Report](../testcases/reports/2026-12-29_fps.md).
+
+## Decisions made without the owner
+
+[AI] Auto is a selectable entry. Estimate from four windows of 25 visible intervals on launch, on visibility changes or when reselecting Auto. Use 60 FPS until the first estimate and the higher target in a tie. Manual rates remain in memory when the browser refuses storage. Limit recurring canvas work, interpolate consecutive virus positions at 120 and keep the simulation on 60 ticks per second.
+
+## Release condition
+
+[OWNER] 2026-12-29 15:29 +03:00. «Выпустим релиз?» «Естественно, после строго ревью всего кода игры» «Независимым ревьювером, не ты» <!-- attribution-ok: current chat, 2026-12-29 15:29 +03:00 -->
+
+[AI] Independent whole-game review before publication, including existing game code. Record separate coverage for rules and AI, rendering and controls, interface and catalogues, audio and network delivery. Recheck fixes independently.

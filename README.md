@@ -54,7 +54,7 @@ Viruses multiply near golden growth sites. You can see the flags and the golden 
 
 ### Seven ways to win
 
-- **Last standing.** Keep at least one allied colony alive and eliminate every rival team.
+- **Deathmatch.** Keep at least one allied colony alive and eliminate every rival team.
 - **Harvest.** Score the most points before time runs out. Each birth and enemy kill earns one point.
 - **Domination.** Hold a neutral zone, A or B, for five seconds and it becomes yours. A rival’s zone takes five seconds to turn neutral and five more to change hands. A ring in the colour of the attacking team fills around the zone. Your zone keeps paying after your viruses leave, until a rival takes it. One zone earns your team one point per second, both earn two. While rivals share a zone, it turns white, glows gold and pays nobody. With neither zone, your team loses one point every five seconds.
 - **Capture the Flag.** A virus picks up the white flag on contact. Its team earns one point per second. The flag drops when the carrier dies. Teams without it lose one point every five seconds.
@@ -66,11 +66,15 @@ For Harvest, Bloom, Hunt and Survival, choose 1 to 10 minutes in Match setup. Th
 
 Timed matches end early when only one team remains. The selected scoring rule determines the winner.
 
-In Hunt, the first Hunter and its Queen are chosen at random. If the Queen dies in a collision, the attacking colony gets a new Queen even if its attacker died, provided another virus survived. If the Queen starves or the attacking colony dies out, a surviving rival takes the role at random. The swords count all kills. The star or crown shows how many points the colony has earned as Hunter. Allies add their points together.
+In Hunt, the first virus to touch the [DNA helix in the centre](design/gallery/hunt-dna-en.webp) becomes the Queen. If you kill the Queen, a random nearby virus on your team inherits the mutation. If your team has no viruses close by, its nearest survivor becomes the Queen. If the Queen starves or the killer’s team dies out, a surviving rival takes over. The swords count all kills. The star or crown shows how many points the colony has earned as Hunter. Allies add their points together.
 
-In Domination and Capture the Flag, allies share a score, and the first team to reach 100 wins. The last team on the field wins Capture the Flag at once. In Domination it still has to reach 100. If two teams reach 100 together or every virus dies before anyone scores 100, the match ends in a draw.
+In Domination and Capture the Flag, choose a target of 50 to 300 points in steps of 50. The default is 100. Allies share a score. The first team to reach the target wins. The last team on the field wins Capture the Flag at once. In Domination it still has to reach the target. If two teams reach it together or every virus dies before anyone reaches it, the match ends in a draw.
 
 Open **How to play → Modes** for seven illustrated lessons. See how the Hunter role changes hands and how scoring changes when you hold both zones. The Capture the Flag lesson explains where to put your flag to intercept the carrier.
+
+### Frame rate
+
+Open **Settings → Frame rate**. **Auto** picks the closest match to the refresh rate the browser can deliver. Choose **30**, **60** or **120 FPS** to set your own target. If your browser allows local storage, the game remembers your choice. Players in a room can use different frame rates.
 
 ### Match results
 
@@ -130,7 +134,7 @@ Open **Settings → Music**. Tap the note beside a track to start it. A small re
 
 Tap the record to open the player. You can pause, skip or rate the track there. Swipe left on the record or the open player to hide it and keep listening. The player also hides after six seconds of inactivity. During a battle or on the results screen, press **M** to bring it back.
 
-The game downloads the menu theme first and waits up to three seconds for it. If the track needs longer, you can start playing while it downloads. If you stay in the menu, the theme starts as soon as it is ready. The other seven tracks download one at a time in the background. The record appears when the music starts. If your browser blocks autoplay, tap the fullscreen button to start the music.
+The game downloads the menu theme first and waits up to three seconds for it. If the track needs longer, you can start playing while it downloads. If you stay in the menu, the theme starts as soon as it is ready. The other nine tracks download one at a time in the background. The record appears when the music starts. If your browser blocks autoplay, tap the fullscreen button to start the music.
 
 At the start of a battle the game picks a battle track that has finished downloading. If none is ready, you can start playing straight away. The music joins in when the first eligible track is ready. Clear all the stars from all eight battle tracks to play without battle music or the player.
 
@@ -198,7 +202,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 ### Семь способов победить
 
-- **До победы.** Уничтожьте все вражеские колонии. Команда побеждает, если у неё осталась хотя бы одна живая колония.
+- **Смертельный матч.** Уничтожьте все вражеские колонии. Команда побеждает, если у неё осталась хотя бы одна живая колония.
 - **Жатва.** Наберите больше очков, чем соперники. Команда получает по очку за каждого выращенного вируса и каждого убитого врага.
 - **Доминирование.** Удерживайте ничью точку A или B пять секунд, и она станет вашей. Чужая точка за пять секунд становится ничьей и ещё за пять переходит к вам. Вокруг точки заполняется кольцо в цвет команды, которая её захватывает. Ваша точка приносит очки и после ухода вирусов, пока её не отвоюют. За одну точку команда получает очко в секунду, за обе — два. Когда на точке встречаются соперники, она белеет и пульсирует золотом. Пока идёт бой, эта точка никому не приносит очков. Команда без точек теряет по очку каждые пять секунд.
 - **Захват флага.** Вирус поднимает белый флаг при касании. Пока он несёт флаг, его команда получает по очку в секунду. При гибели носителя флаг падает. Команды без флага теряют по очку каждые пять секунд.
@@ -210,11 +214,15 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Если в игре осталась одна команда, партия на время заканчивается досрочно. Победителя определяют по правилам выбранного режима.
 
-В «Охоте» игра случайным образом выбирает первого Охотника и его Королеву. Если ваш вирус убил Королеву и погиб сам, новой Королевой станет один из выживших вирусов вашей колонии. Если колония убийцы вымерла или Королева погибла от голода, игра выберет Охотника среди уцелевших соперников. Рядом с мечами видно общее число убийств, рядом со звездой или короной — очки за время Охоты. Очки союзников складываются.
+В «Охоте» Королевой становится первый вирус, который коснётся [спирали ДНК в центре поля](design/gallery/hunt-dna-ru.webp). Если вы убили Королеву, мутацию получит случайный вирус вашей команды рядом с местом боя. Если поблизости никого из команды нет, Королевой станет ближайший уцелевший вирус команды. Если команда убийцы вымерла или Королева погибла от голода, звание перейдёт к уцелевшему сопернику. Мечи показывают все убийства, звезда или корона — очки за время Охоты. Очки союзников складываются.
 
-В «Доминировании» и «Захвате флага» у союзников общий счёт, и побеждает команда, которая первой наберёт 100 очков. В «Захвате флага» команда, оставшаяся на поле одна, побеждает сразу. В «Доминировании» ей всё равно нужно набрать 100 очков. Если две команды одновременно набрали 100 очков или все вирусы погибли до того, как кто-нибудь набрал 100, партия заканчивается вничью.
+В «Доминировании» и «Захвате флага» выберите, до скольких очков играть. Доступны значения от 50 до 300 с шагом 50. По умолчанию для победы нужно 100 очков. У союзников общий счёт. Побеждает команда, которая первой наберёт выбранное число очков. В «Захвате флага» последняя оставшаяся на поле команда побеждает сразу. В «Доминировании» ей нужно набрать оставшиеся очки. Если две команды достигли цели одновременно или все вирусы погибли до этого, партия заканчивается вничью.
 
 Откройте **«Как играть» → «Режимы»**. У каждого из семи режимов свой урок. На рисунках видно, как звание Охотника переходит от одной колонии к другой и сколько очков приносят одна и две точки. В уроке «Захват флага» вы узнаете, куда поставить свой флаг, чтобы перехватить носителя.
+
+### Частота кадров
+
+Откройте **«Настройки» → «Частота кадров»**. В режиме **«Авто»** игра измеряет доступную в браузере частоту обновления экрана и выбирает ближайшее значение. Чтобы задать частоту вручную, выберите **30**, **60** или **120 FPS**. Если браузер разрешает сохранять настройки, игра запомнит ваш выбор. В сетевой партии каждый участник может установить свою частоту кадров.
 
 ### Итоги партии
 
@@ -274,7 +282,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Коснитесь пластинки, чтобы открыть плеер. В нём можно приостановить музыку, сменить композицию или поставить оценку. Смахните пластинку или раскрытый плеер влево. Музыка продолжит играть. Если шесть секунд не трогать плеер, он скроется сам. Во время боя и на экране результатов нажмите **M**, чтобы вернуть плеер.
 
-Игра начинает загрузку с темы меню и ждёт её до трёх секунд. Если музыка ещё не готова, можно начать партию, пока файл загружается. Если вы остались в меню, музыка зазвучит сразу после загрузки. Остальные семь композиций загружаются в фоне по одной. Пластинка появится, когда зазвучит музыка. Если браузер запрещает автоматическое воспроизведение, коснитесь кнопки полного экрана.
+Игра начинает загрузку с темы меню и ждёт её до трёх секунд. Если музыка ещё не готова, можно начать партию, пока файл загружается. Если вы остались в меню, музыка зазвучит сразу после загрузки. Остальные девять композиций загружаются в фоне по одной. Пластинка появится, когда зазвучит музыка. Если браузер запрещает автоматическое воспроизведение, коснитесь кнопки полного экрана.
 
 В начале партии игра выбирает музыку из уже загруженных боевых композиций. Если ни одна ещё не готова, бой начнётся сразу, а музыка зазвучит, как только загрузится первая доступная композиция. Уберите все звёзды у восьми боевых композиций, чтобы играть без боевой музыки и плеера.
 

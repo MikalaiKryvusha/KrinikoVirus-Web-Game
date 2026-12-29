@@ -4,6 +4,21 @@
 
 ## Entries
 
+### EXP-0031 · 2026-12-29 · ❌→✅ · #rendering #clock
+class: room-clock
+
+**Lesson:** Count canvas draws and simulation steps separately. A half-millisecond tolerance dropped frames on integer clocks. A slow launch also lowered the first refresh estimate. **Repro:** `node --test tests/frames.test.mjs`, `node tests/fps-browser.mjs`. **Mechanization:** mechanized: phase shifts and 1 and 2 ms quantization, startup recovery, identical matches at three rates.
+
+### EXP-0032 · 2026-12-29 · ❌→✅ · #drag #pause
+class: movement-inertia
+
+**Lesson:** Redrawing a pause before cancelling a drag freezes the lifted flag at the wrong position. **Repro:** `node tests/drag-browser.mjs`. **Mechanization:** mechanized: the held-drag pause checks the actual pole and rendered flag.
+
+### EXP-0033 · 2026-12-29 · ❌→✅ · #results #browser
+class: overlay-layout
+
+**Lesson:** Mounting a legend resizes the plot vertically. Wait for both dimensions of the SVG viewBox before reading its paths. **Repro:** `node tests/online-browser.mjs --local --results`. **Mechanization:** mechanized: the room and timeline fixtures.
+
 ### EXP-0030 · 2026-12-29 · ❌→✅ · #layout #results
 class: overlay-layout
 

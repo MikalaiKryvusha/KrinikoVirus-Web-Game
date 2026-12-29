@@ -34,6 +34,10 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 ## Stands, environments and devices
 
+Run `node tests/room-start-browser.mjs` to delay invitation creation and Start against the local worker. `node tests/online-browser.mjs --local --ctf --boosts` checks the 250-point room, rejoin and pause. `node tools/gallery.mjs swarm` checks 108 distinct frames before encoding.
+
+Use `node tests/fps-browser.mjs` and `node tests/fps-browser.mjs --webkit` to check the display preference, actual canvas calls and simulation invariants. The controlled 120 Hz trace measures the renderer, not a physical display.
+
 Run `node tests/timeline-browser.mjs` (also with `--webkit`) for the final report, including the seed 4 KUIPS scenario. Run `node tests/online-browser.mjs --local --results` for two browsers with the local worker clock rewound and advanced to the end of a one-minute game.
 
 This checkout used Node 24 and the existing sibling KUIPS 1.3.1 checkout. Run npm start and open the address it prints. Use npm test and npm run browser. The browser test can use Playwright installed in the project or in KUIPS. No dependencies are required to play. Keep device verification separate from browser emulation.

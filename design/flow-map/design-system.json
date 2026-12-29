@@ -61,6 +61,20 @@
    }
   },
   {
+   "id": "fps",
+   "name": "Частота кадров",
+   "layer": "Команды",
+   "selector": "#fpsSetting",
+   "address": "/",
+   "file": "design/flow-map/library/fps.webp",
+   "measure": {
+    "width": 364,
+    "height": 56,
+    "radius": "18px",
+    "background": "rgba(0, 0, 0, 0)"
+   }
+  },
+  {
    "id": "tally",
    "name": "Численность",
    "layer": "Партия",

@@ -551,7 +551,7 @@
   },
   {
    "id": "hunt",
-   "name": "Охота · Королева",
+   "name": "Охота · ДНК в центре поля",
    "address": "/",
    "width": 844,
    "height": 390,
@@ -1037,6 +1037,18 @@
     "name": "Язык",
     "layer": "Команды",
     "selector": "#languageSetting",
+    "address": "/",
+    "steps": [
+     {
+      "click": "#settings"
+     }
+    ]
+   },
+   {
+    "id": "fps",
+    "name": "Частота кадров",
+    "layer": "Команды",
+    "selector": "#fpsSetting",
     "address": "/",
     "steps": [
      {

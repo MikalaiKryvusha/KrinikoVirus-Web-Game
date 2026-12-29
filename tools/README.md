@@ -8,13 +8,17 @@ Each different source snapshot seen by the builder or local game server incremen
 
 Run `node tests/locales-browser.mjs` after building to exercise all 15 languages, both selectors, the author links and offline version. The manual language preference survives reload. Query strings such as `?lang=ar-EG` select the language on entry.
 
+Run `node tests/fps-browser.mjs` to check the frame rate selector, local persistence, real menu draws and controlled display traces. Append `--webkit` for WebKit. `node tests/online-browser.mjs --local --results` compares a 30 FPS host with a guest targeting 120 FPS.
+
 ## Running the game
 
-For offline play, [download Krinik-O-Virus 2.1.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.1.0/Krinik-O-Virus-2.1.0.html) and open the HTML file in a browser. All ten tracks are included. Online invitations require the published game and an internet connection.
+The JS and MCP start actions accept target for domination and ctf. Choose 50, 100, 150, 200, 250 or 300. The default is 100. In hunt the snapshot exposes dna before collection and queen afterwards. Deathmatch retains the identifier last.
+
+For offline play, [download Krinik-O-Virus 2.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.2.0/Krinik-O-Virus-2.2.0.html) and open the HTML file in a browser. All ten tracks are included. Online invitations require the published game and an internet connection.
 
 To run from source, unpack the [main branch archive](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Check `web/version.js` for its build. With Node.js 24 run `npm start` in the project folder and open the printed address. Run `npm run build` to recreate `dist/Krinik-O-Virus.html`. Neither command requires a package installation.
 
-Для игры без интернета [скачайте Krinik-O-Virus 2.1.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.1.0/Krinik-O-Virus-2.1.0.html) и откройте HTML-файл в браузере. В него входят все десять композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
+Для игры без интернета [скачайте Krinik-O-Virus 2.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.2.0/Krinik-O-Virus-2.2.0.html) и откройте HTML-файл в браузере. В него входят все десять композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
 
 Для запуска из исходников распакуйте [архив ветки main](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Номер сборки указан в `web/version.js`. Установите Node.js 24, выполните `npm start` в папке игры и откройте адрес из терминала. Команда `npm run build` соберёт автономный файл `dist/Krinik-O-Virus.html`.
 
@@ -84,7 +88,7 @@ Pass `boosts: true` to `start` in the JS API or MCP. In the interactive CLI use 
 
 After building, run `node tests/boost-browser.mjs` for pickup, stacking, pause and expiry. Use `node tests/online-browser.mjs --local --boosts` for two browsers against the in-memory worker, `--local --legacy` for a missing boost capability, and `--local` for a normal room. Deploy the room worker before updating the game. Rooms compare the source stamp on join, including re-entry. Use matching game builds on all devices. Refresh both clients after an update before creating a new invitation.
 
-## 2.1.0 acceptance
+## 2.2.0 acceptance
 
 Run `node tests/battle-art-browser.mjs`, `node tests/looks-browser.mjs` and `node tests/overlap-browser.mjs`. Check shared field selection and re-entry with `node tests/online-browser.mjs --local --ctf --boosts`. See [the full set](../testcases/TC_battle_art.md). Use `node tools/gallery.mjs` for the README captures or pass a selection of names such as `swarm domination ctf`.
 
