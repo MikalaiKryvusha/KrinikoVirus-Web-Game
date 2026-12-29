@@ -7,12 +7,12 @@
 ### EXP-0039 · 2026-12-29 · ❌→✅ · #sound #audio
 class: small-speaker
 
-**Lesson:** Equal loudness by bending peaks makes pure tones rattle on a tablet, and a heart at 45 to 80 Hz only makes its membrane flap. Keep tonal sounds free of saturation, cut them below 85 Hz, put the body of a beat between 90 and 600 Hz. A lone smooth pressure pulse is heard as a bass drum, struck partials as bells, sliding tones as a blaster. **Repro:** `node design/sounds/build.mjs`, `clean:true` in a recipe. **Mechanization:** render() handles clean recipes.
+**Lesson:** Equal loudness by bending peaks makes pure tones rattle on a tablet, and a heart at 45 to 80 Hz only makes its membrane flap. Keep tonal sounds free of saturation, cut them below 85 Hz, put the body of a beat between 90 and 600 Hz. A lone smooth pressure pulse is heard as a bass drum, struck partials as bells, sliding tones as a blaster. **Repro:** `node design/sounds/build.mjs`, `clean:true` in a recipe. **Mechanization:** mechanized: render() never bends a recipe marked clean and cuts its bass.
 
 ### EXP-0040 · 2026-12-29 · ❌→✅ · #delivery #demo
 class: slow-link
 
-**Lesson:** The offline file starts only when all 52 MB have arrived. Over a relayed Tailscale link the owner saw an endless loading screen, while every local check was instant. Publish separate files and test the page at 3 Mbit/s. **Repro:** `node tools/preview.mjs`, then throttle the network. **Mechanization:** tools/preview.mjs.
+**Lesson:** The offline file starts only when all 52 MB have arrived. Over a relayed Tailscale link the owner saw an endless loading screen, while every local check was instant. Publish separate files and test the page at 3 Mbit/s. **Repro:** `node tools/preview.mjs`, then throttle the network. **Mechanization:** mechanized: tools/preview.mjs publishes separate files.
 
 ### EXP-0038 · 2026-12-29 · ✅ · #rendering #performance #shader
 class: draw-cost
@@ -22,12 +22,12 @@ class: draw-cost
 ### EXP-0036 · 2026-12-29 · ❌→✅ · #rendering #performance
 class: draw-cost
 
-**Lesson:** Copying prepared pictures is cheap only while the picture stays the same. Alternating between the pictures of four colonies cost 37 ms a frame, colony after colony 16 ms. Measure on an idle machine, one page per case, and drain the GPU through a tiny second canvas. Reading the main canvas makes Chrome fall back to software. **Repro:** 2880 viruses, tests/auras-browser.mjs scene. **Mechanization:** carriers() in web/auras.js draws by colony.
+**Lesson:** Copying prepared pictures is cheap only while the picture stays the same. Alternating between the pictures of four colonies cost 37 ms a frame, colony after colony 16 ms. Measure on an idle machine, one page per case, and drain the GPU through a tiny second canvas. Reading the main canvas makes Chrome fall back to software. **Repro:** 2880 viruses, tests/auras-browser.mjs scene. **Mechanization:** mechanized: carriers() draws by colony, tests/swarm-browser.mjs counts the commands.
 
 ### EXP-0037 · 2026-12-29 · ✅ · #video #demo
 class: staged-scene
 
-**Lesson:** A staged blast missed the crowd, since the scout died before the pickup counted. Search real matches for the moment instead, replay the map in the page and assert the same tick. **Repro:** `node design/blasts/find.mjs`, then record.mjs. **Mechanization:** record.mjs stops when the blast differs.
+**Lesson:** A staged blast missed the crowd, since the scout died before the pickup counted. Search real matches for the moment instead, replay the map in the page and assert the same tick. **Repro:** `node design/blasts/find.mjs`, then record.mjs. **Mechanization:** mechanized: record.mjs stops when the blast differs.
 
 ### EXP-0035 · 2026-12-29 · ❌→✅ · #rendering #shader
 class: marker-visibility
