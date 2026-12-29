@@ -143,7 +143,13 @@
 [OWNER] 2026-12-29 21:44. «Берсерк же утвердили? Чего ты не удаляешь лишние» <!-- attribution-ok: current chat, 2026-12-29 21:44 +03:00 -->
 
 - [x] The listening page shows what is still open first and the approved sounds below, one variant each. Remove the others in the same change that approves one.
-- [ ] The owner chooses the speed of the dome for Immunity, and the sounds of Caffeine and Biophobia. Add each to pickupSounds and render.
+[OWNER] 2026-12-29 21:45. «Иммунитет 12 нравится, но чуть-чуть быстрее передний фронт» <!-- attribution-ok: current chat, 2026-12-29 21:45 +03:00 -->
+
+- [x] Immunity 19 rises within 0.45 seconds instead of 0.62, 20 within 0.35, nothing else changed. The game plays 19. 16 to 18 left the page.
+[OWNER] 2026-12-29 21:46. «Кофеин 13 берем» · «Стимулятор 9 добавь в конце еще пару стука сердца» <!-- attribution-ok: current chat, 2026-12-29 21:46 +03:00 -->
+
+- [x] Caffeine 13 is in the game. Stimulator 9 ends with a fourth double beat.
+- [ ] The owner confirms Immunity 19 or takes 20, and chooses Biophobia. Add the number to pickupSounds, remove the other variants, render.
 
 ## Decisions made without the owner
 

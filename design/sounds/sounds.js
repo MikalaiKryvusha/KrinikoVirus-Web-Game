@@ -34,20 +34,22 @@ function beast(k,{size,rough,skip,edge,cut,seconds,seed,open=1,breath=.45}){
 // Immunity, invented anew on 29 December 2026, 21:11. Bells, wood and iron are
 // all out. What the player sees is a blue sphere of force, so energy gathers
 // from both sides and closes over the colony. `close` is the moment it shuts.
-function field(k,room,{base,seconds,close,loud,cut,wide,seed,steep=false}){
+function field(k,room,{base,seconds,close,loud,cut,wide,seed}){
   const r=k.seeded(seed)
   for(const [d,l] of [[1,1],[1.0045,1],[1.5,.55],[2.003,.5],[3.007,.2],[.5,.8]])for(const s of [-1,1]){
     const pan=k.ctx.createStereoPanner(),off=1+.003*(r()-.5)
     pan.pan.setValueAtTime(.95*s*wide,0);pan.pan.linearRampToValueAtTime(.18*s,close)
-    into(k,k.chain(k.tone('sawtooth',[[0,base*d*off*(steep?.7:.84)],[close,base*d*off],[seconds,base*d*off]],seconds),k.filter('lowpass',[[0,steep?600:190],[.9*close,cut],[close+.25,.42*cut],[seconds,170]],1.5),k.level([[0,.0001],[steep?Math.min(.014,.4*close):.03,(steep?.42:.22)*loud*l],[close,loud*l*.6],[close+.3,.38*loud*l],[seconds,.0001]]),pan),room,.4)
+    into(k,k.chain(k.tone('sawtooth',[[0,base*d*off*.84],[close,base*d*off],[seconds,base*d*off]],seconds),k.filter('lowpass',[[0,190],[.9*close,cut],[close+.25,.42*cut],[seconds,170]],1.5),k.level([[0,.0001],[.03,.22*loud*l],[close,loud*l*.6],[close+.3,.38*loud*l],[seconds,.0001]]),pan),room,.4)
   }
 }
-// Immunity 12 with a steep front, asked for on 29 December 2026, 21:41.
+// The dome of Immunity. The owner likes 12, `close` is the only thing that
+// changes for a quicker front, 29 December 2026, 21:45.
 function dome(k,close){
-  const v=hall(k,1.7,{dark:2400,seed:901}),peak=close*.95,seconds=1.6+close
-  field(k,v,{base:82,seconds,close,loud:.44,cut:2300,wide:1,seed:902,steep:true})
-  into(k,k.chain(k.noise(.55+close,{colour:'pink',seed:903}),k.filter('lowpass',[[0,700],[peak,1700],[.55+close,240]],1.1),k.level([[0,.0001],[Math.min(.012,.4*peak),.45],[peak,.85],[.55+close,.0001]])),v,.4)
+  const v=hall(k,1.7,{dark:2400,seed:901}),late=close-.62
+  field(k,v,{base:82,seconds:2.2+late,close,loud:.44,cut:2300,wide:1,seed:902})
+  into(k,k.chain(k.noise(1.1+late,{colour:'pink',seed:903}),k.filter('lowpass',[[0,320],[.6+late,1500],[1.1+late,260]],1.2),k.level([[0,.05],[.58+late,.8],[1.1+late,.0001]])),v,.4)
 }
+
 // Caffeine and Autophagy, second attempt after 29 December 2026, 20:13. The
 // turbine and the current of the first one were interesting, its little tunes
 // and the cartoon gulps were not. One beat of a heart, audible on a tablet:
@@ -222,34 +224,14 @@ export const sounds={
     {no:6,name:'Сонный великан',says:'самый мягкий, рокот на выдохе',seconds:3.1,make(k){beast(k,{size:.7,rough:.32,skip:.3,edge:1.15,cut:1500,seconds:2.4,seed:211,open:.8,breath:.8})}}
   ]},
   immunity:{name:'Иммунитет',light:true,variants:[
-    {no:12,name:'Купол',says:'энергия сходится с двух сторон и смыкается над колонией',seconds:2.4,make(k){
-      const v=hall(k,1.7,{dark:2400,seed:901})
-      field(k,v,{base:82,seconds:2.2,close:.62,loud:.44,cut:2300,wide:1,seed:902})
-      into(k,k.chain(k.noise(1.1,{colour:'pink',seed:903}),k.filter('lowpass',[[0,320],[.6,1500],[1.1,260]],1.2),k.level([[0,.05],[.58,.8],[1.1,.0001]])),v,.4)
-    }},
-    {no:16,name:'Купол, быстрый',says:'тот же купол, смыкается за 0,2 секунды',seconds:2.1,make(k){dome(k,.2)}},
-    {no:17,name:'Купол, очень быстрый',says:'смыкается за 0,11 секунды, начало почти ударное',seconds:2,make(k){dome(k,.11)}},
-    {no:18,name:'Купол, мгновенный',says:'сразу в полную силу, дальше ровно гаснет',seconds:1.9,make(k){dome(k,.045)}}
+    {no:12,name:'Купол',says:'прежний, смыкается за 0,62 секунды',seconds:2.4,make(k){dome(k,.62)}},
+    {no:19,name:'Купол, чуть быстрее',says:'тот же двенадцатый, подъём 0,45 секунды',seconds:2.23,make(k){dome(k,.45)}},
+    {no:20,name:'Купол, ещё немного быстрее',says:'тот же двенадцатый, подъём 0,35 секунды',seconds:2.13,make(k){dome(k,.35)}}
   ]},
   rush:{name:'Кофеин',light:true,variants:[
-    {no:4,name:'Впрыск',says:'прежний, ничего не изменено: чистая турбина рвётся вверх и плавно отпускает',seconds:1.9,make(k){
-      const v=hall(k,1.1,{dark:2600,seed:188})
-      turbine(k,v,{at:0,seconds:1.75,from:56,to:236,loud:.5,cut:2600,peak:.55})
-    }},
-    {no:6,name:'Форсаж',says:'прежний, ничего не изменено: один тяжёлый двигатель выходит на полную тягу',seconds:2.3,make(k){
-      const v=hall(k,1.3,{dark:2100,seed:190})
-      turbine(k,v,{at:0,seconds:2.05,from:41,to:150,loud:.62,cut:2000,peak:.6})
-    }},
-    // The same engines. Only the way up is shorter, the tone, the brightness and
-    // the way down stay. 0.96 and 1.23 seconds before.
-    {no:12,name:'Впрыск, быстрый взлёт',says:'тот же четвёртый, на оборотах уже через 0,3 секунды',seconds:1.35,make(k){
-      const v=hall(k,1.1,{dark:2600,seed:188});turbine(k,v,{at:0,seconds:.3+.79,from:56,to:236,loud:.5,cut:2600,peak:.3/(.3+.79)})
-    }},
-    {no:13,name:'Форсаж, быстрый взлёт',says:'тот же шестой, на полной тяге через 0,4 секунды',seconds:1.6,make(k){
+    // Number 6 with a shorter way up, 0.4 seconds instead of 1.23.
+    {no:13,name:'Форсаж, быстрый взлёт',says:'тяжёлый двигатель, на полной тяге через 0,4 секунды',seconds:1.6,make(k){
       const v=hall(k,1.3,{dark:2100,seed:190});turbine(k,v,{at:0,seconds:.4+.82,from:41,to:150,loud:.62,cut:2000,peak:.4/(.4+.82)})
-    }},
-    {no:14,name:'Форсаж, рывок',says:'тот же шестой, на полной тяге через 0,2 секунды',seconds:1.4,make(k){
-      const v=hall(k,1.3,{dark:2100,seed:190});turbine(k,v,{at:0,seconds:.2+.82,from:41,to:150,loud:.62,cut:2000,peak:.2/(.2+.82)})
     }}
   ]},
   reserve:{name:'Аутофагия',light:true,variants:[
@@ -260,10 +242,10 @@ export const sounds={
     }}
   ]},
   fertility:{name:'Стимулятор',light:true,variants:[
-    {no:9,name:'Нежный расцвет',says:'шестой: сердце слышно, звуки ровные, без дрожи и хрипа',seconds:3.2,clean:true,make(k){
+    {no:9,name:'Нежный расцвет',says:'нежное созвучие и четыре двойных удара сердца',seconds:4,clean:true,make(k){
       const v=hall(k,2,{dark:1900,seed:106})
       bloom(k,v,{notes:[220,277.2,329.6,415.3],gap:.26,rise:.34,long:2,loud:.2})
-      heart(k,v,{beats:[0,.82,1.64],loud:.95})
+      heart(k,v,{beats:[0,.82,1.64,2.46],loud:.95})
     }}
   ]},
   budding:{name:'Почкование',light:true,variants:[
