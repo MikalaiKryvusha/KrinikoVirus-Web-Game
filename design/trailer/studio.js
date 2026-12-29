@@ -14,10 +14,15 @@ const white='#f4fbff',mint='#65ffe1',gold='#ffd276',red='#ff547e',blue='#78bfff'
 const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
 // Titles come from the game. These lines the owner approved for the last cut.
 const copy={
-  ru:{version:'ВЕРСИЯ',genre:'СТРАТЕГИЯ В РЕАЛЬНОМ ВРЕМЕНИ',slogan:'Возглавь войну вирусов',levels:'7 уровней ИИ',boosts:'9 бустов',
+  ru:{version:'ВЕРСИЯ',genre:'СТРАТЕГИЯ В РЕАЛЬНОМ ВРЕМЕНИ',slogan:'Возглавь войну вирусов',
+    // The owner wrote these on 30 December 2026, 02:18 to 02:24.
+    bomb:['Захватывающие','визуальные эффекты'],push:['Используй бусты,','чтобы переломить','ход битвы'],mind:['Испытай свои силы','против продвинутого ИИ'],
+    legends:['Легендарные режимы','«Захват флага»','и «Доминирование»'],hunt:['Беспощадные битвы','в режиме «Охота»'],modes:['Классические режимы','на любой вкус'],boosts:['9 бустов, меняющих','правила игры'],
     tracks:['11 БОМБИЧЕСКИХ','ТРЕКОВ'],playing:'СЕЙЧАС ИГРАЕТ',online:['Бой в интернете','2–4 игрока'],devices:['Телефон, планшет','или компьютер'],
     fields:'6 фонов',repo:'РЕПОЗИТОРИЙ НА GITHUB',play:'Играй в браузере'},
-  en:{version:'VERSION',genre:'REAL-TIME STRATEGY',slogan:'Lead the Virus War',levels:'7 AI levels',boosts:'9 boosts',
+  en:{version:'VERSION',genre:'REAL-TIME STRATEGY',slogan:'Lead the Virus War',
+    bomb:['Spectacular','visual effects'],push:['Use boosts to turn','the tide of battle'],mind:['Test your skills','against advanced AI'],
+    legends:['Legendary modes','Capture the Flag','and Domination'],hunt:['Merciless battles','in Hunt mode'],modes:['Classic modes','for every playstyle'],boosts:['9 game-changing','boosts'],
     tracks:['11 KILLER','TRACKS'],playing:'NOW PLAYING',online:['Online battles','2–4 players'],devices:['Phone, tablet','or computer'],
     fields:'6 starfields',repo:'GITHUB REPOSITORY',play:'Play in your browser'}
 }
@@ -239,6 +244,13 @@ export async function studio({moments,modules,version,repo}){
     modules.forEach((row,j)=>row.forEach((on,i)=>{if(on)g.fillRect(left+i*size,top+j*size,size,size)}))
   }
   const title=(s,alpha=1,y=330)=>text(s,y,104,{alpha,spacing:-.03})
+  // A sentence on several lines of one size, centred where a title stands.
+  function pitch(lines,{y=322,lit}={}){
+    g.save();g.font='900 100px "Segoe UI",Arial,sans-serif';g.letterSpacing='-2px'
+    const size=Math.min(92,9.4e4/Math.max(...lines.map(l=>g.measureText(l).width)))
+    g.restore()
+    lines.forEach((l,i)=>text(l,y+(i-(lines.length-1)/2)*1.14*size,size,{width:2000,color:i===lit?gold:white}))
+  }
 
   // Each scene prepares its battles once and returns how to draw a frame. The
   // second function writes the words over a copy of the picture.
@@ -262,7 +274,7 @@ export async function studio({moments,modules,version,repo}){
         const now=b.m.boosts.blasts.at(-1)
         if(frame===HITS[kind]&&(now?.from!==q.tick||now.kind!==(kind==='bomb'?'biobomb':'wave')))throw Error('No '+kind+' on its frame')
         film(b,cx,cy,scale,{blast:true});veil('blast')
-      },({names})=>title(names[kind==='bomb'?'biobomb':'wave'])]
+      },({w})=>pitch(w[kind])]
     },
     bomb:s=>scenes.blast('bomb',s),
     push:s=>scenes.blast('push',s),
@@ -276,8 +288,8 @@ export async function studio({moments,modules,version,repo}){
         // The camera goes with the flag, slower than its carrier.
         eye[0]+=(flag.x-eye[0])*.03;eye[1]+=(flag.y-eye[1])*.03
         film(b,...eye,scale);veil()
-      },({names})=>{
-        title(names.ctf)
+      },({names,w})=>{
+        pitch(w.legends,{lit:1})
         text(names.points,1392,46,{color:palette[q.team-1],weight:800})
         text(String(b.m.objective.scores[q.team]),1500,116,{color:white})
       }]
@@ -289,8 +301,8 @@ export async function studio({moments,modules,version,repo}){
         const queen=b.m.hunt.queen?.team,want=frame<HITS.hunt?q.from:q.to
         if(queen!==want)throw Error('The Queen belongs to '+queen+' at frame '+frame)
         film(b,q.x,q.y,scale);veil()
-      },({names})=>{
-        title(names.hunt)
+      },({names,w})=>{
+        pitch(w.hunt)
         const team=b.m.hunt.queen.team
         text(names.hunter,1392,46,{color:gold,weight:800})
         text(names.team+' '+(team+1),1496,80,{color:palette[team]})
@@ -312,8 +324,8 @@ export async function studio({moments,modules,version,repo}){
           c.restore()
           round(c,q.x,q.y,q.w,q.h,30,null,'#9bc6e64d',2)
         })
-      },({names})=>{
-        title(names.modeGuide)
+      },({names,w})=>{
+        pitch(w.modes)
         views.forEach(({mode,b},i)=>{
           const q=box(i)
           text(names[mode==='growth'?'growthMode':mode],q.y+q.h-53,46,{x:q.x+q.w/2,width:420,weight:850})
@@ -336,12 +348,12 @@ export async function studio({moments,modules,version,repo}){
         veil()
       },({names,w,p})=>{
         if(!thinking){
-          title(names.domination)
+          pitch(w.legends,{lit:2})
           text(names.points,1392,46,{color:palette[q.team-1],weight:800})
           text(String(b.m.objective.scores[q.team]),1500,116)
           return
         }
-        title(w.levels)
+        pitch(w.mind)
         for(let i=0;i<7;i++)round(g,123+i*121,1372,106,11,5,i<=Math.floor(p*9)?mint:'#567187')
         text(names.levels[0],1446,42,{x:123,width:330,align:'left',weight:700})
         text(names.levels[6],1446,42,{x:955,width:430,align:'right',weight:700,color:mint})
@@ -379,7 +391,7 @@ export async function studio({moments,modules,version,repo}){
           round(c,q.x,q.y,tile.w,tile.h,26,null,rgba(kind==='pair'?gold:mint,.32+.6*flash),2.5)
         })
       },({names,w,frame})=>{
-        title(w.boosts,1,236)
+        pitch(w.boosts,{y:226})
         names7.forEach((kind,i)=>{
           const q=cell(i)
           if(kind==='pair'){
