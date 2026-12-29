@@ -1,5 +1,6 @@
 // One vector drawing for the map, help and timer. Only the compact timer
 // drops the six-sided surround. Animation never advances the simulation.
+import { EXPIRY_WARNING } from './boostrules.js'
 const boostMotion=matchMedia('(prefers-reduced-motion: reduce)')
 const turn=Math.PI*2
 const shell=new Path2D('M-2 -22Q0 -23 2 -22L18 -13Q20 -12 20 -10V10Q20 12 18 13L2 22Q0 23 -2 22L-18 13Q-20 12 -20 10V-10Q-20 -12 -18 -13Z')
@@ -235,10 +236,10 @@ export function drawBoostCanvas(canvas,kind,seconds,framed=false){
   drawBoost(c,kind,size/2,size/2,framed?size*.72:size,seconds,framed)
 }
 
-// Pulse for the last five seconds of simulation time. With reduced
+// Pulse for the last seconds of simulation time. With reduced
 // motion, ask the caller to outline its shape at full opacity instead.
 export function applyExpiryWarning(c,remaining=Infinity){
-  if(remaining>5)return false
+  if(remaining>EXPIRY_WARNING)return false
   if(boostMotion.matches)return true
   c.globalAlpha*=.68+.32*Math.cos(turn*remaining)
   return false

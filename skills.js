@@ -45,7 +45,10 @@ export const arts={
   blast:    [.03,.1,.21,.35,.53,.74,1],
   // The own Queen or flag carrier. Keep the swarm around her and plant no
   // pole that leads her out of it.
-  ward:     [.03,.1,.21,.35,.53,.74,1]
+  ward:     [.03,.1,.21,.35,.53,.74,1],
+  // Growth sites and pickups blink before they go out. How often a player
+  // notices it. The better also answer sooner, see reconsider() in match.js.
+  notice:   [.1,.2,.33,.48,.65,.82,1]
 }
 export const TOP_LEVEL=arts.ticks.length
 export const artOf=(name,level)=>arts[name][level-1]

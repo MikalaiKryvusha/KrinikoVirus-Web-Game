@@ -1,7 +1,7 @@
 import { decide } from './ai.js'
 import { TOP_LEVEL, artOf, often } from './skills.js'
 import { rememberArrival } from './strategy.js'
-import { PICKUP_RADIUS, bombKills, BLASTS, frontAt, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { PICKUP_RADIUS, bombKills, BLASTS, frontAt, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS, STIMULANT_FACTOR, BUDDING_SHARE, EXPIRY_WARNING } from './boostrules.js'
 import { createObjective, updateObjective, objectiveView, TICKS_PER_SECOND } from './objectives.js'
 export const STEP = 1 / TICKS_PER_SECOND
 export const MAX_FLAGS = 10
@@ -33,13 +33,10 @@ const BERSERK_CHANCE = .2
 const PULSE_SECONDS = 1
 const danger = 1 - 2 ** (-STEP / HALF_LIFE)
 const birth = 1 - Math.exp(-0.095 * STEP)
-const stimulatedBirth = birth * 1.25
-// A 25% chance of at least one split over a full pickup for a surviving
-// virus with room to grow. The draw is independent of growth sites.
-// Six of ten viruses divide while the boost lasts, so a colony grows even in open
-// water. It was one of four, which hunger ate up. The owner asked for more on
-// 29 December 2026, 23:43. These births count like any other.
-const buddingChance = 1 - .4 ** (STEP / BOOST_SECONDS)
+const stimulatedBirth = birth * STIMULANT_FACTOR
+// The chance of a split in one step for a virus with room to grow. The draw is
+// independent of growth sites. These births count like any other.
+const buddingChance = 1 - (1 - BUDDING_SHARE) ** (STEP / BOOST_SECONDS)
 export const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2
 export const clamp = (v, min, max) => Math.max(min, Math.min(v, max))
 
@@ -92,7 +89,10 @@ function placeSite(m) {
 
 export function updateSites(m) {
   for (let i=m.sites.length-1;i>=0;i--) {
+    const before=m.sites[i].life
     if ((m.sites[i].life -= STEP) <= 0) m.sites.splice(i,1)
+    // It starts to blink. The better a player, the sooner it plans anew.
+    else if(before>EXPIRY_WARNING && m.sites[i].life<=EXPIRY_WARNING)reconsider(m)
   }
   if(m.ticks<m.nextSite)return
   const probability=spawnChance[m.sites.length]??0
@@ -102,9 +102,12 @@ export function updateSites(m) {
 function spawn(m, team, p, spread) {
   const a = m.random() * 2 * Math.PI
   const r = Math.sqrt(m.random()) * spread
+  // Every virus is born with all the fields it can ever get. Viruses of one
+  // shape make the whole simulation run twice as fast.
   m.units.push({ team, x: clamp(p.x + Math.round(r * Math.cos(a)*1e6)/1e6, 8, m.w - 8),
     y: clamp(p.y + Math.round(r * Math.sin(a)*1e6)/1e6, 8, m.h - 8), vx: 0, vy: 0,
-    phase: m.random() * 6.28, alive: true })
+    phase: m.random() * 6.28, alive: true,
+    noiseX: 0, noiseY: 0, thrown: undefined, flight: null, spentAt: undefined })
   m.players[team].count++
 }
 
@@ -373,10 +376,11 @@ export function moveFlag(m,team,source,end) {
 }
 
 function botTurn(m,player) {
-  // Pass only visible markers to the planner. The random stream, next
-  // spawn, remaining life and per-site birth history stay in the simulation.
+  // Pass only what the screen shows. A site that blinks tells everybody when
+  // it goes. The random stream, the next spawn, the life of all other sites and
+  // the per-site birth history stay in the simulation.
   const {w,h,mode,limitSeconds,ticks,capacity,players,units,sightings}=m
-  const sites=m.sites.map(({x,y})=>({x,y}))
+  const sites=m.sites.map(({x,y,life})=>life<=EXPIRY_WARNING?{x,y,fading:life}:{x,y})
   const boosts=m.boosts && {effects:m.boosts.effects,item:m.boosts.item}
   const plan={}
   player.turns=(player.turns??0)+1
@@ -659,6 +663,7 @@ function resolveBoost(m){
     return
   }
   const item=b.item
+  if(m.ticks===item.until-Math.round(EXPIRY_WARNING/STEP))reconsider(m)
   if(m.ticks<item.until){
     let owner=null, best=Infinity, tied=false
     for(const u of m.units){

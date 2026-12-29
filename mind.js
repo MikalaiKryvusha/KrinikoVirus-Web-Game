@@ -1,4 +1,4 @@
-import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, BOMB_RADIUS, bombKills, isInstant, throwAt } from './boostrules.js'
+import { RUSH_FACTOR, BOOST_SECONDS, STIMULANT_FACTOR, BUDDING_RATE, PICKUP_RADIUS, BOMB_RADIUS, bombKills, isInstant, throwAt } from './boostrules.js'
 import { CLAIM_TICKS, ZONE_RADIUS, TICKS_PER_SECOND } from './objectives.js'
 import { artOf } from './skills.js'
 
@@ -13,7 +13,7 @@ import { artOf } from './skills.js'
 const STEP_SECONDS=.5
 // Fitted to 850 moments of real matches, played on for 20 seconds with the
 // flags frozen. See testcases/reports/2026-12-29_200.md.
-const BIRTH=.1,HUNGER=Math.LN2/38,BUDDING=.0458
+const BIRTH=.1,HUNGER=Math.LN2/38
 // An even fight stays at the front, where both sides fall. A shielded swarm
 // runs through the crowd and kills three times as fast.
 const FIGHT_RATE=.3,SHIELD_RATE=.9,FIGHT_EDGE=2.5
@@ -28,6 +28,8 @@ const SMALL_COLONY=17
 const CLAIM_SECONDS=CLAIM_TICKS/TICKS_PER_SECOND
 const SITE_LASTS=50
 const CROWN_WORTH=.7
+// The odds of a Hunt that is over, and how little imagined points are trusted.
+const SETTLED=8,SURE=.25
 
 const swarmRadius=n=>6*Math.sqrt(n)
 const within=v=>Math.max(0,Math.min(1,v))
@@ -39,11 +41,35 @@ const within=v=>Math.max(0,Math.min(1,v))
 // The Queen can fall in a raid and kills stop paying for a while, so ask for
 // a fifth more. Without the Queen the first half of a raid only wins her. A
 // rival that nears the own size is no prey any more.
-// [TESTED: 2026-12-29 · tests/mind.test.mjs, testcases/reports/2026-12-29_hunt_ai.md]
+// [TESTED: 2026-12-29 · tests/mind.test.mjs, 48 scenes in bugs/65_DONE_hunt_strangle.md]
 export function preyShortage(need,prey,own,rest,hunter){
   if(need<0||own<=0)return 0
   return within(((hunter?1.2:2.2)*need+7-prey)/10)*within(2-2.6*prey/own)*within(rest/12)
 }
+
+// How good are the odds of a team in Hunt? A logarithm, 0 is even, 2 is seven to
+// one. Every rival team counts for itself: the largest one, the leader on the
+// board, even when it has died out and nobody can hunt it any more, and all of
+// them together as prey. Fitted to the snapshots of real matches of two to four
+// strong players, see bugs/68_hunt_last_prey.md. The owner asked on 30 December
+// 2026, 00:38, to tell teams and players apart.
+// [TESTED: 2026-12-30 · tests/mind.test.mjs, bugs/68_hunt_last_prey.md]
+const ODDS={one:-.24,herd:.67,rival:-.35,chief:.22,lead:1.14,leadLate:1.46,crown:.56,short:-.41,shortLate:-.26,herdLate:-1.16,alone:.29}
+const DEAD_ODDS={one:-3.57,lead:1.4,leadLate:3.32}
+const limit=(v,most)=>Math.max(-most,Math.min(most,v))
+export function huntOdds({size,points,rivals,crown,rest}){
+  const prey=rivals.reduce((n,r)=>n+r.size,0),largest=Math.max(...rivals.map(r=>r.size))
+  const best=Math.max(...rivals.map(r=>r.points)),chief=Math.max(...rivals.filter(r=>r.points===best).map(r=>r.size))
+  const lead=points-best,late=1/(1+Math.max(0,rest)/40),over=other=>Math.log((size+6)/(other+6))
+  const margin=limit(lead/(20+.5*(size+prey)),3),close=late*limit(lead/12,3)
+  // The dead cannot score, but the board keeps their points.
+  if(size<1)return DEAD_ODDS.one+DEAD_ODDS.lead*margin+DEAD_ODDS.leadLate*close
+  const short=limit(Math.max(0,-lead-prey)/(20+prey),3)
+  return ODDS.one+ODDS.herd*over(prey)+ODDS.rival*over(largest)+ODDS.chief*over(chief)+ODDS.lead*margin+ODDS.leadLate*close
+    +ODDS.crown*crown*Math.min(1,Math.max(0,rest)/30)+ODDS.short*short+ODDS.shortLate*late*short+ODDS.herdLate*late*over(prey)
+    +ODDS.alone*(rivals.filter(r=>r.size>=1).length===1?1:0)
+}
+
 const span=(a,b)=>Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2)
 
 // The one virus of a colony that matters more than the others, the Queen or the
@@ -104,7 +130,7 @@ export function groupsOf(m){
 // Play one plan forward. `route` holds the destinations of the thinking
 // colony, `reply` the assumed behaviour of the rivals.
 export function imagine(world,route,reply){
-  const {m,id,seconds,radius,cruise,left,risk,clarity=1,blast=1,quiet=QUIET_SECONDS}=world
+  const {m,sites=m.sites,id,seconds,radius,cruise,left,risk,clarity=1,blast=1,quiet=QUIET_SECONDS}=world
   const groups=world.groups.map(g=>({...g,crown:0}))
   const team=m.players[id].team,o=m.objective
   const count=m.players.map(p=>p.count),kills=m.players.map(()=>0),born=m.players.map(()=>0)
@@ -209,12 +235,13 @@ export function imagine(world,route,reply){
     for(const g of groups){
       const r=swarmRadius(g.n)
       let fed=0
-      for(const s of m.sites){
+      for(const s of sites){
         const d=span(g,s),reach=Math.max(0,Math.min(1,(radius+r-d)/(2*Math.min(radius,r))))
-        fed=Math.max(fed,reach*Math.min(1,(radius/r)**2))
+        // Everybody sees a site blink and knows when it goes.
+        const lasts=s.fading===undefined?life:Number(t<s.fading)
+        fed=Math.max(fed,reach*Math.min(1,(radius/r)**2)*lasts)
       }
-      fed*=life
-      const rate=fed*BIRTH*(has(g.player,'fertility',t)?1.25:1)+(has(g.player,'budding',t)?BUDDING:0)
+      const rate=fed*BIRTH*(has(g.player,'fertility',t)?STIMULANT_FACTOR:1)+(has(g.player,'budding',t)?BUDDING_RATE:0)
       const births=count[g.player]>=m.capacity?0:g.n*rate*dt
       const hungry=has(g.player,'reserve',t)?0:g.n*(1-fed)*HUNGER*dt*(g.player===id?clarity:1)
       g.n+=births-hungry
@@ -309,16 +336,31 @@ export function imagine(world,route,reply){
 // What the imagined end is worth, in terms of the way this mode is won.
 function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,crown=0,herding}){
   let own=0,theirs=0,points=0,rival=0
-  const alive=new Set(m.players.filter(p=>count[p.id]>=1).map(p=>p.team))
-  const side={},lasting=m.mode==='survival'
+  const sizes={},side={},lasting=m.mode==='survival'
   for(const p of m.players){
     if(p.team===team)own+=count[p.id]
     else theirs+=count[p.id]
+    sizes[p.team]=(sizes[p.team]??0)+count[p.id]
     // Count the score on the board too. It decides when the match ends.
     const gain=m.mode==='hunt'?p.huntScore+hunted[p.id]:p.kills+p.born+kills[p.id]+born[p.id]
     side[p.team]=lasting?Math.max(side[p.team]??0,p.longest,p.streak+calm[p.id]*TICKS_PER_SECOND):(side[p.team]??0)+gain
   }
   for(const t in side)if(Number(t)===team)points=side[t];else rival=Math.max(rival,side[t])
+  const alive=new Set(m.players.filter(p=>count[p.id]>=1).map(p=>p.team))
+  const rest=m.limitSeconds-m.ticks/TICKS_PER_SECOND-elapsed
+  const plain=()=>bySize({m,team,own,theirs,points,rival,alive,gained,risk,calm,elapsed,hunter,crown,herding,rest,lasting})
+  if(m.mode!=='hunt'||!herding)return plain()
+  // The better a player, the more it goes by the odds of the Hunt and the less
+  // by the sizes. The last kill ends the match on the board. The imagined points
+  // are a guess, so a lead has to stand out against them.
+  const over=theirs<1||own<1&&alive.size<2||rest<=0
+  const rivals=Object.keys(side).filter(t=>Number(t)!==team).map(t=>({size:sizes[t],points:side[t]}))
+  const odds=over?limit(3*(points-rival)/(1+SURE*hunted.reduce((a,b)=>a+b,0)),SETTLED)
+    // Temperament still leans towards the own size or the losses of the rivals.
+    :huntOdds({size:own,points,rivals,crown,rest})-risk*(.3*Math.log(own+6)+.5*Math.log(theirs+6))
+  return herding*odds+(1-herding)*plain()
+}
+function bySize({m,team,own,theirs,points,rival,alive,gained,risk,calm,elapsed,hunter,crown,herding,rest,lasting}){
   // Growth multiplies, so compare sizes by their ratio. Temperament sets what
   // matters more, the losses of the rival or the own colony.
   const power=(1-.45*risk)*Math.log(own+6)-(1+.75*risk)*Math.log(theirs+6)
@@ -348,7 +390,6 @@ function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,c
     }
     case 'time':return .7*power+(points-rival)/140
     case 'hunt':{
-      const rest=m.limitSeconds-m.ticks/TICKS_PER_SECOND-elapsed
       const breed=herding&&herding*preyShortage(rival-points,theirs,own,rest,hunter)
       // Only the colony of the Queen scores, so she is worth the points of the
       // time that is left.
@@ -359,24 +400,24 @@ function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,c
 }
 
 // Compare the candidates by their imagined ends. The best gets zero.
-export function foresee(m,id,options,{level,radius,cruise,left,risk,herding=0}){
+export function foresee(m,id,options,{sites=m.sites,level,radius,cruise,left,risk,herding=0}){
   if(options.length<2)return null
   const trust=artOf('trust',level),clarity=artOf('clarity',level),answer=ANSWER*artOf('answer',level)
   const seconds=Math.min(artOf('look',level),m.limitSeconds?Math.max(0,m.limitSeconds-m.ticks/TICKS_PER_SECOND):Infinity)
   // The final tick has no future interval over which to compare actions.
   if(seconds===0)return null
-  const groups=groupsOf(m)
+  const groups=groupsOf(m),lasting=sites.filter(s=>s.fading===undefined)
   for(const g of groups){
     let near=420
-    for(const s of m.sites){const d=span(g,s);if(d<near){near=d;g.food=s}}
+    for(const s of lasting){const d=span(g,s);if(d<near){near=d;g.food=s}}
   }
   // A short look has a short tail, and nobody looks past the final whistle.
   const rest=m.limitSeconds?Math.max(0,m.limitSeconds-m.ticks/TICKS_PER_SECOND-seconds):Infinity
   const quiet=Math.min(QUIET_SECONDS,QUIET_SHARE*seconds,rest)
-  const world={m,id,seconds,radius,cruise,left,groups,risk,clarity,quiet,blast:artOf('blast',level),herding:artOf('herding',level)}
+  const world={m,sites,id,seconds,radius,cruise,left,groups,risk,clarity,quiet,blast:artOf('blast',level),herding:artOf('herding',level)}
   const food=from=>{
     let best,near=Infinity
-    for(const s of m.sites){const d=span(from,s);if(d<near){near=d;best=s}}
+    for(const s of lasting){const d=span(from,s);if(d<near){near=d;best=s}}
     return best?{x:best.x,y:best.y}:null
   }
   const routes=options.map(o=>{
