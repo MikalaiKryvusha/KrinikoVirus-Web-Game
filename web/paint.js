@@ -1,7 +1,7 @@
 import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT, dnaView } from './match.js'
 import { blastRadius, isInstant } from './boostrules.js'
 import { prepareBlasts } from './blast.js'
-import { softSpot, auraPower, paintBlush, paintSparks, paintAuras, paintFlights, twinShift } from './auras.js'
+import { softSpot, paintBlush, paintSparks, paintAuras, paintFlights } from './auras.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
@@ -1155,7 +1155,6 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   if(m.objective?.points)paintObjective(c,m,time,width)
   if(m.mode==='survival')paintOvergrowth(c,m,time,units)
   const effects=m.boosts?.effects,still=quietObjectives.matches?0:time
-  const parting=effects?.map(e=>auraPower(e.budding,m.ticks))??[]
   if(effects){
     paintBlush(c,units,effects,still,m.ticks,m.w)
     paintSparks(c,units,effects,still,m.ticks)
@@ -1164,15 +1163,9 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   for(const u of units) {
     const size=18+2*Math.sin(time*3+u.phase),image=sprite(m.players[u.team].color-1)
     const x=u.x-size/2,y=u.y-size/2
-    if(parting[u.team]){
-      const [dx,dy,second]=twinShift(u,still,parting[u.team])
-      c.drawImage(image,x-dx,y-dy,size,size)
-      c.globalAlpha=second
-      c.drawImage(image,x+dx,y+dy,size,size)
-      c.globalAlpha=1
-    }else c.drawImage(image,x,y,size,size)
+    c.drawImage(image,x,y,size,size)
   }
-  if(effects)paintAuras(c,units,effects,still,m.ticks)
+  if(effects)paintAuras(c,units,effects,still,m.ticks,m.players)
   for(const b of m.boosts?.blasts??[])paintVictims(c,m,b,Math.max(0,m.ticks-1+phase-b.from)*STEP)
   if(effects?.some(e=>e.immunity)){
     const sphere=sphereSprite()

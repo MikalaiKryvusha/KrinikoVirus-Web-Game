@@ -2,7 +2,7 @@
 
 > **Created:** 2026-12-29
 > **Parent:** [Boosts](05_boosts.md)
-> **Status:** Blasts implemented for the next version, not published. Three looks of carried boosts chosen, Caffeine and Budding still open · 2026-12-29
+> **Status:** Blasts and the bomb rule implemented for the next version, not published. Sounds, Caffeine and Budding wait for the owner's choice · 2026-12-29 19:52 +03:00
 > **Outbound:** None yet, see [plan 20](20_interface_light.md).
 
 [OWNER] 2026-12-29 17:57 +03:00. «Идея для импрувмента: взрыв БиоБомбы должен чуть-чуть трясти экран и иметь красивые VFX шейдеры взрыва биобомбы, ударной волны, коротая далеко визуально на всё поле почти разлетается. Похожим образом делаем эффект толчка, но там делаем упор на визуальный эффект сильной ударной волны с визуальным искривлением пространства при её распространении. И радиус Толчка нужно сделать больше, чем у биобомбы, так как у Толчка это главный эффект» <!-- attribution-ok: current chat, 2026-12-29 -->
@@ -43,12 +43,23 @@
 
 [OWNER] 19:14. «Биобомбе нужно синтезировать звук взрыва высокотехнологичного. Предложишь вкрианты на отслушивание. Толчку нужно синтезировать звук сильного импульса электронного, типа фантастической бластерной винтовки, или гаус пушки, резкий гулкий импульс-толчок с долгим пост-эхо эффектом раската ударной волны. Предложишь варианты.» <!-- attribution-ok: current chat, 2026-12-29 -->
 
+[OWNER] 19:23. «Биобомба должна убивать до 75% вирусов попавших в эпицентр взрыва и этот процент по радиусу распространения взрыва до края фронта падает линейно до 25%, дальше фронта вирусы не гибнут, но их чуть-чуть толкает распространяющейся ударной волной» <!-- attribution-ok: current chat, 2026-12-29 19:23 +03:00 -->
+
+[OWNER] 19:27. «ИИ должен знать эти характеристики взрыва биобомбы, и радиуса толчка, чтобы планировать их в стратегии, тактике, операции. Сильные ИИ планируют лучше (Гройсмейстеры - прекрасно предвидят действие биобомбы и толчка), слабые ИИ хуже планируют эти тактики и стратегии» <!-- attribution-ok: current chat, 2026-12-29 19:27 +03:00 -->
+
+[OWNER] 19:34. «И поднятию бустов тоже нужно будет звуковые эффекты придумать. Синтезируешь, даш послушать. Уже, например, есть идея для Берсерка - это должен быть рык животного злого. Иммунитет - звук металлического щита, словно армия щиты подняла и так далее» <!-- attribution-ok: current chat, 2026-12-29 19:34 +03:00 -->
+
 - [x] The running front throws enemies, they fly over others, bounce off the rim and land. The Push throws up to 440 units, the wave of the bomb up to 190. The bomb kills every exposed enemy within 70 units, 120 and a third of them before. Numbers in web/boostrules.js, flight in explode(), rollBlasts() and glide() of web/match.js. Texts in 15 languages and README.
-- [ ] Budding. Keep only C, the nucleus already parted into two. Work out two variants on the page, remove the others, replace twinShift() in the game after the choice.
-- [ ] Caffeine. Bring back the first sparks (design/auras/auras.js in commit e102f23, rush B) in the game and on the page, add two variations of them. Draw with wheel() pictures, not strokes.
-- [ ] Sounds. Several synthesized explosions for the bomb and several pulses with a long rolling echo for the Push on a private listening page, then into the game.
-- [ ] design/blasts/record.mjs. The scout dies on contact before the pickup resolves, so the other colony takes it and the bomb hits few. Give the pickup to the attacking colony for sure, record again.
+- [x] The bomb kills by distance, 75% in the centre, evenly down to 25% at the edge of its cloud at 120 units, nobody beyond. Its wave throws up to 120 units instead of 190. bombKills() in web/boostrules.js, texts in 15 languages and README. This replaces the core of 70 units.
+- [x] The computer players count the real toll of a bomb and of a Push, step out of a bomb a rival is about to take, and imagine blasts in the hands of rivals. The new art `blast` in web/skills.js grows from 3% to 100%. [Checks](../testcases/reports/2026-12-29_bomb.md).
+- [x] design/blasts/find.mjs looks through real matches for telling blasts, record.mjs films them as they happened, the whole field and a close view.
+- [x] Caffeine. The first sparks are back in the game and on the page, B1 and B2 are variations of them.
+- [x] Budding. C1 with two nuclei at the poles is in the game until the owner picks C1 or C2, everything else has left the page except the first C for comparison.
+- [x] design/sounds/ holds the workshop kit.js, 31 recipes and the listening page dist/instagram/sounds/. Five for the bomb, five for the Push, three for each carried boost.
+- [ ] The owner chooses the sounds, one of three Caffeines and one of two Buddings. Then move the chosen recipes into the game, render them once in the background after the menu is ready, play them on pickup below the music and respect the sound switch.
 
 ## Decisions made without the owner
+
+[AI] The edge of the explosion is the edge of the burning cloud, 120 units, because the owner's front has people beyond it who are only pushed. Each virus draws its own luck, so small groups can lose more or fewer than the share. [AI] C1 replaced the old Budding in the game before the choice, since the owner had dropped that one.
 
 [AI] Own viruses and allies stand still in both blasts. A thrown virus cannot be touched until it lands. The shader is compiled at the briefing, so the first pickup causes no pause.

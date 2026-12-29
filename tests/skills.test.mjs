@@ -91,6 +91,13 @@ const scenes={
     return m
   },
   quiet:level=>{const m=crowd(level,18,18,undefined,undefined,'survival');m.sites=[{x:800,y:360}];m.limitSeconds=1e9;return m},
+  // The rival walks to a bomb that lies beside the own swarm.
+  blast:level=>{
+    const m=crowd(level,120,100,{x:760,y:360},{x:500,y:360})
+    m.boosts.item={kind:'biobomb',x:610,y:360,until:1e9}
+    flag(m,0,{x:610,y:360})
+    return m
+  },
   // The Hunter trails by fifty points and only 25 rivals are left.
   herding:level=>{
     const m=crowd(level,200,25,undefined,undefined,'hunt')
@@ -140,7 +147,7 @@ test('each art plays a part in the decisions of each level',()=>{
   const places={
     any:[field],
     slips:[scenes.slips],caution:[scenes.caution],thrift:[scenes.thrift],quiet:[scenes.quiet],flank:[scenes.flank],pincer:[scenes.pincer],
-    decoy:[scenes.decoy],restraint:[scenes.restraint],herding:[scenes.herding],
+    decoy:[scenes.decoy],restraint:[scenes.restraint],herding:[scenes.herding],blast:[scenes.blast],
     memory:[level=>{const m=field(level);m.sites=[];m.boosts.item=null;return m}],
     lead:[level=>{const m=crowd(level,320,60);flag(m,0,{x:200,y:120});return m}],
     reading:[level=>{const m=crowd(level,320,60);flag(m,0,{x:200,y:120});return m}],

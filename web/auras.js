@@ -3,7 +3,7 @@
 // prerendered glow per virus, since a match can hold thousands of them.
 // Effects swell in and melt away with the timer. Plan 21 records the choice.
 // [TESTED: 2026-12-29 · tests/auras-browser.mjs, testcases/reports/2026-12-29_auras.md]
-import {STEP} from './match.js'
+import {STEP,palette} from './match.js'
 
 const TAU=2*Math.PI,swell=(t,p)=>.5-.5*Math.cos(t+p)
 // A round light that fades with the quintic curve and shows no rim.
@@ -26,19 +26,21 @@ const IN_SECONDS=.5,OUT_SECONDS=.8
 export const auraPower=(effect,ticks)=>effect?Math.max(0,Math.min(1,(ticks-effect.start)*STEP/IN_SECONDS,(effect.until-ticks)*STEP/OUT_SECONDS)):0
 const carriers=(units,effects,kind,ticks,draw)=>{
   const power=effects.map(e=>auraPower(e[kind],ticks))
-  if(power.some(Boolean))for(const u of units)if(power[u.team])draw(u,power[u.team])
+  // One colony after the other. Changing the picture for every virus would
+  // cost the graphics card more than the drawing itself.
+  for(const [team,strength] of power.entries())if(strength)for(const u of units)if(u.team===team)draw(u,strength)
 }
 
 // Drawing thousands of small strokes costs far more than copying a picture.
 // Draw every direction once and pick the nearest one for each virus.
-function wheel(frames,size,sector,paint){
+export function wheel(frames,size,sector,paint){
   const el=document.createElement('canvas')
   el.width=frames*size;el.height=size
   const c=el.getContext('2d')
   for(let i=0;i<frames;i++){
     c.save()
     c.translate((i+.5)*size,size/2);c.rotate(i*sector/frames);c.scale(size/32,size/32)
-    paint(c)
+    paint(c,i*sector/frames)
     c.restore()
   }
   return (target,angle,x,y,half)=>{
@@ -70,13 +72,6 @@ export function paintBlush(c,units,effects,time,ticks,w){
   c.restore()
 }
 
-// Budding. The virus slowly parts into two halves and closes again.
-export function twinShift(u,time,power){
-  const f=4.6*power*swell(time*1.9,u.phase)**2
-  // The second half fades in while the two still lie on each other.
-  return [f*Math.cos(2*u.phase),f*Math.sin(2*u.phase),Math.min(1,f/1.4)]
-}
-
 // Velocity trembles from tick to tick. The eye follows a calm heading, so ease
 // it in match time, equal at every frame rate. A resting virus throws no sparks.
 const headings=new WeakMap()
@@ -89,30 +84,23 @@ export function heading(u,time){
   return {x:h.x/n,y:h.y/n,angle:Math.atan2(h.y,h.x),speed:Math.min(1,n/26)}
 }
 const part01=v=>v-Math.floor(v)
-const chance=(u,i,n)=>part01(Math.sin(u.phase*91.7+i*37.3+n*17.9)*4375.85)
 
-// Caffeine. Tiny sparks fly off behind each virus and drift apart. Draw them
-// beneath the swarm. The variant is provisional, see plan 21.
-let sparks
+// Caffeine. Violet sparks stay behind each virus and burn out. Draw them
+// beneath the swarm. The owner chose this look on 29 December 2026, 19:11.
+const SPARKS=3
 export function paintSparks(c,units,effects,time,ticks){
   if(!effects.some(e=>auraPower(e.rush,ticks)))return
-  sparks??=wheel(48,28,TAU,g=>{
-    g.drawImage(softSpot('#b57bff',32),-9,-9,18,18)
-    g.lineCap='round';g.lineWidth=3;g.strokeStyle='#e2c8ff'
-    g.beginPath();g.moveTo(0,0);g.lineTo(9,0);g.stroke()
-  })
-  // A large colony already glitters with one spark per virus.
-  const many=effects.map((e,team)=>units.reduce((n,u)=>n+(u.team===team),0)>250?1:2)
+  const violet=spot('spark','#b06cff')
   c.save()
   carriers(units,effects,'rush',ticks,(u,power)=>{
     const h=heading(u,time)
     if(h.speed<.05)return
-    for(let i=0;i<many[u.team];i++){
-      const turn=time*1.15+u.phase+i/2,f=part01(turn),aside=(chance(u,i,Math.floor(turn))-.5)*(5+13*f)
-      const a=.72*power*h.speed*Math.sin(Math.PI*Math.min(1,f*1.15))**.8
-      if(!(a>.03))continue
+    for(let i=0;i<SPARKS;i++){
+      const f=part01(time*1.7+u.phase+i/SPARKS),side=4*Math.sin(u.phase*7+i*2.4),r=4.2*(1-f)+1.2,a=.95*power*h.speed*(1-f)
+      if(a<.03)continue
+      const x=u.x-h.x*(7+20*f)-h.y*side,y=u.y-h.y*(7+20*f)+h.x*side
       c.globalAlpha=a
-      sparks(c,h.angle,u.x-h.x*(8+21*f)-h.y*aside,u.y-h.y*(8+21*f)+h.x*aside,6.6-2.4*f)
+      c.drawImage(violet,x-r,y-r,2*r,2*r)
     }
   })
   c.restore()
@@ -136,8 +124,29 @@ export function paintFlights(c,units){
   c.restore()
 }
 
+// Budding. The phase of a dividing cell in which the nucleus has already moved
+// apart. Two nuclei stand at the poles, threads of the spindle join them, and
+// the pair turns and breathes slowly.
+// Both are small copies of the nucleus of the virus, in the colour of the colony.
+// The light always falls from the upper left, whatever the turn of the cell.
+export function paintNucleus(g,x,colour,turn,r=1.55){
+  g.beginPath();g.arc(x,0,r,0,TAU)
+  g.fillStyle=colour;g.fill();g.fillStyle='#02142199';g.fill()
+  g.strokeStyle=colour;g.lineWidth=.42*r;g.stroke()
+  const at=-.75*Math.PI-turn
+  g.beginPath();g.arc(x+.54*r*Math.cos(at),.54*r*Math.sin(at),.4*r,0,TAU);g.fillStyle='#fff';g.fill()
+}
+const paintSpindle=colour=>(g,turn)=>{
+  g.fillStyle='#04202e'
+  g.beginPath();g.ellipse(0,0,5.1,3.9,0,0,TAU);g.fill()
+  g.strokeStyle=colour+'73';g.lineWidth=.38
+  for(const bow of [-3.4,0,3.4]){g.beginPath();g.moveTo(-3,0);g.quadraticCurveTo(0,bow,3,0);g.stroke()}
+  for(const x of [-3.1,3.1])paintNucleus(g,x,colour,turn)
+}
+
+const spindles=[]
 let arrows
-export function paintAuras(c,units,effects,time,ticks){
+export function paintAuras(c,units,effects,time,ticks,players){
   c.save()
   // Autophagy. A well-fed core breathes in green, the rim keeps its colour.
   c.globalCompositeOperation='lighter'
@@ -153,6 +162,11 @@ export function paintAuras(c,units,effects,time,ticks){
     c.drawImage(spot('warm','#ff9bb8'),u.x-r,u.y-r,2*r,2*r)
   })
   c.globalCompositeOperation='source-over'
+  carriers(units,effects,'budding',ticks,(u,power)=>{
+    const colour=players[u.team].color-1,spindle=spindles[colour]??=wheel(40,96,Math.PI,paintSpindle(palette[colour]))
+    c.globalAlpha=power
+    spindle(c,2*u.phase+.35*time,u.x,u.y,15.2+1.4*swell(1.5*time,u.phase))
+  })
   // Biophobia. Three small arrows push outwards and turn slowly.
   arrows??=wheel(40,64,TAU/3,g=>{
     g.lineCap=g.lineJoin='round';g.lineWidth=1.5;g.strokeStyle='#ff7188'

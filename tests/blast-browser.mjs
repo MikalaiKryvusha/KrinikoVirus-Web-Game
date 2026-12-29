@@ -41,6 +41,8 @@ async function play(kind,options={},plain=false){
     const m=match,field=document.querySelector('#field'),c=field.getContext('2d')
     for(const q of m.players)q.role='manual'
     m.random=()=>.5;m.nextSite=Infinity
+    // The dice spare everybody, so the throw can be measured.
+    m.boosts.combatRandom=()=>.99
     // Exactly the average throw, straight ahead, and no virus in the arc that is measured.
     for(const u of m.units)u.phase=0
     // One collector in the middle, three enemies at known distances.
@@ -111,8 +113,8 @@ try{
   // Both throw all three. The nearest flies furthest, the Push does it far more.
   assert.equal(bomb.alive.filter(v=>!v).length,0)
   for(const b of [bomb,push,calm,plain])assert.equal(b.badges,0,'an instant pickup shows no timer')
-  for(const b of [bomb,push])assert.ok(b.pushed[0]>b.pushed[1]&&b.pushed[1]>b.pushed[2]&&b.pushed[2]>20,'thrown '+b.pushed)
-  assert.ok(push.pushed.every((v,i)=>v>1.8*bomb.pushed[i]),'the Push '+push.pushed+' the bomb '+bomb.pushed)
+  for(const b of [bomb,push])assert.ok(b.pushed[0]>b.pushed[1]&&b.pushed[1]>b.pushed[2]&&b.pushed[2]>8,'thrown '+b.pushed)
+  assert.ok(push.pushed.every((v,i)=>v>3*bomb.pushed[i]),'the Push '+push.pushed+' the bomb '+bomb.pushed)
   for(const [name,b] of [['bomb',bomb],['push',push]]){
     for(let i=1;i<4;i++)assert.ok(b.fronts[i]>=b.fronts[i-1],name+' front travels '+b.fronts)
     assert.ok(b.fronts[3]>b.fronts[0]+60,name+' front '+b.fronts)

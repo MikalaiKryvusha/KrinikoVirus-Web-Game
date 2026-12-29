@@ -1,4 +1,4 @@
-import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, BOMB_CORE, isInstant, throwAt } from './boostrules.js'
+import { RUSH_FACTOR, BOOST_SECONDS, PICKUP_RADIUS, BOMB_RADIUS, bombKills, isInstant, throwAt } from './boostrules.js'
 import { CLAIM_TICKS, ZONE_RADIUS, TICKS_PER_SECOND } from './objectives.js'
 import { artOf } from './skills.js'
 
@@ -79,7 +79,7 @@ export function groupsOf(m){
 // Play one plan forward. `route` holds the destinations of the thinking
 // colony, `reply` the assumed behaviour of the rivals.
 export function imagine(world,route,reply){
-  const {m,id,seconds,radius,cruise,left,risk,clarity=1,quiet=QUIET_SECONDS}=world
+  const {m,id,seconds,radius,cruise,left,risk,clarity=1,blast=1,quiet=QUIET_SECONDS}=world
   const groups=world.groups.map(g=>({...g}))
   const team=m.players[id].team,o=m.objective
   const count=m.players.map(p=>p.count),kills=m.players.map(()=>0),born=m.players.map(()=>0)
@@ -98,6 +98,28 @@ export function imagine(world,route,reply){
   // A weak player sees the future as people do. It counts on births, forgets
   // the hunger, hopes to come out of a fight unhurt and overlooks the timers.
   const has=(player,kind,t)=>left(player,kind)*clarity>t || player===id && mine?.kind===kind && t<mine.until
+  // A bomb kills a share of the exposed groups, less towards its edge, then the
+  // front throws everybody who does not belong to the owner. A weak player
+  // hardly counts on either.
+  let loose=isInstant(m.boosts?.item?.kind)?m.boosts.item:null
+  const goOff=(at,owner,t)=>{
+    const side=m.players[owner].team
+    loose=null
+    for(const g of groups)if(g.team!==side&&g.n){
+      const d=span(g,at),r=swarmRadius(g.n)
+      if(at.kind==='biobomb'&&!has(g.player,'immunity',t)){
+        const small=Math.min(r,BOMB_RADIUS)
+        const caught=g.n*within((BOMB_RADIUS+r-d)/(2*small))*Math.min(1,(BOMB_RADIUS/Math.max(1,r))**2)
+        // Two thirds of the radius is the average distance within a disc.
+        const lost=blast*caught*bombKills(Math.min(.85*BOMB_RADIUS,Math.sqrt(d*d+(small*2/3)**2)))
+        g.n-=lost;kills[owner]+=lost
+        if(m.queen){hunted[owner]+=lost*role[owner];pass(g.player,owner,lost)}
+      }
+      const far=blast*throwAt(at.kind,d)/Math.max(1,d)
+      g.x=Math.max(8,Math.min(m.w-8,g.x+(g.x-at.x)*far))
+      g.y=Math.max(8,Math.min(m.h-8,g.y+(g.y-at.y)*far))
+    }
+  }
   // Like a quiescence search in chess. Never stop in the middle of a fight or
   // on the last second of a shield, look on until the swarms part.
   let contact=false
@@ -116,22 +138,14 @@ export function imagine(world,route,reply){
       wait+=dt
       if(stop.kind&&!mine){
         mine={kind:stop.kind,until:t+BOOST_SECONDS}
-        // The bomb kills the exposed rivals in its core.
-        if(stop.kind==='biobomb')for(const g of groups){
-          if(g.team===team||has(g.player,'immunity',t))continue
-          const r=swarmRadius(g.n),near=Math.min(1,Math.max(0,(BOMB_CORE+r-span(g,stop))/(2*Math.min(r,BOMB_CORE))))
-          const lost=g.n*near*Math.min(1,(BOMB_CORE/Math.max(1,r))**2)
-          g.n-=lost;kills[id]+=lost
-          if(m.queen){hunted[id]+=lost*role[id];pass(g.player,id,lost)}
-        }
-      }
-      // The front throws whole groups away from the pickup.
-      if(isInstant(stop.kind)&&mine.until===t+BOOST_SECONDS)for(const g of groups)if(g.team!==team){
-        const d=Math.max(1,span(g,stop)),far=throwAt(stop.kind,d)
-        g.x=Math.max(8,Math.min(m.w-8,g.x+(g.x-stop.x)/d*far))
-        g.y=Math.max(8,Math.min(m.h-8,g.y+(g.y-stop.y)/d*far))
+        if(isInstant(stop.kind))goOff(stop,id,t)
       }
       if(wait>=(stop.stay??0) && leg<route.length-1){leg++;wait=0}
+    }
+    // A rival that walks over a loose bomb or Push sets it off as well.
+    if(loose&&loose.until>m.ticks+t*TICKS_PER_SECOND){
+      const taker=groups.find(g=>g.team!==team&&g.n>=1&&span(g,loose)-.85*swarmRadius(g.n)<PICKUP_RADIUS)
+      if(taker)goOff(loose,taker.player,t)
     }
     for(const g of groups){
       let aim=g.aim
@@ -307,7 +321,7 @@ export function foresee(m,id,options,{level,radius,cruise,left,risk,herding=0}){
   // A short look has a short tail, and nobody looks past the final whistle.
   const rest=m.limitSeconds?Math.max(0,m.limitSeconds-m.ticks/TICKS_PER_SECOND-seconds):Infinity
   const quiet=Math.min(QUIET_SECONDS,QUIET_SHARE*seconds,rest)
-  const world={m,id,seconds,radius,cruise,left,groups,risk,clarity,quiet,herding:artOf('herding',level)}
+  const world={m,id,seconds,radius,cruise,left,groups,risk,clarity,quiet,blast:artOf('blast',level),herding:artOf('herding',level)}
   const food=from=>{
     let best,near=Infinity
     for(const s of m.sites){const d=span(from,s);if(d<near){near=d;best=s}}

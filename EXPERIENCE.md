@@ -4,6 +4,16 @@
 
 ## Entries
 
+### EXP-0036 · 2026-12-29 · ❌→✅ · #rendering #performance
+class: draw-cost
+
+**Lesson:** Copying prepared pictures is cheap only while the picture stays the same. Alternating between the pictures of four colonies cost 37 ms a frame, colony after colony 16 ms. Measure on an idle machine, one page per case, and drain the GPU through a tiny second canvas. Reading the main canvas makes Chrome fall back to software. **Repro:** 2880 viruses, tests/auras-browser.mjs scene. **Mechanization:** carriers() in web/auras.js draws by colony.
+
+### EXP-0037 · 2026-12-29 · ✅ · #video #demo
+class: staged-scene
+
+**Lesson:** A staged blast missed the crowd, since the scout died before the pickup counted. Search real matches for the moment instead, replay the map in the page and assert the same tick. **Repro:** `node design/blasts/find.mjs`, then record.mjs. **Mechanization:** record.mjs stops when the blast differs.
+
 ### EXP-0035 · 2026-12-29 · ❌→✅ · #rendering #shader
 class: marker-visibility
 

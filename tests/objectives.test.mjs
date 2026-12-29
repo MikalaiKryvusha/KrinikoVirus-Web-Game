@@ -342,10 +342,11 @@ test('flag follows a surviving immune carrier, then drops on a blast and on star
   step(m)
   assert.equal(o.carrier,u)
   delete m.boosts.effects[0].immunity
-  // The blast kills the nearest third, rounded. One target alone is pushed.
+  // The dice let the blast kill everybody within its edge.
   place(m,0,610)
   place(m,1,685)
   m.boosts.item={x:685,y:360,kind:'biobomb',until:120}
+  m.boosts.combatRandom=()=>0
   step(m)
   assert.equal(o.carrier,null)
   assert.equal(u.alive,false)

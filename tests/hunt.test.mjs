@@ -115,6 +115,8 @@ test('Immunity protects the Queen and a BioBomb can pass the role to its owner',
   Object.assign(bomber,{x:145,y:100})
   Object.assign(a,{x:70,y:100})
   m.boosts.item={x:145,y:100,kind:'biobomb',until:120}
+  // Even odds take the Queen in the centre, her companion near the edge lives.
+  m.boosts.combatRandom=()=>.5
   step(m)
   assert.equal(queen.alive,false)
   assert.equal(queenView(m).player,1)

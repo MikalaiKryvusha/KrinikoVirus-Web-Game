@@ -6,12 +6,16 @@ import assert from 'node:assert/strict'
 import {createMatch,step,flag,RADIUS,CRUISE,STEP} from '../web/match.js'
 import {groupsOf,imagine,preyShortage} from '../web/mind.js'
 import {decide} from '../web/ai.js'
+import {artOf} from '../web/skills.js'
 
 const near={x:700,y:360},far={x:330,y:560},home={x:480,y:300}
 const disc=(list,c)=>list.forEach((u,i)=>Object.assign(u,{x:c.x+5.5*Math.sqrt(i)*Math.cos(i*2.4),y:c.y+5.5*Math.sqrt(i)*Math.sin(i*2.4)}))
 function scene(mine,theirs,own=[],rival=[],seed=1){
   const m=createMatch(1280,720,seed,'last',false,7,3,null,true),size=[theirs,mine]
-  m.units=[near,home].flatMap((c,team)=>{const list=m.units.filter(u=>u.team===team).slice(0,size[team]);disc(list,c);return list})
+  m.units=[near,home].flatMap((c,team)=>{const list=m.units.filter(u=>u.team===team).slice(0,size[team]);
+    // A match starts with 110 on each side, a larger swarm needs more of them.
+    while(list.length<size[team])list.push({...list[0]})
+    disc(list,c);return list})
   m.players.forEach((p,i)=>{p.count=size[i]})
   flag(m,0,near)
   for(const [owner,list] of [[1,own],[0,rival]])for(const [kind,seconds=20] of list)
@@ -396,6 +400,50 @@ test('a strong colony sends a stream for a bomb beside the rival',()=>{
     decide(m,RADIUS,CRUISE,1,STEP,plan)
     const goals=[plan.path[0],...plan.extra]
     assert.ok(goals.some(p=>Math.hypot(p.x-600,p.y-330)<1),'level '+level+' '+JSON.stringify(goals))
+  }
+})
+
+// The owner's order of 29 December 2026, 19:27. Every player knows the numbers
+// of the bomb and of the Push, a Grandmaster foresees them best.
+test('the stronger the player, the better it foresees a bomb and a Push',()=>{
+  const levels=[1,2,3,4,5,6,7]
+  const see=(m,route,level)=>imagine({m,id:1,seconds:3,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0,blast:artOf('blast',level)},route,false)
+  const field=scene(90,110),at={x:610,y:330}
+  const toll=levels.map(l=>see(field,[{...at,reach:26}],l).count[0]-see(field,[{...at,kind:'biobomb',reach:26}],l).count[0])
+  for(let i=1;i<7;i++)assert.ok(toll[i]>toll[i-1],'kills '+toll)
+  assert.ok(toll[0]<.05*110,'a novice counts on little '+toll[0])
+  // Play the same blast for real, many times over.
+  let real=0
+  for(let seed=1;seed<=40;seed++){
+    const m=scene(90,110,[],[],seed)
+    m.boosts.item={kind:'biobomb',...at,until:60}
+    m.units.find(u=>u.team===1).flight={x:2,y:0};Object.assign(m.units.find(u=>u.team===1),{x:at.x-2,y:at.y})
+    step(m);real+=m.boosts.blasts[0].victims.length/40
+  }
+  assert.ok(Math.abs(toll[6]/real-1)<.3,'the Grandmaster expects '+toll[6]+', the blast kills '+real)
+  // A rival is about to walk over a loose bomb beside the swarm. The better
+  // the player, the more it fears for its own viruses.
+  const threat=scene(110,110)
+  threat.boosts.item={kind:'biobomb',x:640,y:345,until:60/STEP}
+  const stay=levels.map(l=>imagine({m:threat,id:1,seconds:.5,quiet:0,radius:RADIUS,cruise:CRUISE,left:left(threat),groups:groupsOf(threat),risk:0,blast:artOf('blast',l)},[{x:480,y:300}],false).count[1])
+  for(let i=1;i<7;i++)assert.ok(stay[i]<stay[i-1],'left '+stay)
+  assert.ok(stay[0]-stay[6]>3,'left '+stay)
+  // Only a good player sees that a Push drives the rival off its food.
+  const pushed=l=>{const m=scene(90,110);return see(m,[{...at,kind:'wave',reach:26}],l).count[0]}
+  assert.ok(pushed(1)>pushed(4)&&pushed(4)>pushed(7),'fed '+levels.map(pushed))
+})
+// Two bombs of the same look. One lies in the crowd, the other at its rim.
+test('a strong player weighs a pickup by its real toll',()=>{
+  const worth=(level,kind,x,y)=>{
+    const m=scene(150,110)
+    m.players[1].level=level;m.boosts.item={kind,x,y,until:18/STEP}
+    const plan={};decide(m,RADIUS,CRUISE,1,STEP,plan)
+    // A useless pickup is not even considered.
+    return plan.options.find(o=>o.type==='item')?.habit??0
+  }
+  for(const kind of ['biobomb','wave']){
+    const gain=[1,4,7].map(level=>worth(level,kind,700,420)-worth(level,kind,700,515))
+    assert.ok(gain[2]>gain[1]&&gain[1]>gain[0],kind+' '+gain)
   }
 })
 

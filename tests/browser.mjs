@@ -47,7 +47,7 @@ async function crowdedMarkers(page) {
     for(const x of [136,184])for(const active of [false,true]){
       const m={w:320,h:200,ticks:120,sites:[{x:136,y:100}],effects:[],
         players:[{color:1,flags:[{x,y:100}]}],
-        boosts:active?{effects:[{immunity:{from:0},berserk:{from:0,start:0}}]}:null}
+        boosts:active?{blasts:[],effects:[{immunity:{from:0},berserk:{from:0,start:0}}]}:null}
       function read(units){
         paint(c,{...m,units},bg)
         const pixel=(x,y)=>Array.from(c.getImageData(x,y,1,1).data)

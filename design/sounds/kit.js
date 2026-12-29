@@ -1,0 +1,180 @@
+// A small workshop for sounds. A recipe builds a graph in an offline context,
+// the finished buffer plays like a sample. Same numbers, same sound, on every
+// device. Nothing is recorded or downloaded.
+const seeded=seed=>()=>{seed=seed+0x6d2b79f5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}
+const mix=(a,b,k)=>a+(b-a)*k
+// A curve through [time, value] points.
+const curve=(points,t)=>{
+  if(t<=points[0][0])return points[0][1]
+  for(let i=1;i<points.length;i++)if(t<=points[i][0]){
+    const [a,v]=points[i-1],[b,w]=points[i]
+    return mix(v,w,(t-a)/(b-a))
+  }
+  return points.at(-1)[1]
+}
+export function workshop(ctx,out){
+  const rate=ctx.sampleRate
+  const buffer=(seconds,fill,channels=1)=>{
+    const b=ctx.createBuffer(channels,Math.max(1,Math.ceil(seconds*rate)),rate)
+    for(let c=0;c<channels;c++)fill(b.getChannelData(c),c)
+    return b
+  }
+  const play=(b,at=0,speed=1)=>{const s=ctx.createBufferSource();s.buffer=b;s.playbackRate.value=speed;s.start(at);return s}
+  // Loudness, pitch and cutoff all move along lists of [time, value]. Values
+  // above zero glide in ratios, as the ear hears them.
+  const ride=(param,points,at=0)=>{
+    param.setValueAtTime(points[0][1],at+points[0][0])
+    for(let i=1;i<points.length;i++){
+      const [t,v]=points[i]
+      if(v>0&&points[i-1][1]>0)param.exponentialRampToValueAtTime(v,at+t)
+      else param.linearRampToValueAtTime(v,at+t)
+    }
+  }
+  const kit={
+    ctx,rate,out,
+    // Connect a chain and hand back its last link.
+    chain(...nodes){for(let i=1;i<nodes.length;i++)nodes[i-1].connect(nodes[i]);return nodes.at(-1)},
+    level(points,at=0){const g=ctx.createGain();typeof points==='number'?g.gain.value=points:ride(g.gain,points,at);return g},
+    side(v){const p=ctx.createStereoPanner();p.pan.value=v;return p},
+    filter(type,freq,q=.7,at=0){const f=ctx.createBiquadFilter();f.type=type;f.Q.value=q;typeof freq==='number'?f.frequency.value=freq:ride(f.frequency,freq,at);return f},
+    tone(type,freq,seconds,at=0){
+      const o=ctx.createOscillator();o.type=type
+      typeof freq==='number'?o.frequency.value=freq:ride(o.frequency,freq,at)
+      o.start(at);o.stop(at+seconds);return o
+    },
+    // White, pink or brown noise.
+    noise(seconds,{colour='white',seed=1,at=0}={}){
+      const random=seeded(seed)
+      return play(buffer(seconds,(d,c)=>{
+        const r=c?seeded(seed+99):random;let a=0,b=0,e=0
+        for(let i=0;i<d.length;i++){
+          const w=2*r()-1
+          if(colour==='white')d[i]=w*.6
+          else if(colour==='brown'){a=(a+.02*w)/1.02;d[i]=3.2*a}
+          else{a=.99765*a+w*.099046;b=.963*b+w*.2965164;e=.57*e+w*1.0526913;d[i]=(a+b+e+w*.1848)*.16}
+        }
+      },2),at)
+    },
+    // Sparse sparks, `density` of them each second.
+    sparks(seconds,density,{seed=3,at=0}={}){
+      const r=seeded(seed)
+      return play(buffer(seconds,d=>{
+        for(let i=0;i<d.length;i++)if(r()<curve(density,i/rate)/rate){
+          const n=Math.round((.0004+.0022*r())*rate),v=(.25+.75*r())*(r()<.5?-1:1)
+          for(let j=0;j<n&&i+j<d.length;j++)d[i+j]+=v*(1-j/n)*(j%7<3?1:-.6)
+        }
+      },2),at)
+    },
+    drive(amount){
+      const s=ctx.createWaveShaper(),n=2049,c=new Float32Array(n)
+      for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(amount*x)/Math.tanh(amount)}
+      s.curve=c;s.oversample='4x';return s
+    },
+    // A room of diffuse echoes that lose their treble. `taps` turn it into a
+    // valley, [time, strength] of each reflecting wall.
+    room(seconds,{dark=2500,seed=7,taps=null,pre=.008}={}){
+      const v=ctx.createConvolver()
+      v.normalize=false
+      v.buffer=buffer(seconds,(d,c)=>{
+        const r=seeded(seed+c*31);let low=0,energy=0
+        const walls=taps??[[pre,1]]
+        for(let i=0;i<d.length;i++){
+          const t=i/rate;let e=0
+          for(const [at,strength] of walls)if(t>=at){
+            const age=t-at-.012*c
+            if(age<0)continue
+            // Every wall answers softly at first, the farther the softer.
+            const rise=taps?Math.min(1,age/(.004+.05*at)):1
+            e+=strength*rise*Math.exp(-(taps?5.2:6.9/seconds)*age*(taps?1/(.35+.55*at):1))
+          }
+          const cut=Math.min(.95,dark*Math.exp(-2.2*t/seconds)*6.283/rate)
+          low+=cut*((2*r()-1)*e-low);d[i]=low;energy+=low*low
+        }
+        const k=1/Math.sqrt(energy||1)
+        for(let i=0;i<d.length;i++)d[i]*=k*Math.min(1,(d.length-i)/(.05*rate))
+      },2)
+      return v
+    },
+    echo(time,back,dark){
+      const input=ctx.createGain(),d=ctx.createDelay(2),g=ctx.createGain(),f=ctx.createBiquadFilter()
+      d.delayTime.value=time;g.gain.value=back;f.type='lowpass';f.frequency.value=dark
+      input.connect(d).connect(f).connect(g).connect(d)
+      return {input,output:f}
+    },
+    // A struck body, [ratio, strength, seconds to fade] of every partial.
+    struck(freq,modes,{at=0,seconds=2,seed=5,bend=0}={}){
+      const r=seeded(seed)
+      return play(buffer(seconds,d=>{
+        for(const [ratio,strength,fade] of modes){
+          const f=freq*ratio*(1+.006*(r()-.5)),phase=6.283*r(),w=6.283*f/rate
+          if(f>rate/2.2)continue
+          const k=Math.exp(-6.9/(fade*rate));let a=strength,p=phase
+          for(let i=0;i<d.length&&a>1e-5;i++){p+=w*(1+bend*Math.exp(-i/(.02*rate)));d[i]+=a*Math.sin(p);a*=k}
+        }
+        const soft=Math.round(.0006*rate)
+        for(let i=0;i<soft;i++)d[i]*=i/soft
+      }),at)
+    },
+    // A throat. The cords open and close with a pitch of their own, uneven from
+    // beat to beat, and the mouth gives the vowel. Rough voices skip beats.
+    throat({seconds,pitch,loud,vowels,rough=.5,breath=.25,skip=.45,seed=11,at=0}){
+      const r=seeded(seed)
+      return play(buffer(seconds,d=>{
+        let phase=0,beat=1,even=0,wander=0,air=0
+        const src=new Float32Array(d.length)
+        for(let i=0;i<d.length;i++){
+          const t=i/rate
+          wander+=.0009*((2*r()-1)*9-wander)
+          phase+=curve(pitch,t)*(1+rough*.35*wander)/rate
+          if(phase>=1){phase-=1;even^=1;beat=(1-rough*.75*r())*(even?1-skip:1)}
+          // The cords snap shut, that click carries all the overtones.
+          const open=phase<.62?Math.sin(Math.PI*phase/.62)**2*(phase/.62):0,shut=phase>=.62&&phase<.67?-(1-(phase-.62)/.05):0
+          air+=.35*((2*r()-1)-air)
+          src[i]=beat*(open+1.5*shut)+breath*air*(.35+1.3*open)
+        }
+        for(let k=0;k<vowels.length;k++){
+          const {freq,width,strength}=vowels[k];let a=0,b=0,c1=0,c2=0,g=0
+          for(let i=0;i<d.length;i++){
+            if(i%64===0){
+              const t=i/rate,f=curve(freq,t),q=Math.exp(-Math.PI*width/rate)
+              c1=2*q*Math.cos(6.283*f/rate);c2=-q*q;g=strength*(1-q)*Math.sqrt(1-2*q*Math.cos(2*6.283*f/rate)+q*q)*8
+            }
+            const y=g*src[i]+c1*a+c2*b;b=a;a=y;d[i]+=y
+          }
+        }
+        for(let i=0;i<d.length;i++)d[i]*=curve(loud,i/rate)
+      }),at)
+    },
+    seeded
+  }
+  return kit
+}
+// Bring every variant to the same loudness, a louder one always seems better.
+// The measure is the loudest 0.3 s above the deep bass, small speakers and
+// the ear hardly notice the rest.
+export function balance(b,target=.2){
+  const n=b.length,window=Math.round(.3*b.sampleRate),k=Math.exp(-6.283*140/b.sampleRate)
+  const power=new Float32Array(n);let top=0,most=0,sum=0
+  for(let c=0;c<b.numberOfChannels;c++){
+    const d=b.getChannelData(c);let x=0,y=0
+    for(let i=0;i<n;i++){y=k*(y+d[i]-x);x=d[i];power[i]+=y*y/b.numberOfChannels;top=Math.max(top,Math.abs(d[i]))}
+  }
+  for(let i=0;i<n;i++){sum+=power[i]-(i>=window?power[i-window]:0);most=Math.max(most,sum)}
+  const loud=Math.sqrt(most/Math.min(n,window))||1,gain=target/loud
+  // Peaks above full scale bend softly instead of clipping.
+  for(let c=0;c<b.numberOfChannels;c++){
+    const d=b.getChannelData(c)
+    for(let i=0;i<n;i++){const v=d[i]*gain,a=Math.abs(v);d[i]=a<=.6?v:Math.sign(v)*(.6+.38*Math.tanh((a-.6)/.38))}
+  }
+  return {loud,top,gain,peak:top*gain}
+}
+export async function render({seconds,make},rate=48000){
+  const ctx=new OfflineAudioContext(2,Math.ceil(seconds*rate),rate),out=ctx.createGain()
+  const end=ctx.createGain()
+  end.gain.setValueAtTime(1,Math.max(0,seconds-.12));end.gain.linearRampToValueAtTime(0,seconds)
+  out.connect(end).connect(ctx.destination)
+  make(workshop(ctx,out))
+  const b=await ctx.startRendering()
+  b.stats=balance(b)
+  return b
+}

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,step,STEP,flag,dist2,modeSeconds,CRUISE,RADIUS,CAP} from '../web/match.js'
+import {createMatch,step,STEP,flag,dist2,modeSeconds,CRUISE,RADIUS,CAP,randomSource} from '../web/match.js'
+import {bombKills} from '../web/boostrules.js'
 import {createSession,observe} from '../tools/play.mjs'
 
 const game=(seed=1,enabled=true)=>createMatch(1333,750,seed,'time',false,3,3,null,enabled)
@@ -311,13 +312,14 @@ test('a successful Berserk roll saves one contact per virus, never hunger',()=>{
   assert.equal(expired.winner,-1)
 })
 
-// The owner's order of 29 December 2026, 19:09. The bomb kills whom it catches
-// in its centre and its wave pushes the others a little. The Push scatters the
-// enemies over the whole field.
+// The owner's orders of 29 December 2026. 19:09, the Push scatters the enemies
+// over the whole field. 19:23, the bomb kills up to 75% in its centre, the share
+// falls evenly to 25% at the edge, beyond it the wave only nudges.
 const wait=(m,seconds)=>{for(let i=0;i<seconds/STEP&&m.winner===null;i++)step(m)}
-test('biobomb kills every exposed enemy in its core and throws the rest outwards',()=>{
-  const m=scene('biobomb',[[0,500],[1,550],[1,435],[1,590],[1,680],[2,500,395],[0,500,260],[1,452,300]])
+test('biobomb kills by distance and nudges the rest outwards',()=>{
+  const m=scene('biobomb',[[0,500],[1,550],[1,435],[1,622],[1,680],[2,500,395],[0,500,260],[1,452,300]])
   m.players.push({...m.players[0],id:2,team:1,count:1,flags:[]})
+  m.boosts.combatRandom=()=>0
   const [mine,near,left,middle,distant,ally,friend,above]=m.units
   step(m)
   assert.deepEqual([near,left,above].map(u=>u.alive),[false,false,false])
@@ -325,11 +327,34 @@ test('biobomb kills every exposed enemy in its core and throws the rest outwards
   assert.deepEqual(m.boosts.blasts[0].victims.length,3)
   wait(m,2.2)
   // Closer means further, the own side stands still.
-  const moved=[middle.x-590,distant.x-680]
-  assert.ok(moved[0]>70&&moved[0]<190&&moved[1]>40&&moved[1]<moved[0]+60,'thrown '+moved)
+  const moved=[middle.x-622,distant.x-680]
+  assert.ok(moved[0]>25&&moved[0]<75&&moved[1]>12&&moved[1]<moved[0],'thrown '+moved)
   assert.ok(Math.hypot(mine.x-500,mine.y-320)<30&&Math.hypot(ally.x-500,ally.y-395)<30&&Math.hypot(friend.x-500,friend.y-260)<30)
   assert.equal(middle.flight,null)
   assert.deepEqual(m.boosts.blasts,[])
+})
+
+test('the bomb takes 75% in the centre, 25% at the edge and nobody beyond',()=>{
+  assert.deepEqual([0,60,120,120.01,400].map(bombKills),[.75,.5,.25,0,0])
+  // Count real blasts in a crowd. Sort everybody by the actual distance.
+  const all=[0,0,0,0,0],dead=[0,0,0,0,0],luck=randomSource(5)
+  for(let seed=1;seed<=40;seed++){
+    const m=scene('biobomb',[[0,500],...Array.from({length:220},()=>[1,350+300*luck(),170+300*luck()])])
+    m.boosts.combatRandom=randomSource(seed)
+    // The collector drops in from the air, so nobody touches it on the way.
+    m.units[0].flight={x:2,y:0}
+    const list=m.units.slice(1)
+    step(m)
+    const [blast]=m.boosts.blasts
+    for(const u of list){
+      const ring=Math.min(4,Math.floor(Math.hypot(u.x-blast.x,u.y-blast.y)/30))
+      all[ring]++;dead[ring]+=!u.alive
+    }
+  }
+  const share=dead.map((n,i)=>n/all[i])
+  // The middle of each ring, weighted by area.
+  for(const [i,want] of [.667,.56,.43,.3055].entries())assert.ok(Math.abs(share[i]-want)<.07,'ring '+i+' lost '+share[i])
+  assert.equal(share[4],0)
 })
 
 test('a biobomb throws immune viruses but never scores a kill against them',()=>{
@@ -337,14 +362,15 @@ test('a biobomb throws immune viruses but never scores a kill against them',()=>
   m.boosts.effects[1].immunity={kind:'immunity',owner:1,from:0,start:0,until:1200}
   wait(m,1)
   assert.deepEqual(m.players.map(p=>[p.count,p.kills]),[[1,0],[3,0]])
-  assert.ok(m.units.slice(1).every((u,i)=>u.x>550+30*i+40))
+  assert.ok(m.units.slice(1).every((u,i)=>u.x>550+30*i+20))
 })
 
 test('a thrown virus flies over others, lands and can fight again',()=>{
   // The friend at 595 stands in the way of the survivor.
   const m=scene('biobomb',[[0,500],[1,575],[0,595]])
+  m.boosts.combatRandom=()=>.99
   const [,survivor,friend]=m.units
-  wait(m,.5)
+  wait(m,.4)
   assert.ok(survivor.flight&&survivor.x>friend.x)
   assert.deepEqual(m.players.map(p=>p.kills),[0,0])
   wait(m,2)
@@ -473,6 +499,8 @@ test('biophobia repels across a flag with seeded jitter and leaves allies alone'
 test('a pulse cannot replay an unrelated protected contact in the same step',()=>{
   for(const kind of ['rush','wave','biobomb']){
     const m=scene(kind,[[0,500],[1,575],[0,900],[1,910]])
+    // Outside the bomb no chance is drawn, so zero decides the contact alone.
+    m.units[1].x=625
     m.boosts.combatRandom=()=>0
     for(const [owner,effects] of m.boosts.effects.entries()){
       effects.berserk={kind:'berserk',owner,from:0,start:0,until:1200}
@@ -487,6 +515,7 @@ test('a pulse cannot replay an unrelated protected contact in the same step',()=
 
 test('a colony eliminated by a blast loses its boosts before the final snapshot',()=>{
   const m=scene('biobomb',[[0,500],[1,550]])
+  m.boosts.combatRandom=()=>0
   m.boosts.effects[1].reserve={kind:'reserve',owner:1,x:550,y:320,from:0,start:0,until:1200}
   step(m)
   assert.equal(m.winner,1)
@@ -505,10 +534,10 @@ test('the Push scatters enemies over the field, spares allies and kills nobody',
   assert.ok(far[0]>230&&far[1]>150&&far[2]>15&&far[0]>far[2],'thrown '+far.map(Math.round))
   assert.ok(above.y>=8&&far[3]>90,'stopped by the rim')
   assert.ok(Math.hypot(mine.x-500,mine.y-320)<30&&Math.hypot(ally.x-520,ally.y-350)<30)
-  // The bomb throws the same virus less than half as far.
+  // The bomb nudges the same virus less than a third as far.
   const b=scene('biobomb',[[0,500],[1,650]])
   wait(b,3)
-  assert.ok(b.units[1].x-650<.55*far[1])
+  assert.ok(b.units[1].x-650<.33*far[1])
 })
 
 test('thrown viruses fall in the same places on every replay',()=>{
