@@ -723,7 +723,11 @@ function scoreboard(){
   const allied=[...teams.values()].some(list=>list.length>1)
   // Survival of the colony or its size decides two of the modes.
   const byCount=m.mode==='last'||m.mode==='growth'
-  const seconds=value=>(value*STEP).toFixed(1)+t.seconds
+  // Two runs can differ by a few hundredths. Show them when a tenth would hide
+  // who lasted longer.
+  const runs=[...totals.values()]
+  const close=runs.some((a,i)=>runs.some((b,j)=>j>i&&a!==b&&(a*STEP).toFixed(1)===(b*STEP).toFixed(1)))
+  const seconds=value=>(value*STEP).toFixed(close?2:1)+t.seconds
   const show=m.mode==='survival'?seconds:String
   const columns=[
     ...(!byCount||allied?[[t.total,p=>p.count]]:[]),

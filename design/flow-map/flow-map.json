@@ -593,6 +593,51 @@
    "file": "design/flow-map/screens/modeGuide.webp",
    "x": 1890,
    "y": 9476
+  },
+  {
+   "id": "zones",
+   "name": "Доминирование · захват точки",
+   "address": "/stage.html?scene=zones",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "wait": "#stage[data-staged]"
+    }
+   ],
+   "file": "design/flow-map/screens/zones.webp",
+   "x": 380,
+   "y": 12142
+  },
+  {
+   "id": "crowded",
+   "name": "Выживание · колония переросла лимит",
+   "address": "/stage.html?scene=crowded",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "wait": "#stage[data-staged]"
+    }
+   ],
+   "file": "design/flow-map/screens/crowded.webp",
+   "x": 1890,
+   "y": 12142
+  },
+  {
+   "id": "results",
+   "name": "Результаты · две команды по двое",
+   "address": "/stage.html?scene=results",
+   "width": 844,
+   "height": 390,
+   "steps": [
+    {
+     "wait": "#stage[data-staged]"
+    }
+   ],
+   "file": "design/flow-map/screens/results.webp",
+   "x": 3400,
+   "y": 12142
   }
  ],
  "links": [
@@ -842,6 +887,26 @@
      0
     ]
    ]
+  },
+  {
+   "name": "Точки, счёт и итоги",
+   "places": [
+    [
+     "zones",
+     0,
+     0
+    ],
+    [
+     "crowded",
+     1,
+     0
+    ],
+    [
+     "results",
+     2,
+     0
+    ]
+   ]
   }
  ],
  "library": {
@@ -1025,10 +1090,15 @@
    "name": "Настройки музыки",
    "y": 10884,
    "height": 878
+  },
+  {
+   "name": "Точки, счёт и итоги",
+   "y": 12142,
+   "height": 878
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 12262
+  "height": 13520
  }
 }

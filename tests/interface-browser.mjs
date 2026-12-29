@@ -83,6 +83,29 @@ try{
     assert.ok(result.fixed && result.fit && result.clear)
     await p.close()
   }
+  // Even edges. The list of modes fills its panel, the volume label starts
+  // where the slider starts and the share ends where it ends.
+  for(const lang of ['en','ar'])for(const [width,height] of [[568,320],[844,390],[1280,720]]){
+    const p=await browser.newPage({viewport:{width,height}})
+    p.on('pageerror',e=>errors.push(e.message))
+    await p.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
+    await p.goto(new URL('?lang='+lang,url).href)
+    await p.click('#play')
+    const list=await p.evaluate(()=>{
+      const box=s=>document.querySelector(s).getBoundingClientRect(),m=box('#modes'),b=box('#choose'),style=getComputedStyle(document.querySelector('#choose'))
+      return [m.left-b.left-parseFloat(style.paddingLeft),b.right-m.right-parseFloat(style.paddingRight)]
+    })
+    assert.ok(list.every(gap=>Math.abs(gap)<2.5),lang+' '+width+' modes '+list)
+    await p.keyboard.press('Escape')
+    await p.click('#settings');await p.click('#musicSettings')
+    const row=await p.evaluate(()=>{
+      const ink=el=>{const r=document.createRange();r.selectNodeContents(el);return r.getBoundingClientRect()}
+      const slider=document.querySelector('#musicVolume').getBoundingClientRect(),label=ink(document.querySelector('label[for=musicVolume]')),share=ink(document.querySelector('#musicPercent'))
+      return document.documentElement.dir==='rtl'?[slider.right-label.right,share.left-slider.left]:[label.left-slider.left,slider.right-share.right]
+    })
+    assert.ok(row.every(gap=>Math.abs(gap)<2.5),lang+' '+width+' volume '+row)
+    await p.close()
+  }
   assert.deepEqual(errors,[])
 }finally{
   await browser.close()

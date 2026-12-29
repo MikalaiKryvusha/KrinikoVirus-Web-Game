@@ -16,6 +16,12 @@ export function serve(port=0, allowed=()=>true, fixtures=null) {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'})
       return res.end(body)
     }
+    if(fixtures?.stageScript && (path==='/stage.html'||path==='/match.js')){
+      const [file,change]=path==='/match.js'?['match.js',fixtures.openMatch]:['index.html',text=>text.replace('</body>',()=>fixtures.stageScript+'</body>')]
+      const body=change(await readFile(new URL('../web/'+file,import.meta.url),'utf8'))
+      res.writeHead(200,{'Content-Type':mime[extname(file)]+'; charset=utf-8','Cache-Control':'no-store'})
+      return res.end(body)
+    }
     if(fixtures && path==='/tracks'){
       res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify(fixtures.examples))
       return
@@ -51,7 +57,7 @@ export function serve(port=0, allowed=()=>true, fixtures=null) {
   })
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
-  const fixtures=process.argv.includes('--kuips') ? await import('../tests/music-fixture.mjs') : null
+  const fixtures=process.argv.includes('--kuips') ? {...await import('../tests/music-fixture.mjs'),...await import('../design/stage.mjs')} : null
   const server=await serve(Number(process.env.PORT ?? 4173),undefined,fixtures)
   console.log('Krinik-O-Virus · http://127.0.0.1:'+server.address().port+'/')
 }

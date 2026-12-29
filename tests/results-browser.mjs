@@ -135,13 +135,18 @@ async function allies(width,height){
     await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
   })
   const languages=['en','ru','de','fr','es','ja','it','ar','ko','pl','nl','ro','zh','sv','cs']
-  for(const lang of languages){
+  for(const [k,lang] of languages.entries()){
     await page.goto('http://127.0.0.1:'+server.address().port+'/?lang='+lang)
     await page.click('#play');await page.click('#survival')
     for(const i of [2,3])await page.selectOption('#slot'+i,'ai')
     await page.click('#begin');await page.click('#action')
-    await page.evaluate(()=>{match.players.forEach((q,i)=>{q.team=i<2?1:2;q.longest=[36000,900,4300,100][i];q.kills=100+i});match.winner=1})
+    // Every other table is a close race, one tick apart. Hundredths tell them.
+    const close=k%2===0
+    await page.evaluate(close=>{match.players.forEach((q,i)=>{q.team=i<2?1:2;q.longest=[36000,900,close?35999:4300,100][i];q.kills=100+i});match.winner=1},close)
     await page.waitForSelector('.statTeam.winner')
+    const shown=await page.locator('.statTeam .statResult').allTextContents()
+    assert.match(shown[0],close?/600[.]00/:/600[.]0(?!0)/,lang)
+    assert.notEqual(shown[0],shown[1],lang+' the winner lasted longer')
     const table=await page.locator('#stats').evaluate(el=>({
       cut:[...el.querySelectorAll('span')].filter(c=>c.textContent&&c.scrollWidth>c.clientWidth+1).map(c=>c.textContent),
       // Arabic mixes directions, so compare the lines and not the pieces.

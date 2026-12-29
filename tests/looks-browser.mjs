@@ -74,6 +74,14 @@ try{
     await settle(O)
     const q=O.objective.points[0];out.dash=[0,0,0]
     for(let i=0;i<360;i++){const a=i*Math.PI/180,v=pixel(Math.round(q.x+34*Math.cos(a)),Math.round(q.y+34*Math.sin(a)));if(v[1]>out.dash[1]||v[1]===out.dash[1]&&v[0]>out.dash[0])out.dash=v}
+    // At the brightest moment the light between the viruses of a dense crowd
+    // stays far from solid paint and fades towards the outside without a step.
+    const T=make('survival',120)
+    T.units.forEach((u,i)=>Object.assign(u,{x:500+6*Math.sqrt(i)*Math.cos(i*2.4),y:300+6*Math.sqrt(i)*Math.sin(i*2.4)}))
+    await settle(T);T.ticks=72;P.paint(c,T,bg)
+    const inside=[];for(let x=460;x<=540;x++)for(let y=260;y<=340;y+=2)inside.push(pixel(x,y)[1])
+    out.crowdLight=inside.sort((a,b)=>a-b)[Math.floor(inside.length/2)]
+    out.rim=0;for(let y=250;y<=350;y+=10)for(let x=576;x<606;x++)out.rim=Math.max(out.rim,Math.abs(pixel(x,y)[1]-pixel(x+1,y)[1]))
     out.twenty=await halo(20);out.crowd=await halo(25)
     return out
   })
@@ -81,6 +89,8 @@ try{
   assert.ok(seen.left>0 && seen.right<0 && seen.carrier>0,'left and carrier clockwise, right the other way')
   assert.ok(seen.cloth.jump<=8 && seen.cloth.high-seen.cloth.low>20,'light moves without steps')
   assert.ok(seen.dash[0]>130 && seen.dash[1]>240,'light dashes of an owner '+seen.dash)
+  assert.ok(seen.crowdLight<165,'a crowd turns into a blot, '+seen.crowdLight)
+  assert.ok(seen.rim<=16,'the halo ends in a step of '+seen.rim)
   assert.equal(seen.twenty,0)
   assert.ok(seen.crowd>=6)
 
