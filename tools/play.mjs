@@ -1,5 +1,5 @@
-import { modeSeconds, metric, teamScores, createMatch, step, flag, moveFlag, score, STEP, dist2, RADIUS, MAX_FLAGS, MAX_MINUTES, queenView } from '../web/match.js'
-import { objectiveView } from '../web/objectives.js'
+import { modeSeconds, metric, teamScores, createMatch, step, flag, moveFlag, score, STEP, dist2, RADIUS, MAX_FLAGS, MAX_MINUTES, queenView, dnaView } from '../web/match.js'
+import { objectiveView, scoreTargets } from '../web/objectives.js'
 
 const point = p => ({ x:Math.round(p.x), y:Math.round(p.y) })
 const integer = (minimum,maximum) => ({type:'integer',minimum,maximum})
@@ -9,7 +9,7 @@ const rosterType={type:'array',minItems:2,maxItems:4,items:{type:'object',additi
   required:['role','team','color']}}
 export const actions = {
   start: ['Start a new 1280 by 720 match. You are turquoise. Time advances only on advance.',
-    {seed:integer(0,4294967295),mode:{enum:Object.keys(modeSeconds),type:'string'},minutes:integer(1,MAX_MINUTES),boosts:{type:'boolean'},level:integer(1,7),temper:integer(1,5),roster:rosterType}],
+    {seed:integer(0,4294967295),mode:{enum:Object.keys(modeSeconds),type:'string'},minutes:integer(1,MAX_MINUTES),target:{type:'integer',enum:scoreTargets},boosts:{type:'boolean'},level:integer(1,7),temper:integer(1,5),roster:rosterType}],
   look: ['Read both colonies, flags, visible growth sites, score and outcome.',{}],
   place: ['Plant one attraction flag at x,y. Origin is the top left.',coordinate,['x','y']],
   move: ['Move your flag from x,y to toX,toY in one action.',
@@ -61,7 +61,7 @@ export function observe(m) {
   for(const p of objective?.points??[])Object.assign(p,point(p))
   const queen=queenView(m)
   if(queen)Object.assign(queen,point(queen))
-  return { colonies,teamScores:Object.fromEntries(teamScores(m)),objective,queen,winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':m.objective||m.hunt?'points':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,limitSeconds:m.limitSeconds,
+  return { colonies,teamScores:Object.fromEntries(teamScores(m)),objective,queen,dna:dnaView(m),winnerTeam:m.winner,metricUnit:m.mode==='survival'?'ticks':m.objective||m.hunt?'points':'count',seconds:+(m.ticks*STEP).toFixed(2), mode:m.mode,limitSeconds:m.limitSeconds,
     boosts:m.boosts?{item:boostView(m.boosts.item),active:boostView(m.boosts.active),
       effects:m.boosts.effects.flatMap(Object.values).map(boostView)}:null,
     result:m.winner===null?'playing':m.winner===-1?'draw':!me?'finished':m.winner===me.team?'win':'loss',
@@ -77,7 +77,7 @@ export function createSession() {
     if(name==='start'){
       const proposed=args.seed??(Date.now()>>>0)
       const entries=args.roster?.map(p=>({level:4,temper:3,...p}))
-      m=createMatch(1280,720,proposed,args.mode??'last',true,args.level??4,args.temper??3,entries,args.boosts,args.minutes)
+      m=createMatch(1280,720,proposed,args.mode??'last',true,args.level??4,args.temper??3,entries,args.boosts,args.minutes,args.target)
       seed=proposed
     }
     if(!m) throw Error('Start a match first')

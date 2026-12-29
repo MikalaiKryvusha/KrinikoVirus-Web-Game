@@ -3,7 +3,7 @@
 import {teamScores} from './match.js'
 import {TICKS_PER_SECOND} from './objectives.js'
 
-// "Last standing" uses living viruses in the results table, not Harvest points.
+// Deathmatch ranks teams by survivors.
 export function standings(m){
   if(m.mode!=='last')return teamScores(m)
   const alive=new Map()

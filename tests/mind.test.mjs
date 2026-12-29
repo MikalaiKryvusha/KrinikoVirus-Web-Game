@@ -54,7 +54,8 @@ test('twenty seconds ahead the sizes are right within a factor and the leader is
     while(m.ticks<20/STEP&&m.winner===null)step(m)
     if(m.winner!==null)continue
     const before=m.players.map(p=>p.count)
-    const {count}=imagine({m,id:0,seconds:20,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0},null,false)
+    const {count,elapsed}=imagine({m,id:0,seconds:20,quiet:0,radius:RADIUS,cruise:CRUISE,left:left(m),groups:groupsOf(m),risk:0},null,false)
+    assert.equal(elapsed,20)
     // Keep the planted flags and let the match run.
     for(const p of m.players)p.role='manual'
     for(let i=0;i<20/STEP&&m.winner===null;i++)step(m)
@@ -202,7 +203,8 @@ function hurt(level,temper,mine=70,theirs=100){
   const first={}
   decide(m,RADIUS,CRUISE,1,STEP,first)
   m.players[1].plan=first
-  // Fifty viruses fell in a fight during the last second.
+  // Attribute the losses to colony zero. Hunger has no attacker.
+  m.players[1].lostTo[0]=theirs-mine
   m.units=[...m.units.filter(u=>u.team===0),...m.units.filter(u=>u.team===1).slice(0,mine)]
   m.players[1].count=mine
   m.ticks+=60
@@ -220,6 +222,18 @@ test('losses frighten the cautious and enrage the bold, then the feeling cools d
   const later={}
   decide(m,RADIUS,CRUISE,1,STEP,later)
   assert.ok(Math.abs(later.feelings.nerve)<.05 && later.feelings.grudge[0]<.4)
+})
+test('hunger never creates an offender, only the colony that dealt damage does',()=>{
+  const roster=[1,2,3].map((team,id)=>({role:'ai',color:id+1,team,level:7,temper:3}))
+  const m=createMatch(1280,720,1,'survival',true,3,3,roster,false,1)
+  for(let i=0;i<110;i++)step(m)
+  assert.ok(m.players.every(p=>!p.kills))
+  assert.deepEqual(m.players[0].plan.feelings.grudge,[0,0,0])
+  m.players[0].lostTo[2]++
+  const trace={}
+  decide(m,RADIUS,CRUISE,0,STEP,trace)
+  assert.equal(trace.feelings.grudge[1],0)
+  assert.ok(trace.feelings.grudge[2]>0)
 })
 test('a colony takes revenge on the rival who hurt it',()=>{
   const aim=(level,offender)=>{
@@ -271,8 +285,17 @@ test('two against two leaves a choice of rivals and room for revenge',()=>{
   }
   assert.deepEqual([first(1),first(2)],[1,2])
 })
+test('a decision on the final Survival tick never divides by a zero horizon',()=>{
+  const roster=[1,2,3,4].map(team=>({team,color:team,role:'ai',level:7,temper:3}))
+  const m=createMatch(1280,720,27,'survival',true,3,3,roster,true,1)
+  while(m.winner===null)step(m)
+  const plan=m.players.find(p=>p.plan.tick===m.ticks)?.plan
+  assert.ok(plan?.options.length>1)
+  assert.ok(plan.options.every(o=>Number.isFinite(o.score)))
+  assert.equal(plan.expect,null)
+})
 test('nobody looks past the final whistle',()=>{
-  for(const level of [1,4,7])for(const rest of [2,6,12]){
+  for(const level of [1,4,7])for(const rest of [1/60,25/60,80/60,2,6,12]){
     const m=createMatch(1280,720,5,'time',true,level,3)
     disc(m.units.filter(u=>!u.team),{x:560,y:360});disc(m.units.filter(u=>u.team),{x:680,y:360})
     m.ticks=(m.limitSeconds-rest)/STEP
@@ -280,6 +303,7 @@ test('nobody looks past the final whistle',()=>{
     const out={}
     decide(m,RADIUS,CRUISE,1,STEP,out)
     assert.ok(out.expect.until<=rest+1e-9,level+' '+rest+' '+out.expect.until)
+    assert.ok(out.expect.seconds<=out.expect.until+1e-9)
   }
 })
 test('the imagination gives the boosts of travel and growth their true effect',()=>{

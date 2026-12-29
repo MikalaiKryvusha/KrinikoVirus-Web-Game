@@ -2,7 +2,7 @@ import { decide } from './ai.js'
 import { TOP_LEVEL, artOf, often } from './skills.js'
 import { rememberArrival } from './strategy.js'
 import { PICKUP_RADIUS, WAVE_RADIUS, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
-import { createObjective, updateObjective, objectiveView, OBJECTIVE_TARGET, TICKS_PER_SECOND } from './objectives.js'
+import { createObjective, updateObjective, objectiveView, TICKS_PER_SECOND } from './objectives.js'
 export const STEP = 1 / TICKS_PER_SECOND
 export const MAX_FLAGS = 10
 export const CRUISE = 30
@@ -121,7 +121,7 @@ export function validRoster(entries) {
     entries.filter(p=>p.role==='human'&&p.control).every((p,i,list)=>list.findIndex(q=>q.control===p.control)===i)
 }
 
-export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,temper=3,roster=null,boosts=false,minutes) {
+export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,temper=3,roster=null,boosts=false,minutes,target) {
   if(!Object.hasOwn(modeSeconds,mode))throw new RangeError('Invalid rule')
   if(minutes!==undefined && (!modeSeconds[mode]||!Number.isInteger(minutes)||minutes<1||minutes>MAX_MINUTES))
     throw new RangeError('Invalid minutes')
@@ -133,11 +133,12 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
   ]
   if(!validRoster(entries))throw new RangeError('Invalid colony setup')
   const players=entries.map((p,id)=>({
-    ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0, streak:0, longest:0, nextBot:artOf('ticks',p.level)
+    ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0,
+    lostTo:entries.map(()=>0),streak:0, longest:0, nextBot:artOf('ticks',p.level)
   }))
   const m={w,h,capacity:CAP,mode,limitSeconds,players,human:players.findIndex(p=>p.role==='human'),
     random:randomSource(seed),units:[],sites:[],ticks:0,nextSite:FIRST_SITE,boosts:null,
-    sightings:{sites:[],items:[]},scoreArea:scoreArea(players),objective:createObjective(mode,players,w,h),
+    sightings:{sites:[],items:[]},scoreArea:scoreArea(players),objective:createObjective(mode,players,w,h,target),
     siteRandom:randomSource(Math.imul(seed,2654435761)),spawned:0,winner:null,effects:[],
     grid:new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
     chain:new Int32Array(CAP*players.length),pairs:[]}
@@ -161,25 +162,54 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
     for(const p of players)p.huntScore=0
     // A separate stream keeps movement, pickups and sites on the original seed.
     m.hunt={random:randomSource(Math.imul(seed,2246822519)),queen:null,killer:null}
-    selectQueen(m)
   }
   return m
 }
 
-// Choose a colony first so that population does not weight the initial draw.
-// Resolve succession after the entire tick, including blast and recoil victims.
+// The central pickup is separate from optional boosts. It disappears on the
+// first mutation. A dead Queen is replaced before the next observation.
+// [TESTED: 2026-12-29 · testcases/reports/2026-12-29_rules220.md]
+export function dnaView(m){
+  return m.hunt&&!m.hunt.queen&&m.winner===null?{x:m.w/2,y:m.h/2}:null
+}
+
+// Resolve after contact and blasts, using only live units. Within a tick
+// the closest arrival wins, with the seeded Hunt stream breaking exact ties.
 function selectQueen(m){
-  const h=m.hunt
-  const previous=m.players[h.queen?.team]
-  const pick=list=>list[Math.floor(h.random()*list.length)]
-  let next=m.players[h.killer]
-  if(!next?.count){
-    const live=m.players.filter(p=>p.count)
-    const rivals=live.filter(p=>p.team!==previous?.team)
-    next=pick(rivals.length?rivals:live)
+  const h=m.hunt,previous=h.queen
+  const pick=list=>list.length===1?list[0]:list[Math.floor(h.random()*list.length)]
+  if(!previous){
+    const dna=dnaView(m),arrivals=[]
+    let best=PICKUP_RADIUS**2
+    for(const u of m.units){
+      const d=dist2(u,dna)
+      if(d>best)continue
+      if(d<best){arrivals.length=0;best=d}
+      arrivals.push(u)
+    }
+    if(!arrivals.length)return
+    h.queen=pick(arrivals)
+  }else{
+    const team=m.players[h.killer]?.team
+    h.killer=null
+    let pool=m.units.filter(u=>m.players[u.team].team===team)
+    if(!pool.length){
+      // Hunger or the elimination of the attacking team passes the role
+      // to a surviving rival colony, as in the original Hunt.
+      const live=m.players.filter(p=>p.count)
+      if(!live.length){h.queen=null;return}
+      const rivals=live.filter(p=>p.team!==m.players[previous.team].team)
+      const next=pick(rivals.length?rivals:live)
+      pool=m.units.filter(u=>u.team===next.id)
+    }
+    const nearby=pool.filter(u=>dist2(u,previous)<=RADIUS**2)
+    if(nearby.length)h.queen=pick(nearby)
+    else{
+      const closest=Math.min(...pool.map(u=>dist2(u,previous)))
+      h.queen=pick(pool.filter(u=>dist2(u,previous)===closest))
+    }
   }
-  h.killer=null
-  h.queen=next?pick(m.units.filter(u=>u.team===next.id&&u.alive)):null
+  reconsider(m)
 }
 
 export function queenView(m){
@@ -216,7 +246,7 @@ export function outcome(m) {
   }
   if(m.objective){
     let winner=null
-    for(const id in m.objective.scores)if(m.objective.scores[id]>=OBJECTIVE_TARGET){
+    for(const id in m.objective.scores)if(m.objective.scores[id]>=m.objective.target){
       if(winner!==null)return -1
       winner=Number(id)
     }
@@ -300,7 +330,7 @@ function botTurn(m,player) {
   const boosts=m.boosts && {effects:m.boosts.effects,item:m.boosts.item}
   const plan={}
   player.turns=(player.turns??0)+1
-  const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings,objective:objectiveView(m),queen:queenView(m)},
+  const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings,objective:objectiveView(m),queen:queenView(m),dna:dnaView(m)},
     RADIUS,CRUISE,player.id,STEP,plan)
   player.plan=plan
   // Browsers differ in the last bit of sines and arctangents. Rounded goals
@@ -433,6 +463,7 @@ function survivesContact(u,boosts){
 function kill(m,victim,killer,hunter){
   const player=m.players[killer]
   player.kills++
+  m.players[victim.team].lostTo[killer]++
   if(killer===hunter)player.huntScore++
   if(m.hunt?.queen===victim)m.hunt.killer=killer
   lose(m,victim,true)
@@ -484,6 +515,8 @@ function placeBoost(m){
   for(let attempt=0;attempt<48;attempt++){
     const point={x:m.w*(.08+.84*b.random()),y:m.h*(.2+.7*b.random())}
     if(underScore(m,point) || m.sites.some(s=>dist2(s,point)<clearance**2))continue
+    const dna=dnaView(m)
+    if(dna&&dist2(dna,point)<(2*PICKUP_RADIUS)**2)continue
     let first=0, contested=false,blocked=false
     for(const u of m.units){
       if(!u.alive)continue

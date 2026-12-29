@@ -211,8 +211,9 @@ test('every level looks ahead, the weak shortly and through rose glasses',()=>{
     assert.ok(out.options.every(o=>Number.isFinite(o.foresight)))
     return out.expect
   }
-  const seconds=levels.map(l=>view(l).seconds)
+  const seconds=levels.map(l=>view(l).horizon)
   assert.deepEqual(seconds,arts.look)
+  assert.ok(levels.every(l=>{const v=view(l);return v.seconds>=v.horizon&&v.seconds<=v.until}))
   // The look goes on while swarms fight, a novice still sees a moment only.
   assert.ok(view(1).until<2.6 && view(7).until===27)
   // Two equal swarms meet. The novice still believes in its own.

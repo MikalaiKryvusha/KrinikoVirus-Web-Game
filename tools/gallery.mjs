@@ -1,6 +1,6 @@
 // Capture the README from real matches with the shipped UI. Use fixed
 // simulation ticks, including both sides of a single transfer of the Queen.
-// [TESTED: 2026-12-29 · real games in Chromium, testcases/reports/2026-12-29_210.md]
+// [TESTED: 2026-12-29 · testcases/reports/2026-12-29_rules220.md]
 import {createRequire} from 'node:module'
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
@@ -32,6 +32,12 @@ async function grab(lang,mode,n,seed,marks){
   const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1.25,locale:lang})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
+  // The driver steps the actual engine directly. Repaint without scheduling
+  // another tick or relying on a repeated zero requestAnimationFrame time.
+  await page.route('**/main.js*',async r=>{
+    const response=await r.fetch()
+    await r.fulfill({response,body:await response.text()+'\nwindow.redraw=()=>{drawMatch();hud()}'})
+  })
   await page.route('**/match.js*',async r=>{
     const response=await r.fetch()
     await r.fulfill({response,body:openMatch(await response.text())})
@@ -68,7 +74,7 @@ async function grab(lang,mode,n,seed,marks){
         while(match.ticks<edge&&match.winner===null)step(match)
         // Do not advance the match a second time during the UI update.
         paintTime+=50
-        run(0)
+        redraw()
       }
       if(canvas){
         const src=document.getElementById('field')
@@ -83,10 +89,13 @@ async function grab(lang,mode,n,seed,marks){
     },{tick,canvas})
   }
   if(motion){
+    const frames=new Set()
     for(let i=0;i<108;i++){
       const data=await advance(260+i*9,true)
+      frames.add(data)
       writeFileSync(work+'/frame-'+String(i).padStart(3,'0')+'.png',Buffer.from(data,'base64'))
     }
+    assert.equal(frames.size,108,'Each captured simulation moment must produce a distinct frame')
     const input=work+'/frame-%03d.png'
     ff(['-framerate','15','-i',input,'-vf','trim=end_frame=108,palettegen=stats_mode=diff','-frames:v','1',work+'/palette.png'])
     ff(['-framerate','15','-i',input,'-i',work+'/palette.png','-lavfi','paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle','-frames:v','108','-loop','0','design/swarm.gif'])
@@ -96,6 +105,7 @@ async function grab(lang,mode,n,seed,marks){
     const status=await advance(tick)
     console.log(lang,name,JSON.stringify(status))
     assert.equal(status.time,tick)
+    if(name==='hunt-dna')assert.equal(status.queen,undefined)
     if(name==='hunt-before')assert.equal(status.queen,1)
     if(name==='hunt-after')assert.equal(status.queen,0)
     if(name==='ctf')assert.ok(status.flag)
@@ -122,7 +132,7 @@ try{
   for(const lang of ['en','ru']){
     await grab(lang,'domination',4,4,[[1440,'domination']])
     await grab(lang,'ctf',4,9,[[1230,'ctf']])
-    await grab(lang,'hunt',2,7,[[1020,'hunt-before'],[1160,'hunt-after']])
+    await grab(lang,'hunt',2,1,[[150,'hunt-dna'],[1700,'hunt-before'],[1790,'hunt-after']])
     if(lang==='en')await grab(lang,'growth',2,8,[[1550,'field']])
   }
 }finally{await browser.close();server.close()}

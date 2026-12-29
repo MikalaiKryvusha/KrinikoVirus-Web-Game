@@ -2,7 +2,10 @@
 import { createRequire } from 'node:module'
 import { strict as assert } from 'node:assert'
 import {serve} from '../tools/serve.mjs'
-import worker from '../rooms/worker.mjs'
+import worker,{exchange} from '../rooms/worker.mjs'
+import {createMatch,step} from '../web/match.js'
+import {applyOrder} from '../web/network.js'
+import {TICKS_PER_SECOND} from '../web/objectives.js'
 import {roomFixture} from './room-fixture.mjs'
 
 const local=process.argv.includes('--local')
@@ -22,6 +25,25 @@ const errors=[]
 let delayLeave=false
 let delayJoin=false
 let oldClock=legacy
+// The one-minute room may end early if only one alliance survives. Replay
+// the accepted orders without browser timing to check the exact final tick.
+async function expectedFinish(){
+  const r=JSON.parse(room.sql.prepare('SELECT body FROM rooms').get().body)
+  const {match,orders}=await exchange(room.db,{op:'poll',room:r.id,auth:r.host,cursor:0})
+  const {w,h,seed,mode,players,boosts,minutes}=match
+  const control=createMatch(w,h,seed,mode,true,3,3,players,boosts,minutes)
+  const limit=minutes*60*TICKS_PER_SECOND
+  let i=0
+  while(control.winner===null&&control.ticks<limit){
+    while(orders[i]?.tick<=control.ticks+1)applyOrder(control,orders[i++])
+    step(control)
+  }
+  assert.notEqual(control.winner,null)
+  const survivors=new Set(control.players.filter(p=>p.count).map(p=>p.team))
+  if(survivors.size>1)assert.equal(control.ticks,limit)
+  console.log('Room seed',seed,'surviving teams',survivors.size,'finish tick',control.ticks)
+  return String(control.ticks)
+}
 try{
   const host=await browser.newPage({viewport:{width:844,height:390},locale:'ru-RU',hasTouch:true,isMobile:true})
   const guest=await browser.newPage({viewport:{width:1280,height:800},locale:'en-US'})
@@ -62,7 +84,10 @@ try{
   await host.tap('#'+mode)
   const minutes=['ctf','domination'].includes(mode)?undefined:boosts?10:1
   if(minutes)await host.selectOption('#minutes',String(minutes))
-  else assert.equal(await host.isVisible('#minutes'),false)
+  else{
+    assert.equal(await host.isVisible('#minutes'),false)
+    await host.selectOption('#target','250')
+  }
   if(boosts||legacy)await host.tap('#boosts')
   await host.selectOption('#slot2','ai')
   await host.selectOption('#slot3','ai')
@@ -164,9 +189,11 @@ try{
   await host.tap('#begin')
   const config=(await (await startReply).json()).match
   assert.equal(config.mode,mode)
+  if(!minutes)assert.equal(config.target,250)
   assert.deepEqual([config.players[2].level,config.players[2].temper,config.minutes],[7,2,minutes])
   for(const p of [host,guest]){
     await p.waitForSelector('#stage[data-state=brief]')
+    if(!minutes)assert.match(await p.innerText('#winRule'),/250/)
     assert.equal(await p.isVisible('#boostRules'),false)
     assert.equal(await p.getAttribute('#hud','data-boosts'),String(boosts))
   }
@@ -247,9 +274,10 @@ try{
   }
   assert.deepEqual(snapshots[0],snapshots[1])
   if(mode==='hunt'){
-    const hunter=await host.locator('#hud .hunter .tallyPoints').getAttribute('id')
-    assert.equal(await guest.locator('#hud .hunter .tallyPoints').getAttribute('id'),hunter)
-    console.log('Both clients see the Hunter on',hunter)
+    const readHunter=p=>p.evaluate(()=>document.querySelector('#hud .hunter .tallyPoints')?.id??null)
+    const hunter=await readHunter(host)
+    assert.equal(await readHunter(guest),hunter)
+    console.log('Both clients see',hunter??'unclaimed DNA')
   }
   assert.equal(await host.textContent('#clock'),await guest.textContent('#clock'))
   console.log('Host and guest agree at tick',snapshots[0][0])
@@ -275,15 +303,16 @@ try{
   await host.waitForSelector('#stage[data-state=play]')
   if(results){
     room.sql.exec("UPDATE rooms SET body=json_set(body,'$.start',json_extract(body,'$.start')-61000)")
+    const finish=await expectedFinish()
     const reports=[]
     for(const p of [host,guest]){
       await p.waitForSelector('#tab-summary')
       assert.equal(await p.isVisible('#action'),false)
       await p.click('#tab-events')
       const events=await p.locator('[data-event]').evaluateAll(nodes=>nodes.map(el=>el.dataset.event))
-      assert.equal(events.at(-1),'3600')
+      assert.equal(events.at(-1),finish)
       await p.locator('[data-event]').last().click()
-      assert.equal(await p.getAttribute('#plot','aria-valuenow'),'3600')
+      assert.equal(await p.getAttribute('#plot','aria-valuenow'),finish)
       await p.click('[data-metric=count]')
       await p.setViewportSize({width:844,height:390})
       // Mounting the legend can change only the height before ResizeObserver fires.

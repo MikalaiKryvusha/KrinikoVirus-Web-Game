@@ -28,6 +28,8 @@ function validateStart(r,b) {
   const timed=legacy || ['time','growth','survival','hunt'].includes(b.mode)
   check(!r.start && (timed || ['last','domination','ctf'].includes(b.mode)))
   check(b.minutes===undefined || (timed && integer(b.minutes,1,10)))
+  const race=b.mode==='ctf'||b.mode==='domination'
+  check(b.target===undefined||race&&[50,100,150,200,250,300].includes(b.target))
   check(b.boosts===undefined || typeof b.boosts==='boolean')
   if(b.boosts)check(Object.values(r.seats).every(p=>p.supportsBoosts),409)
   check(integer(b.w,300,4500)&&integer(b.h,220,1800))
@@ -44,7 +46,7 @@ function validateStart(r,b) {
   check(new Set(list.map(p=>p.team)).size>1)
   check(Object.keys(r.seats).every(key=>list.some(p=>p.seat===Number(key)&&p.role==='guest')),409)
   r.match={players:list.map(({role,seat,team,color,level,temper})=>({role,seat,team,color,level,temper})),
-    mode:b.mode,minutes:timed?b.minutes??5:undefined,boosts:b.boosts??false,
+    mode:b.mode,target:race?b.target??100:undefined,minutes:timed?b.minutes??5:undefined,boosts:b.boosts??false,
     w:b.w,h:b.h,seed:crypto.getRandomValues(new Uint32Array(1))[0]}
 }
 function change(r,b,now) {
@@ -156,7 +158,7 @@ function view(r,b,now){
   const host=r.host===b.auth
   const cursor=integer(b.cursor,0,r.orders.length)?b.cursor:0
   return {room:r.id,closed:!!r.closed,ready:Object.keys(r.seats).filter(k=>r.seats[k].ready).map(Number),
-    supportsMinutes:true,
+    supportsTargets:true,supportsMinutes:true,
     supportsObjectives:true,
     supportsHunt:true,
     supportsBoosts:Object.values(r.seats).every(p=>!p.ready||p.supportsBoosts===true),

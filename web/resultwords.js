@@ -102,7 +102,7 @@ export const resultWords={
     graphs:'Gráficas',
     events:'Eventos',
     population:'Población',
-    losses:'Bajas',
+    losses:'Pérdidas',
     scores:'Puntos por equipo',
     teams:'Equipos',
     colonies:'Colonias',
@@ -117,7 +117,7 @@ export const resultWords={
     picked:'recogió la bandera',
     dropped:'perdió la bandera',
     graphHelp:'Desliza el dedo por la gráfica. Toca un nombre para mostrar u ocultar su línea.',
-    lossHelp:'Las bajas incluyen las muertes por hambre. Suma los nacimientos a la población inicial y resta los supervivientes.',
+    lossHelp:'Las pérdidas incluyen las muertes por hambre. Suma los nacimientos a la población inicial y resta los supervivientes.',
     eventHelp:'Elige un evento para ver el marcador en ese momento.',
     summaryHelp:'Toca un nombre para ver las estadísticas y el máximo de población de la colonia.'
   },

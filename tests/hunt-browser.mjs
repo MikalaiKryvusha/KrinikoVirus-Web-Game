@@ -43,17 +43,20 @@ async function play(offline,lang){
   await p.evaluate(()=>Date.now=window.realNow)
   assert.ok((await p.innerText('#winRule')).includes(lang==='ru'?'Королев':'Queen'))
   const advance=n=>p.evaluate(n=>window.runFrames(n),n)
-  const owner=()=>p.getAttribute('#hud .hunter .tallyPoints','id')
+  const owner=()=>p.evaluate(()=>document.querySelector('#hud .hunter .tallyPoints')?.id??null)
   const score=()=>p.locator('#hud .tallyPoints').allTextContents()
-  assert.equal(await owner(),'points1')
+  assert.equal(await owner(),null)
   await p.click('#action')
   await advance(5)
+  await shot('dna')
+  assert.equal(await owner(),null)
   await p.mouse.click(480,270)
   await p.mouse.move(520,510)
   // Follow the events, not a fixed second. The path of the swarms changes
   // with every tuning of the computer player.
   const points=async()=>(await score()).map(text=>Number(text.replace(/\D/g,'')))
-  await advance(120)
+  for(let i=0;i<320&&!await owner();i++)await advance(1)
+  assert.ok(await owner(),'a virus collected the DNA')
   await shot('before')
   let changes=0,last=await owner(),before=await points()
   for(let i=0;i<240&&changes<1;i++){
@@ -81,7 +84,7 @@ async function play(offline,lang){
   await shot('end')
   await p.click('#action')
   await p.waitForSelector('#stage[data-state=brief]')
-  assert.equal(await p.locator('.hunter').count(),1)
+  assert.equal(await p.locator('.hunter').count(),0)
   assert.ok((await score()).every(s=>s.endsWith('0')))
   await p.close()
 }

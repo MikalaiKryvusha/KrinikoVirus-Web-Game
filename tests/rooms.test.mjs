@@ -7,6 +7,41 @@ import {linkRoom,applyOrder} from '../web/network.js'
 import {createMatch,step} from '../web/match.js'
 import {gameBuild} from '../web/version.js'
 
+test('a late successful invitation cannot replace a new ticket for the same seat',async t=>{
+  const {sql,db}=roomFixture(),sent=Promise.withResolvers(),release=Promise.withResolvers()
+  const previous=globalThis.location
+  globalThis.location={hostname:'localhost',origin:'http://localhost'}
+  const net=linkRoom({ready(){},notice(){}})
+  let first=true
+  t.mock.method(globalThis,'fetch',async(url,request)=>{
+    const reply=await worker.fetch(new Request(url,request),{DB:db})
+    if(first&&JSON.parse(request.body).op==='invite'){
+      first=false
+      sent.resolve()
+      await release.promise
+    }
+    return reply
+  })
+  try{
+    const stale=net.invite(1)
+    await sent.promise
+    net.revoke(1)
+    const current=net.invite(1)
+    release.resolve()
+    assert.equal(await stale,undefined)
+    const [room,seat,ticket]=(await current).split('=')[1].split('.')
+    const joined=await exchange(db,{op:'join',room,seat:Number(seat),ticket,auth:randomUUID(),build:gameBuild.source})
+    assert.deepEqual(joined.ready,[1])
+  }finally{
+    release.resolve()
+    net.leave()
+    await new Promise(resolve=>setImmediate(resolve))
+    if(previous===undefined)delete globalThis.location
+    else globalThis.location=previous
+    sql.close()
+  }
+})
+
 for(const build of [undefined,'24928a4e0bf34361cd5056c15301c203f5b88d5926802cbc9462f15c40a3e531'])
 test('cached Hunt works only with legacy clients, '+(build?'1.4.0':'unstamped'),async t=>{
   const {db,sql}=roomFixture()

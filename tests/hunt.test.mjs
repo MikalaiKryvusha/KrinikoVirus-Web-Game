@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
-import {createMatch,step,teamScores,outcome,queenView,flag} from '../web/match.js'
+import {createMatch,step,teamScores,outcome,queenView,dnaView,flag} from '../web/match.js'
 import {createSession} from '../tools/play.mjs'
 import {exchange} from '../rooms/worker.mjs'
 import {roomFixture} from './room-fixture.mjs'
@@ -100,24 +100,86 @@ test('Immunity protects the Queen and a BioBomb can pass the role to its owner',
   assert.equal(m.players[1].kills,1)
 })
 
-test('seeded selection is replayable, does not consume movement and returns actionable coordinates',()=>{
-  const first=new Set()
+test('DNA is the opening target, without advancing any simulation stream',()=>{
   for(let seed=1;seed<=32;seed++){
     const m=createMatch(1280,720,seed,'hunt',false)
     const control=createMatch(1280,720,seed,'growth',false)
-    const copy=createMatch(1280,720,seed,'hunt',false)
-    first.add(m.hunt.queen.team)
-    assert.equal(m.units.indexOf(m.hunt.queen),copy.units.indexOf(copy.hunt.queen))
+    assert.equal(m.hunt.queen,null)
+    assert.deepEqual(dnaView(m),{x:640,y:360})
     assert.deepEqual(m.units,control.units)
     assert.equal(m.random(),control.random())
   }
-  assert.equal(first.size,2)
   const play=createSession()
   const view=play('start',{seed:104,mode:'hunt',minutes:1})
   assert.equal(view.metricUnit,'points')
-  const {x,y}=view.queen
+  assert.equal(view.queen,null)
+  const {x,y}=view.dna
   assert.deepEqual(play('place',{x,y}).you.flags,[{x,y}])
   assert.notEqual(play('advance',{seconds:60}).result,'playing')
+})
+
+test('only the first living collector mutates, with or without boosts',()=>{
+  for(const boosts of [true,false]){
+    const m=scene([1,2],boosts)
+    m.hunt.queen=null
+    const dna=dnaView(m),[first,other]=m.units
+    first.x=dna.x+25;first.y=dna.y
+    at(m.units[4],m.units[2])
+    step(m)
+    assert.equal(queenView(m),null)
+    assert.deepEqual(counts(m),[[1,0],[1,0]])
+    first.x=dna.x+24
+    step(m)
+    assert.equal(m.hunt.queen,first)
+    assert.equal(dnaView(m),null)
+    at(other,dna)
+    step(m)
+    assert.equal(m.hunt.queen,first)
+  }
+})
+test('a simultaneous pickup is seeded and neither side always wins',()=>{
+  const owners=new Set()
+  for(let seed=1;seed<=24;seed++){
+    const play=()=>{
+      const m=createMatch(1280,720,seed,'hunt',false)
+      m.random=()=>.5
+      const [a,b]=[m.units[0],m.units.at(-1)]
+      at(a,{x:620,y:360});at(b,{x:660,y:360})
+      step(m)
+      return m.hunt.queen.team
+    }
+    const owner=play()
+    assert.equal(owner,play())
+    owners.add(owner)
+  }
+  assert.equal(owners.size,2)
+})
+test('queen passes within the killing alliance near the victim, or to the nearest survivor',()=>{
+  const picked=new Set()
+  for(const roll of [0,.99]){
+    const m=scene([4,1,1,2])
+    m.hunt.random=()=>roll
+    const [queen,,,,attacker,near,far,,ally]=m.units
+    at(attacker,queen)
+    at(near,{x:145,y:100});at(ally,{x:160,y:100})
+    step(m)
+    assert.ok([near,ally].includes(m.hunt.queen))
+    assert.notEqual(m.hunt.queen,far)
+    picked.add(m.hunt.queen.team)
+  }
+  assert.deepEqual([...picked],[1,2])
+  const m=scene([4,1,1,2])
+  const [queen,,,,attacker,,,,ally]=m.units
+  at(attacker,queen);at(ally,{x:205,y:100})
+  step(m)
+  assert.equal(m.hunt.queen,ally)
+})
+
+test('the AI pursues the neutral DNA through normal flags',()=>{
+  const m=createMatch(1280,720,4,'hunt',true,7,3)
+  while(m.ticks<1800&&!m.hunt.queen&&m.winner===null)step(m)
+  assert.equal(queenView(m)?.player,1)
+  assert.equal(dnaView(m),null)
 })
 
 test('ordinary flags produce the same transfers and team totals on replay',()=>{

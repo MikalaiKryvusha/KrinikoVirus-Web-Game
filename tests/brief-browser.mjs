@@ -23,6 +23,14 @@ try{
       }
       await p.tap('#'+mode)
       assert.equal(await p.isVisible('#minutes'),!['last','ctf','domination'].includes(mode))
+      const race=['ctf','domination'].includes(mode)
+      assert.equal(await p.isVisible('#target'),race)
+      const target=mode==='ctf'?'300':'50'
+      if(race){
+        assert.equal(await p.inputValue('#target'),'100')
+        assert.deepEqual(await p.locator('#target option').evaluateAll(a=>a.map(e=>Number(e.value))),[50,100,150,200,250,300])
+        await p.selectOption('#target',target)
+      }
       if(!['last','ctf','domination'].includes(mode)){
         assert.equal(await p.inputValue('#minutes'),'5')
         assert.deepEqual(await p.locator('#minutes option').evaluateAll(a=>a.map(e=>Number(e.value))),[1,2,3,4,5,6,7,8,9,10])
@@ -31,6 +39,11 @@ try{
       await p.tap('#begin')
       await p.waitForSelector('#stage[data-state=brief]')
       assert.equal(await p.textContent('#heading'),title)
+      if(race){
+        assert.ok((await p.textContent('#winRule')).includes(target))
+        assert.ok(!(await p.textContent('#winRule')).includes('100'))
+        assert.deepEqual(await p.locator('#hud [aria-valuemax]').evaluateAll(a=>a.map(el=>el.getAttribute('aria-valuemax'))),[target,target])
+      }
       assert.equal(await p.getAttribute('#ruleIcon svg path','d'),await p.getAttribute('#'+mode+' svg path','d'))
       assert.equal(await p.locator('#overlay button:visible').count(),1)
       assert.equal(await p.textContent('#action'),locale==='ru-RU'?'НАЧАТЬ':'START')

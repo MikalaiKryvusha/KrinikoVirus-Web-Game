@@ -2,6 +2,13 @@
 // meter. The white flag follows a live object through unit array compaction.
 export const TICKS_PER_SECOND=60
 export const OBJECTIVE_TARGET=100
+export const scoreTargets=[50,100,150,200,250,300]
+export const isRace=mode=>mode==='ctf'||mode==='domination'
+// The same localized rules serve the guide, briefing and match report.
+export function modeInfo(t,mode,target=OBJECTIVE_TARGET){
+  const rule=t[mode+'Info']
+  return isRace(mode)?rule.replace(String(OBJECTIVE_TARGET),String(target)):rule
+}
 export const DECAY_SECONDS=5
 export const ZONE_RADIUS=28
 // A zone stays with its team until a rival takes it. Five seconds alone in
@@ -11,10 +18,11 @@ export const ZONE_RADIUS=28
 export const CLAIM_TICKS=5*TICKS_PER_SECOND
 const BATTLE_ON=18,BATTLE_OFF=6,BATTLE_MAX=30
 
-export function createObjective(mode,players,w,h){
-  if(mode!=='ctf' && mode!=='domination')return null
+export function createObjective(mode,players,w,h,target){
+  if(target!==undefined&&(!isRace(mode)||!scoreTargets.includes(target)))throw new RangeError('Invalid score target')
+  if(!isRace(mode))return null
   const scores=Object.fromEntries(players.map(p=>[p.team,0]))
-  const shared={scores,gains:{...scores},losses:{...scores},rates:{...scores}}
+  const shared={target:target??OBJECTIVE_TARGET,scores,gains:{...scores},losses:{...scores},rates:{...scores}}
   if(mode==='ctf')return {
     ...shared,flag:{x:w/2,y:h/2,team:null,player:null},carrier:null
   }
@@ -71,6 +79,7 @@ function dominate(m,o){
       occupant=team
     }
     point.battle=Math.max(0,Math.min(BATTLE_MAX,point.battle+(shared?1:-1)))
+    point.shared=shared
     if(point.battle>=BATTLE_ON)point.contested=true
     else if(point.battle<=BATTLE_OFF)point.contested=false
     // A fight holds the progress. Without the claimant it runs back.
@@ -124,7 +133,8 @@ export function updateObjective(m){
     if(o.flag.team!==null)o.rates[o.flag.team]=1
   }else{
     dominate(m,o)
-    for(const p of o.points)if(p.team!==null && !p.contested)o.rates[p.team]++
+    // Hysteresis smooths the light only. Income follows actual occupancy.
+    for(const p of o.points)if(p.team!==null && !p.shared)o.rates[p.team]++
   }
   for(const team in o.scores)if(o.rates[team] && o.losses[team]){
     o.gains[team]=Math.max(0,o.gains[team]-Math.floor(o.losses[team]/DECAY_SECONDS))
@@ -136,7 +146,7 @@ export function updateObjective(m){
 export function objectiveView(m){
   const o=m.objective
   if(!o)return null
-  const info={scores:{...o.scores},rates:{...o.rates},target:OBJECTIVE_TARGET}
+  const info={scores:{...o.scores},rates:{...o.rates},target:o.target}
   if(o.flag)return {...info,flag:{...o.flag}}
   // The ring around a zone shows everybody who is taking it and how far.
   return {...info,points:o.points.map(({name,x,y,team,contested,claimant,claim})=>({name,x,y,team,contested,claimant,

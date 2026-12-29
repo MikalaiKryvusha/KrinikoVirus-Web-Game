@@ -200,11 +200,17 @@ const EMOTION=[.6,.5,.4,.3,.2,.1,.04]
 const NERVE_SECONDS=9,GRUDGE_SECONDS=30,HARD_BLOW=.25,HUNGER_HALF_LIFE=38
 function feel(m,self,x,y,appetite,secondsPerTick){
   const old=self.plan?.feelings
-  const now={count:self.count,born:self.born,kills:self.kills,tick:m.ticks,nerve:0,grudge:m.players.map(()=>0)}
+  const now={count:self.count,born:self.born,kills:self.kills,tick:m.ticks,nerve:0,
+    lostTo:self.lostTo?.slice(),grudge:m.players.map(()=>0)}
   if(!old)return now
   const seconds=(m.ticks-old.tick)*secondsPerTick,exact=v=>Math.round(v*1e4)/1e4
   now.nerve=old.nerve*Math.exp(-seconds/NERVE_SECONDS)
-  now.grudge=old.grudge.map(g=>exact(g*Math.exp(-seconds/GRUDGE_SECONDS)))
+  // Only actual enemy kills create a grudge. Starvation can change nerve
+  // but cannot implicate whichever rival happens to be nearest.
+  now.grudge=old.grudge.map((g,id)=>{
+    const lost=(now.lostTo?.[id]??0)-(old.lostTo?.[id]??0)
+    return Math.min(1,exact(g*Math.exp(-seconds/GRUDGE_SECONDS)+lost/(HARD_BLOW*old.count)))
+  })
   const starved=old.count*(1-2**(-seconds/HUNGER_HALF_LIFE))
   const blow=Math.max(0,old.count+self.born-old.born-self.count-starved)/(HARD_BLOW*old.count)
   const success=(self.kills-old.kills)/(HARD_BLOW*old.count)
@@ -218,7 +224,6 @@ function feel(m,self,x,y,appetite,secondsPerTick){
     // Anger dominates, fear submits. Boldness and numbers decide which it is.
     const spirit=1.5*appetite+(self.count-rival.count)/(self.count+rival.count)
     now.nerve+=Math.min(1,blow)*Math.max(-1,Math.min(1,2.5*spirit-.15))+Math.min(1,Math.max(0,success-blow))*.5
-    now.grudge[rival.id]=Math.min(1,now.grudge[rival.id]+exact(Math.min(1,blow)))
   }
   now.nerve=exact(Math.max(-1,Math.min(1,now.nerve)))
   return now
@@ -454,6 +459,8 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     consider(site,value+incoming-flexibility+diet,'site',{residents,danger})
   }
   const objective=m.objective
+  // The first crown is available to every colony, even without boosts.
+  if(m.dna)consider(m.dna,2.4+.5*foresight,'dna',{eta:eta(distance(m.dna)-PICKUP_RADIUS),contested:true})
   if(m.queen){
     const q=m.queen
     if(q.team!==self.team){
@@ -523,7 +530,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   // The trace explains the decision to tools/ai-log.mjs. The game reads only
   // the extra poles and the first step of the path.
   if(trace)Object.assign(trace,{tick:m.ticks,feelings,practice,situation,strength:steady?old.strength:strength,rivals,growthDue,itemDue,extra,options,
-    expect:future&&{seconds:future.seconds,until:future.until,count:future.count[options.indexOf(route.path[0])]},
+    expect:future&&{horizon:future.seconds,seconds:future.elapsed[options.indexOf(route.path[0])],until:future.until,count:future.count[options.indexOf(route.path[0])]},
     path:route.path.map(({type,point})=>({type,x:point.x,y:point.y,rival:type==='attack'?point.player??point.team:undefined}))})
   return route.path[0]?.point
 }

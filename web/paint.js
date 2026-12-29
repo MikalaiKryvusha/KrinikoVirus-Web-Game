@@ -1,4 +1,4 @@
-import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT } from './match.js'
+import { randomSource, RADIUS, palette, STEP, DEATH_SECONDS, SMALL_LIMIT, dnaView } from './match.js'
 import { WAVE_RADIUS } from './boostrules.js'
 import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
@@ -344,6 +344,9 @@ function chooseSide(f,standing,current){
 }
 // Hit testing asks for the direction in which the cloth was drawn.
 export const flagSide=source=>banners.find(b=>b.source===source)?.side
+// Turn the white fabric around its centre, keeping a readable panel
+// across the pole even at the exact instant the wind reverses.
+const whiteWidth=side=>.62+.38*Math.abs(side)
 function trackBanners(shown,width){
   const now=performance.now()
   const turn=2*Math.min(100,now-bannersAt)/TURN_MS
@@ -364,7 +367,7 @@ function trackBanners(shown,width){
   for(const f of standing)if(f.edge && !f.white)f.banner.side=f.edge
   for(const f of shown){
     const vary=spread=>1-spread+2*spread*Math.random()
-    const b=f.banner??={rate:2.15*vary(.16),ripple:5*vary(.16),sway:3.5*vary(.14),phase:Math.random()*2*Math.PI,side:0,facing:0}
+    const b=f.banner??={rate:2.15*vary(.16),ripple:5*vary(.16),sway:3.5*vary(.14),phase:Math.random()*2*Math.PI,side:0,facing:null}
     if(f.white){
       // The carrier moves a little each frame. Wait for eight units of
       // extra clearance on the way back so jitter cannot reverse a turn.
@@ -376,13 +379,16 @@ function trackBanners(shown,width){
       if(!f.held)standing.push(f)
     }
     // Swing the cloth round its pole instead of flipping it.
-    b.facing=quietObjectives.matches||!b.facing?b.side:
+    b.facing=quietObjectives.matches||b.facing===null?b.side:
       b.facing+Math.sign(b.side-b.facing)*Math.min(Math.abs(b.side-b.facing),turn)
     Object.assign(b,{source:f.source,owner:f.owner,x:f.x,y:f.y,held:f.held,white:f.white})
     // Keep a sliver of fabric at mid-turn. A sudden carrier jump may
     // require a brief pole offset until the cloth clears the wall.
-    f.side=Math.abs(b.facing)<.06?.06*b.side:b.facing
-    if(f.white)f.x=Math.min(width-4-32*Math.max(f.side,0),Math.max(4-32*Math.min(f.side,0),f.x))
+    f.side=!f.white&&Math.abs(b.facing)<.06?.06*b.side:b.facing
+    if(f.white){
+      const half=15.5*whiteWidth(f.side),centre=16.5*f.side
+      f.x=Math.min(width-4-Math.max(0,centre+half),Math.max(4+Math.max(0,half-centre),f.x))
+    }
   }
   banners=shown.map(f=>f.banner)
 }
@@ -391,17 +397,26 @@ function banner(c,f,clock){
   c.save()
   c.translate(x,y)
   c.scale(scale,scale)
-  marker(c,{x:0,y:0,side},color,clock,b)
+  marker(c,{x:0,y:0,side},color,clock,b,f.white?f.source.team:null)
   c.restore()
 }
 
 const evenWave={rate:2.15,ripple:5,sway:4,phase:0}
-function marker(c,q,t,clock,style=evenWave) {
+// Fixed ink shapes keep the team digits centred in a 16-unit circle
+// independently of the fallback font and its baseline.
+export const teamDigits=[
+  'M5.8 5.1 8.3 3.1V11.5 M5.9 11.5H10.7',
+  'M5.05 5.7C5.55 2.5 10.65 2.6 10.65 5.6C10.65 7.5 7.05 9.6 5.05 12H10.75',
+  'M4.9 4.75C6.6 3.05 10.1 3.35 10.1 5.65Q10.1 7.75 7.1 7.75C11.6 7.75 11.2 12.25 7.6 12.25Q5.9 12.25 4.7 11.05',
+  'M9.35 12.3V3.9H8.15L4.35 9.6H11.15'
+]
+const clothDigits=teamDigits.map(path=>new Path2D(path))
+function marker(c,q,t,clock,style=evenWave,number=null) {
   // The light runs along the cloth as one continuous wave.
   const {col,shade}=style.white?{col:'#ffffff',shade:'#c9d6e4'}:{col:colors[t],shade:shades[t]}
   c.save()
   c.translate(q.x,q.y)
-  c.scale(q.side,1)
+  if(!style.white)c.scale(q.side,1)
   c.lineCap='round'
   c.beginPath()
   c.moveTo(0,0)
@@ -411,23 +426,39 @@ function marker(c,q,t,clock,style=evenWave) {
   // Propagate the wave along the cloth. Its hoist stays anchored.
   const {rate,ripple,sway}=style
   const phase=clock*rate+style.phase
-  function edge(i, side) {
-    const f=i/16
-    const wave=sway*f*Math.sin(phase-f*ripple)
-    c.lineTo(1+f*31,-36+wave+side*(19-3*f))
+  if(style.white){
+    const width=whiteWidth(q.side)
+    c.translate(16.5*(q.side-width),0)
+    c.scale(width,1)
   }
-  c.beginPath();c.moveTo(1,-36)
+  const along=f=>style.white?.5+(f-.5)*q.side:f
+  function clothY(position,side){
+    const f=along(position)
+    return -36+sway*f*Math.sin(phase-f*ripple)+side*(19-3*f)
+  }
+  const edge=(i,side)=>c.lineTo(1+i/16*31,clothY(i/16,side))
+  c.beginPath();c.moveTo(1,clothY(0,0))
   for(let i=1;i<=16;i++) edge(i,0)
   for(let i=16;i>=0;i--) edge(i,1)
   c.closePath()
   const fabric=c.createLinearGradient(0,0,32,0)
   for(let i=0;i<=8;i++) {
-    const light=.5+.5*Math.sin(phase-i/8*ripple)
+    const light=.5+.5*Math.sin(phase-along(i/8)*ripple)
     fabric.addColorStop(i/8,col+Math.round(184+71*light*light*(3-2*light)).toString(16))
   }
   c.fillStyle=shade;c.fill()
   c.fillStyle=fabric;c.fill()
   c.strokeStyle='#03111f';c.lineWidth=1.6;c.stroke()
+  // The number rides the centreline. Use its local slope across the glyph,
+  // keep it readable through a turn, and avoid font snapping to whole pixels.
+  // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_rules220.md]
+  if(number){
+    const slope=(clothY(.625,.5)-clothY(.375,.5))/(.25*31)
+    c.transform(1,slope,0,1,16.5,clothY(.5,.5))
+    c.translate(-8,-8)
+    c.strokeStyle='#102236';c.lineJoin='round';c.lineWidth=2.15
+    c.stroke(clothDigits[number-1])
+  }
   c.restore()
 }
 
@@ -707,19 +738,57 @@ function paintCarrier(c,m,time,q,centre=m.objective.flag){
   c.restore()
 }
 function paintWhiteFlag(c,m,time,q){
-  marker(c,q,0,quietObjectives.matches?0:time,whiteCloth)
-  flagTeam(c,m.objective.flag,q)
+  marker(c,q,0,quietObjectives.matches?0:time,whiteCloth,m.objective.flag.team)
 }
-// The number of the team that carries the white flag, on its cloth.
-function flagTeam(c,f,q){
-  if(!f.team)return
+
+// A double helix and three electrons. Draw the back arcs below the strands
+// and the front arcs above them. Animation uses match time only.
+// [TESTED: 2026-12-29 · testcases/reports/2026-12-29_rules220.md]
+function paintDNA(c,point,time,scale){
   c.save()
-  c.textAlign='center';c.textBaseline='middle'
-  c.fillStyle='#102236';c.font='bold 13px system-ui'
-  // Compress the number with the cloth, but never mirror its glyph.
-  c.translate(q.x+q.side*16.5,q.y-27)
-  c.scale(Math.abs(q.side),1)
-  centredText(c,String(f.team),0,0)
+  c.translate(point.x,point.y)
+  c.scale(scale,scale)
+  c.lineCap=c.lineJoin='round'
+  const clock=quietObjectives.matches?0:time
+  glow(c,0,0,47,'#27dccd60')
+  glow(c,0,0,31,'#03162efa')
+  const orbit=(index,front)=>{
+    const angle=clock*2.7+.35
+    c.save()
+    c.rotate(index*2*Math.PI/3-.4)
+    c.beginPath()
+    c.ellipse(0,0,27,17,0,front?0:Math.PI,front?Math.PI:2*Math.PI)
+    c.strokeStyle=front?'#9cf8ff93':'#9cf8ff50'
+    c.lineWidth=.85
+    c.stroke()
+    if((Math.sin(angle)>=0)===front){
+      const x=27*Math.cos(angle),y=17*Math.sin(angle)
+      glow(c,x,y,8,'#ffc956df')
+      disk(c,x,y,2.7,'#fff5b4','#ffc056',.9)
+      disk(c,x-.6,y-.6,1.3,'#fff')
+    }
+    c.restore()
+  }
+  for(let i=0;i<3;i++)orbit(i,false)
+  c.save()
+  c.rotate(.45)
+  const strand=(y,sign)=>sign*7.6*Math.sin(y*Math.PI/16+.6)
+  c.lineWidth=1.5
+  c.strokeStyle='#c9f8ffb0'
+  for(let y=-15;y<=15;y+=3){
+    c.beginPath()
+    c.moveTo(strand(y,-1),y)
+    c.lineTo(strand(y,1),y)
+    c.stroke()
+  }
+  for(const sign of [-1,1]){
+    c.beginPath()
+    for(let i=-34;i<=34;i++)c.lineTo(strand(i/2,sign),i/2)
+    c.lineWidth=4.5;c.strokeStyle='#062942';c.stroke()
+    c.lineWidth=2.8;c.strokeStyle=sign<0?'#64ffe3':'#fff9d6';c.stroke()
+  }
+  c.restore()
+  for(let i=0;i<3;i++)orbit(i,true)
   c.restore()
 }
 
@@ -753,15 +822,16 @@ export function illustrate(canvas,topic){
       c.fillText(text,x,y)
     }
     if(topic==='mode-hunt'){
-      for(const [x,team] of [[78,1],[402,0]]){
+      paintDNA(c,{x:50,y:62},0,1.35)
+      for(const [x,team] of [[174,1],[415,0]]){
         swarm(team,x,62,15)
         // Separate scenes, so that each light takes its own colour at once.
         paintQueen(c,{...scene},{team,x,y:62})
       }
-      arrow(158,64);arrow(322,64)
-      virus(1,229,64,42);virus(0,251,64,38)
-      glow(c,240,64,26,'#ffb05699')
-      disk(c,240,64,11,null,'#fff2c7',2)
+      arrow(104,64);arrow(241,64);arrow(348,64)
+      virus(1,285,64,42);virus(0,307,64,38)
+      glow(c,296,64,26,'#ffb05699')
+      disk(c,296,64,11,null,'#fff2c7',2)
     }else if(topic==='mode-domination'){
       for(const [x,contested] of [[121,true],[359,false]]){
         // Separate scenes, so that neither fades from the colours of the other.
@@ -819,9 +889,14 @@ export function illustrate(canvas,topic){
       glow(c,x,85,54,'#36f8db42')
       marker(c,{x,y:85,side:1},0,.5)
     }
-    c.beginPath();c.moveTo(92,88);c.bezierCurveTo(158,88,215,32,331,67)
-    c.strokeStyle=colors[0];c.setLineDash([6,7]);c.lineWidth=2;c.stroke()
-    c.setLineDash([]);arrow(326,67)
+    // Finish the dashed path with a single head along its final tangent.
+    c.save()
+    c.beginPath();c.moveTo(98,88);c.bezierCurveTo(158,88,215,32,326,63)
+    c.strokeStyle=colors[0];c.setLineDash([6,7]);c.lineWidth=2;c.lineCap='round';c.stroke()
+    c.translate(326,63);c.rotate(Math.atan2(63-32,326-215))
+    c.fillStyle=colors[0]
+    c.fill(new Path2D('M1 -6L16 0 1 6 4 0Z'))
+    c.restore()
     disk(c,73,82,12,'#dcfff762','white',2)
     disk(c,73,82,21,null,'#dcfff769',2)
   }else if(topic==='pull'){
@@ -1059,6 +1134,8 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   // Keep the site and any flag planted on it above the swarm and its effects.
   for(const p of m.sites)growthMarker(c,p,time)
   if(m.boosts)paintBoost(c,m,time,width)
+  const dna=dnaView(m)
+  if(dna)paintDNA(c,dna,time,Math.max(1,Math.min(1.65,.74*m.w/width)))
   if(m.objective?.points)paintRings(c,m,time,width)
   // The white flag stands above the planted ones. A lifted flag is drawn last.
   const flags=[]
@@ -1075,7 +1152,6 @@ export function paint(c, m, bg, cursors, previews, view, phase=1) {
   if(white)paintCarrier(c,m,time,white,m.objective.carrier?pose(m.objective.carrier):source)
   for(const f of flags){
     banner(c,f,f.white&&quietObjectives.matches?0:time)
-    if(f.white)flagTeam(c,source,f)
   }
   for(const cursor of cursors||[]) {
     disk(c,cursor.x,cursor.y,18,null,colors[cursor.color-1],3)

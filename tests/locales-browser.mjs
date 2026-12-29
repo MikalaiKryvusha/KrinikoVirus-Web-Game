@@ -144,7 +144,7 @@ try{
     assert.notEqual(t.player,t.human)
     assert.equal(await p.textContent('.modeCard #ruleName'),t.time)
     assert.equal(await p.textContent('.modeCard #description'),t.timeHint)
-    assert.equal(await p.locator('.setupFooter #boosts + #minutes + #begin').count(),1)
+    assert.equal(await p.locator('.setupFooter #boosts + #minutes:not([hidden]) + #target[hidden] + #begin').count(),1)
     if(code==='ar'||code==='en'){
       await p.tap('#boosts')
       await p.locator('#level').press('Home')

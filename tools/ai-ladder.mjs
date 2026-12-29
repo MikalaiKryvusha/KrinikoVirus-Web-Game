@@ -21,7 +21,8 @@ if(!isMainThread){
       ['last','domination','ctf'].includes(mode)?undefined:minutes)
     while(m.winner===null&&m.ticks<200/STEP)step(m)
     // A match cut short goes to the larger score, or to the larger colony.
-    const place=m.players.map(p=>m.winner===null?(m.objective?teamScores(m).get(p.team):p.count):Number(m.winner===p.team))
+    const scores=teamScores(m)
+    const place=m.players.map(p=>m.winner===null?(mode==='last'?p.count:scores.get(p.team)):Number(m.winner===p.team))
     parentPort.postMessage({mode,seats,place,seconds:m.ticks*STEP,cut:m.winner===null})
   })
 }else{

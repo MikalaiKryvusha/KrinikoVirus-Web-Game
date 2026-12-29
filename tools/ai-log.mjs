@@ -58,7 +58,7 @@ for(let seed=from;seed<=to;seed++)for(let turn=0;turn<levels.length;turn++){
       }else if(chosen)Object.assign(trail.at(-1),{x:chosen.x,y:chosen.y})
       const habit=plan.expect&&plan.options.reduce((a,b)=>b.habit>a.habit?b:a)
       if(habit&&Math.hypot(habit.point.x-chosen.x,habit.point.y-chosen.y)>1)g.overruled++
-      if(plan.expect)pending.push({due:m.ticks+plan.expect.seconds/STEP,level:p.level,id:p.id,count:plan.expect.count})
+      if(plan.expect)pending.push({due:m.ticks+Math.round(plan.expect.seconds/STEP),level:p.level,id:p.id,count:plan.expect.count})
       const options=()=>plan.options.map(q=>({type:q.type,x:Math.round(q.point.x),y:Math.round(q.point.y),habit:round(q.habit??q.score),
         foresight:q.foresight===undefined?null:round(q.foresight),total:round(q.score)})).sort((a,b)=>b.total-a.total)
       if(o.log)journal.push({seed,turn,second:round(m.ticks*STEP,1),player:p.id,level:p.level,counts:m.players.map(q=>q.count),
@@ -112,7 +112,7 @@ console.table(Object.fromEntries([...groups.values()].sort((a,b)=>b.level-a.leve
     'bias x':g.drift.length?round(Math.exp(mean(g.drift))):null,'ms per turn':round(g.time/g.turns),'worst ms':round(g.worst,1)}]
 })))
 console.table(Object.fromEntries([...groups.values()].sort((a,b)=>b.level-a.level).map(g=>['level '+g.level,
-  Object.fromEntries(['site','item','attack','retreat','point','flag','escort','stage','hold'].map(k=>[k,round(100*(g.kinds[k]??0)/g.turns,0)]))])))
+  Object.fromEntries(['site','item','attack','retreat','point','flag','dna','escort','stage','hold'].map(k=>[k,round(100*(g.kinds[k]??0)/g.turns,0)]))])))
 // Uses of a technique in percent of the moments that called for it.
 console.table(Object.fromEntries([...groups.values()].sort((a,b)=>b.level-a.level).map(g=>['level '+g.level,
   Object.fromEntries(Object.keys(arts).filter(k=>[...groups.values()].some(q=>q.practice[k])).map(k=>[k,g.practice[k]?`${round(100*g.practice[k][1]/g.practice[k][0],0)}% of ${g.practice[k][0]}`:'']))])))

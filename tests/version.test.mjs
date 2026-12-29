@@ -60,6 +60,7 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
     buddingInfo:[20],phobiaInfo:[20],survivalInfo:[1,12,20],limit:[10],
     dominationInfo:[1,2,5,100],ctfInfo:[1,5,100]}
   for(const [code,t] of Object.entries(strings)){
+    assert.notEqual(t.losses,t.kills,code+' distinguishes own losses and enemies killed')
     assert.match(t.berserkInfo,/20\s*[%٪]/,code+' survival chance')
     assert.equal(t.berserkInfo.match(/20/g).length,2,code+' duration and chance')
     assert.deepEqual(Object.keys(t).sort(),Object.keys(strings.en).sort(),code)

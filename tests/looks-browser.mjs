@@ -124,15 +124,25 @@ try{
     const reach=[]
     for(const x of [500,60,20,900,955]){f.x=x;await settle(m,400);reach.push(width())}
     // Run the clock in small steps and read the actual cloth transform.
-    let now=performance.now(),matrix,number
-    const gradient=c.createLinearGradient.bind(c),text=c.fillText.bind(c)
+    let now=performance.now(),matrix,number,pole
+    const gradient=c.createLinearGradient.bind(c),stroke=c.stroke.bind(c),translate=c.translate.bind(c)
+    const line=c.lineTo.bind(c),edges=[]
+    c.lineTo=(x,y)=>{if(x===16.5)edges.push(y);return line(x,y)}
     c.createLinearGradient=(...a)=>{if(a[2]===32)matrix=c.getTransform();return gradient(...a)}
-    c.fillText=(...a)=>{if(a[0]==='2')number=c.getTransform().a;return text(...a)}
+    c.translate=(x,y)=>{if(x>900&&y===300)pole=x;return translate(x,y)}
+    c.stroke=(...a)=>{if(a[0] instanceof Path2D)number=c.getTransform();return stroke(...a)}
     Object.defineProperty(performance,'now',{configurable:true,value:()=>now})
     f.team=2;f.player=1
     const sample=x=>{
-      f.x=x;now+=20;P.paint(c,m,bg)
-      return [matrix.a,matrix.e,number]
+      f.x=x;now+=20;edges.length=0;number=null;P.paint(c,m,bg)
+      const centre=matrix.e+16.5*matrix.a
+      if(f.team){
+        const digit=number.transformPoint({x:8,y:8})
+        const [upper,lower]=edges.slice(-2)
+        if(!Number.isFinite(upper)||Math.abs(digit.y-(matrix.f+(upper+lower)/2))>.001)throw Error('number detached from wave')
+        if(Math.abs(digit.x-centre)>.001||number.a<.61||matrix.e+32*matrix.a>=1000)throw Error('number slipped or collapsed')
+      }
+      return [+((centre-pole)/16.5).toFixed(6),pole,number?.a]
     }
     const toward=Array.from({length:28},(_,i)=>sample(Math.min(992,956+2*i)))
     const side=width()
@@ -151,7 +161,7 @@ try{
   assert.ok(white.reach.every(v=>v>=24),'right in open space and near the left rim')
   assert.ok(white.side<=-24,'left against the right rim')
   assert.deepEqual(white.toward.at(-1),[-1,992,1],'pole on the carrier and digit unmirrored')
-  assert.ok(white.toward.every(([scale,x,digit])=>x+32*Math.max(scale,0)<1000 && digit>=0 && digit<=Math.abs(scale)+.001))
+  assert.ok(white.toward.every(([scale,x,digit])=>x+32*Math.max(scale,0)<1000 && digit>=.61 && digit<=1))
   assert.deepEqual(white.edge,[-1,-1,-1,-1],'a few pixels of jitter cannot turn the cloth again')
   assert.equal(white.away.at(-1),1)
   for(const path of [white.toward.map(v=>v[0]),white.away]){

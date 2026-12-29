@@ -394,6 +394,53 @@ test('a pole alone cannot claim the flag, command snapshots hide carrier interna
   assert.deepEqual(api('move',{x:640,y:360,toX:x,toY:y}).you.flags,[{x,y}])
 })
 
+test('income changes immediately even while the zone light is easing',()=>{
+  const m=trial('domination'),a=m.objective.points[0]
+  place(m,0,a.x-20)
+  claim(m)
+  const rival=place(m,1,a.x+20)
+  step(m)
+  assert.equal(a.contested,false)
+  assert.equal(m.objective.rates[1],0)
+  run(m,40)
+  assert.equal(a.contested,true)
+  rival.y=480
+  step(m)
+  assert.equal(a.contested,true)
+  assert.equal(m.objective.rates[1],1)
+})
+
+test('all six targets govern the race, observation, command sessions and rooms',async()=>{
+  for(const mode of ['domination','ctf']){
+    const api=createSession()
+    for(const target of [50,100,150,200,250,300]){
+      const m=createMatch(1280,720,101,mode,false,4,3,null,false,undefined,target)
+      assert.equal(observe(m).objective.target,target)
+      assert.equal(api('start',{mode,target}).objective.target,target)
+      m.objective.scores[1]=target-1
+      assert.equal(outcome(m),null)
+      m.objective.scores[1]++
+      assert.equal(outcome(m),1)
+      m.objective.scores[2]=target
+      assert.equal(outcome(m),-1)
+      const {db,sql}=roomFixture(),auth=randomUUID()
+      const {room,supportsTargets}=await exchange(db,{op:'create',auth})
+      assert.equal(supportsTargets,true)
+      const players=[0,1].map(seat=>({seat,team:seat+1,role:'ai',level:4,temper:3,color:seat+1}))
+      const start={room,auth,players,w:1280,h:720,mode,op:'start',target,confirm:true}
+      for(const value of [0,49,51,75,301,350,null,'100']){
+        assert.throws(()=>api('start',{mode,target:value}))
+        await assert.rejects(exchange(db,{...start,target:value}),e=>e===400)
+      }
+      await assert.rejects(exchange(db,{...start,mode:'hunt'}),e=>e===400)
+      assert.equal((await exchange(db,start)).match.target,target)
+      assert.equal((await exchange(db,{room,auth,op:'poll'})).match.target,target)
+      sql.close()
+    }
+    assert.throws(()=>api('start',{mode:'time',target:100}))
+  }
+})
+
 test('the room validates both modes and their time settings',async()=>{
   for(const mode of ['domination','ctf']){
     const {db}=roomFixture(),auth=randomUUID()
@@ -405,6 +452,7 @@ test('the room validates both modes and their time settings',async()=>{
     await assert.rejects(exchange(db,{...start,minutes:1}),e=>e===400)
     const res=await exchange(db,start)
     assert.equal(res.match.mode,mode)
+    assert.equal(res.match.target,100)
     assert.equal(res.match.minutes,undefined)
   }
 })
