@@ -221,7 +221,7 @@ export function createMusic({get,read,save,words}) {
     ratings.set(item.id,/^[0-5]$/.test(saved??'')?Number(saved):3)
     items.push(item)
   }
-  // Only the eight packaged MP3s are queued. The standalone game already
+  // Only the packaged MP3s are queued. The standalone game already
   // holds data URLs, and the private upload service streams its own library.
   async function preload(){
     if(fetching)return

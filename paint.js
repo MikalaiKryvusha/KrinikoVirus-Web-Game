@@ -208,8 +208,22 @@ function sprite(t){
   return el
 }
 
-export function backdrop(w,h,menu) {
+export function backdrop(w,h,menu,image) {
   const el=layer(w,h), c=el.getContext('2d'), rand=randomSource(284)
+  // Use the approved renders including their dust and bubbles. The old
+  // 1.6.1 sine shader must never run on the tablet GPU (bug 49).
+  // Scale once, keeping circles round. Dim only the background.
+  // [TESTED: 2026-12-29 · tests/battle-art-browser.mjs, testcases/reports/2026-12-29_210.md]
+  if(!menu && image?.complete && image.naturalWidth){
+    const scale=Math.max(w/image.naturalWidth,h/image.naturalHeight)
+    const dw=image.naturalWidth*scale,dh=image.naturalHeight*scale
+    c.drawImage(image,(w-dw)/2,(h-dh)/2,dw,dh)
+    if(image.dataset.brightness){
+      c.fillStyle='rgba(0,0,0,'+(1-Number(image.dataset.brightness))+')'
+      c.fillRect(0,0,w,h)
+    }
+    return el
+  }
   c.fillStyle='#061727'; c.fillRect(0,0,w,h)
   if (texture) c.drawImage(texture,0,0,w,h)
   const compact=w/h>1.75
@@ -312,20 +326,16 @@ export function flagGeometry(p,m,width,height) {
 }
 
 // Cosmetic state of every visible flag. Each cloth has its own cadence, so
-// stacked flags peek out from behind one another. A flag above others turns
-// slightly transparent, a flag with nothing beneath it stays opaque.
+// stacked flags peek out from behind one another. All flags stay opaque.
 // Room replays recreate the flag objects, so match by owner and place too.
-// [TESTED: 2026-12-29 · tests/overlap-browser.mjs, testcases/reports/2026-12-29_200.md]
-const COVER_ALPHA=[1,.7,.58,.48]
-const COVER_FADE_MS=280
+// [TESTED: 2026-12-29 · tests/overlap-browser.mjs and tests/looks-browser.mjs, testcases/reports/2026-12-29_210.md]
 const TURN_MS=260
 // A pole this far from its last place counts as planted anew.
 const REPLANT=30
 let banners=[],bannersAt=0
 // A flag planted right beside others looks to the less crowded side. Flags
 // that already stand keep their direction, the newcomer adapts to them.
-// The white flag always streams to the right and stays opaque, so a flag
-// planted beside it looks the other way.
+// A flag planted beside the white cloth also takes its direction into account.
 function chooseSide(f,standing,current){
   if(f.edge)return f.edge
   const near=standing.filter(o=>o!==f && Math.abs(o.x-f.x)<20 && Math.abs(o.y-f.y)<26)
@@ -334,9 +344,9 @@ function chooseSide(f,standing,current){
 }
 // Hit testing asks for the direction in which the cloth was drawn.
 export const flagSide=source=>banners.find(b=>b.source===source)?.side
-function trackBanners(shown){
+function trackBanners(shown,width){
   const now=performance.now()
-  const change=Math.min(100,now-bannersAt)/COVER_FADE_MS
+  const turn=2*Math.min(100,now-bannersAt)/TURN_MS
   bannersAt=now
   const spare=new Set(banners)
   const claim=b=>{if(b)spare.delete(b);return b}
@@ -352,59 +362,36 @@ function trackBanners(shown){
   const planted=f=>f.banner && !f.held && !f.banner.held && Math.hypot(f.banner.x-f.x,f.banner.y-f.y)<REPLANT
   const standing=shown.filter(planted)
   for(const f of standing)if(f.edge && !f.white)f.banner.side=f.edge
-  for(const [i,f] of shown.entries()){
+  for(const f of shown){
     const vary=spread=>1-spread+2*spread*Math.random()
-    const b=f.banner??={alpha:1,rate:2.15*vary(.16),ripple:5*vary(.16),sway:3.5*vary(.14),phase:Math.random()*2*Math.PI,side:0,facing:0}
-    if(!standing.includes(f)){
+    const b=f.banner??={rate:2.15*vary(.16),ripple:5*vary(.16),sway:3.5*vary(.14),phase:Math.random()*2*Math.PI,side:0,facing:0}
+    if(f.white){
+      // The carrier moves a little each frame. Wait for eight units of
+      // extra clearance on the way back so jitter cannot reverse a turn.
+      b.side=f.edge===-1 || (b.side===-1 && width-f.x<44) ? -1 : 1
+      if(!standing.includes(f))standing.push(f)
+    }else if(!standing.includes(f)){
       // A lifted flag keeps its direction until it is set down.
-      b.side=f.white?1:f.held?f.edge||b.side||1:chooseSide(f,standing,b.side||1)
+      b.side=f.held?f.edge||b.side||1:chooseSide(f,standing,b.side||1)
       if(!f.held)standing.push(f)
     }
     // Swing the cloth round its pole instead of flipping it.
     b.facing=quietObjectives.matches||!b.facing?b.side:
-      Math.max(-1,Math.min(1,b.facing+Math.sign(b.side-b.facing)*Math.min(Math.abs(b.side-b.facing),2*change*COVER_FADE_MS/TURN_MS)))
-    f.side=b.side
+      b.facing+Math.sign(b.side-b.facing)*Math.min(Math.abs(b.side-b.facing),turn)
     Object.assign(b,{source:f.source,owner:f.owner,x:f.x,y:f.y,held:f.held,white:f.white})
-  }
-  for(const [i,f] of shown.entries()){
-    const b=f.banner
-    let beneath=0
-    if(!f.white)for(let j=0;j<i;j++)if(covers(f,shown[j]))beneath++
-    const target=COVER_ALPHA[Math.min(beneath,COVER_ALPHA.length-1)]
-    b.alpha=quietObjectives.matches?target:b.alpha+Math.max(-change,Math.min(change,target-b.alpha))
+    // Keep a sliver of fabric at mid-turn. A sudden carrier jump may
+    // require a brief pole offset until the cloth clears the wall.
+    f.side=Math.abs(b.facing)<.06?.06*b.side:b.facing
+    if(f.white)f.x=Math.min(width-4-32*Math.max(f.side,0),Math.max(4-32*Math.min(f.side,0),f.x))
   }
   banners=shown.map(f=>f.banner)
 }
-// Compare the outlines of the cloths. Two flags back to back share only poles.
-function covers(a,b){
-  const box=f=>f.side>0?[f.x-2,f.x+32]:[f.x-32,f.x+2]
-  const [l,r]=box(a),[left,right]=box(b)
-  return Math.min(r,right)-Math.max(l,left)>16 && Math.abs(a.y-b.y)<34
-}
-// Compose a translucent flag first. Fading its strokes one by one would
-// show the pole through its own outline.
-let sheet=null
 function banner(c,f,clock){
-  const {x,y,color,scale,banner:b}=f
-  // Zero width would break the transform in the middle of a turn.
-  const side=Math.abs(b.facing)<.06?.06*b.side:b.facing
-  const draw=c=>marker(c,{x:0,y:0,side},color,clock,b)
+  const {x,y,side,color,scale,banner:b}=f
   c.save()
   c.translate(x,y)
   c.scale(scale,scale)
-  if(b.alpha>.995)draw(c)
-  else{
-    const zoom=c.getTransform().a,w=Math.ceil(88*zoom),h=Math.ceil(56*zoom)
-    // Lifted flags are larger. Grow the sheet once and share it.
-    if(!sheet || sheet.width<w || sheet.height<h)sheet=layer(Math.max(w,sheet?.width??0),Math.max(h,sheet?.height??0))
-    const s=sheet.getContext('2d')
-    s.setTransform(1,0,0,1,0,0)
-    s.clearRect(0,0,w,h)
-    s.setTransform(zoom,0,0,zoom,44*zoom,48*zoom)
-    draw(s)
-    c.globalAlpha=b.alpha
-    c.drawImage(sheet,0,0,w,h,-44,-48,w/zoom,h/zoom)
-  }
+  marker(c,{x:0,y:0,side},color,clock,b)
   c.restore()
 }
 
@@ -678,6 +665,29 @@ function paintObjective(c,m,time,width){
   c.restore()
 }
 
+// Smooth only the artwork. The team, carrier ring and pickup tests always
+// use the physical position. The tick clock freezes on pause and the weak
+// key starts fresh on a replay, a new owner or a dropped flag.
+// [TESTED: 2026-12-29 · tests/looks-browser.mjs, testcases/reports/2026-12-29_210.md]
+const whitePoses=new WeakMap()
+const FLAG_FOLLOW_SECONDS=.045,MAX_FLAG_LAG=3
+function carriedPose(m){
+  const {flag,carrier}=m.objective
+  if(!carrier){whitePoses.delete(flag);return flag}
+  const previous=whitePoses.get(flag)
+  let {x,y}=flag
+  if(previous?.carrier===carrier && m.ticks>=previous.tick){
+    const dx=previous.x-x,dy=previous.y-y
+    const decay=Math.exp(-(m.ticks-previous.tick)*STEP/FLAG_FOLLOW_SECONDS)
+    const keep=Math.min(decay,MAX_FLAG_LAG/Math.max(1,Math.hypot(dx,dy)))
+    x+=dx*keep
+    y+=dy*keep
+  }
+  const pose={x,y,carrier,tick:m.ticks}
+  whitePoses.set(flag,pose)
+  return pose
+}
+
 // The white flag has the size and the cloth of a player's flag. Its rays and
 // the ring of the carrier lie beneath every flag.
 const whiteCloth={...evenWave,white:true}
@@ -706,7 +716,10 @@ function flagTeam(c,f,q){
   c.save()
   c.textAlign='center';c.textBaseline='middle'
   c.fillStyle='#102236';c.font='bold 13px system-ui'
-  centredText(c,String(f.team),q.x+q.side*16.5,q.y-27)
+  // Compress the number with the cloth, but never mirror its glyph.
+  c.translate(q.x+q.side*16.5,q.y-27)
+  c.scale(Math.abs(q.side),1)
+  centredText(c,String(f.team),0,0)
   c.restore()
 }
 
@@ -1027,22 +1040,15 @@ export function paint(c, m, bg, cursors, previews, view) {
     flags.push({...flagGeometry(held??source,m,width,height),source,owner:p.id,color:p.color-1,scale:held?1.55:1,held:!!held})
   }
   const source=m.objective?.flag
-  // The white cloth always streams to the right. Beside the right wall its pole
-  // steps aside, so the cloth and the number stay on the field. The ring still
-  // marks the carrier.
-  if(source)flags.push({...flagGeometry(source,m,width,height),x:Math.min(source.x,m.w-36),source,owner:'white',color:0,scale:1,held:false,white:true})
+  if(source)flags.push({...flagGeometry(carriedPose(m),m,width,height),source,owner:'white',color:0,scale:1,held:false,white:true})
   const depth=f=>f.held?2:f.white?1:0
   flags.sort((a,b)=>depth(a)-depth(b))
-  trackBanners(flags)
+  trackBanners(flags,m.w)
   const white=flags.find(f=>f.white)
-  if(white)paintCarrier(c,m,time,{...white,side:white.banner.facing})
+  if(white)paintCarrier(c,m,time,white)
   for(const f of flags){
     banner(c,f,f.white&&quietObjectives.matches?0:time)
-    if(f.white){
-      c.globalAlpha=f.banner.alpha
-      flagTeam(c,source,{...f,side:f.banner.facing})
-      c.globalAlpha=1
-    }
+    if(f.white)flagTeam(c,source,f)
   }
   for(const cursor of cursors||[]) {
     disk(c,cursor.x,cursor.y,18,null,colors[cursor.color-1],3)
