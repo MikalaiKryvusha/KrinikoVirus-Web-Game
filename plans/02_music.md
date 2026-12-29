@@ -62,5 +62,5 @@ Reference inspected locally at 11edf61. See Unliminium plan 65, S6, music flow m
 
 [OWNER] 2026-12-29 23:24 +03:00. «Дай ссылку на страницу заливки музыки. Будет еще трек один у нас боевой» <!-- attribution-ok: current chat, 2026-12-29 23:24 +03:00 -->
 
-- [ ] Николай загружает трек на закрытую страницу музыки, порт 50996 того же адреса Tailscale. Файлы лежат в %LOCALAPPDATA%/KrinikoVirus/Music.
-- [ ] Добавить его в web/music/ и web/soundtrack.js как боевой, название по-английски, как у остальных. Число треков 10 сменить на 11 в README на двух языках, в tools/README.md, в ролике (design/trailer/studio.js) и заметках к 3.0.0.
+- [x] Николай загрузил Last Colony Standing 2026-12-29 23:31 +03:00, «Трек новый залился, добавляем в 3.0.0» (23:32). Закрытая страница музыки, порт 50996 того же адреса Tailscale. Файлы лежат в %LOCALAPPDATA%/KrinikoVirus/Music.
+- [x] Трек стоит в web/music/ и web/soundtrack.js как боевой, название взято из имени файла. Число треков 10 сменилось на 11 в README на двух языках, в tools/README.md, в ролике (design/trailer/studio.js) и заметках к 3.0.0.

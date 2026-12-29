@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,step,STEP,flag,dist2,modeSeconds,CRUISE,RADIUS,CAP,randomSource} from '../web/match.js'
+import {createMatch,step,STEP,flag,dist2,modeSeconds,CRUISE,RADIUS,CAP,randomSource,score,teamScores} from '../web/match.js'
 import {bombKills} from '../web/boostrules.js'
 import {createSession,observe} from '../tools/play.mjs'
 
@@ -411,6 +411,26 @@ test('fertility boosts only the collector at growth sites for 1200 steps, respec
   step(full)
   assert.equal(full.players[0].count,CAP)
   assert.equal(full.players[0].born,0)
+})
+
+// The owner wanted Budding to breed faster and its births to count, 29 December
+// 2026, 23:43. In open water hunger takes a third of the colony in 20 seconds.
+test('with Budding a colony grows in open water, and every birth counts in Harvest and Bloom',()=>{
+  for(const mode of ['time','growth']){
+    const grown=[true,false].map(budding=>{
+      const m=createMatch(1280,720,7,mode,false,3,3,[1,2].map(i=>({role:'manual',team:i,color:i,level:3,temper:3})),true)
+      m.nextSite=m.boosts.next=Infinity;m.sites=[]
+      const [u]=m.units,start=m.players[0].count
+      if(budding)m.boosts.effects[0].budding={kind:'budding',owner:0,x:u.x,y:u.y,start:0,from:0,until:1200}
+      while(m.ticks<1200)step(m)
+      const {count,born,kills}=m.players[0]
+      if(mode==='time')assert.equal(score(m.players[0]),born+kills)
+      return {share:count/start,born,points:teamScores(m).get(1)}
+    })
+    assert.ok(grown[0].share>1.4&&grown[0].share<2.4,mode+' grows by '+grown[0].share)
+    assert.ok(grown[1].share<.85&&grown[1].born===0,mode+' shrinks without it '+grown[1].share)
+    assert.ok(grown[0].points>grown[1].points+60,mode+' counts them '+grown.map(g=>g.points))
+  }
 })
 
 test('budding gives surviving owners one new virus per split anywhere, for 1200 steps',()=>{

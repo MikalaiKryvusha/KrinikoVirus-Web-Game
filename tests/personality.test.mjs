@@ -169,7 +169,11 @@ test('strong players know what every boost does for them and for a rival',()=>{
       assert.equal(goes(level,mine,theirs),'free',where)
       for(const kind of kinds){
         const taking=kind==='immunity'||kind==='phobia'
-        assert.equal(goes(level,mine,theirs,[[kind]]),taking?'take':'free','own '+kind+' '+where)
+        const own=goes(level,mine,theirs,[[kind]])
+        // Since 29 December 2026 Budding nearly doubles a colony in 20 seconds, so
+        // an even fight for the site is worth it, a free site is as good.
+        if(kind==='budding')assert.ok(own==='free'||own==='take'&&mine===theirs,'own budding '+where)
+        else assert.equal(own,taking?'take':'free','own '+kind+' '+where)
         assert.equal(goes(level,mine,theirs,[],[[kind]]),'free','rival '+kind+' '+where)
       }
       // Biophobia of the rival stops both. Two shields cancel out.

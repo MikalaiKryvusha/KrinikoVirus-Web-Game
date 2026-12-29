@@ -36,7 +36,10 @@ const birth = 1 - Math.exp(-0.095 * STEP)
 const stimulatedBirth = birth * 1.25
 // A 25% chance of at least one split over a full pickup for a surviving
 // virus with room to grow. The draw is independent of growth sites.
-const buddingChance = 1 - .75 ** (STEP / BOOST_SECONDS)
+// Six of ten viruses divide while the boost lasts, so a colony grows even in open
+// water. It was one of four, which hunger ate up. The owner asked for more on
+// 29 December 2026, 23:43. These births count like any other.
+const buddingChance = 1 - .4 ** (STEP / BOOST_SECONDS)
 export const dist2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2
 export const clamp = (v, min, max) => Math.max(min, Math.min(v, max))
 

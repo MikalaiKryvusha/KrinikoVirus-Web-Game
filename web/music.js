@@ -179,6 +179,9 @@ export function displayTitle(item){
     .replace(/ (At|Of) /g,word=>word.toLowerCase())
 }
 
+// The loudest music leaves room for the sounds of the game. The owner set the
+// ceiling, music at 50 and sounds at 80 on 29 December 2026, 23:40.
+const MUSIC_CEILING=.6
 export function createMusic({get,read,save,words}) {
   const note='<svg class="musicNote" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13 2h2c0 3 6 3.8 6 8.3 0 1.8-1 3.5-2.6 4.5 1.5-4-1.6-5.3-3.4-6.2v8.5c0 3.1-3.1 5.2-6.5 5.2-2.7 0-4.5-1.6-4.5-3.6 0-3.1 4.7-5.7 8.8-4.4z"/></svg>'
   get('settingsNote').innerHTML=note
@@ -261,13 +264,17 @@ export function createMusic({get,read,save,words}) {
     save('musicPaused',value?'yes':'no')
   }
   function setVolume(){
-    mixer.volume(Number(volume.value)/100)
-    get('musicPercent').textContent=volume.value+'%'
+    mixer.volume(MUSIC_CEILING*Number(volume.value)/100)
+    // Zero is off, in words, so that nobody looks for the missing music.
+    get('musicPercent').textContent=Number(volume.value)?volume.value+'%':words()?.off
     volume.style.setProperty('--progress',volume.value+'%')
   }
-  volume.value=read('musicVolume')??'55'
+  // An earlier choice was made on the old scale, where 60 was as loud as the
+  // new 100. Keep what the player hears.
+  const earlier=read('musicVolume')
+  volume.value=read('musicLevel')??(earlier===null||earlier===undefined?50:Math.min(100,Math.round(earlier/MUSIC_CEILING)))
   setVolume()
-  volume.oninput=()=>{setVolume();save('musicVolume',volume.value)}
+  volume.oninput=()=>{setVolume();save('musicLevel',volume.value)}
 
   function mode(name) {
     // Keep the last scale throughout a slide. Only an explicit opening or
@@ -641,5 +648,5 @@ export function createMusic({get,read,save,words}) {
     else expand()
     return true
   }
-  return {show,render,reveal,arm,expanded}
+  return {show,render,reveal,arm,expanded,label:setVolume}
 }

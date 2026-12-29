@@ -197,7 +197,7 @@ try{
     await help.waitFor()
     assert.equal(await p.getAttribute('#musicInfo','aria-label'),strings[lang].musicGuide)
     const titles=['Glass Slide Skirmish','Cold Iron Maneuver','Siege at Sector Four','Vector of Conquest',
-      'Calculated Breach','Terminal Infiltration','Containment Protocol','Colony Under Glass','Pathogen Protocol','Cold Logic of War']
+      'Calculated Breach','Terminal Infiltration','Containment Protocol','Colony Under Glass','Pathogen Protocol','Last Colony Standing','Cold Logic of War']
     assert.deepEqual(await p.locator('.musicEntry > span').allTextContents(),titles)
     assert.deepEqual(await p.locator('.musicEntry > span').evaluateAll(rows=>rows.map(r=>r.title)),titles)
     assert.equal(await help.locator('p').allTextContents().then(lines=>lines.join(' ')),

@@ -13,7 +13,7 @@ import { artOf } from './skills.js'
 const STEP_SECONDS=.5
 // Fitted to 850 moments of real matches, played on for 20 seconds with the
 // flags frozen. See testcases/reports/2026-12-29_200.md.
-const BIRTH=.1,HUNGER=Math.LN2/38,BUDDING=.0144
+const BIRTH=.1,HUNGER=Math.LN2/38,BUDDING=.0458
 // An even fight stays at the front, where both sides fall. A shielded swarm
 // runs through the crowd and kills three times as fast.
 const FIGHT_RATE=.3,SHIELD_RATE=.9,FIGHT_EDGE=2.5

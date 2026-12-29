@@ -52,7 +52,9 @@ test('seven levels plan deeper step by step and send only the surplus to further
   // A strong rival nearby leaves no easy prey. One site feeds about 170
   // viruses, so a good player keeps the swarm there and sends a thin stream
   // for the pickup. A weak one leaves the site as a whole.
-  const lean=arts.ticks.map((_,i)=>plan(grow(trial(i+1,190),0,400)))
+  // The pickup is a Stimulant, which works only at home. Since 29 December 2026
+  // Budding breeds anywhere, so a whole swarm may leave the site for it.
+  const lean=arts.ticks.map((_,i)=>{const m=grow(trial(i+1,190),0,400);m.boosts.item.kind='fertility';return plan(m)})
   for(const p of lean.slice(0,3))assert.equal(p.path[0].type,'item')
   for(const p of lean.slice(4)){
     const goals=[p.path[0],...p.extra].map(({x,y})=>x+','+y)

@@ -11,7 +11,7 @@ Krinik-O-Virus ${version}
 
 БиоБомба выжигает дыру в чужом рое. Толчок сносит врагов через всё поле. Теперь у каждого из девяти бустов свой вид и свой звук.
 
-Семь режимов, семь уровней ИИ и 10 бомбических треков. В ролике звучит Pathogen Protocol.
+Семь режимов, семь уровней ИИ и 11 бомбических треков. В ролике звучит Pathogen Protocol.
 
 Сыграй против Гроссмейстера или пригласи друзей по ссылке. Игра открывается в браузере на телефоне, планшете и компьютере.
 
@@ -24,7 +24,7 @@ Krinik-O-Virus ${version}
 
 The BioBomb burns a hole in a rival swarm. The Push hurls enemies across the field. All nine boosts now have a look and a sound of their own.
 
-Seven modes, seven AI levels and 10 killer tracks. Music in this trailer: Pathogen Protocol.
+Seven modes, seven AI levels and 11 killer tracks. Music in this trailer: Pathogen Protocol.
 
 Challenge Grandmaster or send your friends a link to play online. Open the game in a browser on your phone, tablet or computer.
 

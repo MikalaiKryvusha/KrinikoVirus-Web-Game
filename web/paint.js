@@ -356,11 +356,14 @@ let banners=[],bannersAt=0
 // A flag planted right beside others looks to the less crowded side. Flags
 // that already stand keep their direction, the newcomer adapts to them.
 // A flag planted beside the white cloth also takes its direction into account.
-function chooseSide(f,standing,current){
+// With nobody beside it a flag always looks to the right. The owner asked for
+// this on 29 December 2026, 23:34.
+const neighbour=(o,f,wide)=>o!==f && Math.abs(o.x-f.x)<20+wide && Math.abs(o.y-f.y)<26+wide
+function chooseSide(f,standing){
   if(f.edge)return f.edge
-  const near=standing.filter(o=>o!==f && Math.abs(o.x-f.x)<20 && Math.abs(o.y-f.y)<26)
+  const near=standing.filter(o=>neighbour(o,f,0))
   const crowd=side=>near.filter(o=>o.banner.side===side).length
-  return crowd(current)>crowd(-current)?-current:current
+  return crowd(1)>crowd(-1)?-1:1
 }
 // Hit testing asks for the direction in which the cloth was drawn.
 export const flagSide=source=>banners.find(b=>b.source===source)?.side
@@ -384,7 +387,11 @@ function trackBanners(shown,width){
   for(const {f,b} of pairs.sort((p,q)=>p.gap-q.gap))if(!f.banner && spare.has(b))f.banner=claim(b)
   const planted=f=>f.banner && !f.held && !f.banner.held && Math.hypot(f.banner.x-f.x,f.banner.y-f.y)<REPLANT
   const standing=shown.filter(planted)
-  for(const f of standing)if(f.edge && !f.white)f.banner.side=f.edge
+  for(const f of standing)if(!f.white){
+    // Its neighbours are gone for good, not only by a step. Swing back.
+    if(f.edge)f.banner.side=f.edge
+    else if(!shown.some(o=>!o.held && neighbour(o,f,10)))f.banner.side=1
+  }
   for(const f of shown){
     const vary=spread=>1-spread+2*spread*Math.random()
     const b=f.banner??={rate:2.15*vary(.16),ripple:5*vary(.16),sway:3.5*vary(.14),phase:Math.random()*2*Math.PI,side:0,facing:null}
@@ -395,7 +402,7 @@ function trackBanners(shown,width){
       if(!standing.includes(f))standing.push(f)
     }else if(!standing.includes(f)){
       // A lifted flag keeps its direction until it is set down.
-      b.side=f.held?f.edge||b.side||1:chooseSide(f,standing,b.side||1)
+      b.side=f.held?f.edge||b.side||1:chooseSide(f,standing)
       if(!f.held)standing.push(f)
     }
     // Swing the cloth round its pole instead of flipping it.

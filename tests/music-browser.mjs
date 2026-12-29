@@ -34,10 +34,12 @@ try{
   assert.equal(await p.locator('.musicEntry').count(),3)
   assert.equal(await p.locator('.musicEntry .musicNote').count(),3)
   assert.ok(await p.locator('#library').evaluate(el=>el.scrollHeight<=el.clientHeight+1))
+  // Half of the scale at first, and the top of it is 0.6 of the full loudness.
+  assert.equal(await p.inputValue('#musicVolume'),'50')
   await p.locator('#musicVolume').fill('37')
   // The slider sets the ceiling. The element rises to it once a song plays.
   await p.locator('.musicEntry').first().locator('button').first().tap()
-  await p.waitForFunction(()=>testAudio.currentTime>.1 && testAudio.volume===.37)
+  await p.waitForFunction(()=>testAudio.currentTime>.1 && Math.abs(testAudio.volume-.222)<.002)
   await p.tap('#closeMusic')
   await p.tap('#done')
   await p.tap('#play')

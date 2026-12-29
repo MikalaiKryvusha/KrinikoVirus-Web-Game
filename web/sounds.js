@@ -8,7 +8,7 @@ import {gameBuild} from './version.js'
 export const pickupSounds={wave:['wave-1','wave-2','wave-4','wave-5'],berserk:['berserk-6'],biobomb:['biobomb-11'],reserve:['reserve-5'],budding:['budding-4'],immunity:['immunity-19'],phobia:['phobia-17'],rush:['rush-13'],fertility:['fertility-9']}
 // The offline build puts the files right here.
 const packed=/*PACKED SOUNDS*/{}
-const LOUDNESS=.5,WIDTH=.55
+const WIDTH=.55
 // Soft tones are stored with room to spare, so that they never rattle.
 const LOUDER={budding:1.7,fertility:1.2}
 const ready=new Map(),last={}
@@ -29,7 +29,7 @@ export async function loadSounds(){
   }
 }
 // `side` runs from -1 at the left rim of the field to 1 at the right one.
-export function playPickup(audio,kind,side=0){
+export function playPickup(audio,kind,side=0,loudness=1){
   const names=(pickupSounds[kind]??[]).filter(name=>ready.get(name))
   // Never the same one twice in a row while there is a choice.
   const fresh=names.length>1?names.filter(name=>name!==last[kind]):names
@@ -37,7 +37,7 @@ export function playPickup(audio,kind,side=0){
   if(!name)return null
   last[kind]=name
   const source=audio.createBufferSource(),gain=audio.createGain()
-  source.buffer=ready.get(name);gain.gain.value=LOUDNESS*(LOUDER[kind]??1)
+  source.buffer=ready.get(name);gain.gain.value=loudness*(LOUDER[kind]??1)
   source.connect(gain)
   if(audio.createStereoPanner){
     const pan=audio.createStereoPanner();pan.pan.value=WIDTH*side

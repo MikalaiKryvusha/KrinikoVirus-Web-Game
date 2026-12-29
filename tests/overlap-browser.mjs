@@ -216,7 +216,18 @@ try{
     for(const id of [1,2,3])m.players[id].flags.length=0
     flag(m,3,{x:600,y:200},0)
     await frames(20)
-    return {sides,kept,rims,planted,held,waves,alone:read(614,173).slice(48,51)}
+    // Two poles side by side, the second looks left. The first one leaves, then
+    // the second has no neighbour and swings back. A lone flag that is moved
+    // across the field looks to the right as well.
+    flag(m,1,{x:606,y:204},0);await frames(30)
+    const pair=[flagSide(m.players[3].flags[0]),flagSide(m.players[1].flags[0])]
+    m.players[3].flags.length=0;await frames(40)
+    const left=flagSide(m.players[1].flags[0])
+    flag(m,3,{x:610,y:200},0);await frames(30)
+    moveFlag(m,1,m.players[1].flags[0],{x:300,y:420});await frames(30)
+    const lonely={pair,left,moved:flagSide(m.players[1].flags[0]),turned:Math.min(...m.players[1].flags.map(f=>flagSide(f)))}
+    m.players[1].flags.length=0;m.players[3].flags.length=0;flag(m,3,{x:600,y:200},0);await frames(20)
+    return {lonely,sides,kept,rims,planted,held,waves,alone:read(614,173).slice(48,51)}
   })
   assert.ok(result.alone[0]>210,'a lone orange flag is visible')
   for(const wave of result.waves)assert.ok(new Set(wave).size>=5,'the free edge moves')
@@ -225,6 +236,7 @@ try{
   assert.deepEqual(result.sides,[1,-1,1,-1])
   assert.deepEqual(result.kept.slice(1),[-1,1,-1],'standing flags keep their direction')
   assert.deepEqual(result.rims,[1,-1])
+  assert.deepEqual(result.lonely,{pair:[1,-1],left:1,moved:1,turned:1},'without neighbours a flag looks to the right')
   for(const sample of [result.planted,result.held]){
     assert.equal(sample.delta,0,'a lower cloth shows through the orange flag')
     assert.ok(sample.rgb[0]>210 && sample.rgb[1]>120,'orange cloth visible '+sample.rgb)

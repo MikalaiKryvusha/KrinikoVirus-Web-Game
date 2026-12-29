@@ -15,10 +15,10 @@ const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
 // Titles come from the game. These lines the owner approved for the last cut.
 const copy={
   ru:{version:'ВЕРСИЯ',genre:'СТРАТЕГИЯ В РЕАЛЬНОМ ВРЕМЕНИ',slogan:'Возглавь войну вирусов',levels:'7 уровней ИИ',boosts:'9 бустов',
-    tracks:['10 БОМБИЧЕСКИХ','ТРЕКОВ'],playing:'СЕЙЧАС ИГРАЕТ',online:['Бой в интернете','2–4 игрока'],devices:['Телефон, планшет','или компьютер'],
+    tracks:['11 БОМБИЧЕСКИХ','ТРЕКОВ'],playing:'СЕЙЧАС ИГРАЕТ',online:['Бой в интернете','2–4 игрока'],devices:['Телефон, планшет','или компьютер'],
     fields:'6 фонов',repo:'РЕПОЗИТОРИЙ НА GITHUB',play:'Играй в браузере'},
   en:{version:'VERSION',genre:'REAL-TIME STRATEGY',slogan:'Lead the Virus War',levels:'7 AI levels',boosts:'9 boosts',
-    tracks:['10 KILLER','TRACKS'],playing:'NOW PLAYING',online:['Online battles','2–4 players'],devices:['Phone, tablet','or computer'],
+    tracks:['11 KILLER','TRACKS'],playing:'NOW PLAYING',online:['Online battles','2–4 players'],devices:['Phone, tablet','or computer'],
     fields:'6 starfields',repo:'GITHUB REPOSITORY',play:'Play in your browser'}
 }
 
