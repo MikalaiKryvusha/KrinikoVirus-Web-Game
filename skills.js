@@ -36,7 +36,10 @@ export const arts={
   quiet:    [.1,.25,.43,.6,.75,.85,1],
   // How far a swarm is led ahead of a moving rival and along a wall.
   lead:     [.04,.12,.23,.36,.52,.68,1],
-  glide:    [.03,.1,.21,.35,.52,.68,1]
+  glide:    [.03,.1,.21,.35,.52,.68,1],
+  // A trailing Hunter lets the last rivals breed instead of ending a lost
+  // match. New arts go last, the place in the table seeds their draws.
+  herding:  [.02,.07,.16,.3,.48,.7,1]
 }
 export const TOP_LEVEL=arts.ticks.length
 export const artOf=(name,level)=>arts[name][level-1]

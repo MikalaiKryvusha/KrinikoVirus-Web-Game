@@ -121,6 +121,7 @@ export function validRoster(entries) {
     entries.filter(p=>p.role==='human'&&p.control).every((p,i,list)=>list.findIndex(q=>q.control===p.control)===i)
 }
 
+const contactGrid=(w,h)=>new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2))
 export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,temper=3,roster=null,boosts=false,minutes,target) {
   if(!Object.hasOwn(modeSeconds,mode))throw new RangeError('Invalid rule')
   if(minutes!==undefined && (!modeSeconds[mode]||!Number.isInteger(minutes)||minutes<1||minutes>MAX_MINUTES))
@@ -140,7 +141,7 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
     random:randomSource(seed),units:[],sites:[],ticks:0,nextSite:FIRST_SITE,boosts:null,
     sightings:{sites:[],items:[]},scoreArea:scoreArea(players),objective:createObjective(mode,players,w,h,target),
     siteRandom:randomSource(Math.imul(seed,2654435761)),spawned:0,winner:null,effects:[],
-    grid:new Int32Array((Math.ceil(w/16)+2)*(Math.ceil(h/16)+2)),
+    grid:contactGrid(w,h),
     chain:new Int32Array(CAP*players.length),pairs:[]}
   if(boosts){
     // Items never draw from the site or movement streams, including on retries.
@@ -161,16 +162,54 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
   if(mode==='hunt'){
     for(const p of players)p.huntScore=0
     // A separate stream keeps movement, pickups and sites on the original seed.
-    m.hunt={random:randomSource(Math.imul(seed,2246822519)),queen:null,killer:null}
+    m.hunt={random:randomSource(Math.imul(seed,2246822519)),queen:null,killer:null,dna:{x:w/2,y:h/2}}
   }
   return m
 }
 
-// The central pickup is separate from optional boosts. It disappears on the
-// first mutation. A dead Queen is replaced before the next observation.
+// Give a running match the shape of a new screen. Everything keeps its place
+// relative to the field, while sizes, speeds and distances of the rules stay
+// the same, so nothing is drawn stretched. The result depends on the shape
+// alone and not on the way to it. A room shares one field and never calls this.
+// [TESTED: 2026-12-29 · tests/reshape.test.mjs, tests/viewport-browser.mjs]
+export function reshapeField(m,w,h){
+  const kx=w/m.w,ky=h/m.h
+  if(kx===1 && ky===1)return
+  const move=p=>{if(p){p.x*=kx;p.y*=ky}}
+  m.w=w;m.h=h
+  m.grid=contactGrid(w,h)
+  for(const u of m.units){
+    move(u)
+    u.x=clamp(u.x,8,w-8);u.y=clamp(u.y,8,h-8)
+  }
+  m.sites.forEach(move)
+  m.effects.forEach(move)
+  move(m.hunt?.dna)
+  m.objective?.points?.forEach(move)
+  const white=m.objective?.flag
+  if(m.objective?.carrier)Object.assign(white,{x:m.objective.carrier.x,y:m.objective.carrier.y})
+  else move(white)
+  move(m.boosts?.item)
+  for(const effects of m.boosts?.effects??[])Object.values(effects).forEach(move)
+  for(const p of m.players){
+    p.flags.forEach(move)
+    // A plan holds places on the old field. Keep the feelings, think anew.
+    if(p.plan)p.plan={tick:p.plan.tick,rivals:[],feelings:p.plan.feelings}
+  }
+  // The squeeze can bring two poles closer than the rule allows.
+  for(const p of m.players){
+    for(const f of p.flags){const {x,y}=freeSpot(m,f,f);f.x=x;f.y=y}
+    p.flags.sort(spatialOrder)
+  }
+  reconsider(m)
+}
+
+// The DNA is separate from optional boosts. It starts in the centre and
+// disappears on a mutation. A Queen who dies of hunger, always the last of her
+// colony, drops it where she stood. A killed Queen is replaced at once.
 // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_rules220.md]
 export function dnaView(m){
-  return m.hunt&&!m.hunt.queen&&m.winner===null?{x:m.w/2,y:m.h/2}:null
+  return m.hunt&&!m.hunt.queen&&m.winner===null?{x:m.hunt.dna.x,y:m.hunt.dna.y}:null
 }
 
 // Resolve after contact and blasts, using only live units. Within a tick
@@ -189,15 +228,18 @@ function selectQueen(m){
     }
     if(!arrivals.length)return
     h.queen=pick(arrivals)
+  }else if(h.killer===null){
+    h.queen=null
+    h.dna={x:previous.x,y:previous.y}
   }else{
     const team=m.players[h.killer]?.team
     h.killer=null
     let pool=m.units.filter(u=>m.players[u.team].team===team)
     if(!pool.length){
-      // Hunger or the elimination of the attacking team passes the role
-      // to a surviving rival colony, as in the original Hunt.
+      // The elimination of the attacking team passes the role to a
+      // surviving rival colony, as in the original Hunt.
       const live=m.players.filter(p=>p.count)
-      if(!live.length){h.queen=null;return}
+      if(!live.length){h.queen=null;h.dna={x:previous.x,y:previous.y};return}
       const rivals=live.filter(p=>p.team!==m.players[previous.team].team)
       const next=pick(rivals.length?rivals:live)
       pool=m.units.filter(u=>u.team===next.id)
@@ -695,7 +737,8 @@ export function step(m) {
       growth=site.growth[u.team]??={seen:-1,by:0}
       if(growth.seen<m.ticks-1)growth.by=m.ticks+GROWTH_WAIT/STEP-1
       growth.seen=m.ticks
-    }else if(m.random()<danger && !effects?.reserve){
+    }else if(m.random()<danger && !effects?.reserve && !(u===m.hunt?.queen && player.count>1)){
+      // The Queen eats first. She starves only as the last of her colony.
       lose(m,u,false)
       continue
     }

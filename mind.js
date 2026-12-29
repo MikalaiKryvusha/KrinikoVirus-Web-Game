@@ -29,6 +29,20 @@ const CLAIM_SECONDS=CLAIM_TICKS/TICKS_PER_SECOND
 const SITE_LASTS=50
 
 const swarmRadius=n=>6*Math.sqrt(n)
+const within=v=>Math.max(0,Math.min(1,v))
+
+// In Hunt only the viruses of the rivals are worth points, and the match ends
+// with the last of them. How badly does a trailing colony need more of them,
+// from 0 to 1? `need` is the gap on the board, `rest` the seconds left. A
+// kill closes the gap and takes one prey, so the answer holds during a raid.
+// The Queen can fall in a raid and kills stop paying for a while, so ask for
+// a fifth more. Without the Queen the first half of a raid only wins her. A
+// rival that nears the own size is no prey any more.
+// [TESTED: 2026-12-29 · tests/mind.test.mjs, testcases/reports/2026-12-29_hunt_ai.md]
+export function preyShortage(need,prey,own,rest,hunter){
+  if(need<0||own<=0)return 0
+  return within(((hunter?1.2:2.2)*need+7-prey)/10)*within(2-2.6*prey/own)*within(rest/12)
+}
 const span=(a,b)=>Math.sqrt((a.x-b.x)**2+(a.y-b.y)**2)
 
 // Split each colony by the flag every virus is nearest to.
@@ -142,11 +156,6 @@ export function imagine(world,route,reply){
       const births=count[g.player]>=m.capacity?0:g.n*rate*dt
       const hungry=has(g.player,'reserve',t)?0:g.n*(1-fed)*HUNGER*dt*(g.player===id?clarity:1)
       g.n+=births-hungry
-      if(m.queen&&role[g.player]){
-        // A starved Queen leaves the role to a rival.
-        const heirs=m.players.filter(p=>p.team!==g.team&&count[p.id]>=1)
-        for(const p of heirs)pass(g.player,p.id,hungry/heirs.length)
-      }
       born[g.player]+=births
     }
     // Contact costs both sides the same, unless a shield or fear forbids it.
@@ -223,11 +232,12 @@ export function imagine(world,route,reply){
     }
   }
   if(decided!==null)return {count,hunted,gained,elapsed,worth:decided===team?DECIDED:-DECIDED}
-  return {count,hunted,gained,elapsed,worth:value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed})}
+  const hunter=m.players.reduce((sum,p)=>sum+(p.team===team?role[p.id]:0),0)>.5
+  return {count,hunted,gained,elapsed,worth:value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,herding:world.herding??0})}
 }
 
 // What the imagined end is worth, in terms of the way this mode is won.
-function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed}){
+function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed,hunter,herding}){
   let own=0,theirs=0,points=0,rival=0
   const alive=new Set(m.players.filter(p=>count[p.id]>=1).map(p=>p.team))
   const side={},lasting=m.mode==='survival'
@@ -267,13 +277,17 @@ function value({m,team,count,kills,born,hunted,gained,risk,calm,elapsed}){
       return (2*mine-rival)/elapsed
     }
     case 'time':return .7*power+(points-rival)/140
-    case 'hunt':return .8*power+(points-rival)/45
+    case 'hunt':{
+      const rest=m.limitSeconds-m.ticks/TICKS_PER_SECOND-elapsed
+      const breed=herding&&herding*preyShortage(rival-points,theirs,own,rest,hunter)
+      return .8*(power+breed*(2.4+.75*risk)*Math.log(theirs+6))+(points-rival)/45*(1-.8*breed)
+    }
     default:return power
   }
 }
 
 // Compare the candidates by their imagined ends. The best gets zero.
-export function foresee(m,id,options,{level,radius,cruise,left,risk}){
+export function foresee(m,id,options,{level,radius,cruise,left,risk,herding=0}){
   if(options.length<2)return null
   const trust=artOf('trust',level),clarity=artOf('clarity',level),answer=ANSWER*artOf('answer',level)
   const seconds=Math.min(artOf('look',level),m.limitSeconds?Math.max(0,m.limitSeconds-m.ticks/TICKS_PER_SECOND):Infinity)
@@ -287,7 +301,7 @@ export function foresee(m,id,options,{level,radius,cruise,left,risk}){
   // A short look has a short tail, and nobody looks past the final whistle.
   const rest=m.limitSeconds?Math.max(0,m.limitSeconds-m.ticks/TICKS_PER_SECOND-seconds):Infinity
   const quiet=Math.min(QUIET_SECONDS,QUIET_SHARE*seconds,rest)
-  const world={m,id,seconds,radius,cruise,left,groups,risk,clarity,quiet}
+  const world={m,id,seconds,radius,cruise,left,groups,risk,clarity,quiet,herding:artOf('herding',level)}
   const food=from=>{
     let best,near=Infinity
     for(const s of m.sites){const d=span(from,s);if(d<near){near=d;best=s}}
@@ -301,12 +315,14 @@ export function foresee(m,id,options,{level,radius,cruise,left,risk}){
     const next=['item','point','attack'].includes(o.type)?food(o.point):null
     return next?[first,next]:[first]
   })
-  const ends=routes.map(route=>imagine(world,route,false))
+  // Frozen flags show nothing of a herd that is left alone. Expect it to feed.
+  const graze=herding>.3
+  const ends=routes.map(route=>imagine(world,route,graze))
   // Expect an answer of the rival too. It never helps, and the player can
   // still react to it, so it costs no more than a part of the prospects. A
   // weak player hardly gives it a thought. Hopeless plans need no second look.
   const hope=Math.max(...ends.map(e=>e.worth))-answer*ANSWER_COST
-  for(const [i,end] of ends.entries())if(end.worth>=hope){
+  if(!graze)for(const [i,end] of ends.entries())if(end.worth>=hope){
     const answered=imagine(world,routes[i],true).worth
     end.worth-=answer*Math.max(0,Math.min(ANSWER_COST,end.worth-answered))
   }
