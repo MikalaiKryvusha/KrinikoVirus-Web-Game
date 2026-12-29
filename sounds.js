@@ -5,12 +5,12 @@ import {gameBuild} from './version.js'
 
 // Several variants of one kind take turns by chance. This chance never touches
 // the random streams of the match, so players of a room may hear different ones.
-export const pickupSounds={wave:['wave-1','wave-2','wave-3','wave-4','wave-5'],berserk:['berserk-6'],biobomb:['biobomb-11'],reserve:['reserve-5'],budding:['budding-4']}
+export const pickupSounds={wave:['wave-1','wave-2','wave-3','wave-4','wave-5'],berserk:['berserk-6'],biobomb:['biobomb-11'],reserve:['reserve-5'],budding:['budding-4'],immunity:['immunity-16'],fertility:['fertility-9']}
 // The offline build puts the files right here.
 const packed=/*PACKED SOUNDS*/{}
 const LOUDNESS=.5,WIDTH=.55
 // Soft tones are stored with room to spare, so that they never rattle.
-const LOUDER={budding:1.2}
+const LOUDER={budding:1.2,fertility:1.2}
 const ready=new Map(),last={}
 
 // Fetch and decode before the first pickup. A failed file is asked for again
