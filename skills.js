@@ -39,7 +39,10 @@ export const arts={
   glide:    [.03,.1,.21,.35,.52,.68,1],
   // A trailing Hunter lets the last rivals breed instead of ending a lost
   // match. New arts go last, the place in the table seeds their draws.
-  herding:  [.02,.07,.16,.3,.48,.7,1]
+  herding:  [.02,.07,.16,.3,.48,.7,1],
+  // How well a player foresees whom a bomb kills and where a Push throws
+  // everybody, in the own hands and in those of a rival.
+  blast:    [.03,.1,.21,.35,.53,.74,1]
 }
 export const TOP_LEVEL=arts.ticks.length
 export const artOf=(name,level)=>arts[name][level-1]

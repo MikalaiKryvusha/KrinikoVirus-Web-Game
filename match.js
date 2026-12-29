@@ -1,7 +1,7 @@
 import { decide } from './ai.js'
 import { TOP_LEVEL, artOf, often } from './skills.js'
 import { rememberArrival } from './strategy.js'
-import { PICKUP_RADIUS, BOMB_CORE, BLASTS, frontAt, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { PICKUP_RADIUS, bombKills, BLASTS, frontAt, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { createObjective, updateObjective, objectiveView, TICKS_PER_SECOND } from './objectives.js'
 export const STEP = 1 / TICKS_PER_SECOND
 export const MAX_FLAGS = 10
@@ -580,18 +580,21 @@ function placeBoost(m){
   b.next=m.ticks+1/STEP
 }
 
-// The BioBomb kills every exposed enemy in its core at once. Then a front runs
-// outwards, see boostrules.js, and throws the enemies it reaches. The colony
-// that took the pickup and its allies feel nothing. The owner asked for this
-// on 29 December 2026, 19:09.
-// [TESTED: 2026-12-29 · tests/boosts.test.mjs, tests/blast-browser.mjs, testcases/reports/2026-12-29_auras.md]
+// The BioBomb kills at once, three of four exposed enemies in its centre and
+// one of four at the edge of its cloud. Then a front runs outwards, see
+// boostrules.js, and throws the enemies it reaches. The colony that took the
+// pickup and its allies feel nothing.
+// [TESTED: 2026-12-29 · tests/boosts.test.mjs, tests/blast-browser.mjs, testcases/reports/2026-12-29_bomb.md]
 function explode(m,source,owner){
   const side=m.players[owner].team,blast={kind:source.kind,x:source.x,y:source.y,owner,from:m.ticks,front:0,victims:[]}
   m.boosts.blasts.push(blast)
   if(source.kind!=='biobomb')return
   const hunter=m.hunt?.queen?.alive?m.hunt.queen.team:null
   for(const u of m.units){
-    if(!u.alive||m.players[u.team].team===side||m.boosts.effects[u.team].immunity||dist2(u,source)>BOMB_CORE**2)continue
+    if(!u.alive||m.players[u.team].team===side||m.boosts.effects[u.team].immunity)continue
+    const chance=bombKills(Math.sqrt(dist2(u,source)))
+    // Whoever stands outside costs no draw of chance.
+    if(!chance||m.boosts.combatRandom()>=chance)continue
     // The picture shows them flying off in flames.
     blast.victims.push({x:u.x,y:u.y,team:u.team,phase:u.phase??0})
     kill(m,u,owner,hunter)

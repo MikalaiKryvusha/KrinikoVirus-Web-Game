@@ -1,4 +1,4 @@
-import { PICKUP_RADIUS, blastRadius, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
+import { PICKUP_RADIUS, BOMB_RADIUS, BLASTS, blastRadius, bombKills, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS } from './boostrules.js'
 import { readiness, observations, routePlan } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 import { foresee, preyShortage } from './mind.js'
@@ -122,6 +122,13 @@ function pickupValue(kind,mode,risk,hunger,nearby,exposed,hasSite){
   }
 }
 
+// What a bomb or a Push is worth by its real toll, for a player who knows the
+// blast. `toll` counts expected kills, or throws in units of the longest one.
+// A shove of a few steps changes nothing.
+const SHOVE=60
+const blastValue=(kind,toll,risk)=>kind==='biobomb'
+  ?toll/(toll+6)*(2.5+.45*risk):toll/(toll+12)*(1.95-.5*risk)
+
 // Each further pole draws off a stream of viruses. The errands go by their
 // worth and by the size of the group each of them needs. `can` tells whether
 // the player thinks of a technique now, `blur` how neatly it places a pole.
@@ -182,8 +189,8 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
     if(distance(o.point)>radius*(2+3*foresight) && o.type!=='point')continue
     if(crew-cost[o.type]<reserve*(o.type==='item'||o.type==='point'?.35:1))continue
     // Do not feed a small stream to a strong group already waiting there.
-    // A bomb is made for exactly that place.
-    if(o.contested && o.type==='item' && o.point.kind!=='biobomb' && can('restraint'))continue
+    // A bomb and a Push are made for exactly that place.
+    if(o.contested && o.type==='item' && !isInstant(o.point.kind) && can('restraint'))continue
     add(o.point)
     crew-=cost[o.type]
   }
@@ -420,14 +427,25 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     // Poor planners underestimate the trip. The best reserve a margin
     // for the turn and spread of the swarm before committing.
     if(travel*(.7+.55*foresight)<budget){
-      let nearby=0,exposed=0
-      for(const u of m.units)if(enemy(u)&&(u.x-item.x)**2+(u.y-item.y)**2<blastRadius(item.kind)**2){
-        nearby++
-        if(!at(u.team,'immunity',travel))exposed++
+      let nearby=0,exposed=0,toll=0
+      const instant=isInstant(item.kind),blast=instant?artOf('blast',level):0
+      // The crowd moves on until the swarm arrives.
+      const shift=[]
+      for(const r of rivals)shift[r.id]={x:blast*(r.aim.x-r.x),y:blast*(r.aim.y-r.y)}
+      for(const u of m.units)if(enemy(u)){
+        const open=!at(u.team,'immunity',travel)
+        if((u.x-item.x)**2+(u.y-item.y)**2<blastRadius(item.kind)**2){
+          nearby++
+          if(open)exposed++
+        }
+        if(!instant)continue
+        const s=shift[u.team],d=Math.sqrt((u.x+s.x-item.x)**2+(u.y+s.y-item.y)**2)
+        toll+=item.kind==='wave'?Math.max(0,throwAt('wave',d)-SHOVE)/(BLASTS.wave.throws-SHOVE):open?bombKills(d):0
       }
       const onward=Math.min(...sites.map(s=>eta(Math.hypot(s.x-item.x,s.y-item.y)-radius)))
       const hasSite=onward<BOOST_SECONDS && travel+onward<remaining
-      const payoff=pickupValue(item.kind,m.mode,risk,hunger,nearby,exposed,hasSite)
+      const rough=pickupValue(item.kind,m.mode,risk,hunger,nearby,exposed,hasSite)
+      const payoff=instant?rough+blast*(blastValue(item.kind,toll,risk)-rough):rough
       const stacked=left(id,item.kind)>travel
       const wasted=stacked&&left(id,item.kind)>=remaining
       // A long detour can cost a producing site. Experienced farmers
@@ -444,6 +462,23 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       if((payoff>0 && !wasted) || !can('thrift'))
         consider(item,value+detour-(race?foresight*(.52-.38*risk):0),'item',
           {eta:travel,deadline:budget,contested:nearby>0||race})
+    }
+  }
+  // A rival heads for a bomb beside the swarm and is nearer to it. Step out of
+  // its reach in time.
+  const heading=item?.kind==='biobomb' && !left(id,'immunity') &&
+    rivals.some(r=>Math.hypot(r.aim.x-item.x,r.aim.y-item.y)<Math.hypot(r.x-item.x,r.y-item.y)-1)
+  if(heading){
+    let first=Infinity,own=Infinity,hit=0
+    for(const u of m.units){
+      const d=Math.sqrt((u.x-item.x)**2+(u.y-item.y)**2)
+      if(u.team===id){own=Math.min(own,d);hit+=bombKills(d)}
+      else if(enemy(u))first=Math.min(first,d)
+    }
+    if(first<own && first<BOMB_RADIUS && hit>2 && can('blast')){
+      const d=distance(item),berth=BOMB_RADIUS+7*Math.sqrt(self.count),k=berth/Math.max(1,d)
+      const aside={x:Math.max(clear,Math.min(m.w-clear,item.x+(x-item.x)*k)),y:Math.max(clear,Math.min(m.h-clear,item.y+(y-item.y)*k))}
+      consider(aside,.35+1.8*hit/(hit+8),'aside')
     }
   }
   for(const site of sites){
