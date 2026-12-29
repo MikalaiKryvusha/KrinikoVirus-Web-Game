@@ -7,7 +7,7 @@
 ### EXP-0045 · 2026-12-30 · ❌→✅ · #ai #delivery
 class: engine-tie
 
-**Lesson:** Rounding the goal of a computer player does not keep a room together when the choice between two equal candidates hangs on the last bit of a sine. Round the score before comparing. Browser runs find it by luck, one Hunt in eight. Nudging the last bit of Math in one engine finds it at once. **Repro:** `node --test --test-name-pattern "last bit" tests/mind.test.mjs`. **Mechanization:** mechanized: the same test.
+**Lesson:** Rounding the goal of a computer player does not keep a room together when the choice between two equal candidates hangs on the last bit of a sine. Round the score before comparing. Browser runs find it by luck, one Hunt in eight. Nudging the last bit of Math in one engine finds it at once. The first fix covered only the loops that looked alike, a sort of two mirrored places had the same fault. List every comparison that picks the best one, whatever its form. **Repro:** `node --test --test-name-pattern "last bit" tests/mind.test.mjs`. **Mechanization:** mechanized: the same test.
 
 ### EXP-0043 · 2026-12-30 · ✅ · #performance #ai
 class: object-shape

@@ -528,8 +528,14 @@ test('a Grandmaster behind a dead leader does not bet the Hunt on prey that stil
 // Chrome and Safari round sines, arctangents and roots differently in the last
 // bit. The third review round found Hunts that fell apart in a room for it. Here
 // one engine plays both parts: the same moments with every result nudged.
+const inexact=Object.fromEntries(['sin','cos','atan2','hypot','exp','log'].map(n=>[n,Math[n]]))
+function nudged(way,run){
+  let k=way
+  try{for(const n in inexact)Math[n]=(...a)=>inexact[n](...a)*(1+(++k%3-1)*2.3e-16);return run()}
+  finally{Object.assign(Math,inexact)}
+}
+const goalsOf=(view,id)=>{const out={};decide(view,RADIUS,CRUISE,id,STEP,out);return JSON.stringify([out.path,out.extra],(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)}
 test('the last bit of a sine never changes a goal, so a room stays together',()=>{
-  const names=['sin','cos','atan2','hypot','exp','log'],real=Object.fromEntries(names.map(n=>[n,Math[n]]))
   let turns=0,aside=0
   for(const mode of ['hunt','survival','last'])for(const seed of [3,36,101]){
     const m=createMatch(1265,791,seed,mode,true,3,3,[1,2,3,4].map(i=>({role:'ai',team:i,color:i,level:7,temper:1+(i+seed)%5})),true)
@@ -537,10 +543,8 @@ test('the last bit of a sine never changes a goal, so a room stays together',()=
       const p=m.players.find(p=>p.count&&m.ticks+1>=p.nextBot)
       if(p&&!m.objective){
         const view={...m,sites:m.sites.map(({x,y})=>({x,y})),queen:queenView(m),dna:null,objective:null}
-        const goal=()=>{const out={};decide(view,RADIUS,CRUISE,p.id,STEP,out);return JSON.stringify([out.path,out.extra],(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)}
-        const plain=goal();let k=0
-        try{for(const n of names)Math[n]=(...a)=>real[n](...a)*(1+(++k%3-1)*2.3e-16);assert.equal(goal(),plain,mode+' '+seed+' at '+m.ticks)}
-        finally{Object.assign(Math,real)}
+        const plain=goalsOf(view,p.id)
+        assert.equal(nudged(0,()=>goalsOf(view,p.id)),plain,mode+' '+seed+' at '+m.ticks)
         turns++;aside+=plain.includes('aside')
       }
       step(m)
@@ -548,4 +552,24 @@ test('the last bit of a sine never changes a goal, so a room stays together',()=
   }
   console.log(turns,'turns,',aside,'of them stepped aside')
   assert.ok(turns>1500&&aside>20)
+})
+
+// One shielded virus drives a swarm back. It stands exactly behind, so both
+// places for the decoy lie equally far from it, on the left and on the right.
+test('the last bit of a sine never moves the decoy to the other side',()=>{
+  let decoys=0
+  for(let i=0;i<40;i++){
+    const m=createMatch(1280,720,1,'last',true,7,3,[1,2].map(t=>({role:'ai',team:t,color:t,level:7,temper:3})),true)
+    const a=.13+i*.157,[mine,foe]=[0,1].map(t=>m.units.find(u=>u.team===t)),swarm=Array.from({length:120},()=>({...mine}))
+    disc(swarm,{x:640,y:380})
+    m.units=[...swarm,{...foe,x:640+90*Math.cos(a),y:380+90*Math.sin(a)}]
+    m.players.forEach((p,k)=>{p.count=k?1:120;p.flags=[]})
+    m.sites=[];m.boosts.item=null
+    m.boosts.effects[1].immunity={kind:'immunity',owner:1,start:0,from:0,until:20/STEP}
+    const plain=goalsOf(m,0),[path,extra]=JSON.parse(plain)
+    if(path[0].type!=='retreat'||!extra.length)continue
+    decoys++
+    for(const way of [0,1,2])assert.equal(nudged(way,()=>goalsOf(m,0)),plain,'the shielded virus at '+a.toFixed(2))
+  }
+  assert.ok(decoys>10,decoys+' decoys')
 })

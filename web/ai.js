@@ -1,5 +1,5 @@
 import { PICKUP_RADIUS, BOMB_RADIUS, BLASTS, blastRadius, bombKills, throwAt, isInstant, RUSH_FACTOR, BOOST_SECONDS, STIMULANT_FACTOR, BUDDING_RATE } from './boostrules.js'
-import { readiness, observations, routePlan } from './strategy.js'
+import { readiness, observations, routePlan, even } from './strategy.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 import { foresee, preyShortage, wardOf } from './mind.js'
 import { artOf, artDraw, often } from './skills.js'
@@ -56,10 +56,6 @@ function openWater(m,hostile,radius){
     return free/all-.15*(a+b+2*a*b)
   }
 }
-// Browsers differ in the last bit of sines and roots. Two headings that lie
-// alike would then win in one browser each, and a room would fall apart. An
-// even score keeps the first of them everywhere.
-const even=v=>Math.round(v*1e6)/1e6
 function retreatPoint(m,origin,threat,range,radius,hostile,water,rivals,foresight,glide,previous){
   const {x,y}=origin
   const away=Math.hypot(x-threat.x,y-threat.y)>1e-6
@@ -174,7 +170,8 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
       const a=Math.atan2(first.point.y-origin.y,first.point.x-origin.x)
       const goal=[1,-1].map(k=>({x:origin.x+Math.cos(a+k*1.9)*1.8*radius,y:origin.y+Math.sin(a+k*1.9)*1.8*radius}))
         .filter(p=>p.x>20&&p.y>20&&p.x<m.w-20&&p.y<m.h-20)
-        .sort((p,q)=>Math.min(...rivals.map(r=>Math.hypot(r.x-q.x,r.y-q.y)))-Math.min(...rivals.map(r=>Math.hypot(r.x-p.x,r.y-p.y))))[0]
+        .map(p=>({...p,gap:even(Math.min(...rivals.map(r=>Math.hypot(r.x-p.x,r.y-p.y))))}))
+        .sort((p,q)=>q.gap-p.gap)[0]
       // A second lane draws part of the pursuit away from the main group.
       if(goal)add(blur(goal,'decoy'))
     }
@@ -186,7 +183,7 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
     const r=rivals.find(r=>r.id===(first.point.player??first.point.team))??rivals.find(r=>Math.hypot(r.x-first.point.x,r.y-first.point.y)<2*radius)
     if(r && can('flank')){
       const a=Math.atan2(r.y-origin.y,r.x-origin.x)
-      const open=(m.h/2-r.y)*Math.cos(a)-(m.w/2-r.x)*Math.sin(a)>0?1:-1
+      const open=even((m.h/2-r.y)*Math.cos(a)-(m.w/2-r.x)*Math.sin(a))>0?1:-1
       const both=crew>=PINCER_CREW && can('pincer')
       limit=Math.max(limit,both?2:1)
       for(const k of both?[1,-1]:[open]){

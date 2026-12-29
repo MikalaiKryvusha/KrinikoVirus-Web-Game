@@ -18,6 +18,11 @@ export function readiness(times,tick,level){
   return Math.min(1,(tick-last)/typical)*memory
 }
 
+// Browsers differ in the last bit of sines and roots. Two places that lie
+// alike would then win in one browser each, and a room would fall apart. An
+// even score keeps the first of them everywhere.
+export const even=v=>Math.round(v*1e6)/1e6
+
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 
 // Estimate where the opposing colony is going from its last two visible
@@ -80,7 +85,7 @@ export function routePlan(options,{m,id,origin,level,risk,remaining,radius,cruis
       const value=next.value+extra-(time-at)*.045
       const route=[...path,next]
       const future=route.length<depth?visit(next.point,time+stay,route,collect(held,next,time)):{value:0,path:route}
-      const total=discount*(value+future.value)
+      const total=even(discount*(value+future.value))
       if(total>best.value)best={value:total,path:future.path}
     }
     return best
@@ -96,7 +101,7 @@ export function routePlan(options,{m,id,origin,level,risk,remaining,radius,cruis
     const future=depth>1 && first.type!=='retreat' && first.type!=='hold'
       ? visit(first.point,first.eta+stop(first),path,collect(null,first,first.eta))
       : {value:0,path}
-    const merit=first.score+future.value
+    const merit=even(first.score+future.value)
     if(!best||merit>best.merit)best={merit,path:future.path}
   }
   return best??{path:[]}
