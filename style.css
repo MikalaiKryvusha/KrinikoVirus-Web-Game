@@ -80,7 +80,9 @@ body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--
   #stage[data-state=library] #player { top:max(6px,env(safe-area-inset-top)) }
   #stage[data-state=library] #player[data-size=large] { --zoom:.78 }
 }
-#musicPercent { color:var(--mint); text-align:end }
+#musicPercent,#soundPercent { color:var(--mint); text-align:end }
+.levels { display:grid; grid-template-columns:1fr 1fr; gap:0 28px }
+#library .levels .level { grid-template-columns:1fr auto }
 #musicList { max-height:37cqh }
 #musicNotice { font-size:14px; color:var(--soft) }
 .musicEntry { display:flex; align-items:center; gap:10px; padding:6px 0; border-top:1px solid var(--edge) }
@@ -252,7 +254,7 @@ nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
 #preferences h2 {margin-bottom:4px}
 #preferences label b {white-space:nowrap; margin-inline-start:auto}
 #preferences button:not(.primary) { justify-content:space-between }
-#preferences b,#speaker { color:var(--mint) }
+#preferences b { color:var(--mint) }
 #preferences .primary { margin-top:5px }
 @container (max-height:650px) {
   .return { margin:0 auto; min-height:42px }

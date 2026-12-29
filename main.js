@@ -42,8 +42,6 @@ const icons = {
   expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
   shrink:'M4 9h5V4 M20 9h-5V4 M9 20v-5H4 M15 20v-5h5',
   settings:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
-  sound:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
-  muted:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',
   pause:'M8 5v14m8-14v14', play:'M6 4l13 8-13 8z',
   info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6 M12 7v.2',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3l-1 2m0 3v.2'
@@ -230,11 +228,13 @@ for(const id of modes){
   }
   $('modes').append(button)
 }
-let audio, sound=read('sound')!=='off'
+// Loudness of the game's own sounds from 0, off, to 1. Whoever had switched the
+// sound off in an earlier version keeps it off.
+let audio, loudness=Number(read('soundVolume')??(read('sound')==='off'?0:80))/100
 let backgroundMode, battleImage, m, state='home', bg, cursors=new Map(), padUse=false, accumulator=0, lastTime=0
 
 function tone(hz, end=hz*1.25, length=.12) {
-  if(!sound || !window.AudioContext) return
+  if(!loudness || !window.AudioContext) return
   try {
     audio ??= new AudioContext()
     if(audio.state==='suspended') audio.resume().catch(()=>{})
@@ -242,7 +242,7 @@ function tone(hz, end=hz*1.25, length=.12) {
     o.frequency.setValueAtTime(hz,now)
     o.frequency.exponentialRampToValueAtTime(end,now+length)
     gain.gain.setValueAtTime(.0001,now)
-    gain.gain.exponentialRampToValueAtTime(.065,now+.009)
+    gain.gain.exponentialRampToValueAtTime(.093*loudness,now+.009)
     gain.gain.exponentialRampToValueAtTime(.0001,now+length)
     o.connect(gain).connect(audio.destination)
     o.start(); o.stop(now+length)
@@ -252,11 +252,11 @@ function tone(hz, end=hz*1.25, length=.12) {
 let listen=createEars()
 function hearPickups(){
   for(const {kind,side} of listen(m)){
-    if(!sound || !window.AudioContext)continue
+    if(!loudness || !window.AudioContext)continue
     try{
       audio ??= new AudioContext()
       if(audio.state==='suspended') audio.resume().catch(()=>{})
-      playPickup(audio,kind,side)
+      playPickup(audio,kind,side,loudness)
     }catch{ /* Audio availability must not block a match. */ }
   }
 }
@@ -446,8 +446,8 @@ function labels() {
   $('quickLang').value=locale
   $('languageCode').textContent=locale.toUpperCase()
   $('quickLang').title=t.language
-  $('speaker').innerHTML=icon(sound?'sound':'muted')
-  $('sound').setAttribute('aria-pressed',String(sound))
+  music.label()
+  showLoudness()
   for(const id of modes){
     $(id).querySelector('strong').textContent=t[modeText[id]]
     $(id).querySelector('span').textContent=t[id+'Hint']
@@ -478,7 +478,15 @@ for(const select of [$('lang'),$('quickLang')]){
   }
   select.onchange=()=>setLanguage(select.value)
 }
-$('sound').onclick=()=>{sound=!sound;save('sound',sound?'on':'off');tone(430);labels()}
+function showLoudness(){
+  const share=Math.round(100*loudness)
+  $('soundVolume').value=share
+  $('soundPercent').textContent=share?share+'%':t.off
+  $('soundVolume').style.setProperty('--progress',share+'%')
+}
+$('soundVolume').oninput=()=>{loudness=$('soundVolume').value/100;save('soundVolume',$('soundVolume').value);showLoudness()}
+// Let the player hear the level that was chosen.
+$('soundVolume').onchange=()=>tone(430)
 
 // The native popup lives outside the rotated stage. Choose a side in
 // landscape coordinates, then map its near edge back to the viewport.
@@ -1445,7 +1453,7 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes','target',...lobby.controls(),'cancel'],preferences:['lang','fps','sound','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','uploadLink','closeMusic'],
+    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes','target',...lobby.controls(),'cancel'],preferences:['lang','fps','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','soundVolume','uploadLink','closeMusic'],
       help:['action','helpBasics','helpModes','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
     const items=report?[...$('overlay').querySelectorAll('button,[role=slider]')].filter(el=>el.offsetWidth&&!el.closest('[inert]')&&!el.disabled)
       :(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)

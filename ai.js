@@ -117,7 +117,7 @@ function pickupValue(kind,mode,risk,hunger,nearby,exposed,hasSite){
     case 'immunity':return 1.65+.24*risk
     case 'berserk':return (mode==='ctf'?1.32:.93)+.68*risk
     case 'fertility':return surplus?0:hasSite?1.4-.36*risk:.36
-    case 'budding':return surplus?0:1.28+.28*hunger-.35*risk
+    case 'budding':return surplus?0:1.5+.35*hunger-.35*risk
     case 'phobia':return (surplus?1.55:1.2)-.58*risk
   }
 }
@@ -302,7 +302,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     resident[u.team]=(resident[u.team]??0)+1
   function onArrival(team,travel){
     const {count}=m.players[team],share=Math.min(resident[team]??0,SITE_FEEDS)/count
-    const breeding=share*.095*(at(team,'fertility',0)?1.25:1)+(at(team,'budding',0)?.014:0)
+    const breeding=share*.095*(at(team,'fertility',0)?1.25:1)+(at(team,'budding',0)?.046:0)
     const hungry=team===id||share?(1-share)*(at(team,'reserve',0)?0:.018):0
     const change=Math.exp((breeding-hungry)*Math.min(20,Math.max(0,travel)+FIGHT_SECONDS))
     return Math.min(m.capacity,count*(1+foresight*(change-1)))
@@ -317,7 +317,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const advantage=shield&&!repelled?1.55+1.1*risk:at(id,'berserk',travel)?.34+.23*risk:0
     const resistance=at(other,'berserk',travel)?.38-.27*risk:0
     const separation=repelled?.9-.44*risk:0
-    const reinforcements=at(other,'budding',travel)?.23-.16*risk:0
+    const reinforcements=at(other,'budding',travel)?.4-.2*risk:0
     return awareness*(advantage-threat-resistance-separation-reinforcements)
   }
   const origin={x,y}

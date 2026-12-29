@@ -9,5 +9,6 @@ export const soundtrack = [
   ['containment_protocol',3842753,'b98f9e629543943762359a0ff9a854a6145f5d0c93bc21a368343fb1d0f38665'],
   ['colony_under_glass',4202616,'0e415d7529acc0de88c8696686b42ea4e370c7a8b6055e3b3136f55573dff09b'],
   ['pathogen_protocol',4260294,'0cd4a9bcc6d37c6ef9eac4a9a9638a0c924f21c94bd38fbe820534d2f6a46c30'],
+  ['last_colony_standing',4208885,'47113706bde796b45ce21c6785c129c0c35e49f5ae0712cc74c85df7152a9e2e'],
   ['cold_logic_of_war',4301672,'5ea1f9bcd1e9da8c01c489d1790d56aa840a861f9db71a0309a7f4758cf2ee69']
 ].map(([title,bytes,sha256])=>({id:title,title,url:'music/'+title+'.mp3',bytes,sha256}))
