@@ -202,7 +202,8 @@ try{
     assert.deepEqual(await p.locator('.musicEntry > span').evaluateAll(rows=>rows.map(r=>r.title)),titles)
     assert.equal(await help.locator('p').allTextContents().then(lines=>lines.join(' ')),
       [strings[lang].musicFrequency,strings[lang].musicDisable,strings[lang].musicListen].join(' '))
-    assert.ok(await help.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),lang)
+    // The text scrolls inside the tip, so measure the text and not the frame.
+    assert.ok(await help.locator('.scrollPane>div').first().evaluate(el=>el.clientHeight>0&&el.scrollWidth<=el.clientWidth+1&&el.scrollHeight<=el.clientHeight+1),lang)
     await p.tap('#musicInfo')
     await help.waitFor({state:'hidden'})
     await p.tap('#closeMusic')

@@ -7,9 +7,9 @@ const server=await serve()
 const url='http://127.0.0.1:'+server.address().port+'/'
 const browser=await chromium.launch()
 const errors=[]
-async function checkList(p,id,track,rotated){
+async function checkList(p,id,rotated){
   const list=p.locator('#'+id)
-  const rail=p.locator('#'+track)
+  const rail=p.locator('#'+id+' + .scrollTrack')
   await p.waitForTimeout(320)
   const m=await list.evaluate(el=>el.scrollHeight-el.clientHeight)
   assert.ok(m>1,id+' should overflow in the small viewport')
@@ -111,19 +111,19 @@ try{
     await p.tap('#cancel')
     await p.tap('#modeBack')
     await p.tap('#help')
-    await checkList(p,'topics','topicTrack',height>width)
+    await checkList(p,'topics',height>width)
     await p.tap('#helpBoosts')
-    await checkList(p,'boostChoices','boostTrack',height>width)
+    await checkList(p,'boostChoices',height>width)
     await p.tap('#action')
     await p.tap('#settings')
     await p.tap('#musicSettings')
-    await checkList(p,'musicList','musicTrack',height>width)
+    await checkList(p,'musicList',height>width)
     const star=p.locator('.musicEntry').nth(6).locator('.starGroup button').last()
     await star.press('Enter')
     assert.equal(await star.evaluate(el=>el===document.activeElement&&el.classList.contains('lit')),true)
     await p.screenshot({path:'.work/library-'+lang+width+'.png'})
     await p.locator('#musicList').evaluate(el=>{while(el.children.length>1)el.lastChild.remove()})
-    await p.waitForSelector('#musicTrack',{state:'hidden'})
+    await p.waitForSelector('#musicList + .scrollTrack',{state:'hidden'})
     await p.close()
   }
   // The very rim of the screen belongs to the field.

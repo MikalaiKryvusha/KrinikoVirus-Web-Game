@@ -6,7 +6,9 @@ import {applyOrder} from '../web/network.js'
 
 const roster=(role,n=4)=>Array.from({length:n},(_,i)=>({role,team:i+1,color:i+1,level:7-i,temper:3}))
 const match=(role,seed=3,mode='last',boosts=false)=>createMatch(1280,720,seed,mode,false,3,3,roster(role),boosts)
-const all=m=>m.players.flatMap(p=>p.flags)
+// The white flag holds its place only while no virus carries it.
+const white=m=>m.objective?.flag&&!m.objective.carrier?[m.objective.flag]:[]
+const all=m=>[...m.players.flatMap(p=>p.flags),...white(m)]
 function closest(m){
   let best=Infinity
   const flags=all(m)
@@ -73,6 +75,64 @@ test('computer players never stack poles and replay identically',()=>{
     if(seed===1)assert.deepEqual(run(seed),r)
   }
   assert.ok(shared>0,'the trial must contain flags at a common place')
+})
+
+test('no pole shares the place of a white flag that stands free',()=>{
+  const m=match('manual',3,'ctf'),{x,y}=m.objective.flag
+  for(let id=0;id<4;id++)assert.equal(flag(m,id,{x,y},0),'add')
+  assert.deepEqual([m.objective.flag.x,m.objective.flag.y],[x,y])
+  assert.ok(closest(m)>=5,'gap '+closest(m))
+  // Drag one pole straight across the white one.
+  const [held]=m.players[0].flags
+  m.players.slice(1).forEach(p=>{p.flags.length=0})
+  for(let at=x-60;at<=x+60;at++){
+    assert.ok(moveFlag(m,0,held,{x:at,y}))
+    assert.ok(closest(m)>=5)
+  }
+})
+
+test('a white flag dropped at a pole lands beside it',()=>{
+  const m=match('manual',3,'ctf'),o=m.objective
+  const place={x:300,y:300}
+  flag(m,1,place,0)
+  const bearer=m.units.find(u=>u.team===0)
+  Object.assign(bearer,place)
+  o.carrier=bearer
+  Object.assign(o.flag,place,{player:0,team:1})
+  // The bearer dies in this step, nobody else stands near the flag.
+  m.units=[bearer,...m.units.filter(u=>u!==bearer&&Math.hypot(u.x-300,u.y-300)>80)]
+  bearer.alive=false
+  m.players[0].count--
+  step(m)
+  assert.equal(o.carrier,null)
+  assert.deepEqual(m.players[1].flags,[place])
+  const gap=Math.hypot(o.flag.x-place.x,o.flag.y-place.y)
+  assert.ok(gap>=5&&gap<=8,'gap '+gap)
+})
+
+test('computer players keep off the white pole and replay identically',()=>{
+  const run=seed=>{
+    const m=match('ai',seed,'ctf',true)
+    let gap=Infinity,free=0,near=0
+    while(m.ticks<40/STEP&&m.winner===null){
+      step(m)
+      gap=Math.min(gap,closest(m))
+      const [w]=white(m)
+      if(w){
+        free++
+        if(m.players.some(p=>p.flags.some(f=>Math.hypot(f.x-w.x,f.y-w.y)<9)))near++
+      }
+    }
+    return {gap,free,near,flags:all(m),scores:m.objective.scores}
+  }
+  let near=0
+  for(let seed=1;seed<=5;seed++){
+    const r=run(seed)
+    assert.ok(r.gap>=5,'seed '+seed+' gap '+r.gap)
+    near+=r.near
+    if(seed===1)assert.deepEqual(run(seed),r)
+  }
+  assert.ok(near>0,'the trial must contain poles beside the white flag')
 })
 
 test('no growth site or pickup ever appears under the score',()=>{

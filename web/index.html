@@ -132,6 +132,7 @@
       "./main.js":"./main.js?v=2.2.0",
       "./frames.js":"./frames.js?v=2.2.0",
       "./history.js":"./history.js?v=2.2.0",
+      "./controls.js":"./controls.js?v=2.2.0",
       "./results.js":"./results.js?v=2.2.0",
       "./resultwords.js":"./resultwords.js?v=2.2.0",
       "./version.js":"./version.js?v=2.2.0",
@@ -156,6 +157,7 @@
   <link rel="modulepreload" href="main.js?v=2.2.0">
   <link rel="modulepreload" href="frames.js?v=2.2.0">
   <link rel="modulepreload" href="history.js?v=2.2.0">
+  <link rel="modulepreload" href="controls.js?v=2.2.0">
   <link rel="modulepreload" href="results.js?v=2.2.0">
   <link rel="modulepreload" href="resultwords.js?v=2.2.0">
   <link rel="modulepreload" href="version.js?v=2.2.0">
@@ -276,15 +278,15 @@
       </section>
       <section id="library" hidden>
         <h2 data-t="music"></h2>
-        <button id="musicInfo" class="icon" data-label="musicGuide" aria-expanded="false" aria-describedby="musicHelp" aria-controls="musicHelp">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 11v6M12 7v.25"/>
-          </svg>
-        </button>
-        <aside id="musicHelp" role="tooltip">
-          <p data-t="musicFrequency"></p>
-          <p data-t="musicDisable"></p>
-          <p data-t="musicListen"></p>
+        <button id="musicInfo" class="infoButton" data-icon="info" data-label="musicGuide" aria-expanded="false" aria-describedby="musicHelp" aria-controls="musicHelp"></button>
+        <aside id="musicHelp" class="infoTip" role="tooltip">
+          <div class="scrollPane">
+            <div>
+              <p data-t="musicFrequency"></p>
+              <p data-t="musicDisable"></p>
+              <p data-t="musicListen"></p>
+            </div>
+          </div>
         </aside>
         <div class="level">
           <label for="musicVolume" data-t="volume"></label>
@@ -293,7 +295,6 @@
         </div>
         <div class="scrollPane">
           <div id="musicList"></div>
-          <div id="musicTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
         </div>
         <div id="musicNotice" role="status"></div>
         <div class="musicActions">
@@ -365,23 +366,22 @@
           <div id="basics">
             <div class="scrollPane">
               <div id="topics" role="group" data-label="basics"></div>
-              <div id="topicTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
             </div>
-              <div class="scrollPane lessonPane">
+              <div class="scrollPane">
                 <section id="lesson" aria-live="polite" tabindex="0">
                   <canvas width="960" height="264" aria-hidden="true"></canvas>
                   <p></p>
                 </section>
-                <div id="lessonTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
               </div>
           </div>
           <div id="boostRules" hidden>
             <p data-t="boostHelp"></p>
             <div class="scrollPane">
               <div id="boostChoices" role="group" data-label="boosts"></div>
-              <div id="boostTrack" class="scrollTrack" aria-hidden="true"><div></div></div>
             </div>
-            <div id="boostDetail" aria-live="polite"></div>
+            <div class="scrollPane">
+              <div id="boostDetail" aria-live="polite"></div>
+            </div>
           </div>
         </div>
         <div id="modeRules" hidden>
@@ -390,10 +390,22 @@
           <p id="controlRule"></p>
           <p id="readyState" role="status"></p>
         </div>
-        <div id="resultNav" hidden></div>
-        <div id="stats"></div>
-        <div id="analysis" hidden></div>
-        <div id="resultTip" role="note" hidden></div>
+        <div id="resultNav" hidden>
+          <div class="matchCaption"></div>
+          <button id="resultInfo" class="infoButton" data-icon="info" data-label="help" aria-expanded="false" aria-describedby="resultTip" aria-controls="resultTip"></button>
+          <aside id="resultTip" class="infoTip" role="tooltip">
+            <div class="scrollPane">
+              <div id="resultHint"></div>
+            </div>
+          </aside>
+          <div role="tablist"></div>
+        </div>
+        <div class="scrollPane">
+          <div id="stats"></div>
+        </div>
+        <div class="scrollPane">
+          <div id="analysis" hidden></div>
+        </div>
         <p id="reconnect" hidden role="status"></p>
         <button id="action" class="primary"></button>
         <button id="back" data-t="menu"></button>

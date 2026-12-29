@@ -214,6 +214,51 @@ try{
   console.log('Reduced motion, both directions',direct)
   await reduced.close()
 
+  // The golden light of the flag. The prerendered sheet must really be in use,
+  // a shader that fails to compile falls back to plain rays without a word.
+  const aura=await open()
+  const golden=await aura.evaluate(()=>{
+    const {make,P,c,bg}=stand,m=make('ctf',1),out={cells:0,flicker:0},widths=[]
+    m.units[0].x=60;m.units[0].y=60
+    Object.assign(m.objective.flag,{x:483,y:327})
+    const draw=c.drawImage.bind(c)
+    c.drawImage=(...a)=>{if(a.length===9&&a[0].width===1280&&a[0].height===960)out.cells++;return draw(...a)}
+    const frame=second=>{m.ticks=1+Math.round(60*second);P.paint(c,m,bg);return c.getImageData(400,200,200,200).data}
+    // Red carries most of the gold. Average a small patch, as the eye does.
+    const patch=(d,x,y)=>{let s=0;for(let i=-3;i<4;i++)for(let j=-3;j<4;j++)s+=d[(Math.round(y)+j)*800+(Math.round(x)+i)*4];return s/49-6}
+    const rays=Array.from({length:14},()=>[])
+    let last
+    for(let t=0;t<16;t+=.25){
+      const d=frame(t)
+      for(let i=0;i<14;i++){
+        const a=-Math.PI*(.04+.92*i/13),at=r=>patch(d,100+r*Math.cos(a),100+r*Math.sin(a))
+        rays[i].push((at(26)+at(34)+at(42))/3)
+        // How wide is the last step to darkness? Count lit points on short
+        // arcs. A contour ends all of them together, grain one after another.
+        const lit=r=>{let n=0;for(let j=-6;j<=6;j++){const w=a+j*.012;if(d[(Math.round(100+r*Math.sin(w)))*800+Math.round(100+r*Math.cos(w))*4]>6)n++}return n/13}
+        let full=30,empty=30
+        for(let r=30;r<72;r++){if(lit(r)>.9)full=r;if(lit(r)>.1)empty=r}
+        widths.push(empty-full)
+      }
+      if(last)out.flicker=Math.max(out.flicker,...rays.map((v,i)=>Math.abs(v.at(-1)-last[i])))
+      last=rays.map(v=>v.at(-1))
+    }
+    const middle=v=>v.sort((a,b)=>a-b)[Math.floor(v.length/2)]
+    out.swing=middle(rays.map(v=>(Math.max(...v)-Math.min(...v))/2/(v.reduce((a,b)=>a+b)/v.length)))
+    out.rim=widths.reduce((a,b)=>a+b)/widths.length
+    // The loop closes: sixteen seconds later the light is the same.
+    const a=frame(0).slice(),b=frame(16)
+    out.seam=Math.max(...rays.map((_,i)=>{const w=-Math.PI*(.04+.92*i/13),x=100+34*Math.cos(w),y=100+34*Math.sin(w);return Math.abs(patch(a,x,y)-patch(b,x,y))}))
+    return out
+  })
+  console.log('Golden light',JSON.stringify(golden))
+  assert.ok(golden.cells>=128,'the aura sheet is drawn')
+  assert.ok(golden.rim>=2.4,'the light dissolves without a contour over '+golden.rim)
+  assert.ok(golden.swing>.2,'the rays kindle and fade, '+golden.swing)
+  assert.ok(golden.flicker<9,'slowly, largest change in a quarter of a second '+golden.flicker)
+  assert.ok(golden.seam<1.5,'no jump at the end of the loop '+golden.seam)
+  await aura.close()
+
   // Without WebGL 2 the light of the flag still takes the colour of a team.
   const plain=await open({},()=>{
     const get=HTMLCanvasElement.prototype.getContext

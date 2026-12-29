@@ -25,7 +25,7 @@ try{
     const grid=p.locator('#boostChoices')
     await p.waitForTimeout(300)
     assert.ok(await grid.evaluate(el=>el.scrollHeight>el.clientHeight))
-    const thumb=p.locator('#boostTrack div')
+    const thumb=p.locator('#boostChoices + .scrollTrack div')
     await thumb.waitFor({state:'visible'})
     assert.ok(await thumb.evaluate(el=>el.offsetHeight>=22&&el.offsetTop===0))
     const closeBefore=await p.locator('#action').boundingBox()
@@ -56,7 +56,7 @@ try{
     }
     assert.equal(descriptions.size,await cards.count())
     assert.ok(await grid.evaluate(el=>el.scrollTop>0))
-    await p.waitForFunction(()=>document.querySelector('#boostTrack div').offsetTop>0)
+    await p.waitForFunction(()=>document.querySelector('#boostChoices + .scrollTrack div').offsetTop>0)
     assert.deepEqual(await p.locator('#action').boundingBox(),closeBefore)
     const frames=()=>p.locator('#boostChoices canvas').evaluateAll(nodes=>nodes.map(c=>c.toDataURL()))
     const initial=await frames()

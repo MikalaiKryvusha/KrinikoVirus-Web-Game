@@ -4,6 +4,16 @@
 
 ## Entries
 
+### EXP-0035 · 2026-12-29 · ❌→✅ · #rendering #shader
+class: marker-visibility
+
+**Lesson:** A shader that fails to compile falls back to the plain drawing without a word. The picture looked plausible and only the changed shape gave it away. Judge a new effect by the profile of its rim and an eightfold amplified crop, a plain screenshot hides contours of one or two steps. **Repro:** `node tests/looks-browser.mjs`. **Mechanization:** mechanized: the aura case checks that the shader ran and that its rim has no step.
+
+### EXP-0034 · 2026-12-29 · ❌→✅ · #interface #browser
+class: overlay-layout
+
+**Lesson:** Styles bound to ids (#musicInfo) invite a copy on the next screen. Bind a control to a class at birth and compare its computed style between screens. Two test servers started right after an edit also race for web/version.js, so run `npm run build` before parallel suites. **Repro:** `node tests/shared-controls-browser.mjs`. **Mechanization:** mechanized: equal hints and no native bars.
+
 ### EXP-0031 · 2026-12-29 · ❌→✅ · #rendering #clock
 class: room-clock
 

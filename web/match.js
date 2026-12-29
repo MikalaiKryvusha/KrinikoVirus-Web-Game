@@ -271,14 +271,17 @@ const spatialOrder=(a,b)=>a.x-b.x || a.y-b.y
 
 // Two poles never share a spot. Computer players all aim at the centre of
 // a site, so a later flag stands right beside the first one. Integer offsets
-// give every browser the same result during a replay.
+// give every browser the same result during a replay. The white flag keeps its
+// place while it stands free. In the hands of a virus it moves with its carrier.
 // [TESTED: 2026-12-29 · tests/poles.test.mjs, testcases/reports/2026-12-29_200.md]
 const POLE_GAP=5
 export const POLE_SHIFT=3*POLE_GAP
 const beside=[1,2,3].flatMap(ring=>[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]
   .map(([x,y])=>[x*ring*POLE_GAP,y*ring*POLE_GAP]))
 function freeSpot(m,p,source){
-  const taken=q=>m.players.some(o=>o.flags.some(f=>f!==source && dist2(f,q)<POLE_GAP**2))
+  const poles=m.players.flatMap(o=>o.flags)
+  if(m.objective?.flag && !m.objective.carrier)poles.push(m.objective.flag)
+  const taken=q=>poles.some(f=>f!==source && dist2(f,q)<POLE_GAP**2)
   if(!taken(p))return p
   for(const [dx,dy] of beside){
     const q={x:p.x+dx,y:p.y+dy}
@@ -714,7 +717,15 @@ export function step(m) {
   collide(m)
   if(m.boosts)resolveBoost(m)
   if(m.units.length!==m.players.reduce((n,p)=>n+p.count,0))m.units=m.units.filter(u=>u.alive)
-  if(m.objective)updateObjective(m)
+  if(m.objective){
+    const {flag:white,carrier}=m.objective
+    updateObjective(m)
+    // A carrier often dies right at the pole that its colony gathers around.
+    if(carrier && !m.objective.carrier){
+      const {x,y}=freeSpot(m,white,white)
+      Object.assign(white,{x,y})
+    }
+  }
   if(m.hunt && !m.hunt.queen?.alive)selectQueen(m)
   if(m.mode==='survival')for(const p of m.players){
     p.streak=p.count>0 && p.count<=SMALL_LIMIT ? p.streak+1 : 0

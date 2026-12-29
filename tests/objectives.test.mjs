@@ -389,9 +389,14 @@ test('a pole alone cannot claim the flag, command snapshots hide carrier interna
   assert.equal(api('start',{mode:'ctf'}).limitSeconds,0)
   assert.throws(()=>api('start',{mode:'domination',minutes:3}))
   api('start',{mode:'ctf',seed:1})
-  api('place',{x:640,y:360})
-  const {x,y}=api('advance',{seconds:10}).objective.flag
-  assert.deepEqual(api('move',{x:640,y:360,toX:x,toY:y}).you.flags,[{x,y}])
+  // The white flag stands there, so the reply names the place beside it.
+  const [own]=api('place',{x:640,y:360}).you.flags
+  assert.deepEqual(own,{x:645,y:360})
+  const {x,y,team}=api('advance',{seconds:10}).objective.flag
+  const [moved]=api('move',{x:own.x,y:own.y,toX:x,toY:y}).you.flags
+  const gap=Math.hypot(moved.x-x,moved.y-y)
+  // A carried flag keeps no place, a free one does.
+  assert.ok(team===null?gap>=5&&gap<=8:gap===0,'gap '+gap+' team '+team)
 })
 
 test('income changes immediately even while the zone light is easing',()=>{

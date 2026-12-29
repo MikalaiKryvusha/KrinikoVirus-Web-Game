@@ -32,6 +32,10 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 [OWNER] 2026-12-29 02:35 +03:00. Work on 2.0.0 runs under strict independent review. Give a fresh reviewer large slices, builds and batches of changes, not every single edit. Verify small edits yourself and collect them into a batch. Repeat until a round is clean. «Не каждую готовую правку, а крупные срезы, билды, пачки» <!-- attribution-ok: current chat, 2026-12-29 02:35 +03:00 -->
 
+[OWNER] 2026-12-29 17:37–17:38 +03:00. «Нужно использовать DRY» «для консистентсности использовать те же элементы, что в других местах игры уже реализованы и используются. Делать их универсальными, адаптивными» <!-- attribution-ok: current chat, 2026-12-29 17:37 and 17:38 +03:00 -->
+
+[AI] Before drawing any control, look for it in web/controls.js and the «Shared controls» block of web/style.css. A list goes into `.scrollPane`, an explanation into `.infoButton` + `.infoTip`, a mode symbol comes from `modeIcon()`. If a screen needs a new variant, extend the shared control and move every screen to it in the same change. `node tests/shared-controls-browser.mjs` compares the controls between screens and fails on a native scroll bar.
+
 ## Stands, environments and devices
 
 Run `node tests/room-start-browser.mjs` to delay invitation creation and Start against the local worker. `node tests/online-browser.mjs --local --ctf --boosts` checks the 250-point room, rejoin and pause. `node tools/gallery.mjs swarm` checks 108 distinct frames before encoding.
