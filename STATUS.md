@@ -18,6 +18,8 @@
 
 **Ждёт выбора владельца.** Страницы на личном адресе (порт из tailscale serve status, папка dist/instagram): sounds/ с 31 звуком, boosts/ с Кофеином (B, B1, B2) и Почкованием (C1, C2), blasts/ с видео настоящих партий. Выбранные звуки перенести из design/sounds/ в игру.
 
+**Следующая большая работа.** Рой одной командой на GPU, [исследование 19](researches/19_gpu_swarm.md) и [план 22](plans/22_gpu_swarm.md). Начать после чисел планшета со страницы gpu/ и выбора видов бустов, чтобы переносить их в шейдер один раз.
+
 После сборки копировать dist/Krinik-O-Virus.html в dist/instagram/play/index.html. Перед параллельным запуском тестов выполнить npm run build. После правок ИИ моменты для видео меняются, сначала запустить design/blasts/find.mjs. online-browser.mjs запускать отдельно, под нагрузкой ему не хватает времени.
 
 ⚠️ Долг первого /end-chat-soft после срочного закрытия 19:18: судья, README витрины, листы KUIPS и подрезка STATUS. KNOWLEDGE: стоимость рисования и shader-правила в PROJECT_ARCHITECTURE_INTERNAL_MAP.md, EXP-0034 и EXP-0035.

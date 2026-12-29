@@ -36,7 +36,11 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 [AI] Before drawing any control, look for it in web/controls.js and the «Shared controls» block of web/style.css. A list goes into `.scrollPane`, an explanation into `.infoButton` + `.infoTip`, a mode symbol comes from `modeIcon()`. If a screen needs a new variant, extend the shared control and move every screen to it in the same change. `node tests/shared-controls-browser.mjs` compares the controls between screens and fails on a native scroll bar.
 
+[OWNER] 2026-12-29 19:59 +03:00. Draw with a single command wherever a single command can do it. Many calls choke mobile GPUs. Anything that repeats per virus goes into one instanced WebGL 2 call, not into a loop of drawImage. Verbatim, sources and measurements in [research 19](researches/19_gpu_swarm.md). <!-- attribution-ok: current chat, 2026-12-29 19:59 +03:00 -->
+
 ## Stands, environments and devices
+
+`node design/gpu/build.mjs` builds the page that measures how many viruses a device draws at 60 frames a second in three ways. `node tools/boost-worth.mjs --seeds 1-60 --mode last` measures what each pickup is worth. `node design/blasts/find.mjs` names maps and moments with telling blasts.
 
 Run `node tests/room-start-browser.mjs` to delay invitation creation and Start against the local worker. `node tests/online-browser.mjs --local --ctf --boosts` checks the 250-point room, rejoin and pause. `node tools/gallery.mjs swarm` checks 108 distinct frames before encoding.
 
