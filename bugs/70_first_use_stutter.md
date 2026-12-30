@@ -1,6 +1,6 @@
 # Bug 70 — The picture stops when a boost shows for the first time
 
-**Status:** 🔧 fixed in build 313, waits for the last judge of the release candidate · **Severity:** S2 · **Version/build:** the blasts and Budding are new in 3.0.0, the icon stutters in 2.2.0 too
+**Status:** 🔧 fixed in build 313, confirmed by the judge of round 7, the same match with and without the rehearsal in all seven modes · **Severity:** S2 · **Version/build:** the blasts and Budding are new in 3.0.0, the icon stutters in 2.2.0 too
 **Fixing:** this session · **Found by:** the independent judge of round 5, 2026-12-30. The icon was found while checking the fix.
 
 [OWNER] 2026-12-29 22:06 +03:00. «Так как много изменений в рендерере графики было, то важно этот код хорошо проревьювить и отполировать, сделать качественным, устранить баги и неоптимальные места, сделать оптимально, эффективно, надежно» <!-- attribution-ok: current chat, 2026-12-29 22:06 +03:00 -->

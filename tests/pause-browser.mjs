@@ -15,7 +15,7 @@ async function open(lang,width,height,teams){
     localStorage.setItem('kv.musicPaused','yes')
     if(teams)localStorage.setItem('kv.roster7',JSON.stringify([0,1,2,3].map(i=>({seat:i,role:teams[i]?i?'ai':'human':'empty',color:i+1,team:teams[i]??i+1,level:4,temper:3,control:'mouse'}))))
     const buttons=Array.from({length:17},()=>({pressed:false,value:0}))
-    window.pad=null;Object.defineProperty(navigator,'getGamepads',{value:()=>window.pad?[window.pad]:[]})
+    window.pad=null;Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>window.pad?[window.pad]:[]})
     window.plug=()=>{window.pad={index:0,id:'pad',connected:true,mapping:'standard',axes:[0,0,0,0],buttons}}
     window.tones=0
     if(window.OscillatorNode){const start=OscillatorNode.prototype.start;OscillatorNode.prototype.start=function(...a){window.tones++;return start.apply(this,a)}}
@@ -61,6 +61,27 @@ async function slider(lang,turned){
   const off=await hold(LEFT,150)
   assert.equal(off.value,0,lang+' runs on while held '+JSON.stringify(off))
   assert.doesNotMatch(off.text,/%/);if(off.tones!==null)assert.equal(off.tones,2,lang+' a level of zero is silent')
+  // Whoever arrives on a slider with a held button only wanted to get there.
+  const arrive=await p.evaluate(async([left])=>{
+    const next=async n=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame)},b=window.pad.buttons,$=id=>document.getElementById(id)
+    const read=()=>$('soundVolume').value+' '+$('musicVolume').value
+    $('soundVolume').value=80;$('soundVolume').oninput();b[left].pressed=true;await next(50);b[left].pressed=false;await next(3)
+    $('closeMusic').focus();const before=read()
+    b[14].pressed=true;await next(60);b[14].pressed=false;await next(3)
+    return {before,after:read(),focus:document.activeElement.id}
+  },[LEFT])
+  assert.match(arrive.focus,/Volume$/,lang+' the focus moved to a slider');assert.equal(arrive.after,arrive.before,lang+' and changed nothing '+JSON.stringify(arrive))
+  // An idle second controller does not end the turn of the first one.
+  const two=await p.evaluate(async([left])=>{
+    const next=async n=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame)},first=window.pad
+    const idle={...first,index:1,buttons:first.buttons.map(()=>({pressed:false,value:0}))}
+    Object.defineProperty(navigator,'getGamepads',{configurable:true,value:()=>[first,idle]})
+    const el=document.getElementById('soundVolume');el.value=80;el.oninput();el.focus();window.tones=0
+    first.buttons[left].pressed=true;await next(45);first.buttons[left].pressed=false;await next(3)
+    return {value:Number(el.value),tones:window.AudioContext?window.tones:null}
+  },[LEFT])
+  assert.ok(two.value<75&&two.value>0,lang+' two controllers '+JSON.stringify(two))
+  if(two.tones!==null)assert.equal(two.tones,1,lang+' one tone at the end, '+two.tones)
   await p.click('#closeMusic');await p.close()
 }
 try{

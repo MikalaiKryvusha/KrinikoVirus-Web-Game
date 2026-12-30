@@ -38,7 +38,7 @@
 
 | BioBomb | Push |
 |---|---|
-| ![A BioBomb goes off in the middle of a crowd, fire and green mist cover the swarm](design/gallery/bomb.webp) | ![A Push bends the field and throws a large swarm apart](design/gallery/push.webp) |
+| ![A BioBomb goes off beside a large swarm, fire and green sparks fly over the field](design/gallery/bomb.webp) | ![A Push bends the field and throws a large swarm apart](design/gallery/push.webp) |
 
 | [Main menu](design/gallery/menu-en.webp) | [Battlefield](design/gallery/field-en.webp) |
 |---|---|
@@ -194,7 +194,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 | БиоБомба | Толчок |
 |---|---|
-| ![БиоБомба взрывается в гуще роя, вирусов накрывают огонь и зелёный туман](design/gallery/bomb.webp) | ![Толчок прогибает поле и раскидывает большой рой](design/gallery/push.webp) |
+| ![БиоБомба взрывается у края большого роя, огонь и зелёные искры летят по полю](design/gallery/bomb.webp) | ![Толчок прогибает поле и раскидывает большой рой](design/gallery/push.webp) |
 
 | [Главное меню](design/flow-map/screens/mobile.webp) | [Игровое поле](design/flow-map/screens/small.webp) |
 |---|---|

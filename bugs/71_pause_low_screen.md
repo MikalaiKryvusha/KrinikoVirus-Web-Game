@@ -1,6 +1,6 @@
 # Bug 71 — The pause table is squeezed on low phones, a controller turns the sounds down one percent a press
 
-**Status:** 🔧 fixed in build 317, waits for the last judge of the release candidate · **Severity:** S2 · **Version/build:** both new in 3.0.0, never published
+**Status:** 🔧 fixed in builds 317 and 321, confirmed by the judge of round 7 · **Severity:** S2 · **Version/build:** both new in 3.0.0, never published
 **Fixing:** this session · **Found by:** the independent judge of round 6, 2026-12-30
 
 ## Symptom and reproduction
@@ -26,6 +26,8 @@ A slider on a controller has twenty steps at most, runs on while held, plays the
 
 Hygiene: 237 of 237 Node cases, 43 browser suites on build 317.
 Functional run: the pause in Russian, German, Arabic, English and Japanese at five sizes in Chromium and WebKit, read by eye at 568×320 and 640×360.
+
+Round 7 found two faults in the new slider code, both fixed in build 321: the rest of an earlier hold made a slider run as soon as the focus arrived, and an idle second controller ended the turn of the first one at every step. Now only the press that began on a slider turns it, and its own controller ends it.
 
 ## Decisions made without the owner
 

@@ -1,6 +1,6 @@
 # Bug 69 — A Hunt room falls apart between Chrome and Safari
 
-**Status:** 🔧 fixed in builds 301 to 303, the judge of round 4 confirmed 302 · **Severity:** S1 · **Version/build:** since bf550f7, never published
+**Status:** 🔧 fixed in builds 301 to 303, the judges of rounds 4 and 7 confirmed them · **Severity:** S1 · **Version/build:** since bf550f7, never published
 **Fixing:** this session · **Found by:** the independent judge of round 3, 2026-12-30
 
 [OWNER] 2026-12-30 00:47 +03:00. «Сетевые режимы наши нововведения не сломали?» <!-- attribution-ok: current chat, 2026-12-30 00:47 +03:00 -->

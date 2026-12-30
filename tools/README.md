@@ -14,11 +14,11 @@ Run `node tests/fps-browser.mjs` to check the frame rate selector, local persist
 
 The JS and MCP start actions accept target for domination and ctf. Choose 50, 100, 150, 200, 250 or 300. The default is 100. In hunt the snapshot exposes dna before collection and queen afterwards. Deathmatch retains the identifier last.
 
-For offline play, [download Krinik-O-Virus 2.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.2.0/Krinik-O-Virus-2.2.0.html) and open the HTML file in a browser. All eleven tracks are included. Online invitations require the published game and an internet connection.
+For offline play, [download Krinik-O-Virus 3.0.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.0.0/Krinik-O-Virus-3.0.0.html) and open the HTML file in a browser. All eleven tracks are included. Online invitations require the published game and an internet connection.
 
 To run from source, unpack the [main branch archive](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Check `web/version.js` for its build. With Node.js 24 run `npm start` in the project folder and open the printed address. Run `npm run build` to recreate `dist/Krinik-O-Virus.html`. Neither command requires a package installation.
 
-Для игры без интернета [скачайте Krinik-O-Virus 2.2.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v2.2.0/Krinik-O-Virus-2.2.0.html) и откройте HTML-файл в браузере. В него входят все одиннадцать композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
+Для игры без интернета [скачайте Krinik-O-Virus 3.0.0](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.0.0/Krinik-O-Virus-3.0.0.html) и откройте HTML-файл в браузере. В него входят все одиннадцать композиций. Для приглашения друзей по сети откройте опубликованную игру с подключением к интернету.
 
 Для запуска из исходников распакуйте [архив ветки main](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/archive/refs/heads/main.zip). Номер сборки указан в `web/version.js`. Установите Node.js 24, выполните `npm start` в папке игры и откройте адрес из терминала. Команда `npm run build` соберёт автономный файл `dist/Krinik-O-Virus.html`.
 
