@@ -48,7 +48,9 @@ export const arts={
   ward:     [.03,.1,.21,.35,.53,.74,1],
   // Growth sites and pickups blink before they go out. How often a player
   // notices it. The better also answer sooner, see reconsider() in match.js.
-  notice:   [.1,.2,.33,.48,.65,.82,1]
+  notice:   [.1,.2,.33,.48,.65,.82,1],
+  // How many secondary destinations can stay supplied while taking A or B.
+  fronts:   [.15,.58,1.22,1.98,2.38,2.72,3]
 }
 export const TOP_LEVEL=arts.ticks.length
 export const artOf=(name,level)=>arts[name][level-1]

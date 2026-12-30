@@ -6,7 +6,6 @@ import { createObjective, updateObjective, objectiveView, TICKS_PER_SECOND } fro
 export const STEP = 1 / TICKS_PER_SECOND
 export const MAX_FLAGS = 10
 export const CRUISE = 30
-export const CAP = 720
 export const DEFAULT_MINUTES=5
 export const MAX_MINUTES=10
 const standardTime=DEFAULT_MINUTES*60
@@ -144,17 +143,15 @@ export function createMatch(w,h,seed=Date.now(),mode='last',bot=true,level=4,tem
     ...p, control:p.role==='ai'?null:p.control, id, seat:p.seat??id, flags:[], count:0, born:0, kills:0,
     lostTo:entries.map(()=>0),streak:0, longest:0, nextBot:artOf('ticks',p.level)
   }))
-  const m={w,h,capacity:CAP,mode,limitSeconds,players,human:players.findIndex(p=>p.role==='human'),
+  const m={w,h,mode,limitSeconds,players,human:players.findIndex(p=>p.role==='human'),
     random:randomSource(seed),units:[],sites:[],ticks:0,nextSite:FIRST_SITE,boosts:null,
     sightings:{sites:[],items:[]},scoreArea:scoreArea(players),objective:createObjective(mode,players,w,h,target),
     siteRandom:randomSource(Math.imul(seed,2654435761)),spawned:0,winner:null,effects:[],
     grid:contactGrid(w,h),
-    chain:new Int32Array(CAP*players.length),pairs:[]}
+    chain:new Int32Array(1024),pairs:[]}
   if(boosts){
     // Items never draw from the site or movement streams, including on retries.
     const random=randomSource(seed^0xb0057)
-    m.fear={distance2:new Float64Array(CAP*players.length),
-      dx:new Float64Array(CAP*players.length),dy:new Float64Array(CAP*players.length)}
     m.boosts={random,fearRandom:randomSource(seed^0xfea70),combatRandom:randomSource(seed^0xbe75),
       item:null,blasts:[],effects:players.map(()=>({})),next:Math.round((6+4*random())/STEP),
       // Older command clients read one effect. Keep the latest live pickup.
@@ -255,7 +252,7 @@ function selectQueen(m){
     const nearby=pool.filter(u=>dist2(u,previous)<=RADIUS**2)
     if(nearby.length)h.queen=pick(nearby)
     else{
-      const closest=Math.min(...pool.map(u=>dist2(u,previous)))
+      const closest=pool.reduce((best,u)=>Math.min(best,dist2(u,previous)),Infinity)
       h.queen=pick(pool.filter(u=>dist2(u,previous)===closest))
     }
   }
@@ -379,12 +376,12 @@ function botTurn(m,player) {
   // Pass only what the screen shows. A site that blinks tells everybody when
   // it goes. The random stream, the next spawn, the life of all other sites and
   // the per-site birth history stay in the simulation.
-  const {w,h,mode,limitSeconds,ticks,capacity,players,units,sightings}=m
+  const {w,h,mode,limitSeconds,ticks,players,units,sightings}=m
   const sites=m.sites.map(({x,y,life})=>life<=EXPIRY_WARNING?{x,y,fading:life}:{x,y})
   const boosts=m.boosts && {effects:m.boosts.effects,item:m.boosts.item}
   const plan={}
   player.turns=(player.turns??0)+1
-  const target=decide({w,h,mode,limitSeconds,ticks,capacity,players,units,boosts,sites,sightings,objective:objectiveView(m),queen:queenView(m),dna:dnaView(m)},
+  const target=decide({w,h,mode,limitSeconds,ticks,players,units,boosts,sites,sightings,objective:objectiveView(m),queen:queenView(m),dna:dnaView(m)},
     RADIUS,CRUISE,player.id,STEP,plan)
   player.plan=plan
   // Browsers differ in the last bit of sines and arctangents. Rounded goals
@@ -432,6 +429,9 @@ const SPREAD_PUSH=.25
 // Neighbours that may come into range between the passes.
 const SPREAD_REACH=PERSONAL_SPACE+2
 function spread(m) {
+  // Every spatial pass rebuilds the links. Grow before indexing newborns,
+  // without copying stale links or restricting how many can be born.
+  if(m.units.length>m.chain.length)m.chain=new Int32Array(Math.max(m.units.length,m.chain.length*2))
   const { grid, chain, units, pairs }=m
   grid.fill(-1)
   const stride=Math.ceil(m.w/16)+2
@@ -467,6 +467,9 @@ function spread(m) {
 // already made takes priority. Sample every threat before moving anyone.
 function repel(m){
   const {units,players,grid,chain,boosts}=m
+  if(!m.fear||m.fear.distance2.length<units.length){
+    m.fear={distance2:new Float64Array(chain.length),dx:new Float64Array(chain.length),dy:new Float64Array(chain.length)}
+  }
   const {distance2,dx,dy}=m.fear
   const stride=Math.ceil(m.w/PHOBIA_RANGE)+2
   grid.fill(-1,0,stride*(Math.ceil(m.h/PHOBIA_RANGE)+2))
@@ -759,7 +762,6 @@ export function step(m) {
     }
     // At most one birth per parent per step. Newborns join the loop on
     // the next tick. A split at a site also restarts its growth deadline.
-    if(player.count>=CAP)continue
     const chance=effects?.fertility?stimulatedBirth:birth
     const atSite=growth && (m.random()<chance || m.ticks>=growth.by)
     if(atSite || (effects?.budding && m.random()<buddingChance)){

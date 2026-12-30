@@ -30,9 +30,15 @@ export class MatchHistory {
     this.peaks=m.players.map(()=>start)
   }
 
+  // The final report includes the starting swarm. Harvest points still
+  // count only births during play, so never change the engine counter.
+  totalBorn(player){
+    return this.initial[player.id]+player.born
+  }
+
   snapshot(m,scores){
     return {tick:m.ticks,count:m.players.map(p=>p.count),
-      lost:m.players.map(p=>this.initial[p.id]+p.born-p.count),
+      lost:m.players.map(p=>this.totalBorn(p)-p.count),
       score:this.teams.map(team=>scores.get(team))}
   }
 

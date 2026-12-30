@@ -21,9 +21,10 @@ export const resultWords={
     picked:'picked up the flag',
     dropped:'dropped the flag',
     graphHelp:'Drag across the graph. Tap a name below to hide or show its line.',
-    lossHelp:'Losses include starvation. Add births to the starting population and subtract the survivors.',
+    lossHelp:'Losses count all viruses lost by the selected time, including those that starved.',
+    harvestStart:'The starting swarm earns no points.',
     eventHelp:'Choose an event to see the team results at that moment.',
-    summaryHelp:'Tap a name to see the colony’s stats and peak population.'
+    summaryHelp:'Born counts your starting swarm and all viruses born at growth sites or through Budding. Kills include BioBomb victims. Tap a name for details.'
   },
   ru:{
     summary:'Итоги',
@@ -45,9 +46,10 @@ export const resultWords={
     picked:'подняла флаг',
     dropped:'потеряла флаг',
     graphHelp:'Проведите пальцем по графику. Нажмите на имя под графиком, чтобы скрыть линию или вернуть её.',
-    lossHelp:'Потери включают гибель от голода. К начальной численности прибавляем число родившихся вирусов и вычитаем число живых.',
+    lossHelp:'Потери показывают, сколько вирусов погибло к выбранному моменту, в том числе от голода.',
+    harvestStart:'За начальный рой очки не начисляются.',
     eventHelp:'Выберите событие, чтобы увидеть результат команд в этот момент.',
-    summaryHelp:'Нажмите на имя игрока, чтобы увидеть статистику колонии и пик её численности.'
+    summaryHelp:'В «Рождено» входят начальный рой и все вирусы, появившиеся на точках роста и при Почковании. В «Убито» входят и жертвы БиоБомбы. Нажмите на имя игрока, чтобы узнать подробности.'
   },
   de:{
     summary:'Ergebnis',
@@ -69,9 +71,10 @@ export const resultWords={
     picked:'nahm die Flagge auf',
     dropped:'verlor die Flagge',
     graphHelp:'Ziehe über das Diagramm. Tippe auf einen Namen, um die Linie ein- oder auszublenden.',
-    lossHelp:'Verluste durch Hunger zählen mit. Anfangsbestand plus Geburten minus Überlebende.',
+    lossHelp:'Verluste zählen alle bis zum gewählten Zeitpunkt gestorbenen Viren, auch durch Hunger.',
+    harvestStart:'Der Anfangsschwarm bringt keine Punkte.',
     eventHelp:'Wähle ein Ereignis für den damaligen Spielstand.',
-    summaryHelp:'Tippe auf einen Namen für die Statistik und den Höchststand der Kolonie.'
+    summaryHelp:'Geburten umfassen den Startschwarm und alle neuen Viren, auch durch Knospung. Auch durch die Biobombe getötete Gegner zählen mit. Tippe auf einen Namen für die Statistik und den Höchststand der Kolonie.'
   },
   fr:{
     summary:'Bilan',
@@ -93,9 +96,10 @@ export const resultWords={
     picked:'prend le drapeau',
     dropped:'perd le drapeau',
     graphHelp:'Faites glisser le doigt sur le graphique. Touchez un nom pour masquer ou afficher sa courbe.',
-    lossHelp:'Les pertes incluent la famine. Ajoutez les naissances à la population initiale et soustrayez les survivants.',
+    lossHelp:'Les pertes comptent les virus morts avant ou au moment choisi, y compris de faim.',
+    harvestStart:'La colonie de départ ne rapporte aucun point.',
     eventHelp:'Choisissez un événement pour voir le score à cet instant.',
-    summaryHelp:'Touchez un nom pour voir les statistiques et le pic de population de la colonie.'
+    summaryHelp:'Le total inclut la colonie initiale et tous les virus nés ensuite, y compris par bourgeonnement. Les victimes de la BioBombe comptent aussi. Touchez un nom pour voir les statistiques et le pic de population de la colonie.'
   },
   es:{
     summary:'Resumen',
@@ -117,9 +121,10 @@ export const resultWords={
     picked:'recogió la bandera',
     dropped:'perdió la bandera',
     graphHelp:'Desliza el dedo por la gráfica. Toca un nombre para mostrar u ocultar su línea.',
-    lossHelp:'Las pérdidas incluyen las muertes por hambre. Suma los nacimientos a la población inicial y resta los supervivientes.',
+    lossHelp:'Las pérdidas cuentan los virus muertos hasta el momento elegido, también por hambre.',
+    harvestStart:'El enjambre inicial no da puntos.',
     eventHelp:'Elige un evento para ver el marcador en ese momento.',
-    summaryHelp:'Toca un nombre para ver las estadísticas y el máximo de población de la colonia.'
+    summaryHelp:'El total incluye el enjambre inicial y todos los nuevos virus, también los de la gemación. Las bajas incluyen las de la Biobomba. Toca un nombre para ver las estadísticas y el máximo de población de la colonia.'
   },
   ja:{
     summary:'結果',
@@ -141,9 +146,10 @@ export const resultWords={
     picked:'が旗を獲得',
     dropped:'が旗を失った',
     graphHelp:'グラフをなぞって時刻を選択。名前をタップすると線の表示を切り替えられます。',
-    lossHelp:'餓死も含みます。開始時の個体数に誕生数を足し、生存数を引いた値です。',
+    lossHelp:'選んだ時点までに死んだウイルスの数です。餓死も含みます。',
+    harvestStart:'開始時の群れは得点に含まれません。',
     eventHelp:'イベントを選択すると、その時点のチーム成績が表示されます。',
-    summaryHelp:'名前をタップするとコロニーの統計と最大個体数が表示されます。'
+    summaryHelp:'誕生には開始時の群れと、その後に出芽などで生まれた全ウイルスが含まれます。撃破にはバイオボムによるものも含まれます。 名前をタップするとコロニーの統計と最大個体数が表示されます。'
   },
   it:{
     summary:'Risultati',
@@ -165,9 +171,10 @@ export const resultWords={
     picked:'prende la bandiera',
     dropped:'perde la bandiera',
     graphHelp:'Scorri sul grafico. Tocca un nome per mostrare o nascondere la linea.',
-    lossHelp:'Le perdite includono le morti per fame. Somma le nascite alla popolazione iniziale e sottrai i superstiti.',
+    lossHelp:'Le perdite contano i virus morti fino al momento scelto, anche per fame.',
+    harvestStart:'Lo sciame iniziale non dà punti.',
     eventHelp:'Scegli un evento per vedere il risultato in quel momento.',
-    summaryHelp:'Tocca un nome per vedere le statistiche e il picco della colonia.'
+    summaryHelp:'Il totale include lo sciame iniziale e tutti i nuovi virus, anche quelli nati per gemmazione. Le uccisioni includono le vittime della Biobomba. Tocca un nome per vedere le statistiche e il picco della colonia.'
   },
   ar:{
     summary:'النتائج',
@@ -189,9 +196,10 @@ export const resultWords={
     picked:'حمل العلم',
     dropped:'فقد العلم',
     graphHelp:'اسحب على الرسم لاختيار الوقت. اضغط على الاسم لإخفاء الخط أو إظهاره.',
-    lossHelp:'تشمل الخسائر الموت جوعًا. أضف المواليد إلى العدد الأولي واطرح عدد الناجين.',
+    lossHelp:'تشمل الخسائر كل الفيروسات التي ماتت حتى اللحظة المحددة، بما فيها التي ماتت جوعًا.',
+    harvestStart:'لا يمنح السرب الأول أي نقاط.',
     eventHelp:'اختر حدثًا لعرض نتائج الفرق في تلك اللحظة.',
-    summaryHelp:'اضغط على الاسم لعرض إحصاءات المستعمرة وأكبر عدد بلغته.'
+    summaryHelp:'يشمل المجموع السرب الأول وكل الفيروسات الجديدة، بما فيها الناتجة عن التبرعم. ويشمل عدد القتلى ضحايا القنبلة الحيوية. اضغط على الاسم لعرض إحصاءات المستعمرة وأكبر عدد بلغته.'
   },
   ko:{
     summary:'결과',
@@ -213,9 +221,10 @@ export const resultWords={
     picked:'깃발 획득',
     dropped:'깃발 상실',
     graphHelp:'그래프를 드래그하세요. 아래 이름을 누르면 선을 숨기거나 표시합니다.',
-    lossHelp:'굶어 죽은 수도 포함됩니다. 시작 개체 수에 출생 수를 더하고 생존 수를 뺍니다.',
+    lossHelp:'선택한 시점까지 죽은 바이러스의 수입니다. 굶어 죽은 수도 포함됩니다.',
+    harvestStart:'처음에 주어진 무리는 점수에 포함되지 않습니다.',
     eventHelp:'이벤트를 선택하면 그 시점의 팀 성적이 표시됩니다.',
-    summaryHelp:'이름을 누르면 군체의 통계와 최대 개체 수를 볼 수 있습니다.'
+    summaryHelp:'탄생 수에는 시작할 때의 무리와 출아를 포함해 새로 생긴 모든 바이러스가 들어갑니다. 처치 수에는 생체 폭탄으로 제거한 적도 포함됩니다. 이름을 누르면 군체의 통계와 최대 개체 수를 볼 수 있습니다.'
   },
   pl:{
     summary:'Wyniki',
@@ -237,9 +246,10 @@ export const resultWords={
     picked:'podnosi flagę',
     dropped:'traci flagę',
     graphHelp:'Przesuń palcem po wykresie. Dotknij nazwy, aby pokazać lub ukryć linię.',
-    lossHelp:'Straty obejmują śmierć z głodu. Do początkowej liczby dodaj urodzenia i odejmij ocalałe wirusy.',
+    lossHelp:'Straty obejmują wszystkie wirusy, które zginęły do wybranej chwili, również z głodu.',
+    harvestStart:'Początkowy rój nie daje punktów.',
     eventHelp:'Wybierz wydarzenie, aby zobaczyć wyniki w tym momencie.',
-    summaryHelp:'Dotknij nazwy, aby zobaczyć statystyki i największą liczebność kolonii.'
+    summaryHelp:'Narodziny obejmują początkowy rój i wszystkie nowe wirusy, również z pączkowania. Zabicia obejmują też ofiary biobomby. Dotknij nazwy, aby zobaczyć statystyki i największą liczebność kolonii.'
   },
   nl:{
     summary:'Uitslag',
@@ -261,9 +271,10 @@ export const resultWords={
     picked:'pakte de vlag',
     dropped:'verloor de vlag',
     graphHelp:'Sleep over de grafiek. Tik op een naam om de lijn te tonen of te verbergen.',
-    lossHelp:'Ook verhongering telt mee. Tel de geboorten bij het beginaantal op en trek de overlevenden ervan af.',
+    lossHelp:'Verliezen tellen alle virussen die tot het gekozen moment stierven, ook door honger.',
+    harvestStart:'De beginzwerm levert geen punten op.',
     eventHelp:'Kies een gebeurtenis om de stand op dat moment te zien.',
-    summaryHelp:'Tik op een naam voor de statistieken en de piek van de kolonie.'
+    summaryHelp:'Het totaal omvat de beginzwerm en alle nieuwe virussen, ook door knopvorming. Slachtoffers van de biobom tellen mee bij verslagen vijanden. Tik op een naam voor de statistieken en de piek van de kolonie.'
   },
   ro:{
     summary:'Rezultate',
@@ -285,9 +296,10 @@ export const resultWords={
     picked:'a luat steagul',
     dropped:'a pierdut steagul',
     graphHelp:'Glisează pe grafic. Atinge un nume pentru a ascunde sau a afișa linia.',
-    lossHelp:'Pierderile includ moartea de foame. Adună populația inițială și nașterile, apoi scade supraviețuitorii.',
+    lossHelp:'Pierderile includ toți virușii morți până la momentul ales, inclusiv de foame.',
+    harvestStart:'Roiul inițial nu aduce puncte.',
     eventHelp:'Alege un eveniment pentru a vedea scorul din acel moment.',
-    summaryHelp:'Atinge un nume pentru a vedea statisticile și populația maximă a coloniei.'
+    summaryHelp:'Totalul include roiul inițial și toți virușii noi, inclusiv prin înmugurire. Se numără și inamicii uciși de biobombă. Atinge un nume pentru a vedea statisticile și populația maximă a coloniei.'
   },
   zh:{
     summary:'结果',
@@ -309,9 +321,10 @@ export const resultWords={
     picked:'拿起旗帜',
     dropped:'丢失旗帜',
     graphHelp:'在图表上滑动可选择时间。点按下方名称可隐藏或显示曲线。',
-    lossHelp:'损失包括饿死的病毒。初始数量加上新生数量，再减去存活数量。',
+    lossHelp:'损失是截至所选时刻死亡的病毒总数，包括饿死的病毒。',
+    harvestStart:'初始病毒群不计分。',
     eventHelp:'选择事件可查看当时的队伍成绩。',
-    summaryHelp:'点按名称可查看群落统计和数量峰值。'
+    summaryHelp:'总数包括初始病毒群和所有新增病毒，也包括出芽产生的病毒。击杀数包含生物炸弹消灭的敌人。 点按名称可查看群落统计和数量峰值。'
   },
   sv:{
     summary:'Resultat',
@@ -333,9 +346,10 @@ export const resultWords={
     picked:'tog flaggan',
     dropped:'tappade flaggan',
     graphHelp:'Dra över diagrammet. Tryck på ett namn för att visa eller dölja linjen.',
-    lossHelp:'Förluster omfattar även svält. Lägg födda till startantalet och dra av överlevande.',
+    lossHelp:'Förluster visar hur många virus som dött fram till vald tidpunkt, även av svält.',
+    harvestStart:'Startsvärmen ger inga poäng.',
     eventHelp:'Välj en händelse för att se ställningen vid den tidpunkten.',
-    summaryHelp:'Tryck på ett namn för att se kolonins statistik och högsta antal.'
+    summaryHelp:'Antalet födda inkluderar startsvärmen och alla nya virus, även de som bildats genom knoppning. Biobombens offer räknas också. Tryck på ett namn för att se kolonins statistik och högsta antal.'
   },
   cs:{
     summary:'Výsledky',
@@ -357,8 +371,9 @@ export const resultWords={
     picked:'získává vlajku',
     dropped:'ztrácí vlajku',
     graphHelp:'Přejeďte po grafu. Klepnutím na jméno skryjete nebo zobrazíte křivku.',
-    lossHelp:'Ztráty zahrnují i úmrtí hladem. K počátečnímu počtu přičtěte narozené a odečtěte přeživší.',
+    lossHelp:'Ztráty zahrnují všechny viry, které do zvoleného okamžiku zahynuly, i ty, které zemřely hladem.',
+    harvestStart:'Počáteční roj nepřináší body.',
     eventHelp:'Vyberte událost a zobrazí se tehdejší stav.',
-    summaryHelp:'Klepnutím na jméno zobrazíte statistiky a nejvyšší počet v kolonii.'
+    summaryHelp:'Součet zahrnuje počáteční roj a všechny nové viry včetně těch, které vznikly pučením. Započítávají se i nepřátelé zabití biobombou. Klepnutím na jméno zobrazíte statistiky a nejvyšší počet v kolonii.'
   }
 }

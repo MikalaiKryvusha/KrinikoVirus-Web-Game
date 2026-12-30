@@ -554,9 +554,9 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
   .boostStatus span {min-width:0}
 }
 /* Reserve space for changing digits before the first birth or kill. */
-#hud .count b span {width:3.2ch}
-#hud .casualties>span:first-of-type {font-size:inherit;width:5.2ch}
-#hud .tallyPoints {width:7.2ch}
+#hud .count b span {min-width:3.2ch;flex:none}
+#hud .casualties>span:first-of-type {font-size:inherit;min-width:5.2ch;flex:none}
+#hud .tallyPoints {min-width:7.2ch;flex:none}
 /* Symmetric tracks keep the timer centred even with an odd number of teams. */
 #hud {
   display:grid;grid-template-columns:1fr auto 1fr;gap:6px;
@@ -576,9 +576,9 @@ nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-s
 /* Survival. Past the limit the size of the colony glows red. The light
    follows the digits themselves, so it is always centred. A small stop sign
    stands right after the time. Fixed slots keep the score from shifting. */
-#hud .casualties:has(.runTime)>span:first-of-type {width:3ch}
+#hud .casualties:has(.runTime)>span:first-of-type {min-width:3ch}
 #hud .count .runTime {display:flex;align-items:center;gap:3px;width:calc(3ch + 12px);grid-column:1/-1}
-#hud .runTime .tallyPoints {width:auto}
+#hud .runTime .tallyPoints {min-width:auto}
 #hud .count .overgrown {width:9px;height:9px;flex:none;fill:#f4576e;stroke:none;opacity:0;transition:opacity .5s ease}
 #hud .overgrown path:last-child {stroke:#fff3f4;stroke-width:2;stroke-linecap:round}
 #hud .count.tooMany .overgrown {opacity:.92}

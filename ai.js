@@ -209,6 +209,48 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
   return extra
 }
 
+// The centre leaves the most room for drift. With one front in sight, meet
+// it on the near side if we can hold it, or keep a foothold across the zone.
+export function zoneRally(m,point,team,radius){
+  let dx=0,dy=0,ours=0,theirs=0
+  for(const u of m.units){
+    const x=u.x-point.x,y=u.y-point.y
+    if(x*x+y*y>=radius*radius)continue
+    if(m.players[u.team].team===team)ours++
+    else{dx+=x;dy+=y;theirs++}
+  }
+  const d=Math.hypot(dx,dy)
+  // Opposite approaches cancel. Never pull the rally outside the ring.
+  if(even(d)<=theirs)return {goal:point,threat:theirs>0}
+  const k=ZONE_RADIUS*.5*(ours>=theirs?1:-1)/d
+  return {goal:{x:point.x+dx*k,y:point.y+dy*k},threat:true}
+}
+
+// Keep a growth route open while the main force fights. Spare flags can
+// contest a second point without waiting for a full colony to grow first.
+function supplyZones(m,self,first,extra,options,radius){
+  const limit=often(m,self.id,'fronts',self.level)
+  const clear=p=>[first.point,...extra].every(f=>(f.x-p.x)**2+(f.y-p.y)**2>radius*radius)
+  if(first.type!=='retreat'&&extra.length<limit){
+    const sites=options.filter(o=>o.type==='site'&&o.danger<=o.eta&&o.value>0)
+    for(const o of sites.sort((a,b)=>even(b.value)-even(a.value))){
+      if(clear(o.point))extra.push({x:o.point.x,y:o.point.y})
+      if(extra.length>=limit)break
+    }
+  }
+  for(const point of m.objective.points){
+    const {goal,threat}=zoneRally(m,point,self.team,radius)
+    const slot=extra.findIndex(f=>f.x===point.x&&f.y===point.y)
+    if(first.point===point)first.point=goal
+    else if(slot!==-1)extra[slot]=goal
+    else if(first.type!=='retreat'&&extra.length<limit&&clear(goal)&&
+      (point.team!==self.team||threat||point.contested)&&
+      !m.players.some(p=>p!==self&&p.team===self.team&&p.flags.some(f=>(f.x-point.x)**2+(f.y-point.y)**2<ZONE_RADIUS**2))){
+      extra.push({x:goal.x,y:goal.y})
+    }
+  }
+}
+
 // Feelings, after KARMA. Losses frighten the cautious and the outnumbered,
 // they enrage the bold and the strong. A won fight lifts the spirit. The
 // feeling shifts the appetite for risk and cools down within seconds. It
@@ -266,7 +308,9 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const a=6.28*artDraw(m,id,'lead'),r=.6*radius*(1-artOf(name,level))
     return {x:Math.max(9,Math.min(m.w-9,p.x+r*Math.cos(a))),y:Math.max(9,Math.min(m.h-9,p.y+r*Math.sin(a)))}
   }
-  const hunger=m.mode==='survival' ? Math.max(-.6,1-self.count/10) : 1-self.count/m.capacity
+  // Four productive sites reduce the need for another. This is a preference,
+  // never a ceiling on actual or predicted births.
+  const hunger=m.mode==='survival' ? Math.max(-.6,1-self.count/10) : Math.max(0,1-self.count/(4*SITE_FEEDS))
   let x=0,y=0
   for(const u of m.units) if(u.team===id){x+=u.x;y+=u.y}
   x/=self.count; y/=self.count
@@ -311,7 +355,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
     const breeding=share*.095*(at(team,'fertility',0)?STIMULANT_FACTOR:1)+(at(team,'budding',0)?BUDDING_RATE:0)
     const hungry=team===id||share?(1-share)*(at(team,'reserve',0)?0:.018):0
     const change=Math.exp((breeding-hungry)*Math.min(20,Math.max(0,travel)+FIGHT_SECONDS))
-    return Math.min(m.capacity,count*(1+foresight*(change-1)))
+    return count*(1+foresight*(change-1))
   }
   function edge(other,travel){
     if(!active)return 0
@@ -634,6 +678,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
       o.score+=RESOLVE*foresight
   const route=routePlan(options,{m,id,origin,level,risk,remaining,radius,cruise,left:kind=>left(id,kind)})
   const extra=split(route.path[0],options,{m,self,origin,level,foresight,radius,distance,rivals,remaining,can,blur,ward})
+  if(objective?.points&&route.path[0])supplyZones(m,self,route.path[0],extra,options,radius)
   // A large swarm hunts with a stream and keeps the own Queen or carrier at
   // home. Without a pole of her own she would lead the stream, since a pole far
   // away pulls everybody alike.
