@@ -130,9 +130,32 @@ function lively(seed,out){
   }
   if(best)out.push(best)
 }
+// Survival in its window of the collage. A small colony has to stay in it for
+// the whole shot, with a growth site or a rival beside it.
+const PANE={scale:2.4,w:468,h:432}
+function small(seed,out){
+  const s=shot('modes'),length=s.to-s.from,trail=[]
+  const m=play(seed,'survival',4,3000,m=>{
+    if(m.ticks%6===0)trail.push({tick:m.ticks,sites:m.sites.map(({x,y})=>({x,y})),teams:m.players.map(p=>m.units.filter(u=>u.team===p.id).map(({x,y})=>({x,y})))})
+  })
+  let best=null
+  const steps=Math.floor(length/6),w=PANE.w/PANE.scale,h=PANE.h/PANE.scale
+  for(let i=80;i+steps<trail.length;i+=10)for(let team=0;team<4;team++){
+    const run=trail.slice(i,i+steps+1),sizes=run.map(t=>t.teams[team].length)
+    if(Math.min(...sizes)<9||Math.max(...sizes)>20)continue
+    const b=box(run.flatMap(t=>t.teams[team]))
+    if(b.w>w-24||b.h>h-24)continue
+    const inside=p=>Math.abs(p.x-b.x)<w/2-14&&Math.abs(p.y-b.y)<h/2-14
+    const site=run.filter(t=>t.sites.some(inside)).length/run.length
+    const foes=run.reduce((n,t)=>n+t.teams.reduce((k,list,o)=>k+(o===team?0:list.filter(inside).length),0),0)/run.length
+    const score=Math.min(...sizes)+14*site+2*Math.min(6,foes)+4*(sizes.at(-1)>sizes[0])
+    if(!best||score>best.score)best={kind:'survival',mode:'survival',players:4,seed,tick:trail[i].tick,x:Math.round(b.x),y:Math.round(b.y),scale:PANE.scale,score}
+  }
+  if(best&&best.tick+length<m.ticks)out.push(best)
+}
 if(!isMainThread)parentPort.on('message',seed=>{
   const out=[]
-  for(const look of [blasts,flag,hunt,zone,lively])look(seed,out)
+  for(const look of [blasts,flag,hunt,zone,small,lively])look(seed,out)
   parentPort.postMessage(out)
 })
 else if(process.argv[1]?.endsWith('moments.mjs')){
@@ -144,7 +167,7 @@ else if(process.argv[1]?.endsWith('moments.mjs')){
   // These scenes need a lively battle and no event. Chosen by eye.
   const best={
     modes:[{mode:'last',players:2,seed:5,tick:1710,x:798,y:571,scale:1.7},{mode:'time',players:4,seed:11,tick:1120,x:367,y:427,scale:1.9},
-      {mode:'growth',players:2,seed:8,tick:1540,x:600,y:414,scale:1.9},{mode:'survival',players:4,seed:2,tick:1170,x:525,y:165,scale:2.4}],
+      {mode:'growth',players:2,seed:8,tick:1540,x:600,y:414,scale:1.9}],
     fields:{mode:'growth',players:2,seed:8,tick:1500,x:600,y:414,scale:2.3}}
   for(const kind of ['bomb','push','ctf','hunt','zone','online',...BOOSTS]){
     const list=all.filter(q=>q.kind===kind).sort((a,b)=>b.score-a.score||a.seed-b.seed)
@@ -152,5 +175,8 @@ else if(process.argv[1]?.endsWith('moments.mjs')){
     console.log(kind,list.length)
     for(const q of list.slice(0,4))console.log('  ',JSON.stringify(q))
   }
+  const calm=all.filter(q=>q.kind==='survival').sort((a,b)=>b.score-a.score||a.seed-b.seed)
+  for(const q of calm.slice(0,4))console.log('  ',JSON.stringify(q))
+  best.modes.push(calm[0])
   writeFileSync('design/trailer/moments.json',JSON.stringify(best,null,1)+'\n')
 }

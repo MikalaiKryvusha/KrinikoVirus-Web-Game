@@ -36,6 +36,10 @@
 
 *Domination. Four colonies race for two zones. Watch the rings fill as each team takes control.*
 
+| BioBomb | Push |
+|---|---|
+| ![A BioBomb goes off in the middle of a crowd, fire and green mist cover the swarm](design/gallery/bomb.webp) | ![A Push bends the field and throws a large swarm apart](design/gallery/push.webp) |
+
 | [Main menu](design/gallery/menu-en.webp) | [Battlefield](design/gallery/field-en.webp) |
 |---|---|
 | ![Main menu and language selector](design/gallery/menu-en.webp) | ![A growing swarm around a flag](design/gallery/field-en.webp) |
@@ -187,6 +191,10 @@ At the start of a battle the game picks a battle track that has finished downloa
 ![Четыре колонии сражаются за точки A и B в режиме «Доминирование»](design/swarm.gif)
 
 *«Доминирование». Четыре колонии борются за две точки. По мере захвата точки вокруг неё заполняется кольцо цвета команды.*
+
+| БиоБомба | Толчок |
+|---|---|
+| ![БиоБомба взрывается в гуще роя, вирусов накрывают огонь и зелёный туман](design/gallery/bomb.webp) | ![Толчок прогибает поле и раскидывает большой рой](design/gallery/push.webp) |
 
 | [Главное меню](design/flow-map/screens/mobile.webp) | [Игровое поле](design/flow-map/screens/small.webp) |
 |---|---|
