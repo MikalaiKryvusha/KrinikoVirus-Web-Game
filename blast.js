@@ -217,7 +217,10 @@ export function blastShake(m,list=blastsOf(m)){
 // Bend the finished frame. `c` still carries the transform of the field.
 export function paintBlasts(c,m,list=blastsOf(m)){
   if(!list.length)return
-  const {el,gl,...at}=lens,{canvas}=c,view=c.getTransform()
+  // The field may already have fallen back to rings while drawing the pickup.
+  const {canvas}=c,view=c.getTransform()
+  if(!lens||lens.gl.isContextLost())return {view,list:noBlasts}
+  const {el,gl,...at}=lens
   if(el.width!==canvas.width||el.height!==canvas.height){
     el.width=canvas.width;el.height=canvas.height
     gl.viewport(0,0,el.width,el.height)
