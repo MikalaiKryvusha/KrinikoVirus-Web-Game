@@ -677,13 +677,7 @@ function resolveBoost(m){
       else if(d===best && u.team!==owner)tied=true
     }
     if(owner===null||tied)return
-    // One slot per colony and kind. Reset the ring, retain spent charges
-    // and add the full new lifetime to the previous deadline.
-    const effects=b.effects[owner], previous=effects[item.kind]
-    const instant=isInstant(item.kind)
-    const until=(previous?.until??m.ticks)+(instant?PULSE_SECONDS:BOOST_SECONDS)/STEP
-    effects[item.kind]={...item,owner,start:previous?.start??m.ticks,from:m.ticks,until}
-    if(instant)explode(m,item,owner)
+    activateBoost(m,item,owner)
   }
   b.item=null
   reconsider(m)
@@ -691,6 +685,16 @@ function resolveBoost(m){
   // to collect another. An ignored item keeps its longer cooldown.
   const wait=m.ticks<item.until?2+2*b.random():14+8*b.random()
   b.next=m.ticks+Math.round(wait/STEP)
+}
+
+// Ordinary matches resolve contact above. The benchmark scripts the place
+// and owner, then uses the same effects, flight, damage and kill accounting.
+export function activateBoost(m,item,owner){
+  const effects=m.boosts.effects[owner],previous=effects[item.kind]
+  const instant=isInstant(item.kind)
+  const until=(previous?.until??m.ticks)+(instant?PULSE_SECONDS:BOOST_SECONDS)/STEP
+  effects[item.kind]={...item,owner,start:previous?.start??m.ticks,from:m.ticks,until}
+  if(instant)explode(m,item,owner)
 }
 
 // A persistent random walk. The field only biases the next velocity sample.

@@ -557,6 +557,7 @@ function resize() {
     drawMatch()
   }
   else paintMenu(ctx,bg,menuTime)
+  return true
 }
 // Derive the transform for every frame. A rematch can bring a field of
 // another shape without any change in the size of the canvas.
@@ -572,14 +573,16 @@ function drawMatch(phase=1,scene=m,background=bg){
   paint(ctx,scene,background,cursors.values(),previews(),view,phase)
   displayedLens=paintBlasts(ctx,scene,blasts)
 }
-// What is drawn for the first time costs time. Go through all of it behind the
-// briefing, one moment a frame, each time with the real field on top.
-let rehearsed=LOUD_MOMENTS
+// The first field is painted before the rules enter. Let the CSS animation
+// finish before preparing additional pictures, one scene per frame.
+let rehearsed=LOUD_MOMENTS,briefEntrance
 const rehearse=()=>{rehearsed=0}
 function rehearseOne(){
   // Without boosts only the death rings differ per colony. The first two
   // passes also cover a fresh and a fading growth site.
   if(!m || document.hidden || rehearsed>=(m.boosts?LOUD_MOMENTS:m.players.length))return
+  if(state==='brief'&&briefEntrance?.playState==='running')return
+  if(!rehearsed&&m.boosts)prepareBlasts()
   drawMatch(1,loudMoment(m,rehearsed++))
   drawMatch()
 }
@@ -994,13 +997,15 @@ function beginMatch(roster,seed,w,h,rule,withBoosts,minutes,target){
   }
   setupHud()
   listen=createEars()
-  if(m.boosts){prepareBlasts();loadSounds()}
+  if(m.boosts)loadSounds()
   accumulator=0
   rehearse()
+  if(!resize())drawMatch()
   show('brief')
-  resize()
-  drawMatch()
+  // Measure the live HUD only after it has a layout. Its first overlap
+  // decision stays on screen for the entire briefing.
   hud()
+  briefEntrance=$('overlay').querySelector('.panel').getAnimations?.().find(a=>a.animationName==='panelIn')
 }
 // Every field has the same area. Its shape follows the screen.
 function fieldSize(){
@@ -1189,10 +1194,10 @@ function hud() {
       else speed.textContent=label
     }
   }
-  // A slow device or a room can skip ticks. Measure from the last look.
-  if(veilSeen.m!==m || m.ticks<veilSeen.ticks || m.ticks-veilSeen.ticks>=VEIL_TICKS){veilSeen={m,ticks:m.ticks};veilScore()}
   const sec=timed?Math.ceil(m.limitSeconds-m.ticks*STEP):Math.floor(m.ticks*STEP)
   set('clock',Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'))
+  // Measure only after the clock has text and its final height.
+  if(veilSeen.m!==m || m.ticks<veilSeen.ticks || m.ticks-veilSeen.ticks>=VEIL_TICKS){veilSeen={m,ticks:m.ticks};veilScore()}
 }
 // Let the game show through the score and the active boosts. A whole block
 // fades while viruses or flags are under any part of it.
