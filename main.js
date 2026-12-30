@@ -15,6 +15,7 @@ import { forgetPictures } from './swarm.js'
 import { OBJECTIVE_TARGET, scoreTargets, isRace, modeInfo, TICKS_PER_SECOND, DECAY_SECONDS } from './objectives.js'
 import { gameBuild } from './version.js'
 import { FrameRate, frameRates } from './frames.js'
+import { createBenchmark } from './benchmark.js'
 
 const $ = id => document.getElementById(id)
 const field = $('field'), ctx = field.getContext('2d',{alpha:false})
@@ -40,8 +41,10 @@ const icons = {
   hunt:'M12 2V6 M12 18v4 M2 12h4 M18 12h4 M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 '+crownPath(12,12,.42),
   survival:'M12 2l9 4v6q-1 7-9 10-8-3-9-10V6z M6 12h3l2-4 3 8 1-4h3',
   expand:'M9 4H4v5 M15 4h5v5 M4 15v5h5 M20 15v5h-5',
+  install:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
   shrink:'M4 9h5V4 M20 9h-5V4 M9 20v-5H4 M15 20v-5h5',
   settings:'M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10 M11 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M17 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+  benchmark:'M3 17a10 10 0 1 1 18 0 M12 14l5-6 M4 13h2 M18 13h2 M12 4v2 M6 7l1.5 1.5 M7 20h10',
   pause:'M8 5v14m8-14v14', play:'M6 4l13 8-13 8z',
   info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M12 11v6 M12 7v.2',
   help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 4 3l-1 2m0 3v.2'
@@ -558,7 +561,7 @@ function resize() {
 // Derive the transform for every frame. A rematch can bring a field of
 // another shape without any change in the size of the canvas.
 let displayedLens
-function drawMatch(phase=1,scene=m){
+function drawMatch(phase=1,scene=m,background=bg){
   const view=fitField(scene,field.width,field.height)
   const blasts=blastsOf(scene,phase),jolt=blastShake(scene,blasts)
   if(jolt){
@@ -566,7 +569,7 @@ function drawMatch(phase=1,scene=m){
     ctx.setTransform(zoom,0,0,zoom,x*view.scale-(zoom-1)*width/2,y*view.scale-(zoom-1)*height/2)
     ctx.transform(view.scale,0,0,view.scale,view.x,view.y)
   }else ctx.setTransform(view.scale,0,0,view.scale,view.x,view.y)
-  paint(ctx,scene,bg,cursors.values(),previews(),view,phase)
+  paint(ctx,scene,background,cursors.values(),previews(),view,phase)
   displayedLens=paintBlasts(ctx,scene,blasts)
 }
 // What is drawn for the first time costs time. Go through all of it behind the
@@ -607,7 +610,7 @@ function focus(el) {
 }
 // Menu navigation only stores screen names. Invitation fragments have
 // their own lifecycle. Never replay a match or confirm a seat on Forward.
-const menuDepth={home:0,choose:1,setup:2,preferences:1,library:2,author:1,help:1,invite:3,guest:1,guestPlay:2}
+const menuDepth={home:0,choose:1,setup:2,preferences:1,benchmark:2,library:2,author:1,help:1,invite:3,guest:1,guestPlay:2}
 let restoring=false
 function menuHistory(next){
   if(restoring)return
@@ -632,6 +635,7 @@ function backAction(){
   if(!$('roomPanel').hidden)return $('roomBack').click()
   if(state==='setup')return $('cancel').click()
   if(state==='library')return $('closeMusic').click()
+  if(state==='benchmark')return bench.back()
   if(state==='play'||state==='pause')return pause()
   if(state==='brief'){
     if(!$('back').hidden)$('back').click()
@@ -723,6 +727,7 @@ window.addEventListener('touchend',event=>{
 
 let report
 function show(next) {
+  if(state==='benchmark'&&next!==state)bench.close()
   report?.destroy()
   report=null
   dismissHint()
@@ -742,12 +747,13 @@ function show(next) {
   $('boostList').hidden=!m?.boosts
   if(!m)$('boostList').replaceChildren()
   $('pause').hidden=state!=='play'
-  $('overlay').hidden=['play','home','choose','setup','preferences','library'].includes(state)
+  $('overlay').hidden=['play','home','choose','setup','preferences','library','benchmark'].includes(state)
   $('intro').hidden=state!=='home'
   $('quickLanguage').hidden=state!=='home' && state!=='preferences'
   $('choose').hidden=state!=='choose'
   $('setup').hidden=state!=='setup'
   $('preferences').hidden=state!=='preferences'
+  $('benchmark').hidden=state!=='benchmark'
   $('library').hidden=state!=='library'
   music.show(state)
   $('home').inert=$('hud').inert=!$('overlay').hidden
@@ -778,6 +784,8 @@ function show(next) {
     const first=author?$('closeAuthor'):$('action').hidden?$('back'):$('action')
     if(padUse)focus(first)
     else first.focus({preventScroll:true})
+  } else if(state==='benchmark'){
+    bench.open()
   } else if(state==='choose'){
     modePress=null
     document.querySelector('.pad')?.classList.remove('pad')
@@ -1049,6 +1057,13 @@ function pause(){
 $('play').onclick=()=>show('choose')
 $('modeBack').onclick=home
 $('settings').onclick=()=>show('preferences')
+const bench=createBenchmark({get:$,words:()=>t,field,fieldSize,rate:displayRate,draw:drawMatch,
+  focus,leave:()=>show('preferences'),menu:home,restore:()=>{
+    ctx.resetTransform()
+    displayedLens=null
+    paintMenu(ctx,bg,menuTime)
+  }})
+$('benchSettings').onclick=()=>show('benchmark')
 $('musicSettings').onclick=()=>show('library')
 $('closeMusic').onclick=()=>show('preferences')
 $('cancel').onclick=()=>show('choose')
@@ -1444,6 +1459,7 @@ function gamepad(dt){
     // the roster. A held button must not later confirm a different screen.
     if(startingRoom||inRoom!==!$('roomPanel').hidden)continue
     if(state==='help'&&!$('basics').hidden&&axis(3))$('lesson').scrollTop+=axis(3)*dt*320
+    if(state==='benchmark'&&!$('benchPreview').hidden&&axis(3))$('benchPayload').scrollTop+=axis(3)*dt*320
     if(turning?.index===index&&!keys[14]&&!keys[15]){turning.el.onchange?.();turning=null}
     if(!keys.some(Boolean)&&!axis(0)&&!axis(1))continue
     padUse=true;preferred='pad'+index
@@ -1501,14 +1517,16 @@ function gamepad(dt){
       if(hit(0))command(user,cursor)
       continue
     }
-    const controls={home:['play','settings','help','author','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes','target',...lobby.controls(),'cancel'],preferences:['lang','fps','musicSettings','done','quickLang'],library:['musicInfo','musicVolume','soundVolume','uploadLink','closeMusic'],
+    const controls={home:['play','settings','help','author','install','quickLang'],author:['closeAuthor','authorProfile','gameRepo'],choose:[...modes,'modeBack'],setup:['begin','boosts','minutes','target',...lobby.controls(),'cancel'],preferences:['lang','fps','musicSettings','benchSettings','done','quickLang'],library:['musicInfo','musicVolume','soundVolume','uploadLink','closeMusic'],
+      benchmark:state==='benchmark'?bench.controls():[],
       help:['action','helpBasics','helpModes','helpBoosts',...($('boostRules').hidden?topics.map(el=>el.id):guideCards.map(({el})=>el.id))]}
     const items=report?[...$('overlay').querySelectorAll('button,[role=slider]')].filter(el=>el.offsetWidth&&!el.closest('[inert]')&&!el.disabled)
       :(controls[state]??['action','back']).map($).filter(el=>el&&!el.hidden&&!el.disabled)
     if(!items.length)continue // Waiting for the room to acknowledge START.
     const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]
     const direction=Number(!!hit(15))-Number(!!hit(14))
-    if(direction && el.id==='plot')report.move(direction)
+    if(direction && el.id==='benchPlot')bench.move(direction)
+    else if(direction && el.id==='plot')report.move(direction)
     else if(direction && el.type==='range'){
       turning={el,index,held:0}
       turnSlider(el,direction)
@@ -1547,10 +1565,18 @@ function frame(now) {
   const dt=clamp((now-lastTime)/1000,0,.1)
   lastTime=now
   if(!$('boot'))gamepad(dt)
-  if(!document.hidden && displayRate.measure(now))showRate()
+  // Let an early Auto start get its first estimate, then keep one display
+  // target throughout the sample. Resume calibration in the menu.
+  const measuring=state==='benchmark'&&bench.running()
+  if(!document.hidden && (!measuring||displayRate.detected===null) && displayRate.measure(now))showRate()
   const render=!document.hidden && displayRate.due(now)
   // A window can move to a screen of another density and keep its size.
   if(density!==window.devicePixelRatio)resize()
+  if(measuring){
+    if(render)bench.frame(now)
+    requestAnimationFrame(frame)
+    return
+  }
   rehearseOne()
   // Menu panels share the background clock. A live or paused match owns its canvas.
   if(!m&&!stillMenu.matches&&!document.hidden){
@@ -1595,7 +1621,7 @@ window.addEventListener('hashchange',openInvitation)
 requestAnimationFrame(frame)
 requestAnimationFrame(()=>requestAnimationFrame(()=>{
   const warm=()=>{
-    if(prepareTexture()&&!m){
+    if(prepareTexture()&&!m&&!bench.running()){
       bg=backdrop(field.width,field.height,true)
       paintMenu(ctx,bg,menuTime)
     }

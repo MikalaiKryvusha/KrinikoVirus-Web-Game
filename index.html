@@ -6,6 +6,46 @@
   <meta name="theme-color" content="#04111e">
   <title>Krinik-O-Virus · Browser strategy game about living swarms</title>
   <link rel="icon" href="site/icon-96.png" type="image/png" sizes="96x96">
+  <script>
+    // Capture the single-use browser offer before loading the manifest or game.
+    // Only the launch mode matters. The player can enter fullscreen later.
+    if(location.protocol!=='file:'){
+      const appMode=matchMedia('(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)')
+      const launchedFullscreen=matchMedia('(display-mode: fullscreen)').matches&&!document.fullscreenElement&&!document.webkitFullscreenElement
+      let installed=navigator.standalone===true||appMode.matches||launchedFullscreen
+      let offer,button,prompting=false
+      function refreshInstall(){
+        if(button)button.hidden=installed||prompting||!offer||appMode.matches
+      }
+      addEventListener('beforeinstallprompt',event=>{
+        event.preventDefault()
+        if(!installed&&typeof event.prompt==='function')offer=event
+        refreshInstall()
+      })
+      addEventListener('appinstalled',()=>{
+        installed=true
+        offer=null
+        refreshInstall()
+      })
+      appMode.addEventListener?.('change',refreshInstall)
+      document.addEventListener('DOMContentLoaded',()=>{
+        button=document.getElementById('install')
+        button.onclick=async()=>{
+          if(!button.offsetWidth||!offer)return
+          const current=offer
+          offer=null
+          prompting=true
+          refreshInstall()
+          try{
+            const result=await current.prompt()??await current.userChoice
+            if(result?.outcome==='accepted')offer=null
+          }catch{ /* The browser may have withdrawn the offer. */ }
+          finally{prompting=false;refreshInstall()}
+        }
+        refreshInstall()
+      })
+    }
+  </script>
   <!-- site:begin · tools/site.mjs draws the files, tests/site.test.mjs checks every line. The offline game omits this block. -->
   <meta name="description" content="A real-time browser strategy game where 2–4 virus colonies compete for survival and growth. Guide your autonomous swarm with attraction flags.">
   <meta name="author" content="Mikalai Kryvusha">
@@ -15,7 +55,7 @@
   <meta name="format-detection" content="telephone=no">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="O-Virus">
+  <meta name="apple-mobile-web-app-title" content="Krinik-O-Virus">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Krinik-O-Virus">
@@ -118,7 +158,7 @@
     performance.mark('boot-visible')
     const themeDeadline=new Promise(resolve=>setTimeout(resolve,3000))
   </script>
-  <link rel="stylesheet" href="style.css?v=3.0.1" media="print" id="skin">
+  <link rel="stylesheet" href="style.css?v=3.1.0" media="print" id="skin">
   <script>
     const skin=document.getElementById('skin')
     const skinReady=skin?.sheet||!skin ? Promise.resolve() : new Promise((ok,fail)=>{
@@ -129,62 +169,66 @@
   </script>
   <script type="importmap">
     {"imports":{
-      "./main.js":"./main.js?v=3.0.1",
-      "./frames.js":"./frames.js?v=3.0.1",
-      "./sounds.js":"./sounds.js?v=3.0.1",
-      "./swarm.js":"./swarm.js?v=3.0.1",
-      "./history.js":"./history.js?v=3.0.1",
-      "./controls.js":"./controls.js?v=3.0.1",
-      "./blast.js":"./blast.js?v=3.0.1",
-      "./auras.js":"./auras.js?v=3.0.1",
-      "./results.js":"./results.js?v=3.0.1",
-      "./resultwords.js":"./resultwords.js?v=3.0.1",
-      "./version.js":"./version.js?v=3.0.1",
-      "./match.js":"./match.js?v=3.0.1",
-      "./objectives.js":"./objectives.js?v=3.0.1",
-      "./music.js":"./music.js?v=3.0.1",
-      "./text.js":"./text.js?v=3.0.1",
-      "./world.js":"./world.js?v=3.0.1",
-      "./east.js":"./east.js?v=3.0.1",
-      "./paint.js":"./paint.js?v=3.0.1",
-      "./boostart.js":"./boostart.js?v=3.0.1",
-      "./soundtrack.js":"./soundtrack.js?v=3.0.1",
-      "./ai.js":"./ai.js?v=3.0.1",
-      "./strategy.js":"./strategy.js?v=3.0.1",
-      "./mind.js":"./mind.js?v=3.0.1",
-      "./skills.js":"./skills.js?v=3.0.1",
-      "./boostrules.js":"./boostrules.js?v=3.0.1",
-      "./lobby.js":"./lobby.js?v=3.0.1",
-      "./network.js":"./network.js?v=3.0.1"
+      "./main.js":"./main.js?v=3.1.0",
+      "./benchmark.js":"./benchmark.js?v=3.1.0",
+      "./benchwords.js":"./benchwords.js?v=3.1.0",
+      "./frames.js":"./frames.js?v=3.1.0",
+      "./sounds.js":"./sounds.js?v=3.1.0",
+      "./swarm.js":"./swarm.js?v=3.1.0",
+      "./history.js":"./history.js?v=3.1.0",
+      "./controls.js":"./controls.js?v=3.1.0",
+      "./blast.js":"./blast.js?v=3.1.0",
+      "./auras.js":"./auras.js?v=3.1.0",
+      "./results.js":"./results.js?v=3.1.0",
+      "./resultwords.js":"./resultwords.js?v=3.1.0",
+      "./version.js":"./version.js?v=3.1.0",
+      "./match.js":"./match.js?v=3.1.0",
+      "./objectives.js":"./objectives.js?v=3.1.0",
+      "./music.js":"./music.js?v=3.1.0",
+      "./text.js":"./text.js?v=3.1.0",
+      "./world.js":"./world.js?v=3.1.0",
+      "./east.js":"./east.js?v=3.1.0",
+      "./paint.js":"./paint.js?v=3.1.0",
+      "./boostart.js":"./boostart.js?v=3.1.0",
+      "./soundtrack.js":"./soundtrack.js?v=3.1.0",
+      "./ai.js":"./ai.js?v=3.1.0",
+      "./strategy.js":"./strategy.js?v=3.1.0",
+      "./mind.js":"./mind.js?v=3.1.0",
+      "./skills.js":"./skills.js?v=3.1.0",
+      "./boostrules.js":"./boostrules.js?v=3.1.0",
+      "./lobby.js":"./lobby.js?v=3.1.0",
+      "./network.js":"./network.js?v=3.1.0"
     }}
   </script>
-  <link rel="modulepreload" href="main.js?v=3.0.1">
-  <link rel="modulepreload" href="frames.js?v=3.0.1">
-  <link rel="modulepreload" href="sounds.js?v=3.0.1">
-  <link rel="modulepreload" href="swarm.js?v=3.0.1">
-  <link rel="modulepreload" href="history.js?v=3.0.1">
-  <link rel="modulepreload" href="controls.js?v=3.0.1">
-  <link rel="modulepreload" href="blast.js?v=3.0.1">
-  <link rel="modulepreload" href="auras.js?v=3.0.1">
-  <link rel="modulepreload" href="results.js?v=3.0.1">
-  <link rel="modulepreload" href="resultwords.js?v=3.0.1">
-  <link rel="modulepreload" href="version.js?v=3.0.1">
-  <link rel="modulepreload" href="match.js?v=3.0.1">
-  <link rel="modulepreload" href="objectives.js?v=3.0.1">
-  <link rel="modulepreload" href="music.js?v=3.0.1">
-  <link rel="modulepreload" href="text.js?v=3.0.1">
-  <link rel="modulepreload" href="world.js?v=3.0.1">
-  <link rel="modulepreload" href="east.js?v=3.0.1">
-  <link rel="modulepreload" href="paint.js?v=3.0.1">
-  <link rel="modulepreload" href="boostart.js?v=3.0.1">
-  <link rel="modulepreload" href="soundtrack.js?v=3.0.1">
-  <link rel="modulepreload" href="ai.js?v=3.0.1">
-  <link rel="modulepreload" href="strategy.js?v=3.0.1">
-  <link rel="modulepreload" href="mind.js?v=3.0.1">
-  <link rel="modulepreload" href="skills.js?v=3.0.1">
-  <link rel="modulepreload" href="boostrules.js?v=3.0.1">
-  <link rel="modulepreload" href="lobby.js?v=3.0.1">
-  <link rel="modulepreload" href="network.js?v=3.0.1">
+  <link rel="modulepreload" href="main.js?v=3.1.0">
+  <link rel="modulepreload" href="benchmark.js?v=3.1.0">
+  <link rel="modulepreload" href="benchwords.js?v=3.1.0">
+  <link rel="modulepreload" href="frames.js?v=3.1.0">
+  <link rel="modulepreload" href="sounds.js?v=3.1.0">
+  <link rel="modulepreload" href="swarm.js?v=3.1.0">
+  <link rel="modulepreload" href="history.js?v=3.1.0">
+  <link rel="modulepreload" href="controls.js?v=3.1.0">
+  <link rel="modulepreload" href="blast.js?v=3.1.0">
+  <link rel="modulepreload" href="auras.js?v=3.1.0">
+  <link rel="modulepreload" href="results.js?v=3.1.0">
+  <link rel="modulepreload" href="resultwords.js?v=3.1.0">
+  <link rel="modulepreload" href="version.js?v=3.1.0">
+  <link rel="modulepreload" href="match.js?v=3.1.0">
+  <link rel="modulepreload" href="objectives.js?v=3.1.0">
+  <link rel="modulepreload" href="music.js?v=3.1.0">
+  <link rel="modulepreload" href="text.js?v=3.1.0">
+  <link rel="modulepreload" href="world.js?v=3.1.0">
+  <link rel="modulepreload" href="east.js?v=3.1.0">
+  <link rel="modulepreload" href="paint.js?v=3.1.0">
+  <link rel="modulepreload" href="boostart.js?v=3.1.0">
+  <link rel="modulepreload" href="soundtrack.js?v=3.1.0">
+  <link rel="modulepreload" href="ai.js?v=3.1.0">
+  <link rel="modulepreload" href="strategy.js?v=3.1.0">
+  <link rel="modulepreload" href="mind.js?v=3.1.0">
+  <link rel="modulepreload" href="skills.js?v=3.1.0">
+  <link rel="modulepreload" href="boostrules.js?v=3.1.0">
+  <link rel="modulepreload" href="lobby.js?v=3.1.0">
+  <link rel="modulepreload" href="network.js?v=3.1.0">
   <script type="module">
     try {
       let showMenu
@@ -245,6 +289,7 @@
           <button id="author" aria-haspopup="dialog"><span data-icon="author"></span><span data-t="author"></span></button>
         </nav>
       </section>
+      <button id="install" hidden><span data-icon="install"></span><span data-t="install"></span></button>
       <section id="choose" tabindex="-1" hidden>
         <h2 data-t="chooseMode"></h2>
         <div id="modes"></div>
@@ -281,7 +326,40 @@
         <label id="languageSetting"><span data-t="language"></span><b id="locale"></b><select id="lang" data-label="language"></select></label>
         <label id="fpsSetting"><span data-t="frameRate"></span><b id="fpsValue"></b><select id="fps" data-label="frameRate"></select></label>
         <button id="musicSettings"><span data-t="audio"></span><b id="settingsNote"></b></button>
+        <button id="benchSettings"><span data-t="benchmark"></span><b data-icon="benchmark"></b></button>
         <button id="done" class="primary" data-t="menu"></button>
+      </section>
+      <section id="benchmark" hidden aria-labelledby="benchTitle">
+        <header><h2 id="benchTitle" data-t="benchmark"></h2><strong id="benchRate" dir="ltr"></strong></header>
+        <p id="benchIntro" data-t="benchIntro"></p>
+        <div id="benchLive" dir="ltr" hidden>
+          <strong id="benchElapsed"></strong>
+          <progress id="benchProgress" value="0" max="18" data-label="benchmark"></progress>
+          <button id="benchStop" class="icon" data-icon="close" data-label="benchStop"></button>
+        </div>
+        <div id="benchResult" hidden>
+          <div class="benchLine">
+            <strong id="benchTime"></strong>
+            <div class="benchUnits">
+              <button id="benchMillis" data-t="benchMs" aria-pressed="true"></button>
+              <button id="benchFPS" aria-pressed="false">FPS</button>
+            </div>
+          </div>
+          <canvas id="benchPlot" role="slider" tabindex="0" aria-valuemin="1" data-label="benchmark"></canvas>
+          <div class="benchLine" id="benchCounts" dir="ltr"></div>
+        </div>
+        <div id="benchPreview" hidden>
+          <p data-t="benchNotice"></p>
+          <div class="scrollPane"><div tabindex="0" id="benchPayload" dir="ltr"></div></div>
+        </div>
+        <p id="benchMessage" role="status" hidden></p>
+        <footer id="benchActions">
+          <button id="benchBack" data-t="menu"></button>
+          <button id="benchCSV" hidden>CSV</button>
+          <button id="benchReview" data-t="benchReport" hidden></button>
+          <button id="benchSend" class="primary" data-t="benchSend" hidden></button>
+          <button id="benchStart" class="primary" data-t="confirm"></button>
+        </footer>
       </section>
       <section id="library" hidden>
         <h2 data-t="audio"></h2>

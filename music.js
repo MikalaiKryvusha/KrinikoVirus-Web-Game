@@ -175,6 +175,7 @@ function musicMixer(){
   })
 }
 export function displayTitle(item){
+  if(item.title==='pathogen_s_march')return 'Pathogen’s March'
   return item.title.replaceAll('_',' ').replace(/(^| )([a-z])/g,(_,space,letter)=>space+letter.toUpperCase())
     .replace(/ (At|Of) /g,word=>word.toLowerCase())
 }
