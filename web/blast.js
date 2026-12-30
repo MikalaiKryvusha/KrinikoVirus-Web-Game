@@ -9,6 +9,7 @@ import {BOMB_RADIUS,BLASTS,frontAt} from './boostrules.js'
 
 const calmBlasts=matchMedia('(prefers-reduced-motion: reduce)')
 const MOST_BLASTS=4,number=v=>v.toFixed(2)
+const blastRGB=palette.map(colour=>[1,3,5].map(i=>parseInt(colour.slice(i,i+2),16)/255))
 // Units of the field at the first instant, seconds until a third is left. The
 // Push moves the camera in the shader instead of shaking it. The owner asked
 // for a stronger jolt of the bomb on 29 December 2026, 20:46.
@@ -24,6 +25,7 @@ const lensCode=`#version 300 es
   uniform int count;
   uniform vec4 blast[${MOST_BLASTS}];
   uniform vec4 tint[${MOST_BLASTS}];
+  uniform float cameraPull[${MOST_BLASTS}];
   out vec4 pixel;
   const float TAU=6.2831853;
   float hash(vec2 p){
@@ -48,9 +50,9 @@ const lensCode=`#version 300 es
   // The Push jerks the whole space. The camera lunges at the source, leans and
   // swings back past its rest, while gravity draws everything towards the
   // source and lets go. All of it rings out within a second.
-  vec2 gravity(vec2 p,vec2 centre,float t,float seed){
+  vec2 gravity(vec2 p,vec2 centre,float t,float seed,float pull){
     vec2 q=(p-centre)/unit;
-    float r=length(q),pull=exp(-5.2*t)*sin(11.5*t),sway=exp(-4.2*t)*sin(7.5*t);
+    float r=length(q),sway=exp(-4.2*t)*sin(7.5*t);
     float side=mod(seed,2.)<1.?1.:-1.;
     // A lens of the size of the field, strongest at 170 units from the source.
     float well=r/170.*exp(1.-r/170.);
@@ -63,7 +65,7 @@ const lensCode=`#version 300 es
   }
   void main(){
     vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);
-    for(int i=0;i<count;i++)if(blast[i].w<.5)px=gravity(px,blast[i].xy,blast[i].z,tint[i].w);
+    for(int i=0;i<count;i++)if(blast[i].w<.5)px=gravity(px,blast[i].xy,blast[i].z,tint[i].w,cameraPull[i]);
     vec2 bend=vec2(0.),rim=vec2(0.);
     vec3 light=vec3(0.),smoke=vec3(0.);
     float dark=0.,veil=0.;
@@ -187,18 +189,32 @@ function openLens(){
   for(const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
     [gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,name,value)
   const at=name=>gl.getUniformLocation(program,name)
-  const mine={el,gl,size:at('size'),unit:at('unit'),count:at('count'),blast:at('blast'),tint:at('tint')}
+  const mine={el,gl,size:at('size'),unit:at('unit'),count:at('count'),blast:at('blast'),tint:at('tint'),pull:at('cameraPull'),
+    positions:new Float32Array(4*MOST_BLASTS),colours:new Float32Array(4*MOST_BLASTS),pulls:new Float32Array(MOST_BLASTS)}
   el.addEventListener('webglcontextlost',()=>{if(lens===mine)lens=undefined})
   return lens=mine
 }
 // Compile before the first pickup. The first draw costs time as well, so
 // loudMoment() in web/paint.js shows both blasts once behind the briefing.
 export const prepareBlasts=()=>Boolean(!calmBlasts.matches && openLens())
+// A benchmark must not report a full WebGL pass if the driver resets mid-run.
+export const blastContext=()=>lens?.gl
+
+// The first lunge is sharper. Fade the extra pull to zero before the
+// original return, and send the same displacement to the GPU and pointer.
+const ATTACK_SECONDS=.16,EXTRA_PULL=.28
+function pushPull(t){
+  const u=Math.min(1,t/ATTACK_SECONDS)
+  return Math.exp(-5.2*t)*Math.sin(11.5*t)*(1+EXTRA_PULL*(1-u*u*(3-2*u)))
+}
 
 // The simulation keeps a blast while its front runs.
 const noBlasts=[]
 export const blastsOf=(m,phase=1)=>!m.boosts?.blasts.length||!prepareBlasts()?noBlasts:
-  m.boosts.blasts.slice(-MOST_BLASTS).map(b=>({...b,age:Math.max(0,(m.ticks-1+phase-b.from)*STEP)}))
+  m.boosts.blasts.slice(-MOST_BLASTS).map(b=>{
+    const age=Math.max(0,(m.ticks-1+phase-b.from)*STEP)
+    return {...b,age,pull:b.kind==='wave'?pushPull(age):0}
+  })
 
 // A little jolt of the camera after a bomb. The slight zoom hides the edge of the picture.
 export function blastShake(m,list=blastsOf(m)){
@@ -220,7 +236,7 @@ export function paintBlasts(c,m,list=blastsOf(m)){
   // The field may already have fallen back to rings while drawing the pickup.
   const {canvas}=c,view=c.getTransform()
   if(!lens||lens.gl.isContextLost())return {view,list:noBlasts}
-  const {el,gl,...at}=lens
+  const at=lens,{el,gl,positions,colours,pulls}=at
   if(el.width!==canvas.width||el.height!==canvas.height){
     el.width=canvas.width;el.height=canvas.height
     gl.viewport(0,0,el.width,el.height)
@@ -229,11 +245,21 @@ export function paintBlasts(c,m,list=blastsOf(m)){
   gl.uniform2f(at.size,el.width,el.height)
   gl.uniform1f(at.unit,view.a)
   gl.uniform1i(at.count,list.length)
-  gl.uniform4fv(at.blast,list.flatMap(b=>[b.x*view.a+view.e,b.y*view.d+view.f,b.age,Number(b.kind==='biobomb')]))
-  gl.uniform4fv(at.tint,list.flatMap(b=>{
-    const colour=palette[m.players[b.owner].color-1]
-    return [...[1,3,5].map(i=>parseInt(colour.slice(i,i+2),16)/255),b.from%97]
-  }))
+  // Keep the staging arrays for the lifetime of the context. Upload only
+  // the active prefix, without allocating temporary arrays per pixel pass.
+  for(let i=0;i<list.length;i++){
+    const b=list[i],offset=i*4
+    pulls[i]=b.pull
+    positions[offset]=b.x*view.a+view.e
+    positions[offset+1]=b.y*view.d+view.f
+    positions[offset+2]=b.age
+    positions[offset+3]=Number(b.kind==='biobomb')
+    colours.set(blastRGB[m.players[b.owner].color-1],offset)
+    colours[offset+3]=b.from%97
+  }
+  gl.uniform1fv(at.pull,pulls,0,list.length)
+  gl.uniform4fv(at.blast,positions,0,4*list.length)
+  gl.uniform4fv(at.tint,colours,0,4*list.length)
   gl.drawArrays(gl.TRIANGLES,0,3)
   // Without its context the lens is blank. Keep the plain frame then.
   if(gl.isContextLost())return {view,list:noBlasts}
@@ -252,7 +278,7 @@ export function blastPoint({view,list},px,py){
   let x=(px-view.e)/view.a,y=(py-view.f)/view.d
   for(const b of list)if(b.kind==='wave'){
     const dx=x-b.x,dy=y-b.y,r=Math.hypot(dx,dy),t=b.age,side=b.from%97%2?-1:1
-    const pull=Math.exp(-5.2*t)*Math.sin(11.5*t),sway=Math.exp(-4.2*t)*Math.sin(7.5*t)
+    const pull=b.pull,sway=Math.exp(-4.2*t)*Math.sin(7.5*t)
     const zoom=1-pull*(.115+.17*r/170*Math.exp(1-r/170))
     const a=side*(.03*sway+.13*pull*Math.exp(-r/210)),cs=Math.cos(a),sn=Math.sin(a)
     const u=zoom*(dx*cs-dy*sn),v=zoom*(dx*sn+dy*cs)

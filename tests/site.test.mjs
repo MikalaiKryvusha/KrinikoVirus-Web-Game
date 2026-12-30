@@ -55,6 +55,7 @@ test('every language has an address, a manifest and an entry in the site map',()
   assert.deepEqual(readdirSync(file('site')).filter(n=>n.endsWith('.webmanifest')).sort(),codes.map(l=>l+'.webmanifest'))
   for(const lang of codes){
     const m=JSON.parse(readFileSync(file('site/'+lang+'.webmanifest'),'utf8'))
+    assert.equal(m.short_name,publicSite.name,lang+' home screen')
     assert.equal(m.description,strings[lang].about,lang)
     assert.deepEqual([m.name,m.lang,m.dir,m.id],[publicSite.name,lang,lang==='ar'?'rtl':'ltr',publicSite.path])
     assert.deepEqual([m.start_url,m.scope,m.display,m.orientation],['../','../','fullscreen','landscape'])

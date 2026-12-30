@@ -11,7 +11,9 @@ body { -webkit-user-select:none }
 body { margin:0; color:var(--text); background:var(--deep); font:500 16px var(--font); user-select:none }
 [hidden] { display:none!important }
 #stage,#home,#overlay,#field { position:absolute; inset:0; width:100%; height:100%; overflow:hidden }
-#stage { height:100dvh }
+/* The animated field extends past the viewport. Only inner panes may scroll,
+   even when focus moves to a control near the edge of the stage. */
+#stage { height:100dvh; overflow:clip }
 #player {
   z-index:1; position:absolute; left:max(14px,env(safe-area-inset-left)); top:var(--top);
   width:390px; height:108px; transform-origin:left top; --zoom:.56; scale:var(--zoom);
@@ -256,6 +258,56 @@ nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
 #preferences button:not(.primary) { justify-content:space-between }
 #preferences b { color:var(--mint) }
 #preferences .primary { margin-top:5px }
+#benchSettings svg {width:23px;height:23px}
+#benchmark {
+  display:grid;gap:clamp(7px,1.8cqh,16px);width:min(800px,88cqw);padding:clamp(12px,3cqh,28px) clamp(14px,3cqw,30px);
+  border:1px solid var(--edge);background:#061a2bf5;border-radius:26px;
+  font-size:clamp(14px,2.4cqh,18px);font-variant-numeric:tabular-nums
+}
+#benchmark footer,.benchLine,.benchUnits {display:flex;align-items:center;gap:8px;justify-content:space-between}
+#benchmark header,#benchResult>.benchLine:first-child {display:grid;align-items:center;gap:6px;grid-template-columns:1fr auto 1fr}
+#benchTitle,#benchTime {grid-column:2;text-align:center;text-wrap:balance}
+#benchRate,.benchUnits {justify-self:end}
+#benchRate {text-wrap:balance}
+#benchmark h2 {margin:0;font-size:clamp(20px,4cqh,30px);line-height:1.15}
+#benchmark p {margin:0;color:var(--soft);line-height:1.45;text-wrap:pretty}
+#benchmark strong,#benchRate {color:var(--mint)}
+#benchmark footer button {flex:1;padding-inline:8px;font-size:inherit;min-height:clamp(40px,7cqh,50px)}
+#benchmark button {justify-content:center;text-align:center;line-height:1.15}
+#benchmark button:not(.primary) {background:#123047;border:1px solid var(--edge)}
+#benchmark:has(#benchIntro:not([hidden])) {width:min(490px,80cqw)}
+#benchIntro {padding-block:6px;text-align:center}
+#benchResult {display:grid;gap:5px}
+#benchPlot {width:100%;height:clamp(86px,38cqh,290px);touch-action:none;cursor:crosshair;outline-offset:1px}
+#benchPlot:focus-visible,#benchPlot.pad {outline:2px solid var(--gold)}
+#benchResult>.benchLine:first-child {grid-template-columns:minmax(0,1fr) minmax(0,56%) minmax(0,1fr)}
+#benchResult button {padding:0 12px;min-height:34px;border-radius:12px;font-size:inherit}
+#benchResult button[aria-pressed=true] {border-color:var(--mint);color:var(--mint);background:#124240}
+#benchCounts {gap:4px;flex-wrap:wrap;font-size:.95em}
+#benchCounts b:first-child {color:var(--gold)}
+#benchPreview {display:grid;gap:8px;text-align:start;min-width:0}
+#benchPreview .scrollPane {height:min(38cqh,290px)}
+#benchPayload {font:500 clamp(13px,2.25cqh,16px)/1.45 var(--font);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;text-align:left}
+#benchPayload div {padding:8px 10px;border-top:1px solid var(--edge)}
+#benchPayload strong {display:block;margin-bottom:3px}
+#benchmark #benchMessage {color:var(--gold)}
+#stage.measuring #home {background:none;align-items:start;pointer-events:none}
+#stage.measuring #benchmark {width:min(550px,72cqw);padding:7px 12px;margin-top:8px;border-radius:18px;background:#061726e6}
+#stage.measuring #benchmark header {display:none}
+#benchLive {display:grid;grid-template-columns:4em minmax(0,1fr) 40px;align-items:center;gap:8px}
+#benchElapsed {text-align:left;white-space:nowrap;font-variant-numeric:tabular-nums}
+#benchProgress {width:100%;min-width:0;height:8px;accent-color:var(--mint)}
+#benchLive #benchStop {width:40px;height:40px;min-height:40px;pointer-events:auto}
+@container (max-height:420px) {
+  #benchmark {width:min(760px,88cqw);gap:6px;padding:10px 14px}
+  #benchmark:has(#benchMessage:not([hidden])) #benchPlot {height:29cqh}
+  #benchRate {font-size:13px}
+  #benchResult button {padding-inline:7px;min-width:38px}
+  #benchResult {gap:2px}
+  #benchCounts {font-size:12px}
+  #benchmark footer button {font-size:14px;min-width:0}
+  #benchmark:has(#benchMessage:not([hidden])) #benchPreview .scrollPane {height:28cqh}
+}
 @container (max-height:650px) {
   .return { margin:0 auto; min-height:42px }
   #preferences { padding:16px 30px }
@@ -280,12 +332,28 @@ nav #play { min-height:clamp(49px,8cqh,67px); font-size:clamp(18px,3cqh,23px) }
   #preferences label {gap:8px;font-size:14px}
 }
 @media (prefers-reduced-motion:no-preference) {
-  #stage:not(.active) #field { animation:float 15s ease-in-out infinite alternate }
+  #stage:not(.active,.measuring) #field { animation:float 15s ease-in-out infinite alternate }
   @keyframes float { from { transform:scale(1.015) } to { transform:scale(1.064) translate(1%,.7%) } }
 }
 
 nav { width:min(92cqw,clamp(444px,62cqh,510px)); grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
 nav #play { grid-column:1/-1 }
+#intro[hidden] + #install {display:none}
+#install {
+  position:absolute;left:max(14px,env(safe-area-inset-left));bottom:var(--bottom);
+  min-height:44px;padding:0 14px;font-size:clamp(14px,2.1cqh,17px);
+  background:var(--glass);border-color:#87cbd34d
+}
+#install svg {color:var(--mint)}
+@container(max-height:350px) {
+  #install {bottom:max(7px,env(safe-area-inset-bottom));min-height:40px}
+}
+@container(max-height:300px) {
+  /* A short landscape window needs a separate row below the animated menu. */
+  #home:has(#intro:not([hidden]) + #install:not([hidden])) {grid-template-rows:minmax(min-content,1fr) auto}
+  #intro:has(+ #install:not([hidden])) h1 {font-size:min(9.1cqw,16cqh);margin-bottom:4cqh}
+  #install {position:static;justify-self:left;margin:8px 0 max(7px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+}
 nav button:not(.primary) { grid-column:auto; padding-inline:6px; gap:7px; font-size:clamp(14px,2.2cqh,17px) }
 #modes { border:1px solid var(--edge); background:var(--glass) }
 

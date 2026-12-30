@@ -6,8 +6,8 @@ import { soundtrack } from '../web/soundtrack.js'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 
-test('download lengths and digests match all ten shipped recordings',()=>{
-  assert.equal(soundtrack.length,11)
+test('download lengths and digests match all shipped recordings',()=>{
+  assert.equal(soundtrack.length,14)
   for(const item of soundtrack){
     const bytes=readFileSync('web/'+item.url)
     assert.equal(item.bytes,bytes.length,item.id)
@@ -30,15 +30,16 @@ test('zero excludes, high stars increase frequency, a recent song rests',()=>{
   assert.equal(pick(null,.2),undefined)
 })
 
-test('menu and results are exclusive, all nine battle recordings start equally eligible',()=>{
+test('menu and results are exclusive, all battle recordings start equally eligible',()=>{
   assert.deepEqual(sceneTracks(soundtrack,'menu').map(displayTitle),['Glass Slide Skirmish'])
   assert.deepEqual(sceneTracks(soundtrack,'results').map(displayTitle),['Cold Logic of War'])
   const battle=sceneTracks(soundtrack,'battle')
   assert.deepEqual(battle.map(displayTitle),['Cold Iron Maneuver','Siege at Sector Four',
     'Vector of Conquest','Calculated Breach','Terminal Infiltration','Containment Protocol',
-    'Colony Under Glass','Pathogen Protocol','Last Colony Standing'])
-  const draws=Array.from({length:900},(_,i)=>chooseTrack(battle,()=>3,null,new Set(),()=>(i+.5)/900))
-  assert.deepEqual(battle.map(track=>draws.filter(t=>t===track).length),Array(9).fill(100))
+    'Colony Under Glass','Pathogen Protocol','Last Colony Standing','Colony Collapse','Hydraulic Siege','Pathogen’s March'])
+  const count=battle.length*100
+  const draws=Array.from({length:count},(_,i)=>chooseTrack(battle,()=>3,null,new Set(),()=>(i+.5)/count))
+  assert.deepEqual(battle.map(track=>draws.filter(t=>t===track).length),Array(battle.length).fill(100))
   const uploaded=soundtrack.map((item,i)=>({title:displayTitle(item),id:String(i)}))
   assert.deepEqual(sceneTracks(uploaded,'battle').map(displayTitle),battle.map(displayTitle))
   assert.deepEqual(sceneTracks(uploaded,'results').map(displayTitle),['Cold Logic of War'])

@@ -1,6 +1,6 @@
 # KUIPS proposal
 
-For KUIPS start node tools/serve.mjs --kuips from the project root. Capture the music screens at / with the ten original English titles. The /game endpoint supplies three silent audio samples for private-library tests. With the existing sibling KUIPS checkout, run these steps in a second shell.
+For KUIPS start node tools/serve.mjs --kuips from the project root. Capture the music screens at / with the fourteen original English titles. The /game endpoint supplies three silent audio samples for private-library tests. With the existing sibling KUIPS checkout, run these steps in a second shell.
 
 ```sh
 node ../KUIPS/bin/kuips.mjs shoot

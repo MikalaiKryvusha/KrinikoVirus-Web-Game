@@ -18,9 +18,9 @@
   {
    "id": "home",
    "name": "Главное меню",
-   "note": "Три равные кнопки под кнопкой «Играть». Выбор языка рядом с кнопкой полного экрана.",
-   "address": "/",
-   "wait": "#play",
+   "note": "Слева внизу можно установить игру, если браузер предложил установку.",
+   "address": "/stage.html?scene=install",
+   "wait": "#install",
    "file": "design/flow-map/screens/home.webp",
    "x": 380,
    "y": 260
@@ -694,6 +694,47 @@
    "file": "design/flow-map/screens/resultPlayer.webp",
    "x": 3400,
    "y": 13400
+  },
+  {
+   "id": "benchStart",
+   "name": "Бенчмарк",
+   "width": 844,
+   "height": 390,
+   "address": "/",
+   "file": "design/flow-map/screens/benchStart.webp",
+   "x": 380,
+   "y": 14658,
+   "steps": [
+    {
+     "click": "#settings"
+    },
+    {
+     "click": "#benchSettings"
+    }
+   ]
+  },
+  {
+   "id": "benchRun",
+   "name": "Замер",
+   "width": 844,
+   "height": 390,
+   "address": "/stage.html?scene=benchmark",
+   "file": "design/flow-map/screens/benchRun.webp",
+   "x": 1890,
+   "y": 14658,
+   "wait": "#benchLive",
+   "pause": 2650
+  },
+  {
+   "id": "benchResult",
+   "name": "Время кадра",
+   "width": 844,
+   "height": 390,
+   "address": "/stage.html?scene=benchmark",
+   "file": "design/flow-map/screens/benchResult.webp",
+   "x": 3400,
+   "y": 14658,
+   "wait": "#benchResult"
   }
  ],
  "links": [
@@ -786,6 +827,21 @@
    "from": "results",
    "to": "resultPlayer",
    "label": "Колония игрока"
+  },
+  {
+   "from": "preferences",
+   "to": "benchStart",
+   "label": "Бенчмарк"
+  },
+  {
+   "from": "benchStart",
+   "to": "benchRun",
+   "label": "Начать"
+  },
+  {
+   "from": "benchRun",
+   "to": "benchResult",
+   "label": "Итоги"
   }
  ],
  "layout": [
@@ -994,6 +1050,26 @@
     ],
     [
      "resultPlayer",
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "name": "Бенчмарк",
+   "places": [
+    [
+     "benchStart",
+     0,
+     0
+    ],
+    [
+     "benchRun",
+     1,
+     0
+    ],
+    [
+     "benchResult",
      2,
      0
     ]
@@ -1215,10 +1291,15 @@
    "name": "Разбор партии",
    "y": 13400,
    "height": 878
+  },
+  {
+   "name": "Бенчмарк",
+   "y": 14658,
+   "height": 878
   }
  ],
  "sheet": {
   "width": 5030,
-  "height": 14778
+  "height": 16036
  }
 }

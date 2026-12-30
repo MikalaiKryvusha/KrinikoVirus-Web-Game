@@ -1,6 +1,7 @@
 import { east } from './east.js'
 import { world } from './world.js'
 import { resultWords } from './resultwords.js'
+import { benchWords } from './benchwords.js'
 
 // Both selectors use the same endonyms and order.
 export const languageNames={
@@ -184,7 +185,13 @@ export const strings = {
     ok: 'Got it', empty: 'Battlefield', pad: 'Stick · move     A · flag     Start · pause'
   }
 }
-for(const lang of Object.keys(strings))Object.assign(strings[lang],resultWords[lang])
+const installLabel={
+  en:'Install on device',ru:'Установить на устройство',de:'Auf dem Gerät installieren',
+  fr:'Installer sur cet appareil',es:'Instalar en el dispositivo',ja:'このデバイスにインストール',
+  it:'Installa sul dispositivo',ar:'تثبيت على الجهاز',ko:'기기에 설치',pl:'Zainstaluj na urządzeniu',
+  nl:'Installeren op apparaat',ro:'Instalează pe dispozitiv',zh:'安装到设备',sv:'Installera på enheten',cs:'Nainstalovat do zařízení'
+}
+for(const lang of Object.keys(strings))Object.assign(strings[lang],resultWords[lang],benchWords[lang],{install:installLabel[lang]})
 export function language(saved, preferred) {
   return [saved, ...preferred].map(tag => tag?.toLowerCase().split(/[-_]/)[0])
     .find(key => Object.hasOwn(languageNames, key)) ?? 'en'

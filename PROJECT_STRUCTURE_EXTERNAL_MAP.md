@@ -1,5 +1,7 @@
 # Krinik-O-Virus — File map
 
+- web/benchmark.js, web/benchwords.js and reports-service/ implement the local benchmark and optional summary. The offline game only exports to CSV. tests/benchmark-browser.mjs and tests/benchmark-layout-browser.mjs cover the screens. tests/report-service.test.mjs checks the private queue with synthetic data. web/index.html handles installation. tests/installation-browser.mjs covers the menu and tests/album-browser.mjs checks the playing recordings.
+
 - tools/hooks/ai-follows-rules.mjs is the project's own agent hook, wired in .claude/settings.json and .codex/hooks.json. It keeps a change of the rules and the computer players in one commit. tests/hooks.test.mjs covers it.
 - tools/preview.mjs puts the current game on the owner's private page dist/instagram/play/ as separate files.
 - web/swarm.js also holds the shelves of prepared pictures, web/main.js clears them when the graphics process of the browser has died. tests/recovery-browser.mjs takes contexts and the whole process away. tests/ears.test.mjs checks which pickups a room member hears.

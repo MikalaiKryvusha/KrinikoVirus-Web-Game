@@ -21,7 +21,14 @@ async function play({mode,teams,levels=[7,4,5,6],seed,until}){
   // Let the colours, the music card and the table settle.
   setTimeout(()=>{document.getElementById('stage').dataset.staged=mode},1200)
 }
+// Benchmark screenshots use the real 18-second sample, without submitting it.
+async function benchmarkStage(){
+  while(!document.getElementById('play')||document.getElementById('boot'))await new Promise(done=>setTimeout(done,50))
+  for(const id of ['settings','benchSettings','benchStart'])document.getElementById(id).click()
+}
 export const stageScript='<script type="module">\nconst scenes={'+Object.entries(scenes).map(([name,s])=>name+':{...'+JSON.stringify(s)+',until:'+s.until+'}').join(',\n')+'}\n'+play+
-  '\nplay(scenes[new URLSearchParams(location.search).get("scene")])\n</script>'
+  '\n'+benchmarkStage+'\nconst scene=new URLSearchParams(location.search).get("scene")\n'+
+  'if(scene==="install")dispatchEvent(Object.assign(new Event("beforeinstallprompt",{cancelable:true}),{prompt:async()=>({outcome:"dismissed"})}));'+
+  'else if(scene==="benchmark")benchmarkStage();else play(scenes[scene])\n</script>'
 // The running match becomes visible to the script above.
 export const openMatch=source=>source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')

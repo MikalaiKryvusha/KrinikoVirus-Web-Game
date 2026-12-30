@@ -30,6 +30,33 @@ async function trial(touch){
   },touch)
   await p.route('**/match.js*',async r=>r.fulfill({contentType:'text/javascript',body:openMatch(await (await r.fetch()).text())}))
   await p.goto('http://127.0.0.1:'+server.address().port+'/?lang=en')
+  if(!touch){
+    // Measure the camera away from the three crests, at an exact age. The
+    // last position verifies that the early impulse does not add a late kick.
+    const trace=await p.evaluate(async()=>{
+      const {paintBlasts}=await import('./blast.js')
+      const f=document.createElement('canvas');f.width=1264;f.height=790
+      const c=f.getContext('2d',{alpha:false})
+      const blast={x:435,y:212,from:25,kind:'wave',owner:0}
+      const m={players:[{color:1}],boosts:{blasts:[blast]}}
+      return [0,2,6,12,60].map(age=>{
+        m.ticks=blast.from+age
+        c.fillStyle='black';c.fillRect(0,0,f.width,f.height)
+        c.fillStyle='white';c.fillRect(1050,465,20,20)
+        paintBlasts(c,m)
+        const px=c.getImageData(980,400,260,200).data
+        let sum=0,n=0
+        for(let i=0;i<px.length;i+=4)if(px[i+1]>200){sum+=980+i/4%260+.5;n++}
+        return Math.round(sum/n)
+      })
+    })
+    console.log('Push camera at 0, 2, 6, 12 and 60 ticks',trace)
+    // Build 329 displaced the sample by 37 px on tick two. Expect 6–13
+    // additional pixels, then the original return at ticks 12 and 60.
+    assert.equal(trace[0],1060)
+    assert.ok(trace[1]>=1103&&trace[1]<=1110,'early pull '+trace)
+    assert.ok(trace[2]>trace[1]&&Math.abs(trace[3]-1100)<=2&&Math.abs(trace[4]-1068)<=2,'return '+trace)
+  }
   for(const name of ['play','last','begin','action']){
     if(name==='begin')await p.selectOption('#control0',touch?'touch':'mouse')
     await p[touch?'tap':'click']('#'+name)

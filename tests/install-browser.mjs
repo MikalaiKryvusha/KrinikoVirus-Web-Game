@@ -44,6 +44,8 @@ try{
     const manifest=await cdp.send('Page.getAppManifest')
     assert.deepEqual(manifest.errors,[])
     const data=JSON.parse(manifest.data)
+    assert.deepEqual([data.name,data.short_name,await p.getAttribute('meta[name=apple-mobile-web-app-title]','content'),
+      await p.getAttribute('meta[name=application-name]','content')],Array(4).fill('Krinik-O-Virus'))
     assert.equal(data.description,head.about)
     for(const image of [...data.icons,...data.screenshots]){
       const res=await p.request.get(new URL(image.src,manifest.url).href)

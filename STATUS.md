@@ -1,5 +1,9 @@
 # Krinik-O-Virus — Current status
 
+[AI] 30 December 2026. Krinik-O-Virus 3.1.0 (345). [Release notes](releases/3.1.0.md) · [Plan](plans/33_release_310.md) · [Checks](testcases/reports/2026-12-30_310.md). The room service is unchanged.
+
+## 3.0.1
+
 [AI] 2026-12-30 10:42 +03:00. Опубликован [Krinik-O-Virus 3.0.1 (329)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v3.0.1). [Играть](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Ревью](reports/KAIF_AUDIT/2026-12-30_game_SUMMARY.md) · [Проверки](testcases/reports/2026-12-30_301.md) · [Публикация](testcases/reports/2026-12-30_301_public.md). Тег 57e154d, Pages 9432936. Служба комнат прежняя. Участники сетевой партии обновляют страницу на всех устройствах.
 
 Дальше — [перемонтаж роликов](plans/23_trailer_300.md#перемонтаж) на сборке 329. Прежние монтажные файлы в .work/film/ и обе версии в dist/instagram/3.0.0/ сохранить. У ролика на сборке 313 и у игры 321 файл web/blast.js одинаковый. На кадре 265 ролика есть огонь, на 305 почти нет тумана. Причина отличия на устройстве Николая не установлена.

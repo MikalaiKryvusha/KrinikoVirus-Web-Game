@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 3.0.1 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.0.1/Krinik-O-Virus-3.0.1.html) · One HTML file with all eleven tracks.
+[Download 3.1.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.1.0/Krinik-O-Virus-3.1.0.html) · One HTML file with all fourteen tracks.
 
 ### Key features
 
@@ -82,6 +82,8 @@ Open **How to play → Modes** for seven illustrated lessons. See how the Hunter
 
 Open **Settings → Frame rate**. **Auto** picks the closest match to the refresh rate the browser can deliver. Choose **30**, **60** or **120 FPS** to set your own target. If your browser allows local storage, the game remembers your choice. Players in a room can use different frame rates.
 
+Open **Settings → Benchmark** to run an 18-second battle. Tap the graph to inspect a frame. Tap **CSV** to save all frame times. **Report** shows a summary with device details. In the online game you can tap **Send** to share the summary with the developer alone. The frame log stays on your device.
+
 ### Match results
 
 In **Summary**, tap a player’s name to see how many viruses were born, how many died and when the colony reached its peak. Tap **Match timeline** to go straight to that moment.
@@ -132,19 +134,21 @@ Click or tap to plant a flag. Tap it again to remove it. You can drag a flag str
 
 Play in landscape on desktop, tablet or phone. Use the top-right button for fullscreen. Choose from 15 languages in the main menu or in Settings. The game remembers your choice. Open **Author** to check the game version and build number or visit the author's GitHub profile and the game repository.
 
+When the browser offers installation, tap **Install on device** at the bottom left of the main menu. The button disappears after installation.
+
 ### Soundtrack
 
 [Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3) plays in the menu. When the battle ends, the music fades into [Cold Logic of War](web/music/cold_logic_of_war.mp3) as the results appear.
 
-The nine battle tracks are [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3), [Containment Protocol](web/music/containment_protocol.mp3), [Colony Under Glass](web/music/colony_under_glass.mp3), [Pathogen Protocol](web/music/pathogen_protocol.mp3) and [Last Colony Standing](web/music/last_colony_standing.mp3).
+The twelve battle tracks are [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3), [Containment Protocol](web/music/containment_protocol.mp3), [Colony Under Glass](web/music/colony_under_glass.mp3), [Pathogen Protocol](web/music/pathogen_protocol.mp3), [Last Colony Standing](web/music/last_colony_standing.mp3), [Colony Collapse](web/music/colony_collapse.mp3), [Hydraulic Siege](web/music/hydraulic_siege.mp3) and [Pathogen’s March](web/music/pathogen_s_march.mp3).
 
 Open **Settings → Audio**. Tap the note beside a track to start it. A small record slides in at the top left. Tap the note beside the playing track to pause it. Tap **ⓘ** for help. Battle tracks with more stars play more often. Tap the last lit star again to clear the rating and turn the track off. Give it a new rating to bring it back.
 
 Tap the record to open the player. You can pause, skip or rate the track there. Swipe left on the record or the open player to hide it and keep listening. The player also hides after six seconds of inactivity. During a battle or on the results screen, press **M** to bring it back.
 
-The game downloads the menu theme first and waits up to three seconds for it. If the track needs longer, you can start playing while it downloads. If you stay in the menu, the theme starts as soon as it is ready. The other ten tracks download one at a time in the background. The record appears when the music starts. If your browser blocks autoplay, tap the fullscreen button to start the music.
+The game downloads the menu theme first and waits up to three seconds for it. If the track needs longer, you can start playing while it downloads. If you stay in the menu, the theme starts as soon as it is ready. The remaining tracks download one at a time in the background. The record appears when the music starts. If your browser blocks autoplay, tap the fullscreen button to start the music.
 
-At the start of a battle the game picks a battle track that has finished downloading. If none is ready, you can start playing straight away. The music joins in when the first eligible track is ready. Clear all the stars from all nine battle tracks to play without battle music or the player.
+At the start of a battle the game picks a battle track that has finished downloading. If none is ready, you can start playing straight away. The music joins in when the first eligible track is ready. Clear all the stars from all battle tracks to play without battle music or the player.
 
 ### Development and offline play
 
@@ -176,7 +180,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 3.0.1 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.0.1/Krinik-O-Virus-3.0.1.html) · Игра и все одиннадцать композиций в одном HTML-файле.
+[Скачать 3.1.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.1.0/Krinik-O-Virus-3.1.0.html) · Игра и все четырнадцать композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -238,6 +242,8 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Откройте **«Настройки» → «Частота кадров»**. В режиме **«Авто»** игра измеряет доступную в браузере частоту обновления экрана и выбирает ближайшее значение. Чтобы задать частоту вручную, выберите **30**, **60** или **120 FPS**. Если браузер разрешает сохранять настройки, игра запомнит ваш выбор. В сетевой партии каждый участник может установить свою частоту кадров.
 
+Откройте **«Настройки» → «Бенчмарк»** и запустите бой на 18 секунд. Коснитесь графика, чтобы выбрать кадр. Нажмите **CSV**, чтобы сохранить время каждого кадра. Кнопка **«Отчёт»** открывает сводку с характеристиками устройства. В игре на сайте её можно отправить разработчику. Только он увидит сводку после нажатия **«Отправить»**. Журнал кадров останется на вашем устройстве.
+
 ### Итоги партии
 
 На вкладке **«Итоги»** нажмите на имя игрока. В карточке колонии вы увидите, сколько вирусов родилось, сколько погибло и когда колония достигла наибольшей численности. Нажмите **«Ход партии»**, чтобы перейти к этому моменту на графике.
@@ -288,19 +294,21 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Играйте на компьютере, планшете или телефоне в альбомной ориентации. Кнопка вверху справа разворачивает игру на весь экран. Выберите один из 15 языков в главном меню или в настройках. Игра запомнит ваш выбор. В разделе **«Автор»** можно посмотреть версию игры и номер сборки, перейти на страницу автора в GitHub и в репозиторий игры.
 
+Если браузер предлагает установить игру, нажмите **«Установить на устройство»** внизу слева в главном меню. После установки кнопка исчезнет.
+
 ### Музыка
 
 В меню звучит [Glass Slide Skirmish](web/music/glass_slide_skirmish.mp3). Когда на экране появляются результаты, боевая музыка плавно сменяется композицией [Cold Logic of War](web/music/cold_logic_of_war.mp3).
 
-В бою звучит одна из девяти композиций — [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3), [Containment Protocol](web/music/containment_protocol.mp3), [Colony Under Glass](web/music/colony_under_glass.mp3), [Pathogen Protocol](web/music/pathogen_protocol.mp3) и [Last Colony Standing](web/music/last_colony_standing.mp3).
+В бою звучит одна из двенадцати композиций — [Cold Iron Maneuver](web/music/cold_iron_maneuver.mp3), [Siege at Sector Four](web/music/siege_at_sector_four.mp3), [Vector of Conquest](web/music/vector_of_conquest.mp3), [Calculated Breach](web/music/calculated_breach.mp3), [Terminal Infiltration](web/music/terminal_infiltration.mp3), [Containment Protocol](web/music/containment_protocol.mp3), [Colony Under Glass](web/music/colony_under_glass.mp3), [Pathogen Protocol](web/music/pathogen_protocol.mp3), [Last Colony Standing](web/music/last_colony_standing.mp3), [Colony Collapse](web/music/colony_collapse.mp3), [Hydraulic Siege](web/music/hydraulic_siege.mp3) и [Pathogen’s March](web/music/pathogen_s_march.mp3).
 
 Откройте **«Настройки» → «Аудио»**. Коснитесь ноты, чтобы включить композицию. Слева вверху появится маленькая пластинка. Нота у звучащей композиции ставит её на паузу. Кнопка **ⓘ** открывает подсказку. Боевые композиции с высокой оценкой звучат чаще. Коснитесь последней подсвеченной звезды ещё раз. Все звёзды погаснут, и композиция отключится. Чтобы вернуть её, поставьте оценку.
 
 Коснитесь пластинки, чтобы открыть плеер. В нём можно приостановить музыку, сменить композицию или поставить оценку. Смахните пластинку или раскрытый плеер влево. Музыка продолжит играть. Если шесть секунд не трогать плеер, он скроется сам. Во время боя и на экране результатов нажмите **M**, чтобы вернуть плеер.
 
-Игра начинает загрузку с темы меню и ждёт её до трёх секунд. Если музыка ещё не готова, можно начать партию, пока файл загружается. Если вы остались в меню, музыка зазвучит сразу после загрузки. Остальные десять композиций загружаются в фоне по одной. Пластинка появится, когда зазвучит музыка. Если браузер запрещает автоматическое воспроизведение, коснитесь кнопки полного экрана.
+Игра начинает загрузку с темы меню и ждёт её до трёх секунд. Если музыка ещё не готова, можно начать партию, пока файл загружается. Если вы остались в меню, музыка зазвучит сразу после загрузки. Остальные композиции загружаются в фоне по одной. Пластинка появится, когда зазвучит музыка. Если браузер запрещает автоматическое воспроизведение, коснитесь кнопки полного экрана.
 
-В начале партии игра выбирает музыку из уже загруженных боевых композиций. Если ни одна ещё не готова, бой начнётся сразу, а музыка зазвучит, как только загрузится первая доступная композиция. Уберите все звёзды у девяти боевых композиций, чтобы играть без боевой музыки и плеера.
+В начале партии игра выбирает музыку из уже загруженных боевых композиций. Если ни одна ещё не готова, бой начнётся сразу, а музыка зазвучит, как только загрузится первая доступная композиция. Уберите все звёзды у всех боевых композиций, чтобы играть без боевой музыки и плеера.
 
 ### Разработка и игра без интернета
 

@@ -14,6 +14,7 @@ await mkdir('web/site',{recursive:true})
 // Pictures arrive from the page as base64, everything else as text.
 const save=(name,data)=>writeFile('web/'+name,/\.(png|jpg)$/.test(name)?Buffer.from(data,'base64'):data)
 
+async function buildPictures(){
 const server=await serve(),browser=await chromium.launch()
 const origin='http://127.0.0.1:'+server.address().port+'/'
 try{
@@ -88,6 +89,10 @@ try{
   await browser.close()
   server.close()
 }
+}
+
+const manifestsOnly=process.argv.includes('--manifests')
+if(!manifestsOnly)await buildPictures()
 
 const icons=[
   {src:'icon-192.png',sizes:'192x192',type:'image/png',purpose:'any'},
@@ -97,7 +102,7 @@ const icons=[
 for(const lang of Object.keys(languageNames)){
   const t=strings[lang]
   await save('site/'+lang+'.webmanifest',JSON.stringify({
-    id:publicSite.path,name:publicSite.name,short_name:'O-Virus',description:t.about,
+    id:publicSite.path,name:publicSite.name,short_name:publicSite.name,description:t.about,
     lang,dir:lang==='ar'?'rtl':'ltr',
     start_url:'../',scope:'../',display:'fullscreen',display_override:['fullscreen','standalone'],orientation:'landscape',
     background_color:'#040b17',theme_color:'#04111e',categories:['games','strategy','entertainment'],
@@ -113,4 +118,4 @@ const links=['<xhtml:link rel="alternate" hreflang="x-default" href="'+address()
   ...Object.keys(languageNames).map(lang=>'<xhtml:link rel="alternate" hreflang="'+lang+'" href="'+address(lang)+'"/>')].join('\n  ')
 await save('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'+
   [null,...Object.keys(languageNames)].map(lang=>'<url><loc>'+address(lang)+'</loc>\n  '+links+'\n</url>').join('\n')+'\n</urlset>\n')
-console.log('Icons, card,',Object.keys(shots).length,'screenshots,',Object.keys(languageNames).length,'manifests and the site map written to web/')
+console.log(manifestsOnly?'Manifests and site map updated':'Icons, card, screenshots, manifests and site map updated')
