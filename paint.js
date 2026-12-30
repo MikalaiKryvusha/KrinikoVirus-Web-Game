@@ -722,19 +722,8 @@ function paintObjective(c,m,time,width){
       disk(c,0,0,ZONE_RADIUS,ink(.1+.21*owned),col,2)
       c.fillStyle=col
       c.font='bold 25px system-ui'
-      // The centre is the first choice. If poles occupy both halves,
-      // leave the letter below their feet in a contested ring.
-      let left=false,right=false,covered=false
-      for(const player of m.players)for(const f of player.flags){
-        const x=(f.x-p.x)/scale,y=(f.y-p.y)/scale
-        if(y< -13||y>38/scale+11||Math.abs(x)>ZONE_RADIUS)continue
-        if(Math.abs(x)<13)covered=true
-        if(x< -1.5)left=true
-        if(x>1.5)right=true
-      }
-      if(!covered)centredText(c,p.name,0,0)
-      else if(left&&right)centredText(c,p.name,0,p.team&&!p.contested?8:13)
-      else centredText(c,p.name,left?13:-13,0)
+      // The letter stays at the optical centre even when a flag crosses it.
+      centredText(c,p.name,0,0)
       if(p.team && !p.contested){
         c.fillStyle='#061425'
         c.beginPath()
