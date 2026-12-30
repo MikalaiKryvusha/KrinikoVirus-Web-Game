@@ -5,7 +5,7 @@
 // researches/19_gpu_swarm.md. Without WebGL 2 the callers draw on the canvas
 // itself, with the same code and the same look.
 // [TESTED: 2026-12-29 · tests/swarm-browser.mjs, testcases/reports/2026-12-29_swarm.md]
-const PAGE=2048,GUTTER=2,BYTES=32,RING=3,PAGES=4
+const PAGE=2048,GUTTER=2,BYTES=32,RING=3,PAGES=4,LIGHT=8
 const FLOATS=BYTES/4,SHORTS=BYTES/2
 
 const vertexCode=`#version 300 es
@@ -19,13 +19,16 @@ const vertexCode=`#version 300 es
   out vec2 uv;
   out float shine;
   flat out int from;
+  flat out float cover;
   void main(){
     vec2 corner=vec2(gl_VertexID&1,gl_VertexID>>1);
     vec2 px=(place.xy+corner*place.zw)*view.xy+view.zw;
     gl_Position=vec4(px.x/size.x*2.-1.,1.-px.y/size.y*2.,0.,1.);
     uv=(part.xy+corner*part.zw)/${PAGE}.;
     shine=strength;
-    from=int(page);
+    // The fourth bit marks light. It adds its colour and covers nothing.
+    from=int(page)&7;
+    cover=page<7.5?1.:0.;
   }`
 const fragmentCode=`#version 300 es
   precision mediump float;
@@ -33,6 +36,7 @@ const fragmentCode=`#version 300 es
   in highp vec2 uv;
   in float shine;
   flat in int from;
+  flat in float cover;
   out vec4 pixel;
   // Several pages at hand keep mixed pictures in one command.
   void main(){
@@ -41,7 +45,7 @@ const fragmentCode=`#version 300 es
     else if(from==1)c=texture(pages[1],uv);
     else if(from==2)c=texture(pages[2],uv);
     else c=texture(pages[3],uv);
-    pixel=c*shine;
+    pixel=vec4(c.rgb,c.a*cover)*shine;
   }`
 
 function open(){
@@ -124,7 +128,9 @@ function open(){
     // page for nothing.
     drawImage(image,a,b,c,d,e,f0,g,h0){
       if(image!==lastImage){lastSpot=known.get(image)??settle(image);lastImage=image}
-      const spot=lastSpot,op=batch.globalCompositeOperation,part=h0!==undefined
+      // Colours are multiplied by their alpha, so light with an alpha of zero adds
+      // up among the ordinary pictures and needs no layer of its own.
+      const spot=lastSpot,light=batch.globalCompositeOperation==='lighter',op=light?'source-over':batch.globalCompositeOperation,part=h0!==undefined
       const run=runs[runs.length-1],shelf=spot.shelf
       if(run?.op===op&&run.shelf===shelf)run.count++
       else runs.push({op,shelf,first:count,count:1})
@@ -138,7 +144,7 @@ function open(){
         shorts[s]=spot.x;shorts[s+1]=spot.y;shorts[s+2]=spot.w;shorts[s+3]=spot.h
       }
       floats[f+4]=batch.globalAlpha
-      shorts[s+4]=spot.slot
+      shorts[s+4]=light?spot.slot+LIGHT:spot.slot
       count++
     },
     // Draw everything collected and lay it over `c`. `region` serves a small
@@ -161,15 +167,14 @@ function open(){
       gl.uniform2f(size,w,h)
       if(region)gl.uniform4f(view,1/region[2],1/region[2],0,0)
       else gl.uniform4f(view,m.a,m.d,m.e,m.f)
-      // Pictures that cover each other share one layer. Light that adds up,
-      // screens or keeps the brightest value gathers on a layer of its own,
-      // which then meets the field in the same way.
+      // Pictures that cover each other and light that adds up share one layer.
+      // Light that screens or keeps the brightest value gathers on a layer of
+      // its own, which then meets the field in the same way.
       for(let i=0;i<list.length;){
         const layer=list[i].op,dark=layer==='screen'||layer==='lighten'
         gl.clearColor(0,0,0,dark?1:0);gl.clear(gl.COLOR_BUFFER_BIT)
         gl.blendEquation(layer==='lighten'?gl.MAX:gl.FUNC_ADD)
         if(layer==='screen')gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_COLOR,gl.ZERO,gl.ONE)
-        else if(layer==='lighter')gl.blendFunc(gl.ONE,gl.ONE)
         else gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
         for(;i<list.length&&list[i].op===layer;i++){
           const {shelf,first,count:many}=list[i]
@@ -188,7 +193,8 @@ function open(){
     }
   }
   grow(1024)
-  canvas.addEventListener('webglcontextlost',()=>{shared=undefined})
+  // The event comes late. By then the next frame may have opened a new one.
+  canvas.addEventListener('webglcontextlost',()=>{if(shared===batch)shared=undefined})
   return batch
 }
 

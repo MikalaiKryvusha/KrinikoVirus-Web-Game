@@ -16,11 +16,13 @@ async function play(options={}){
   p.on('pageerror',e=>errors.push(e.message))
   await p.addInitScript(()=>{
     localStorage.setItem('kv.musicPaused','yes');localStorage.setItem('kv.boosts','on')
-    window.glasses=[]
+    window.glasses=[];window.swarms=[]
     const get=HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext=function(type,...rest){
       const c=get.call(this,type,...rest)
       if(type==='webgl2'&&c&&!window.glasses.includes(c))window.glasses.push(c)
+      // Only the layer of the swarm asks for premultiplied colours by name.
+      if(type==='webgl2'&&c&&rest[0]?.premultipliedAlpha&&!window.swarms.includes(c))window.swarms.push(c)
       return c
     }
   })
@@ -45,6 +47,19 @@ try{
   // One context after the other disappears right before a frame of the pause.
   await p.evaluate(()=>{for(const gl of window.glasses)gl.getExtension('WEBGL_lose_context')?.loseContext();document.getElementById('pause').click()})
   const still=await look(p)
+  // One new context for a lost one, also when the event arrives after the frame.
+  const again=await p.evaluate(async()=>{
+    const alive=()=>window.swarms.filter(gl=>!gl.isContextLost()),frames=async n=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame)}
+    document.getElementById('action').click();await frames(20)
+    const before=window.swarms.length,lost=alive()
+    for(const gl of lost)gl.getExtension('WEBGL_lose_context').loseContext()
+    // The pause draws at once, before the browser reports the loss.
+    document.getElementById('pause').click();await new Promise(done=>setTimeout(done,150))
+    document.getElementById('action').click();await frames(20)
+    document.getElementById('pause').click()
+    return {lost:lost.length,opened:window.swarms.length-before,alive:alive().length}
+  })
+  assert.deepEqual(again,{lost:1,opened:1,alive:1},'one new context for a lost one '+JSON.stringify(again))
   assert.ok(still.seen>.6&&still.light>.7*before.light,'the paused picture keeps its viruses '+JSON.stringify(still))
   await p.click('#action');await pause(300)
   // The lens of a bomb is lost in the middle of the blast.
@@ -77,6 +92,17 @@ try{
     await p.click('#back');await crash();await pause(2500)
     const menu=await p.evaluate(()=>{const f=document.getElementById('field'),d=f.getContext('2d').getImageData(0,0,f.width,f.height).data;let s=0;for(let i=0;i<d.length;i+=400)s+=d[i]+d[i+1]+d[i+2];return s/(d.length/400)})
     assert.ok(menu>60,'the menu is painted again '+menu)
+    // The pictures of the help stand on canvases of their own.
+    const ink=()=>p.evaluate(()=>[...document.querySelectorAll('#overlay canvas')].filter(c=>c.offsetWidth).map(c=>{
+      const x=document.createElement('canvas').getContext('2d');x.canvas.width=c.width;x.canvas.height=c.height;x.drawImage(c,0,0)
+      const d=x.getImageData(0,0,c.width,c.height).data;let lit=0;for(let i=3;i<d.length;i+=4)lit+=d[i]>8;return lit/(d.length/4)}))
+    await p.click('#help')
+    for(const tab of ['helpModes','helpBoosts']){
+      await p.click('#'+tab);await pause(300)
+      const full=await ink();await crash();await pause(2000)
+      const back=await ink()
+      assert.ok(full.length&&back.length===full.length&&back.every((v,i)=>v>.8*full[i]),tab+' has its pictures again '+JSON.stringify({full,back}))
+    }
   }
   await p.close()
   // With reduced motion the sparks of Caffeine still trail behind each virus.

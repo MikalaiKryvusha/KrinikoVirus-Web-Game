@@ -178,6 +178,8 @@ async function controlled(){
     await p.tap('#begin')
     const run=await p.evaluate(()=>{
       const $=id=>document.getElementById(id)
+      // Behind the briefing the game rehearses its effects, some frames long.
+      for(let i=0;i<12;i++)advanceFrame(performance.now()+i)
       $('action').click()
       // Reset only the pacing deadline, then keep the clock strictly increasing.
       document.dispatchEvent(new Event('visibilitychange'))
@@ -215,6 +217,37 @@ async function controlled(){
   }
   await p.close()
 }
+// A browser rounds its clock to a tenth of a millisecond, and a match starts on
+// the very edge of a step. Steps then fall unevenly, none in one frame and two in
+// the next. The picture has to move on evenly all the same.
+async function evenly(){
+  const p=await pageFor()
+  await p.route('**/match.js*',async r=>r.fulfill({contentType:'text/javascript',body:openMatch(await (await r.fetch()).text())}))
+  await p.addInitScript(()=>{const raf=requestAnimationFrame;window.requestAnimationFrame=f=>f.name==='frame'?(window.advanceFrame=f,1):raf(f)})
+  await preferences(p)
+  await p.selectOption('#fps','60')
+  await p.tap('#done');await p.tap('#play');await p.tap('#last');await p.tap('#begin')
+  const seen=await p.evaluate(()=>{
+    let now=Math.ceil(performance.now())+1000
+    const frame=()=>{spriteX=null;advanceFrame(Math.round(10*(now+=1000/60))/10);return [match.ticks,spriteX]}
+    for(let i=0;i<12;i++)frame()
+    document.getElementById('action').click()
+    // One virus crosses the field at a steady pace.
+    for(let i=0;i<3;i++)frame()
+    const u=match.units[0];match.units=[u,match.units.at(-1)];match.players[0].count=match.players[1].count=1
+    match.random=()=>.5;u.vx=0;u.vy=0;u.noiseX=u.noiseY=0
+    for(const q of match.players)q.flags=[]
+    const go=match.random,list=[]
+    for(let i=0;i<240;i++){u.vx=30;u.noiseX=0;list.push(frame())}
+    return list
+  })
+  const steps=seen.slice(4).map(([tick,x],i)=>[tick-seen[i+3][0],x-seen[i+3][1]])
+  const uneven=steps.filter(([n])=>n!==1).length,way=steps.map(([,d])=>d).sort((a,b)=>a-b)
+  console.log(engine,'uneven steps',uneven,'way of a picture',way[0].toFixed(3),way[way.length>>1].toFixed(3),way.at(-1).toFixed(3))
+  assert.ok(uneven>4,'the clock makes uneven steps, '+uneven)
+  assert.ok(way[0]>.5*way[way.length>>1]&&way.at(-1)<1.6*way[way.length>>1],'every frame moves the picture alike')
+  await p.close()
+}
 async function fallback(){
   const p=await pageFor()
   await p.addInitScript(()=>{
@@ -238,6 +271,7 @@ async function fallback(){
 try{
   await live()
   await controlled()
+  await evenly()
   await fallback()
   assert.deepEqual(errors,[])
 }finally{

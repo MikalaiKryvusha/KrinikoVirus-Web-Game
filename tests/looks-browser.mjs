@@ -208,6 +208,17 @@ try{
   assert.ok(motion.lag>0&&motion.lag<=3.01,'pole stays inside the carrier ring')
   assert.equal(motion.next,589)
   assert.equal(motion.drop,591)
+  // Under the buttons in the corner the cloth stands lower than the flag lies.
+  // Whoever steers into the ring has to find the flag there.
+  const corner=await p.evaluate(()=>{
+    const {make,P,c,bg}=stand,stroke=c.stroke.bind(c),out=[]
+    c.stroke=(...a)=>{if(c.getLineDash().length){const t=c.getTransform();window.at=[t.e,t.f]}return stroke(...a)}
+    for(const [x,y] of [[980,16],[500,300],[500,20]]){const m=make('ctf');Object.assign(m.objective.flag,{x,y});m.ticks++;P.paint(c,m,bg);out.push(Math.hypot(at[0]-x,at[1]-y))}
+    delete c.stroke
+    return out
+  })
+  console.log('From the ring to the flag',corner.map(v=>v.toFixed(1)).join(' '))
+  assert.ok(corner[0]<.5&&corner.slice(1).every(v=>v>5&&v<30),'the ring stands where the flag can be taken '+corner)
   // A free flag calls for attention with the ring of a control point round the
   // whole flag. On a carrier the ring is small. It grows and shrinks smoothly.
   const ring=await p.evaluate(()=>{

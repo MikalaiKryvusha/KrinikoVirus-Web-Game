@@ -106,7 +106,41 @@ async function play(kind,options={},plain=false){
   await p.close()
   return seen
 }
+// Everything a boost needs is made behind the briefing. A pickup in a fight may
+// neither build a picture nor send one to the graphics card.
+async function firstUse(){
+  const p=await browser.newPage({viewport:{width:853,height:533}})
+  p.setDefaultTimeout(20000);p.on('pageerror',e=>errors.push(e.message))
+  await p.addInitScript(()=>{
+    localStorage.setItem('kv.musicPaused','yes');localStorage.setItem('kv.boosts','on')
+    window.made=[]
+    const create=document.createElement;document.createElement=function(name,...a){const el=create.call(this,name,...a);if(name==='canvas')made.push(el);return el}
+    const send=WebGL2RenderingContext.prototype.texSubImage2D;WebGL2RenderingContext.prototype.texSubImage2D=function(...a){made.push('upload');return send.apply(this,a)}
+    const build=WebGL2RenderingContext.prototype.linkProgram;WebGL2RenderingContext.prototype.linkProgram=function(...a){made.push('shader');return build.apply(this,a)}
+  })
+  await p.route('**/match.js*',async r=>r.fulfill({contentType:'text/javascript',body:(await (await r.fetch()).text()).replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')}))
+  await p.goto(url);await p.waitForSelector('#play');await p.waitForTimeout(1500)
+  await p.click('#play');await p.click('#last');await p.click('#begin');await p.waitForTimeout(400)
+  const seen=await p.evaluate(async()=>{
+    const frames=async n=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame)},m=match,before=made.length
+    document.getElementById('action').click();await frames(20)
+    const start=made.length,out={briefing:before}
+    for(const [i,e] of m.boosts.effects.entries())for(const kind of ['rush','reserve','fertility','budding','phobia','immunity','berserk'])
+      e[kind]={kind,owner:i,x:0,y:0,start:m.ticks,from:m.ticks,until:m.ticks+1200}
+    await frames(40)
+    // The badges of the panel are canvases of the page, not of the field.
+    out.carried=made.slice(start).filter(v=>typeof v==='string'||!v.isConnected).length
+    for(const kind of ['biobomb','wave']){const u=m.units.find(u=>u.team===0);m.boosts.item={kind,x:u.x,y:u.y,until:m.ticks+600};m.boosts.next=Infinity;for(let i=0;i<60&&m.boosts.item;i++)await frames(1);await frames(12);out.blasts=(out.blasts??0)+m.boosts.blasts.some(b=>b.kind===kind);await frames(20)}
+    out.all=made.slice(start).filter(v=>typeof v==='string'||!v.isConnected).length
+    return out
+  })
+  await p.close()
+  console.log('First use',JSON.stringify(seen))
+  assert.ok(seen.briefing>0&&seen.blasts===2,'the check sees something')
+  assert.deepEqual([seen.carried,seen.all],[0,0],'nothing is made or uploaded at a first pickup')
+}
 try{
+  await firstUse()
   const [bomb,push,calm,plain]=await Promise.all([play('biobomb'),play('wave'),play('wave',{reducedMotion:'reduce'}),play('biobomb',{},true)])
   console.log('BioBomb',JSON.stringify(bomb));console.log('Push',JSON.stringify(push))
   console.log('Reduced motion',JSON.stringify(calm));console.log('Without WebGL',JSON.stringify(plain))

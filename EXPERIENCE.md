@@ -4,6 +4,11 @@
 
 ## Entries
 
+### EXP-0046 · 2026-12-30 · ❌→✅ · #rendering #performance
+class: draw-cost
+
+**Lesson:** Compiling a shader early does not make its first draw free, and a prepared picture still has to be made and uploaded once. Averages and warmed benchmarks hide it. Play a fresh page, log every gap between two frames together with what has just appeared on the field, then paint everything once behind a screen that stands still, with the real picture on top in the same frame. **Repro:** `node tests/blast-browser.mjs`. **Mechanization:** mechanized: the suite counts pictures, uploads and shaders after the first pickup.
+
 ### EXP-0045 · 2026-12-30 · ❌→✅ · #ai #delivery
 class: engine-tie
 
