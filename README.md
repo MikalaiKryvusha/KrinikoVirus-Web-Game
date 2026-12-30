@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 3.0.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.0.0/Krinik-O-Virus-3.0.0.html) · One HTML file with all eleven tracks.
+[Download 3.0.1 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.0.1/Krinik-O-Virus-3.0.1.html) · One HTML file with all eleven tracks.
 
 ### Key features
 
@@ -176,7 +176,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 3.0.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.0.0/Krinik-O-Virus-3.0.0.html) · Игра и все одиннадцать композиций в одном HTML-файле.
+[Скачать 3.0.1 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.0.1/Krinik-O-Virus-3.0.1.html) · Игра и все одиннадцать композиций в одном HTML-файле.
 
 ### Особенности игры
 

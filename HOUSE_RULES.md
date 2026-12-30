@@ -61,6 +61,8 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 ## Stands, environments and devices
 
+Run `node tests/display-input-browser.mjs` (also `--webkit`) to click the cloth during a Push and a turn, and to observe the first frame after resize. `node tests/online-browser.mjs --local --pad-drop` interrupts automatic pause when a simulated controller disconnects. Run room tests separately.
+
 `node design/gpu/build.mjs` builds the page that measures how many viruses a device draws at 60 frames a second in three ways. `node tools/boost-worth.mjs --seeds 1-60 --mode last` measures what each pickup is worth. `node design/blasts/find.mjs` names maps and moments with telling blasts.
 
 Run `node tests/room-start-browser.mjs` to delay invitation creation and Start against the local worker. `node tests/online-browser.mjs --local --ctf --boosts` checks the 250-point room, rejoin and pause. `node tools/gallery.mjs swarm` checks 108 distinct frames before encoding.

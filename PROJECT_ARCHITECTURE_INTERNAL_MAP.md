@@ -10,6 +10,8 @@ beginMatch() and a returned graphics process start a rehearsal. frame() then pai
 
 paintBlasts() copies the canvas of the field into one persistent WebGL 2 context and draws the bent picture back, only while a blast lasts. The simulation keeps m.boosts.blasts while a front runs. frontAt() and throwAt() in web/boostrules.js serve rules, AI and shader and use multiplication only, so rooms agree. A unit with unit.flight is in the air and collide() skips it. gravity() in the shader moves the camera of the Push, blastShake() only serves the bomb. The texture mirrors past the rim, so the camera may look slightly over it.
 
+In 3.0.1 drawMatch() keeps the most recent view and blast positions for pointer input. When changing gravity or front displacement in web/blast.js, match the central sample in blastPoint() and run tests/display-input-browser.mjs. The controller cursor already lives on the field. A lost lens leaves the underlying camera in effect. The shared pause is displayed when confirmed by the room, even on controller loss.
+
 A local field follows the shape of the screen at any moment through reshapeField(). The area is always a million square units, positions keep their share of the width and height. A room never reshapes.
 
 In Hunt hunger skips the Queen while her colony has another virus. The last Queen drops the DNA at m.hunt.dna, where it also starts. A trailing AI spares rivals through preyShortage() in web/mind.js until the harvest is enough for the win.

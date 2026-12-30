@@ -1,6 +1,6 @@
 # Bug 75 — The swarm jumps back on the first frame after resize
 
-**Status:** Open · **Severity:** S2 · **Fixing:** this session
+**Status:** ✅ DONE · **Severity:** S2 · **Fixing:** this session
 **Build:** 324 · **Environment:** Windows, Chromium · **Evidence:** tests/display-input-browser.mjs
 
 ## Goal and acceptance
@@ -28,5 +28,15 @@ In the browser the first sprite missed by 5.50 units. A separate resize probe sh
 
 INTENT: the cached positions belong to the old shape. The display cases require interpolation in the new coordinates.
 
-- [ ] Discard the previous poses on a change of field dimensions. Keep normal interpolation, frame pacing and the shared dimensions in rooms.
-- [ ] Check the first fractional frame, regular movement and rotation in the browser.
+- [x] Discard the previous poses on a change of field dimensions. Keep normal interpolation, frame pacing and the shared dimensions in rooms.
+- [x] Check the first fractional frame, regular movement and rotation in the browser.
+
+## Decisions made without the owner
+
+[AI] Discard cached poses as soon as the field dimensions change. Keep the simulation and room shape unchanged.
+
+## ✅ STATUS: DONE (2026-12-30 10:34 +03:00)
+
+Hygiene: build and regression checks in [the release report](../testcases/reports/2026-12-30_301.md).
+
+Functional run: The first sprite error dropped below 0.001 units. Viewport and frame pacing suites passed.

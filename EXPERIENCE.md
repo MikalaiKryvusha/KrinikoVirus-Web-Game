@@ -4,6 +4,16 @@
 
 ## Entries
 
+### EXP-0048 · 2026-12-30 · ❌→✅ · #rendering #controls
+class: marker-visibility
+
+**Lesson:** A drawn flag can move under a stationary cursor. **Trigger:** changing the camera, flag geometry or interpolation. **Repro:** `node tests/display-input-browser.mjs`. **Mechanization:** mechanized: click the colour of the cloth and sample the first sprite after a resize.
+
+### EXP-0049 · 2026-12-30 · ❌→✅ · #room #pause
+class: room-clock
+
+**Lesson:** An automatic pause can fail before the relay receives it. **Trigger:** changing controller-loss handling. **Repro:** `node tests/online-browser.mjs --local --pad-drop`. **Mechanization:** mechanized: drop a request, require a poll, a shared snapshot and one resume.
+
 ### EXP-0047 · 2026-12-30 · ❌→✅ · #rendering #shader
 class: marker-visibility
 
