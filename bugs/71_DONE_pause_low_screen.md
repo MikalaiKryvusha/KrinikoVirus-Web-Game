@@ -1,6 +1,6 @@
 # Bug 71 — The pause table is squeezed on low phones, a controller turns the sounds down one percent a press
 
-**Status:** 🔧 fixed in builds 317 and 321, confirmed by the judge of round 7 · **Severity:** S2 · **Version/build:** both new in 3.0.0, never published
+**Status:** ✅ DONE, published in 3.0.0 on 2026-12-30 · **Severity:** S2 · **Version/build:** both new in 3.0.0, never published
 **Fixing:** this session · **Found by:** the independent judge of round 6, 2026-12-30
 
 ## Symptom and reproduction
@@ -32,3 +32,7 @@ Round 7 found two faults in the new slider code, both fixed in build 321: the re
 ## Decisions made without the owner
 
 [AI] Twenty steps from silent to loud, holding for 0.4 seconds starts the run.
+
+## ✅ STATUS: DONE (2026-12-30 05:58 +03:00)
+
+[Published and checked](../testcases/reports/2026-12-30_300_public.md).

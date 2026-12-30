@@ -1,6 +1,6 @@
 # Bug 68 — The Grandmaster hunts the last prey down when it needs only a little more
 
-**Status:** 🔧 fix in the tree, waits for the review of the slice · **Severity:** S2 · **Version/build:** 2.2.0 (298)
+**Status:** ✅ DONE, published in 3.0.0 on 2026-12-30 · **Severity:** S2 · **Version/build:** 2.2.0 (298)
 **Fixing:** this session
 
 [OWNER] 2026-12-30 00:02 +03:00. «Да, побеждает лидер по очкам, даже если его колонию разгромили. Это добавляет стратегической глубины. И я писал про это, что словно ИИ не понимал, что у другой разгромленной колонии очков больше, и ему сейчас не выгодно душить оставшихся соперников, если они не дадут ему достаточного числа очков до победы. Сильные ИИ должны оценивать примерно численность соперников, чтобы понимать, душить их сейчас, или дать им развиться, чтобы они дали ему больше очков.» <!-- attribution-ok: current chat, 2026-12-30 00:02 +03:00 -->
@@ -46,3 +46,7 @@ Hygiene: tests/mind.test.mjs plays map 4, red on the mind before the fix.
 ## Decisions made without the owner
 
 [AI] The rule that a small leader gains by dying stays, since the owner confirmed that the leader wins even when its colony is wiped out.
+
+## ✅ STATUS: DONE (2026-12-30 05:58 +03:00)
+
+[Published and checked](../testcases/reports/2026-12-30_300_public.md).

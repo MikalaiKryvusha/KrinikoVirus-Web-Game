@@ -1,6 +1,6 @@
 # Bug 70 — The picture stops when a boost shows for the first time
 
-**Status:** 🔧 fixed in build 313, confirmed by the judge of round 7, the same match with and without the rehearsal in all seven modes · **Severity:** S2 · **Version/build:** the blasts and Budding are new in 3.0.0, the icon stutters in 2.2.0 too
+**Status:** ✅ DONE, published in 3.0.0 on 2026-12-30 · **Severity:** S2 · **Version/build:** the blasts and Budding are new in 3.0.0, the icon stutters in 2.2.0 too
 **Fixing:** this session · **Found by:** the independent judge of round 5, 2026-12-30. The icon was found while checking the fix.
 
 [OWNER] 2026-12-29 22:06 +03:00. «Так как много изменений в рендерере графики было, то важно этот код хорошо проревьювить и отполировать, сделать качественным, устранить баги и неоптимальные места, сделать оптимально, эффективно, надежно» <!-- attribution-ok: current chat, 2026-12-29 22:06 +03:00 -->
@@ -39,3 +39,7 @@ Functional run: 42 browser suites on build 313, drawing also in WebKit, three ro
 ## Decisions made without the owner
 
 [AI] Drawing between two steps shows the match 8 ms later on average at 60 frames a second, as it did at 120. In exchange no picture repeats.
+
+## ✅ STATUS: DONE (2026-12-30 05:58 +03:00)
+
+[Published and checked](../testcases/reports/2026-12-30_300_public.md).

@@ -1,6 +1,6 @@
 # Bug 67 — The Grandmaster drives its own Queen away from the swarm
 
-**Status:** 🔧 fix in the tree, waits for the review of the slice · **Severity:** S2 · **Version/build:** 2.2.0 (273), also in the published 2.2.0
+**Status:** ✅ DONE, published in 3.0.0 on 2026-12-30 · **Severity:** S2 · **Version/build:** 2.2.0 (273), also in the published 2.2.0
 **Fixing:** this session
 
 [OWNER] 2026-12-29 22:31 +03:00, with a screenshot. «Очень странно себя вел один гройсмейстер, у него королева одна далеко от роя, и он её флагами гонит куда-то вдаль. Я не понял этой тактики, я думал, что королеву нужно беречь. Словно он не видел или не понимал, что этот вирус одинокий, который далеко от роя его флагами держится, - это королева» <!-- attribution-ok: current chat, 2026-12-29 22:31 +03:00 -->
@@ -32,3 +32,11 @@ INTENT: decide() gets the place of every Queen and uses it for a rival or an all
 New brain against the old one, two colonies, 120 matches each: Hunt 52% ±9, Capture the Flag 48% ±9.
 
 TWINS: searched every use of `queen` and `flag.player` in web/ai.js and web/mind.js — found 2 sites, the Queen and the carrier. Both go through wardOf(). An allied Queen or carrier already has an escort.
+
+## Decisions made without the owner
+
+none
+
+## ✅ STATUS: DONE (2026-12-30 05:58 +03:00)
+
+[Published and checked](../testcases/reports/2026-12-30_300_public.md).
