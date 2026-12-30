@@ -143,7 +143,7 @@ function split(first,options,{m,self,origin,level,foresight,radius,distance,riva
   const chosen=[first.point],extra=[]
   // Every virus feels all poles. One outside the swarm and near the own Queen
   // or flag carrier would lead her away from her guards.
-  const pull=p=>(1+((p.x-ward.x)**2+(p.y-ward.y)**2)/FLAG_REACH**2)**-2
+  const pull=p=>1/(1+((p.x-ward.x)**2+(p.y-ward.y)**2)/FLAG_REACH**2)**2
   const lures=p=>ward && distance(p)>6*Math.sqrt(self.count) &&
     pull(p)>LURE*chosen.reduce((sum,q)=>sum+pull(q),0) && can('ward')
   const apart=p=>chosen.every(q=>Math.hypot(q.x-p.x,q.y-p.y)>radius)
@@ -638,7 +638,7 @@ export function decide(m, radius, cruise, id=1, secondsPerTick=1/60, trace) {
   // home. Without a pole of her own she would lead the stream, since a pole far
   // away pulls everybody alike.
   if(ward && self.count>=120 && route.path[0]){
-    const poles=[route.path[0].point,...extra],pull=p=>(1+((p.x-ward.x)**2+(p.y-ward.y)**2)/FLAG_REACH**2)**-2
+    const poles=[route.path[0].point,...extra],pull=p=>1/(1+((p.x-ward.x)**2+(p.y-ward.y)**2)/FLAG_REACH**2)**2
     let out=0,all=0
     for(const p of poles){all+=pull(p);if(distance(p)>6*Math.sqrt(self.count))out+=pull(p)}
     const prey=hostile.reduce((n,u)=>n+((u.x-poles[0].x)**2+(u.y-poles[0].y)**2<(2*radius)**2),0)
