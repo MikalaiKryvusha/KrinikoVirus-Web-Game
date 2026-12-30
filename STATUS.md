@@ -1,5 +1,11 @@
 # Krinik-O-Virus — Current status
 
+[AI] 2026-12-30 10:42 +03:00. Опубликован [Krinik-O-Virus 3.0.1 (329)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v3.0.1). [Играть](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Ревью](reports/KAIF_AUDIT/2026-12-30_game_SUMMARY.md) · [Проверки](testcases/reports/2026-12-30_301.md) · [Публикация](testcases/reports/2026-12-30_301_public.md). Тег 57e154d, Pages 9432936. Служба комнат прежняя. Участники сетевой партии обновляют страницу на всех устройствах.
+
+Дальше — [перемонтаж роликов](plans/23_trailer_300.md#перемонтаж) на сборке 329. Прежние монтажные файлы в .work/film/ и обе версии в dist/instagram/3.0.0/ сохранить. У ролика на сборке 313 и у игры 321 файл web/blast.js одинаковый. На кадре 265 ролика есть огонь, на 305 почти нет тумана. Причина отличия на устройстве Николая не установлена.
+
+## Предыдущий выпуск
+
 [AI] 2026-12-30 05:58 +03:00. Опубликована [Krinik-O-Virus 3.0.0 (321)](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/tag/v3.0.0). [Играть](https://mikalaikryvusha.github.io/KrinikoVirus-Web-Game/?lang=ru) · [Что изменилось](releases/3.0.0.md#russian) · [Проверка публикации](testcases/reports/2026-12-30_300_public.md) · [Пять раундов ревью](testcases/reports/2026-12-30_300.md).
 
 Тег v3.0.0 указывает на f6dc98b, Pages на d75832b, состав web/ совпадает. Служба комнат прежняя, версия 9 от 2.2.0, rooms/worker.mjs не менялся. Комнаты 2.2.0 и 3.0.0 друг друга не пускают. Проверено 238 случаев Node, 43 набора браузера и комната на публичной службе.
@@ -12,11 +18,11 @@
 
 Ждут Николая:
 
-1. Посмотреть оба ролика. Публикует их он сам.
+1. Николай дал замечания к монтажу 3.0.0. Публикует ролики он сам.
 2. Поиграть в 3.0.0 на планшете. Сборки 300–321 там никто не запускал: плавность при первых бустах, звуки в бою, «Аудио», пауза на телефоне.
-3. Вычитать [тексты 3.0.0](homeworks/11_release_300_copy.md).
+3. Вычитать [тексты 3.0.1](homeworks/12_release_301_copy.md) и [3.0.0](homeworks/11_release_300_copy.md).
 
-Предложено на следующую версию: общая атака союзников и раздел точек роста между ними, [план 25](plans/25_release_300.md). Зелёный туман БиоБомбы почти не виден, судья сравнил картинку с ним и без него. Если Николай захочет, туман можно усилить.
+Предложено на следующую версию: общая атака союзников и раздел точек роста между ними, [план 25](plans/25_release_300.md). [Туман БиоБомбы](testcases/reports/2026-12-30_biobomb.md) исправлен в 3.0.1.
 
 1. The owner picked six fields. The battle now uses the approved pictures, including the 1.6.1 pattern, without evaluating the old shader. [Issue #37](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/issues/37) remains open pending tablet confirmation.
 2. Not verified: physical phones and tablets, iOS volume, a room between two people, the time of a turn on his phone.

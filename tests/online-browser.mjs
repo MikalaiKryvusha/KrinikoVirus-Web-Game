@@ -277,6 +277,10 @@ try{
     assert.equal(await p.locator('#hud .local b span').getAttribute('id'),slot)
     assert.equal(await p.locator('#hint,#foot').count(),0)
   }
+  // A late order can rewind the client just as the room pauses. It replays
+  // up to 180 ticks per frame. Compare both clients at the relay's exact tick.
+  const stopped=[host,guest].map(p=>p.waitForResponse(async r=>
+    r.url().endsWith('/room')&&r.ok()&&(await r.json()).paused===true))
   if(padDrop){
     await host.evaluate(()=>pad.connected=false)
     await host.waitForSelector('#reconnect:visible')
@@ -289,10 +293,12 @@ try{
     console.log('Both sides paused after a dropped controller pause')
   }else if(local&&boosts)await guest.goBack()
   else await host.tap('#pause')
-  const snapshots=[]
-  for(const p of [host,guest]){
+  const snapshots=[],replies=await Promise.all(stopped)
+  for(const [i,p] of [host,guest].entries()){
+    const {tick}=await replies[i].json()
+    assert.ok(Number.isInteger(tick)&&tick>0,'confirmed pause tick')
     await p.waitForSelector('#stage[data-state=pause]')
-    await p.waitForSelector('#stats[data-check]')
+    await p.waitForSelector('#stats[data-check][data-tick="'+tick+'"]')
     snapshots.push(await p.locator('#stats').evaluate(el=>[el.dataset.tick,el.dataset.check]))
   }
   assert.deepEqual(snapshots[0],snapshots[1])
