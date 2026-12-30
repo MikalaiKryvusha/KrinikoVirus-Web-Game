@@ -25,11 +25,11 @@ Fire gives way to translucent green mist with spores. The field clears as the bl
 
 ## Actual result
 
-The previous review found at most 5% of samples changed by more than 12/255 with mist enabled. Recheck on 321 before editing.
+321 showed the front at 180 to 380 units. Fire covered 63% of the test patch at 0.2 s. Mist covered 0% at 0.67 s. The colour was premultiplied and then multiplied by opacity again. [Analysis](../researches/20_blast_shader.md).
 
 ## Plan · 2026-12-30 09:59 +03:00
 
-- [ ] Replay a pickup and measure the cloud on the finished field. Check the shader and the fallback separately.
+- [x] Replay a pickup and measure the cloud on the finished field. Check the shader and the fallback separately.
 - [ ] Prove the browser check fails on 321. Correct the cloud blending in web/blast.js.
 - [ ] Replay the same events, compare frames and run the surrounding suites.
 
