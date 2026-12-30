@@ -1396,6 +1396,21 @@ function checkControls(pads){
     if(lost.length)$('reconnect').textContent=t.reconnect+' · '+lost.map(p=>deviceName(p.control,t)).join(', ')
   }
 }
+// A slider on a controller. Twenty steps from end to end at most, held longer it
+// runs on. The value counts as chosen when the button comes up.
+const HOLD_SECONDS=.4,RUN_SECONDS=.07
+let turned=null,held=0
+function turnSlider(el,direction,again,dt){
+  if(!direction)return
+  held=again?held+dt:0
+  if(again&&held<HOLD_SECONDS)return
+  if(again)held-=RUN_SECONDS
+  // From right to left the knob starts on the other side.
+  const way=getComputedStyle(el).direction==='rtl'?-direction:direction
+  el.value=Number(el.value)+way*Math.max(1,(el.max-el.min)/20)
+  el.oninput()
+  turned=el
+}
 function gamepad(dt){
   const pads=padList()
   const inRoom=!$('roomPanel').hidden
@@ -1420,6 +1435,7 @@ function gamepad(dt){
     // the roster. A held button must not later confirm a different screen.
     if(startingRoom||inRoom!==!$('roomPanel').hidden)continue
     if(state==='help'&&!$('basics').hidden&&axis(3))$('lesson').scrollTop+=axis(3)*dt*320
+    if(turned&&!keys[14]&&!keys[15]){turned.onchange?.();turned=null}
     if(!keys.some(Boolean)&&!axis(0)&&!axis(1))continue
     padUse=true;preferred='pad'+index
     // Keep room actions within their dialog, even before a guest has joined.
@@ -1484,10 +1500,8 @@ function gamepad(dt){
     const pos=Math.max(0,items.indexOf(document.activeElement)),el=items[pos]
     const direction=Number(!!hit(15))-Number(!!hit(14))
     if(direction && el.id==='plot')report.move(direction)
-    else if(direction && el.type==='range'){
-      el.value=Number(el.value)+direction
-      el.oninput()
-    }else if(el.tagName==='SELECT' && (direction||hit(0))){
+    else if(el.type==='range' && (keys[14]||keys[15]))turnSlider(el,Number(!!keys[15])-Number(!!keys[14]),!direction,dt)
+    else if(el.tagName==='SELECT' && (direction||hit(0))){
       const options=Array.from(el.options).filter(opt=>!opt.disabled)
       const current=options.findIndex(opt=>opt.selected)
       el.value=options[(current+(direction||1)+options.length)%options.length].value
