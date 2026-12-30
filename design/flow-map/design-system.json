@@ -2,7 +2,7 @@
  "_comment": [
   "СГЕНЕРИРОВАНО kuips library — руками не править. Компонент — кроп настоящего элемента, токен — значение из вычисленных стилей браузера."
  ],
- "taken": "2026-12-29",
+ "taken": "2026-12-30",
  "components": [
   {
    "id": "resultTabs",
@@ -41,7 +41,7 @@
    "file": "design/flow-map/library/modes.webp",
    "measure": {
     "width": 700,
-    "height": 558,
+    "height": 568,
     "radius": "18px",
     "background": "rgba(0, 0, 0, 0)"
    }
