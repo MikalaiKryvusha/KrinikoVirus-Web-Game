@@ -55,6 +55,41 @@ try{
     if(process.argv.includes('--capture'))await p.screenshot({path:'.work/d311/'+engine+width+'.png',scale:'css'})
     for(const {x,y,s} of spots)await tap(x+14*s,y-27*s)
     assert.equal(await p.evaluate(()=>match.players[0].flags.length),0)
+    // The ink is centred by tests/centre-browser.mjs with no flags. Check
+    // the same anchor before the swarm and flag layers can cover the glyph.
+    const anchors=await p.evaluate(async()=>{
+      const {paint}=await import('./paint.js')
+      const {createMatch}=await import('./match.js')
+      const m=createMatch(match.w,match.h,101,'domination',false)
+      const canvas=document.createElement('canvas'),bg=document.createElement('canvas')
+      canvas.width=bg.width=innerWidth;canvas.height=bg.height=innerHeight
+      canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'
+      document.body.append(canvas)
+      const c=canvas.getContext('2d'),fill=c.fillText
+      c.scale(canvas.width/m.w,canvas.height/m.h)
+      let pair
+      c.fillText=function(text,x,y){
+        if(text==='A'||text==='B'){
+          const point=this.getTransform().transformPoint({x,y})
+          pair.push([text,point.x,point.y])
+        }
+        fill.call(this,text,x,y)
+      }
+      function sample(team,contested,offsets,claimant=null){
+        for(const q of m.objective.points)Object.assign(q,{team,contested,claimant,claim:claimant?10:0})
+        m.players[0].flags=m.objective.points.flatMap(q=>offsets.map(dx=>({x:q.x+dx,y:q.y})))
+        pair=[]
+        paint(c,m,bg)
+        return pair
+      }
+      const control=sample(null,false,[])
+      const cases=[sample(null,false,[0]),sample(null,false,[0],1),sample(1,false,[-6]),sample(2,false,[6]),
+        sample(2,false,[-6,6]),sample(2,true,[-6,6]),sample(null,false,[])]
+      canvas.remove()
+      return {control,cases}
+    })
+    assert.deepEqual(anchors.control.map(([name])=>name),['A','B'])
+    for(const pair of anchors.cases)assert.deepEqual(pair,anchors.control)
     assert.deepEqual(errors,[])
     console.log(engine,width,'painted at both planted bases, cloth removes both',marks)
     await p.close()
