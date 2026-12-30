@@ -176,6 +176,7 @@ async function controlled(){
     await p.tap('#play')
     await p.tap('#time')
     await p.tap('#begin')
+    await p.waitForFunction(()=>!document.querySelector('#overlay .panel').getAnimations().length)
     const run=await p.evaluate(()=>{
       const $=id=>document.getElementById(id)
       // Behind the briefing the game rehearses its effects, some frames long.

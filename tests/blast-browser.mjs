@@ -189,6 +189,7 @@ async function withoutBoosts(){
   })
   await p.goto(url)
   for(const name of ['play','last','begin'])await p.click('#'+name)
+    await p.waitForFunction(()=>!document.querySelector('#overlay .panel').getAnimations().length)
   const steps=await p.evaluate(()=>{
     window.warm=[]
     for(let i=0;i<15;i++)advance(performance.now()+i*17)

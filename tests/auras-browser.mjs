@@ -41,6 +41,17 @@ async function look(options={}){
     // A resting virus throws no sparks.
     const rest=make('rush',0),still=make(null,0)
     out.resting=(()=>{const a=frame(still,300).slice();return differ(frame(rest,300),a)})()
+    // At phases 0 and 1/2 the chosen sparks have radii 6.48 and 3.96.
+    // Check the actual canvas arguments independently of the size formula.
+    const {paintSparks}=await import('./auras.js')
+    const moving=make('rush'),unit=moving.units[0],sparks=[]
+    const draw=c.drawImage
+    c.drawImage=function(image,x,y,w,h){
+      sparks.push([w,h,unit.x-x-w/2,this.globalAlpha].map(n=>Number(n.toFixed(3))))
+      draw.call(this,image,x,y,w,h)
+    }
+    paintSparks(c,[unit],moving.boosts.effects,0,300)
+    out.sparks=sparks
     return out
   })
   await p.close()
@@ -56,6 +67,8 @@ try{
     assert.equal(v.after,0,kind+' is gone')
   }
   assert.equal(seen.resting,0)
+  assert.deepEqual(seen.sparks,[[12.96,12.96,7,.95],[7.92,7.92,17,.475]])
+  assert.deepEqual(calm.sparks,seen.sparks)
   // The swarm itself still pulsates with reduced motion, the effects do not add to it.
   for(const kind of ['reserve','fertility','budding','phobia'])assert.ok(calm[kind].middle>2&&calm[kind].moves<seen[kind].moves,kind+' keeps still')
   assert.deepEqual(errors,[])

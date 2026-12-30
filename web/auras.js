@@ -97,9 +97,9 @@ export function heading(u,time){
 }
 const part01=v=>v-Math.floor(v)
 
-// Caffeine. Violet sparks stay behind each virus and burn out. Draw them
-// beneath the swarm. The owner chose this look on 29 December 2026, 20:16.
-const SPARKS=3
+// Caffeine. Two evenly spaced violet sparks, 20% larger at every phase.
+// Preserve the speed-dependent opacity and the half-cycle spacing.
+const SPARKS=2
 export function paintSparks(c,units,effects,time,ticks){
   if(!effects.some(e=>auraPower(e.rush,ticks)))return
   const violet=spot('spark','#b06cff')
@@ -109,7 +109,7 @@ export function paintSparks(c,units,effects,time,ticks){
     const h=heading(u,ticks*STEP)
     if(h.speed<.05)return
     for(let i=0;i<SPARKS;i++){
-      const f=part01(time*1.7+u.phase+i/SPARKS),side=4*Math.sin(u.phase*7+i*2.4),r=4.2*(1-f)+1.2,a=.95*power*h.speed*(1-f)
+      const f=part01(time*1.7+u.phase+i/SPARKS),side=4*Math.sin(u.phase*7+i*2.4),r=1.2*(4.2*(1-f)+1.2),a=.95*power*h.speed*(1-f)
       if(a<.03)continue
       const x=u.x-h.x*(7+20*f)-h.y*side,y=u.y-h.y*(7+20*f)+h.x*side
       c.globalAlpha=a

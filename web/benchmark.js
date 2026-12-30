@@ -1,7 +1,7 @@
 // Settings benchmark. Only a confirmed summary may leave this module.
 // The match, timing buffers and CSV are private to the open screen.
 // [TESTED: 2026-12-30 · Chromium, WebKit and offline, testcases/reports/2026-12-30_310.md]
-import {createMatch,step,STEP,clamp} from './match.js'
+import {createMatch,step,STEP,clamp,flag,activateBoost} from './match.js'
 import {backdrop,loudMoment,LOUD_MOMENTS} from './paint.js'
 import {prepareBlasts,blastContext} from './blast.js'
 import {swarmBatch} from './swarm.js'
@@ -10,10 +10,44 @@ import {gameBuild} from './version.js'
 
 const REPORT_URL='https://krinik-o-virus-reports.alivebatch128.chatgpt.site/submit'
 const FIRST_REPORT_URL=REPORT_URL
-const RUN_MS=18000,ROUND_TICKS=360,SAMPLE_SEED=25
+const RUN_MS=18000,SAMPLE_SEED=25
 const precise=n=>Math.round(n*100)/100
-const contestants=Array.from({length:4},(_,i)=>({seat:i,team:i+1,role:'ai',color:i+1,level:5,temper:4}))
-const atTick=new Map([[120,'biobomb'],[240,'wave']])
+const contestants=Array.from({length:4},(_,i)=>({seat:i,team:i+1,role:'manual',color:i+1,level:5,temper:4}))
+// Thirteen simulation seconds in the first 6.5 seconds of the sample.
+// Both blasts and the return to the flag then run at normal speed.
+// The renderer interpolates from the previous tick. Tick 1 is drawn at zero.
+const GROW_SECONDS=13,PUSH_TICK=1+GROW_SECONDS/STEP,BOMB_TICK=PUSH_TICK+9/STEP
+export function pressureMatch(w,h){
+  const m=createMatch(w,h,SAMPLE_SEED,'last',false,3,3,contestants,true)
+  const centre={x:w*.46,y:h*.51}
+  m.nextSite=m.boosts.next=Infinity
+  for(const u of m.units)if(u.team===0){
+    u.x+=centre.x-w*.19
+    u.y+=centre.y-h*.76
+  }
+  flag(m,0,centre)
+  for(let id=1;id<m.players.length;id++){
+    const u=m.units.find(u=>u.team===id)
+    flag(m,id,{x:u.x,y:u.y})
+  }
+  for(const kind of ['fertility','budding','rush','reserve'])activateBoost(m,{kind,...centre},0)
+  m.sites=[{...centre,life:GROW_SECONDS}]
+  for(let i=0;i<6;i++)m.sites.push({x:centre.x+110*Math.cos(i*Math.PI/3),
+    y:centre.y+110*Math.sin(i*Math.PI/3),life:GROW_SECONDS})
+  return m
+}
+
+export function advancePressure(m){
+  step(m)
+  if(m.ticks===PUSH_TICK||m.ticks===BOMB_TICK){
+    const kind=m.ticks===PUSH_TICK?'wave':'biobomb'
+    const {x,y}=m.players[0].flags[0]
+    activateBoost(m,{kind,x,y},1)
+    // This scripted pickup occurs after the engine's normal end-of-tick
+    // compaction. Only the blast artwork keeps the victims for the next draw.
+    if(kind==='biobomb')m.units=m.units.filter(u=>u.alive)
+  }
+}
 
 // Indexes in each captured row and the writing order of the local export.
 const TIME=0,GAP=1,FPS=2,SIM=3,DRAW=4,UNITS=6,EFFECT=7
@@ -52,9 +86,13 @@ function hardware(){
 function saveFrames(run){
   const header='frame,elapsed_ms,frame_ms,fps,simulation_ms,draw_ms,ticks,viruses,effect_0_calm_1_bomb_2_push'
   const text=[header,...run.rows.map((r,i)=>[i+1,...r].join(','))].join('\r\n')+'\r\n'
-  const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}))
+  downloadBenchmark(text,'text/csv','frames.csv')
+}
+
+function downloadBenchmark(text,type,name){
+  const url=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}))
   const link=document.createElement('a')
-  link.download='Krinik-O-Virus-'+gameBuild.version+'-'+gameBuild.number+'-frames.csv'
+  link.download='Krinik-O-Virus-'+gameBuild.version+'-'+gameBuild.number+'-'+name
   link.href=url;document.body.append(link);link.click();link.remove()
   setTimeout(()=>URL.revokeObjectURL(url),60000)
 }
@@ -74,18 +112,11 @@ function recordFrame(run,now,draw){
     run.pending=null
   }
   if(elapsed>=RUN_MS)return 'none'
-  const before=performance.now(),tick=m.ticks,position=elapsed/(STEP*1000)
+  const before=performance.now(),tick=m.ticks
+  const position=(elapsed+Math.min(elapsed,GROW_SECONDS*500))/(STEP*1000)
   while(m.ticks<=Math.floor(position)){
     if(m.winner!==null)return 'incomplete'
-    const kind=atTick.get(m.ticks%ROUND_TICKS)
-    if(kind){
-      // Hand the item to a living scout. The game resolves contact,
-      // ownership, damage, flight and the lifetime of the wave.
-      const u=m.units.reduce((p,u)=>Math.abs(u.x-m.w/2)<Math.abs(p.x-m.w/2)?u:p)
-      m.boosts.item={kind,x:u.x,y:u.y,until:m.ticks+90}
-    }
-    m.boosts.next=Infinity
-    step(m)
+    advancePressure(m)
   }
   const mid=performance.now()
   draw(position%1,m,run.bg)
@@ -111,7 +142,7 @@ export function createBenchmark({get,words,field,fieldSize,rate,draw,leave,menu,
     const live=state==='live',intro=state==='intro',result=state==='result',preview=state==='preview'
     get('stage').classList.toggle('measuring',live)
     for(const [id,visible] of Object.entries({Intro:intro,Live:live,Result:result,Preview:preview,Actions:!live,
-      Start:intro||result,CSV:result&&!!run.rows.length,Review:result,Send:preview&&run.online})){
+      Start:intro||result,CSV:result&&!!run.rows.length,Review:result,Save:false,Send:preview&&run.online})){
       get('bench'+id).hidden=!visible
     }
     message('')
@@ -141,7 +172,7 @@ export function createBenchmark({get,words,field,fieldSize,rate,draw,leave,menu,
   }
   function start(){
     const [w,h]=fieldSize(),size=[field.width,field.height]
-    const m=createMatch(w,h,SAMPLE_SEED,'last',true,3,3,contestants,true)
+    const m=pressureMatch(w,h)
     const image=Array.from(get('battleArt').children).find(el=>el.complete&&el.naturalWidth)
     const lens=prepareBlasts()?blastContext():null,batch=swarmBatch()
     run={m,size,rows:[],warm:0,bg:backdrop(...size,false,image),
@@ -282,6 +313,8 @@ export function createBenchmark({get,words,field,fieldSize,rate,draw,leave,menu,
   }
   function deliveryState(){
     get('benchSend').disabled=!!(run.sending||run.sent)
+    get('benchSave').hidden=!run.failed||run.sent||run.sending
+    get('benchSave').textContent=words().benchReport+' · JSON'
     message(!run.online?words().benchOffline:run.sent?words().benchSent+' · '+run.packet.id.slice(0,8):
       run.sending?words().benchSending:run.failed?words().benchFail:'')
   }
@@ -292,7 +325,8 @@ export function createBenchmark({get,words,field,fieldSize,rate,draw,leave,menu,
     try{
       // A lost response can follow a committed write. Retry once with the
       // same receipt, only while this confirmed preview is still open.
-      for(const url of [FIRST_REPORT_URL,REPORT_URL]){
+      for(const [index,url] of [FIRST_REPORT_URL,REPORT_URL].entries()){
+        if(index)await new Promise(resolve=>setTimeout(resolve,800))
         if(run!==current||state!=='preview')break
         const controller=new AbortController()
         const timer=setTimeout(()=>controller.abort(),12000)
@@ -332,6 +366,10 @@ export function createBenchmark({get,words,field,fieldSize,rate,draw,leave,menu,
   get('benchMillis').onclick=()=>{metric=GAP;chart()}
   get('benchFPS').onclick=()=>{metric=FPS;chart()}
   get('benchCSV').onclick=()=>saveFrames(run)
+  get('benchSave').onclick=()=>{
+    if(state==='preview'&&run.failed&&!run.sent&&!run.sending)
+      downloadBenchmark(JSON.stringify(run.packet),'application/json','report.json')
+  }
   get('benchReview').onclick=preview
   get('benchSend').onclick=send
   const controls=()=>[...root.querySelectorAll('button,[role=slider]')].filter(el=>el.offsetWidth&&!el.disabled).map(el=>el.id)
