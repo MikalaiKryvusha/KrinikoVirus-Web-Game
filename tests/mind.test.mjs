@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {createMatch,step,flag,queenView,RADIUS,CRUISE,STEP} from '../web/match.js'
 import {groupsOf,imagine,preyShortage} from '../web/mind.js'
 import {decide} from '../web/ai.js'
+import {readFileSync} from 'node:fs'
 import {artOf} from '../web/skills.js'
 
 const near={x:700,y:360},far={x:330,y:560},home={x:480,y:300}
@@ -529,9 +530,11 @@ test('a Grandmaster behind a dead leader does not bet the Hunt on prey that stil
 // bit. The third review round found Hunts that fell apart in a room for it. Here
 // one engine plays both parts: the same moments with every result nudged.
 const inexact=Object.fromEntries(['sin','cos','atan2','hypot','exp','log'].map(n=>[n,Math[n]]))
-function nudged(way,run){
+function nudged(way,run,salt=0){
   let k=way
-  try{for(const n in inexact)Math[n]=(...a)=>inexact[n](...a)*(1+(++k%3-1)*2.3e-16);return run()}
+  // With a salt the pattern of the errors changes too, not only its start.
+  const off=()=>(salt?((Math.imul(++k,2654435761)^Math.imul(salt,40503))>>>9)%3:++k%3)-1
+  try{for(const n in inexact)Math[n]=(...a)=>inexact[n](...a)*(1+off()*2.3e-16);return run()}
   finally{Object.assign(Math,inexact)}
 }
 const goalsOf=(view,id)=>{const out={};decide(view,RADIUS,CRUISE,id,STEP,out);return JSON.stringify([out.path,out.extra],(k,v)=>typeof v==='number'?Math.round(v*100)/100:v)}
@@ -572,4 +575,23 @@ test('the last bit of a sine never moves the decoy to the other side',()=>{
     for(const way of [0,1,2])assert.equal(nudged(way,()=>goalsOf(m,0)),plain,'the shielded virus at '+a.toFixed(2))
   }
   assert.ok(decoys>10,decoys+' decoys')
+})
+
+// Survival counts calm time in half seconds, so a plan can lie exactly on the
+// line below which nobody looks for an answer of the rival. The fourth review
+// round found map 1064 of two Grandmasters, 42 seconds in: the same site was
+// worth -2.64 in Chrome and 0 in Safari.
+test('a plan exactly on the line is judged alike in every browser',()=>{
+  const m=createMatch(1265,791,1064,'survival',true,3,3,[0,1].map(k=>({role:'ai',team:k+1,color:k+1,level:7,temper:1+(k*2+1064)%5})),true)
+  while(m.ticks<2511)step(m)
+  const view={...m,sites:m.sites.map(({x,y})=>({x,y})),queen:null,dna:null,objective:null}
+  const worth=()=>{const out={};decide(view,RADIUS,CRUISE,0,STEP,out);return JSON.stringify(out.options.map(o=>[o.type,Math.round(1e3*(o.foresight??0))]))}
+  const plain=worth(),line=[]
+  for(let salt=1;salt<200;salt++)line.push(nudged(0,worth,salt))
+  assert.deepEqual([...new Set(line)],[plain])
+})
+// A power other than a square is rounded differently by each engine.
+test('the players decide without odd powers',()=>{
+  for(const file of ['ai','mind','strategy','objectives'])for(const [i,row] of readFileSync('web/'+file+'.js','utf8').split('\n').entries())
+    if(!row.trim().startsWith('//')&&!/HUNGER_HALF_LIFE/.test(row))assert.doesNotMatch(row,/\*\*(?!2(?![.\d]))|Math\.pow/,file+'.js:'+(i+1))
 })

@@ -1,6 +1,7 @@
 import { RUSH_FACTOR, BOOST_SECONDS, STIMULANT_FACTOR, BUDDING_RATE, PICKUP_RADIUS, BOMB_RADIUS, bombKills, isInstant, throwAt } from './boostrules.js'
 import { CLAIM_TICKS, ZONE_RADIUS, TICKS_PER_SECOND } from './objectives.js'
 import { artOf } from './skills.js'
+import { even } from './strategy.js'
 
 // The imagination of a computer player. Instead of adding up preferences it
 // plays each candidate forward with the rules of the game and compares how
@@ -292,7 +293,11 @@ export function imagine(world,route,reply){
       count[g.player]+=g.n
     }
     // Survival pays for the time a colony spends small and alive.
-    if(m.mode==='survival')for(const p of m.players)if(count[p.id]>=1)calm[p.id]+=dt*Math.min(1,(SMALL_COLONY/count[p.id])**4)
+    if(m.mode==='survival')for(const p of m.players)if(count[p.id]>=1){
+      // Multiply. Browsers compute a fourth power each in their own way.
+      const ease=Math.min(1,(SMALL_COLONY/count[p.id])**2)
+      calm[p.id]+=dt*ease*ease
+    }
     elapsed+=dt
     if(points){
       for(const p of points){
@@ -434,8 +439,10 @@ export function foresee(m,id,options,{sites=m.sites,level,radius,cruise,left,ris
   // Expect an answer of the rival too. It never helps, and the player can
   // still react to it, so it costs no more than a part of the prospects. A
   // weak player hardly gives it a thought. Hopeless plans need no second look.
-  const hope=Math.max(...ends.map(e=>e.worth))-answer*ANSWER_COST
-  if(!graze)for(const [i,end] of ends.entries())if(end.worth>=hope){
+  // In Survival time counts in half seconds, so a plan can lie exactly on the
+  // line. Every browser has to see it there.
+  const hope=even(Math.max(...ends.map(e=>e.worth))-answer*ANSWER_COST)
+  if(!graze)for(const [i,end] of ends.entries())if(even(end.worth)>=hope){
     const answered=imagine(world,routes[i],true).worth
     end.worth-=answer*Math.max(0,Math.min(ANSWER_COST,end.worth-answered))
   }
