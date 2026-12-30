@@ -69,7 +69,7 @@ try{
     await p.addInitScript(()=>{localStorage.setItem('kv.musicPaused','yes');localStorage.setItem('kv.boosts','on')})
     await p.route('**/match.js*',async route=>{
       const source=await (await route.fetch()).text()
-      await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+      await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,mode,limitSeconds','const m=globalThis.match={w,h,mode,limitSeconds')})
     })
     await p.goto(origin+'?lang=en')
     await p.click('#play');await p.click('#'+mode)

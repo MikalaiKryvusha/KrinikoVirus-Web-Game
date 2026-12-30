@@ -337,18 +337,12 @@ const quietObjectives=matchMedia('(prefers-reduced-motion: reduce)')
 export function flagGeometry(p,m,width,height) {
   const underControls=p.x>m.w-110*m.w/width
   const minY=43+(underControls?56*m.h/height:0)
-  let y=p.y
-  // Mount a command flag on the rim so that the control point cannot
-  // hide its cloth. Hit testing uses this same geometry and the real base.
-  if(m.objective?.points){
-    const r=RING_RADIUS*objectiveScale(m,width)
-    for(const point of m.objective.points){
-      if(Math.hypot(p.x-point.x,p.y-point.y)<r+15)y=Math.min(y,point.y-r+4)
-    }
-  }
+  // The foot stays at the rally point, also inside A and B. Only the
+  // screen edge and the game controls need clearance for the cloth.
+  const y=Math.max(p.y,minY)
   // Beside the left or right rim the cloth can only look inward.
   const edge=p.x>m.w-36?-1:p.x<36?1:0
-  return {x:p.x,y:Math.max(y,minY),side:edge||1,edge}
+  return {x:p.x,y,side:edge||1,edge}
 }
 
 // Cosmetic state of every visible flag. Each cloth has its own cadence, so
@@ -728,7 +722,19 @@ function paintObjective(c,m,time,width){
       disk(c,0,0,ZONE_RADIUS,ink(.1+.21*owned),col,2)
       c.fillStyle=col
       c.font='bold 25px system-ui'
-      centredText(c,p.name,0,0)
+      // The centre is the first choice. If poles occupy both halves,
+      // leave the letter below their feet in a contested ring.
+      let left=false,right=false,covered=false
+      for(const player of m.players)for(const f of player.flags){
+        const x=(f.x-p.x)/scale,y=(f.y-p.y)/scale
+        if(y< -13||y>38/scale+11||Math.abs(x)>ZONE_RADIUS)continue
+        if(Math.abs(x)<13)covered=true
+        if(x< -1.5)left=true
+        if(x>1.5)right=true
+      }
+      if(!covered)centredText(c,p.name,0,0)
+      else if(left&&right)centredText(c,p.name,0,p.team&&!p.contested?8:13)
+      else centredText(c,p.name,left?13:-13,0)
       if(p.team && !p.contested){
         c.fillStyle='#061425'
         c.beginPath()

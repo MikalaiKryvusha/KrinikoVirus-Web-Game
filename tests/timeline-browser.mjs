@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {serve} from '../tools/serve.mjs'
 import * as scenes from '../design/stage.mjs'
 import * as music from './music-fixture.mjs'
-import {languageNames} from '../web/text.js'
+import {languageNames,strings} from '../web/text.js'
 
 const require=createRequire(import.meta.url)
 const engines=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
@@ -28,22 +28,24 @@ async function smoke(){
   await p.waitForSelector('#stage[data-staged]',{timeout:60000})
   assert.deepEqual(errors,[])
   assert.deepEqual(await p.locator('[role=tab]').allTextContents(),['Итоги','Графики','События'])
-  assert.deepEqual(await p.locator('.statTeam .statResult').allTextContents(),['100','48'])
+  assert.deepEqual(await p.locator('.statTeam .statResult').allTextContents(),['100','14'])
+  assert.equal(await p.locator('.statHead span').nth(3).textContent(),'Рождено')
+  assert.deepEqual(await p.locator('.statTeam .statName + span').allTextContents(),['1016','197','116','110'])
   await shot('summary')
   await p.tap('#tab-graphs')
-  await at(6337)
-  assert.deepEqual(await values(),['535','495','0','1'])
+  await at(5743)
+  assert.deepEqual(await values(),['580','74','9','0'])
   const graph=p.locator('#plot')
   await graph.press('Home')
   await at(0)
   for(let i=0;i<45;i++)await graph.press('ArrowRight')
   await at(2700)
-  assert.deepEqual(await values(),['147','77','12','5'])
+  assert.deepEqual(await values(),['265','3','12','1'])
   await shot('chart')
   await p.tap('[data-group]')
-  assert.deepEqual(await values(),['224','17'])
+  assert.deepEqual(await values(),['268','13'])
   await p.tap('[data-metric=score]')
-  assert.deepEqual(await values(),['15','21'])
+  assert.deepEqual(await values(),['2','24'])
   await at(2700)
   await p.tap('[data-line="0"]')
   assert.equal(await p.locator('#plot polyline:visible').count(),1)
@@ -56,11 +58,11 @@ async function smoke(){
   assert.equal(await p.getAttribute('#tab-summary','aria-selected'),'true')
   await p.locator('#tab-summary').press('End')
   assert.equal(await p.getAttribute('#tab-events','aria-selected'),'true')
-  await p.tap('[data-event="666"]')
-  await at(666)
-  assert.equal(await p.innerText('#plot output'),'0:11,10')
+  await p.tap('[data-event="1027"]')
+  await at(1027)
+  assert.equal(await p.innerText('#plot output'),'0:17,12')
   await p.tap('[data-metric=lost]')
-  await at(666)
+  await at(1027)
   await p.tap('#resultInfo')
   assert.match(await p.innerText('#resultTip'),/голода/)
   await p.keyboard.press('Escape')
@@ -68,15 +70,15 @@ async function smoke(){
   await p.keyboard.press('Escape')
   await p.tap('[data-person="0"]')
   await shot('details')
-  assert.deepEqual(await p.locator('#colonyVeil dd').allTextContents(),['110','535','886','461','57','720 · 1:22,35'])
+  assert.deepEqual(await p.locator('#colonyVeil dd').allTextContents(),['110','580','1016','436','64','655 · 1:29,02'])
   await p.tap('[data-peak]')
-  await at(4941)
-  assert.equal((await values())[0],'720')
+  await at(5341)
+  assert.equal((await values())[0],'655')
   await graph.press('End')
   await graph.press('ArrowLeft')
-  await at(6300)
+  await at(5700)
   await graph.press('ArrowRight')
-  await at(6337)
+  await at(5743)
   await p.evaluate(async()=>{
     const pad={index:0,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
     Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]})
@@ -85,7 +87,7 @@ async function smoke(){
       await new Promise(requestAnimationFrame)
     }
   })
-  await at(6300)
+  await at(5700)
   for(const [width,height] of [[390,844],[568,320],[1280,800]]){
     await p.setViewportSize({width,height})
     // Mounting the legend can change only the height before ResizeObserver fires.
@@ -97,7 +99,7 @@ async function smoke(){
     await p.touchscreen.tap(b.x+1,b.y+1)
     await at(0)
     await p.touchscreen.tap(b.x+b.width-2,b.y+b.height-2)
-    await at(6337)
+    await at(5743)
     await shot('chart-'+width)
     if(width===568&&browser.browserType().name()==='chromium'){
       const session=await p.context().newCDPSession(p)
@@ -109,7 +111,7 @@ async function smoke(){
       await drag('touchEnd')
       assert.equal(await p.getAttribute('#tab-graphs','aria-selected'),'true')
       const selected=Number(await p.getAttribute('#plot','aria-valuenow'))
-      assert.ok(selected>0&&selected<6337)
+      assert.ok(selected>0&&selected<5743)
       await session.detach()
     }
   }
@@ -157,6 +159,10 @@ async function locales(){
     for(const id of ['play','time','begin','action'])await p.tap('#'+id)
     await p.waitForSelector('#stage[data-state=tied]')
     assert.equal(await p.locator('.statCrown svg').count(),0)
+    await p.tap('#resultInfo')
+    assert.ok((await p.innerText('#resultHint')).includes(strings[lang].harvestStart))
+    await p.keyboard.press('Escape')
+    assert.deepEqual(await p.locator('.statTeam .statName + span').allTextContents(),['110','110','110','110'])
     const fits=async()=>{
       const issues=await p.evaluate(()=>[...document.querySelectorAll('.finished button,.finished [role=cell],.finished [role=columnheader],#stats,#analysis,#legend,.metrics,#colonyVeil section')]
         .filter(el=>el.offsetWidth&&(el.scrollWidth>el.clientWidth+1||getComputedStyle(el).overflowY!=='visible'&&el.scrollHeight>el.clientHeight+1))
@@ -183,6 +189,8 @@ async function locales(){
     // The four longest team labels together with close, ten-minute records
     // must fit even when values change after the paths have been drawn.
     for(const id of ['play','survival','begin','action'])await p.tap('#'+id)
+    await p.waitForSelector('#tab-summary')
+    assert.deepEqual(await p.locator('.statTeam .statName + span').allTextContents(),['12','12','12','12'])
     await p.tap('#tab-graphs')
     await p.tap('[data-metric=score]')
     const records=await p.locator('#legend strong').allTextContents()

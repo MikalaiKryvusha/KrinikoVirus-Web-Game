@@ -243,7 +243,7 @@ export function imagine(world,route,reply){
         fed=Math.max(fed,reach*Math.min(1,(radius/r)**2)*lasts)
       }
       const rate=fed*BIRTH*(has(g.player,'fertility',t)?STIMULANT_FACTOR:1)+(has(g.player,'budding',t)?BUDDING_RATE:0)
-      const births=count[g.player]>=m.capacity?0:g.n*rate*dt
+      const births=g.n*rate*dt
       const hungry=has(g.player,'reserve',t)?0:g.n*(1-fed)*HUNGER*dt*(g.player===id?clarity:1)
       g.n+=births-hungry
       born[g.player]+=births

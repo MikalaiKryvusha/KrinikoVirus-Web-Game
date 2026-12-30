@@ -8,7 +8,7 @@ import {STEP,palette} from './match.js'
 import {BOMB_RADIUS,BLASTS,frontAt} from './boostrules.js'
 
 const calmBlasts=matchMedia('(prefers-reduced-motion: reduce)')
-const MOST_BLASTS=4,number=v=>v.toFixed(2)
+const MOST_BLASTS=4
 const blastRGB=palette.map(colour=>[1,3,5].map(i=>parseInt(colour.slice(i,i+2),16)/255))
 // Units of the field at the first instant, seconds until a third is left. The
 // Push moves the camera in the shader instead of shaking it. The owner asked
@@ -25,7 +25,8 @@ const lensCode=`#version 300 es
   uniform int count;
   uniform vec4 blast[${MOST_BLASTS}];
   uniform vec4 tint[${MOST_BLASTS}];
-  uniform float cameraPull[${MOST_BLASTS}];
+  uniform vec4 shape[${MOST_BLASTS}];
+  uniform vec4 impulse[${MOST_BLASTS}];
   out vec4 pixel;
   const float TAU=6.2831853;
   float hash(vec2 p){
@@ -50,9 +51,9 @@ const lensCode=`#version 300 es
   // The Push jerks the whole space. The camera lunges at the source, leans and
   // swings back past its rest, while gravity draws everything towards the
   // source and lets go. All of it rings out within a second.
-  vec2 gravity(vec2 p,vec2 centre,float t,float seed,float pull){
+  vec2 gravity(vec2 p,vec2 centre,float sway,float seed,float pull){
     vec2 q=(p-centre)/unit;
-    float r=length(q),sway=exp(-4.2*t)*sin(7.5*t);
+    float r=length(q);
     float side=mod(seed,2.)<1.?1.:-1.;
     // A lens of the size of the field, strongest at 170 units from the source.
     float well=r/170.*exp(1.-r/170.);
@@ -65,20 +66,19 @@ const lensCode=`#version 300 es
   }
   void main(){
     vec2 px=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y);
-    for(int i=0;i<count;i++)if(blast[i].w<.5)px=gravity(px,blast[i].xy,blast[i].z,tint[i].w,cameraPull[i]);
+    for(int i=0;i<count;i++)if(blast[i].w<.5)px=gravity(px,blast[i].xy,impulse[i].y,tint[i].w,impulse[i].x);
     vec2 bend=vec2(0.),rim=vec2(0.);
     vec3 light=vec3(0.),smoke=vec3(0.);
     float dark=0.,veil=0.;
     for(int i=0;i<count;i++){
       vec2 d=(px-blast[i].xy)/unit;
       float r=length(d),t=blast[i].z,seed=tint[i].w;
+      float front=shape[i].x,wide=shape[i].y,power=shape[i].z;
       vec2 n=d/max(r,1.);
       if(blast[i].w<.5){
         // The Push. Three waves of glass shoot outwards, each one weaker. Their
         // face is steep and their back is long. They bend the picture, and a
         // lamp from the upper left shows their shape.
-        float k=t/${number(BLASTS.wave.seconds)},power=pow(1.-k,1.55)*smoothstep(0.,.025,t);
-        float front=${number(BLASTS.wave.reach)}*(1.-pow(1.-k,3.)),wide=mix(20.,62.,sqrt(k));
         float height=0.,slope=0.;
         for(int j=0;j<3;j++){
           float s=(r-front*(1.-.2*float(j)))/(wide*(1.-.16*float(j)));
@@ -95,12 +95,11 @@ const lensCode=`#version 300 es
         // Air shimmers on the first crest. Its edge melts away outside.
         float s=(r-front)/wide;
         light+=glass*power*.3*(.5+noise(n*6.+seed))*smoothstep(-1.1,.3,s)*(1.-smoothstep(.3,.72,s));
-        light+=vec3(.8,.98,1.)*exp(-16.*t)*bell(r/64.);
+        light+=vec3(.8,.98,1.)*impulse[i].z*bell(r/64.);
       }else{
-        float k=t/${number(BLASTS.biobomb.seconds)},power=pow(1.-k,1.45);
+        float k=t/${BLASTS.biobomb.seconds.toFixed(2)};
         // The front races over the field and gets wider and fainter. Warm haze
         // trails behind it instead of a drawn line.
-        float front=${number(BLASTS.biobomb.reach)}*(1.-pow(1.-k,3.)),wide=mix(9.,40.,k);
         float s=(r-front)/wide,hump=bell(s),slope=-2.*s*hump;
         bend+=n*wide*power*(.4*hump+.34*slope);
         rim+=n*wide*power*hump*.05;
@@ -109,7 +108,7 @@ const lensCode=`#version 300 es
         light+=warm*power*(.24*(.45+1.1*noise(n*5.+seed))*smoothstep(-3.4,.3,s)*(1.-smoothstep(.2,1.2,s))+.22*max(0.,lamp));
         dark+=.3*power*max(0.,-lamp);
         // The burning cloud fills the deadly radius, cools down and thins out.
-        float ball=${BOMB_RADIUS.toFixed(1)}*(.12+.88*(1.-exp(-6.*t)))*(1.+.16*k);
+        float ball=shape[i].w;
         if(r<1.6*ball){
           // The pattern grows with the cloud and boils in two directions. Holes
           // open as it cools, until only shreds are left.
@@ -137,18 +136,19 @@ const lensCode=`#version 300 es
         }
         // Glowing spores fly out of the cloud, each at a speed of its own.
         float flying=smoothstep(.55*ball,1.05*ball,r)*pow(1.-k,1.4);
+        float polar=atan(d.y,d.x)/TAU+.5;
         for(int j=0;j<2;j++){
-          float many=j<1?30.:46.,cell=(atan(d.y,d.x)/TAU+.5)*many,id=floor(cell)+100.*float(j);
+          float many=j<1?30.:46.,cell=polar*many,id=floor(cell)+100.*float(j);
           float one=hash(vec2(id,seed+3.)),two=hash(vec2(id,seed+11.));
           float a=((mod(id,100.)+.2+.6*one)/many-.5)*TAU,far=mix(120.,400.,two*two);
-          vec2 way=vec2(cos(a),sin(a)),v=d-way*far*(1.-exp(-2.7*t));
+          vec2 way=vec2(cos(a),sin(a)),v=d-way*far*impulse[i].x;
           float along=dot(v,way),across=dot(v,vec2(-way.y,way.x)),thick=mix(2.6,1.3,k)*(.55+.75*one);
-          float tail=along>0.?thick:thick+15.*exp(-3.6*t);
+          float tail=along>0.?thick:thick+impulse[i].y;
           float dot_=exp(-across*across/(thick*thick)-along*along/(tail*tail))+.22*exp(-dot(v,v)/(30.*thick*thick));
           light+=mix(vec3(1.,.72,.24),vec3(.66,.96,.34),two)*flying*dot_*(.55+.6*one);
         }
-        light+=vec3(1.,.55,.16)*.42*exp(-3.8*t)*bell(r/(1.5*ball+30.));
-        light+=vec3(1.,.95,.8)*.7*exp(-15.*t)*bell(r/100.);
+        light+=vec3(1.,.55,.16)*impulse[i].z*bell(r/(1.5*ball+30.));
+        light+=vec3(1.,.95,.8)*impulse[i].w*bell(r/100.);
       }
     }
     vec3 c=vec3(scene(px-(bend+rim)*unit).r,scene(px-bend*unit).g,scene(px-(bend-rim)*unit).b);
@@ -189,8 +189,9 @@ function openLens(){
   for(const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
     [gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,name,value)
   const at=name=>gl.getUniformLocation(program,name)
-  const mine={el,gl,size:at('size'),unit:at('unit'),count:at('count'),blast:at('blast'),tint:at('tint'),pull:at('cameraPull'),
-    positions:new Float32Array(4*MOST_BLASTS),colours:new Float32Array(4*MOST_BLASTS),pulls:new Float32Array(MOST_BLASTS)}
+  const mine={el,gl,size:at('size'),unit:at('unit'),count:at('count'),blast:at('blast'),tint:at('tint'),shape:at('shape'),impulse:at('impulse'),
+    positions:new Float32Array(4*MOST_BLASTS),colours:new Float32Array(4*MOST_BLASTS),
+    shapes:new Float32Array(4*MOST_BLASTS),impulses:new Float32Array(4*MOST_BLASTS)}
   el.addEventListener('webglcontextlost',()=>{if(lens===mine)lens=undefined})
   return lens=mine
 }
@@ -213,7 +214,11 @@ const noBlasts=[]
 export const blastsOf=(m,phase=1)=>!m.boosts?.blasts.length||!prepareBlasts()?noBlasts:
   m.boosts.blasts.slice(-MOST_BLASTS).map(b=>{
     const age=Math.max(0,(m.ticks-1+phase-b.from)*STEP)
-    return {...b,age,pull:b.kind==='wave'?pushPull(age):0}
+    // Shared by all pixels and by pointer input for this displayed frame.
+    const wave=b.kind==='wave',k=Math.min(1,age/BLASTS[b.kind].seconds),rise=Math.min(1,age/.025)
+    return {...b,age,front:frontAt(b.kind,age),wide:wave?20+42*Math.sqrt(k):9+31*k,
+      power:wave?(1-k)**1.55*rise*rise*(3-2*rise):(1-k)**1.45,
+      pull:wave?pushPull(age):0,sway:wave?Math.exp(-4.2*age)*Math.sin(7.5*age):0}
   })
 
 // A little jolt of the camera after a bomb. The slight zoom hides the edge of the picture.
@@ -236,7 +241,7 @@ export function paintBlasts(c,m,list=blastsOf(m)){
   // The field may already have fallen back to rings while drawing the pickup.
   const {canvas}=c,view=c.getTransform()
   if(!lens||lens.gl.isContextLost())return {view,list:noBlasts}
-  const at=lens,{el,gl,positions,colours,pulls}=at
+  const at=lens,{el,gl,positions,colours,shapes,impulses}=at
   if(el.width!==canvas.width||el.height!==canvas.height){
     el.width=canvas.width;el.height=canvas.height
     gl.viewport(0,0,el.width,el.height)
@@ -249,7 +254,15 @@ export function paintBlasts(c,m,list=blastsOf(m)){
   // the active prefix, without allocating temporary arrays per pixel pass.
   for(let i=0;i<list.length;i++){
     const b=list[i],offset=i*4
-    pulls[i]=b.pull
+    const t=b.age,wave=b.kind==='wave'
+    shapes[offset]=b.front
+    shapes[offset+1]=b.wide
+    shapes[offset+2]=b.power
+    shapes[offset+3]=wave?0:BOMB_RADIUS*(.12+.88*(1-Math.exp(-6*t)))*(1+.16*t/BLASTS.biobomb.seconds)
+    impulses[offset]=wave?b.pull:1-Math.exp(-2.7*t)
+    impulses[offset+1]=wave?b.sway:15*Math.exp(-3.6*t)
+    impulses[offset+2]=wave?Math.exp(-16*t):.42*Math.exp(-3.8*t)
+    impulses[offset+3]=wave?0:.7*Math.exp(-15*t)
     positions[offset]=b.x*view.a+view.e
     positions[offset+1]=b.y*view.d+view.f
     positions[offset+2]=b.age
@@ -257,7 +270,8 @@ export function paintBlasts(c,m,list=blastsOf(m)){
     colours.set(blastRGB[m.players[b.owner].color-1],offset)
     colours[offset+3]=b.from%97
   }
-  gl.uniform1fv(at.pull,pulls,0,list.length)
+  gl.uniform4fv(at.shape,shapes,0,4*list.length)
+  gl.uniform4fv(at.impulse,impulses,0,4*list.length)
   gl.uniform4fv(at.blast,positions,0,4*list.length)
   gl.uniform4fv(at.tint,colours,0,4*list.length)
   gl.drawArrays(gl.TRIANGLES,0,3)
@@ -268,17 +282,17 @@ export function paintBlasts(c,m,list=blastsOf(m)){
   c.globalCompositeOperation='copy'
   c.drawImage(el,0,0)
   c.restore()
-  return {view,list}
+  return {view,list,width:canvas.width,height:canvas.height}
 }
 
 // Sample the last displayed lens at the pointer only. Follow gravity() and
 // the green channel of the front, without a synchronous GPU readback.
 // [TESTED: 2026-12-30 · mouse and touch, testcases/reports/2026-12-30_301.md]
-export function blastPoint({view,list},px,py){
+export function blastPoint({view,list,width,height},px,py){
   let x=(px-view.e)/view.a,y=(py-view.f)/view.d
   for(const b of list)if(b.kind==='wave'){
-    const dx=x-b.x,dy=y-b.y,r=Math.hypot(dx,dy),t=b.age,side=b.from%97%2?-1:1
-    const pull=b.pull,sway=Math.exp(-4.2*t)*Math.sin(7.5*t)
+    const dx=x-b.x,dy=y-b.y,r=Math.hypot(dx,dy),side=b.from%97%2?-1:1
+    const {pull,sway}=b
     const zoom=1-pull*(.115+.17*r/170*Math.exp(1-r/170))
     const a=side*(.03*sway+.13*pull*Math.exp(-r/210)),cs=Math.cos(a),sn=Math.sin(a)
     const u=zoom*(dx*cs-dy*sn),v=zoom*(dx*sn+dy*cs)
@@ -288,23 +302,31 @@ export function blastPoint({view,list},px,py){
   // All fronts sample the same point after the camera movement.
   let sx=x,sy=y
   for(const b of list){
-    const dx=x-b.x,dy=y-b.y,r=Math.hypot(dx,dy),t=b.age
-    const k=t/BLASTS[b.kind].seconds,front=frontAt(b.kind,t)
+    const dx=x-b.x,dy=y-b.y,r=Math.hypot(dx,dy)
+    const {front,wide,power}=b
     let bend=0
     if(b.kind==='wave'){
-      const wide=20+42*Math.sqrt(k),rise=Math.min(1,t/.025)
       for(let j=0;j<3;j++){
         let s=(r-front*(1-.2*j))/(wide*(1-.16*j))
         s*=s>0?1.9:.9
         bend+=(.62-.84*s)*Math.exp(-s*s)*.56**j
       }
-      bend*=wide*(1-k)**1.55*rise*rise*(3-2*rise)
+      bend*=wide*power
     }else{
-      const wide=9+31*k,s=(r-front)/wide
-      bend=wide*(1-k)**1.45*(.4-.68*s)*Math.exp(-s*s)
+      const s=(r-front)/wide
+      bend=wide*power*(.4-.68*s)*Math.exp(-s*s)
     }
     sx-=dx/Math.max(1,r)*bend
     sy-=dy/Math.max(1,r)*bend
   }
-  return {x:sx,y:sy}
+  // Match MIRRORED_REPEAT in texture pixels, before undoing the field
+  // transform. A reflected flag is selectable even during camera recoil.
+  return {x:mirrorSample(sx,view.a,view.e,width),y:mirrorSample(sy,view.d,view.f,height)}
+}
+
+function mirrorSample(value,scale,offset,size){
+  const pixel=value*scale+offset
+  if(!size||pixel>=0&&pixel<=size)return value
+  const folded=Math.abs(pixel%(2*size))
+  return (Math.min(folded,2*size-folded)-offset)/scale
 }

@@ -56,6 +56,20 @@ async function trial(touch){
     assert.equal(trace[0],1060)
     assert.ok(trace[1]>=1103&&trace[1]<=1110,'early pull '+trace)
     assert.ok(trace[2]>trace[1]&&Math.abs(trace[3]-1100)<=2&&Math.abs(trace[4]-1068)<=2,'return '+trace)
+    // At the right edge a returning Push samples the reflected texture.
+    // A visible mark and the inverse pointer transform must agree.
+    const reflected=await p.evaluate(async()=>{
+      const {paintBlasts,blastPoint}=await import('./blast.js')
+      const f=document.createElement('canvas');f.width=1280;f.height=781
+      const c=f.getContext('2d',{alpha:false})
+      c.fillStyle='black';c.fillRect(0,0,f.width,f.height)
+      c.fillStyle='white';c.fillRect(1228,415,9,9)
+      const wave={x:155,y:240,from:101,kind:'wave',owner:0}
+      const frame=paintBlasts(c,{ticks:117,players:[{color:1}],boosts:{blasts:[wave]}})
+      return {green:c.getImageData(1275,400,1,1).data[1],point:blastPoint(frame,1275.5,400.5)}
+    })
+    console.log('Reflected mark',reflected)
+    assert.ok(reflected.green>200&&Math.hypot(reflected.point.x-1232,reflected.point.y-419)<1)
   }
   for(const name of ['play','last','begin','action']){
     if(name==='begin')await p.selectOption('#control0',touch?'touch':'mouse')

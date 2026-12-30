@@ -824,6 +824,9 @@ function scoreboard(){
   for(const p of m.players)teams.set(p.team,[...teams.get(p.team)??[],p])
   const totals=standings(m)
   const allied=[...teams.values()].some(list=>list.length>1)
+  const finished=m.winner!==null
+  const deathmatchTotal=finished&&m.mode==='last'
+  const born=p=>m.history.totalBorn(p)
   // Survival of the colony or its size decides two of the modes.
   const byCount=m.mode==='last'||m.mode==='growth'
   // Two runs can differ by a few hundredths. Show them when a tenth would hide
@@ -832,13 +835,17 @@ function scoreboard(){
   const close=runs.some((a,i)=>runs.some((b,j)=>j>i&&a!==b&&(a*STEP).toFixed(1)===(b*STEP).toFixed(1)))
   const seconds=value=>(value*STEP).toFixed(close?2:1)+t.seconds
   const show=m.mode==='survival'?seconds:String
+  const separatePopulation=allied||!(finished?deathmatchTotal:byCount)
+  const population=finished?[t.born,born]:[t.total,p=>p.count]
   const columns=[
-    ...(!byCount||allied?[[t.total,p=>p.count]]:[]),
+    ...(separatePopulation?[population]:[]),
     [t.kills,p=>p.kills],
     // Allies share one score in the objective modes. Elsewhere show each part.
     ...(allied&&!byCount&&!m.objective?[[m.mode==='survival'?t.bestRun:t.points,p=>show(metric(m,p))]]:[])
   ]
-  const result=team=>totals.get(team)
+  // Deathmatch is won by survival. The crown always follows the engine,
+  // even when an eliminated colony produced more viruses than the winner.
+  const result=team=>deathmatchTotal?teams.get(team).reduce((sum,p)=>sum+born(p),0):totals.get(team)
   const order=[...teams.keys()]
   if(m.winner!==null)order.sort((a,b)=>(b===m.winner)-(a===m.winner)||result(b)-result(a)||a-b)
   const cell=(text,className='')=>{
@@ -852,7 +859,7 @@ function scoreboard(){
   head.className='statHead'
   head.setAttribute('role','row')
   // With allies the same value can stand twice, for a colony and its team.
-  const unit=byCount?t.total:m.mode==='survival'?t.bestRun:t.points
+  const unit=deathmatchTotal?t.born:byCount?t.total:m.mode==='survival'?t.bestRun:t.points
   head.append(cell(''),cell(''),cell(t.player,'statName'),...columns.map(([label])=>cell(label)),
     cell(columns.some(([label])=>label===unit)?t.team:unit,'statResult'))
   for(const el of head.children)el.setAttribute('role','columnheader')

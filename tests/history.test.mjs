@@ -17,18 +17,21 @@ test('KUIPS B: every second, first peaks, exact events and last partial second',
     step(m);step(control)
     for(const p of m.players)if(peaks[p.id].n<p.count)peaks[p.id]={n:p.count,tick:m.ticks}
   }
-  assert.equal(m.ticks,6337)
+  // Map 4 with the 3.2.0 players. Values independently sampled from the
+  // engine without MatchHistory, including the first claim by team 2.
+  assert.equal(m.ticks,5743)
   assert.equal(m.winner,1)
   assert.deepEqual(m.units,control.units)
-  for(let i=0;i<=6300;i+=60)assert.ok(history.samples.has(i),'sample '+i)
+  for(let i=0;i<=m.ticks;i+=60)assert.ok(history.samples.has(i),'sample '+i)
   const middle=history.samples.get(2700)
-  assert.deepEqual(middle.count,[147,77,12,5])
-  assert.deepEqual(middle.score,[15,21])
+  assert.deepEqual(middle.count,[265,3,12,1])
+  assert.deepEqual(middle.score,[2,24])
   const end=history.samples.get(m.ticks)
-  assert.deepEqual(end.score,[100,48])
-  assert.deepEqual(end.count,[535,495,0,1])
-  assert.equal(end.lost[0],461)
-  assert.deepEqual(history.events[0],{tick:666,kind:'capture',team:1,what:'A'})
+  assert.deepEqual(end.score,[100,14])
+  assert.deepEqual(end.count,[580,74,9,0])
+  assert.deepEqual(end.lost,[436,123,107,110])
+  assert.deepEqual(m.players.map(p=>history.totalBorn(p)),[1016,197,116,110])
+  assert.deepEqual(history.events[0],{tick:1027,kind:'capture',team:2,what:'A'})
   assert.equal(history.events.at(-1).kind,'won')
   for(const event of history.events)assert.ok(history.samples.has(event.tick))
   for(const [i,p] of peaks.entries()){
@@ -39,10 +42,13 @@ test('KUIPS B: every second, first peaks, exact events and last partial second',
 for(const mode of Object.keys(modeSeconds))test(mode+' handles sparse team IDs, rewind and a short finish',()=>{
   const m=game(mode,[4,2,4])
   const h=m.history=new MatchHistory(m)
+  const starting=mode==='survival'?12:110
+  assert.ok(m.players.every(p=>h.totalBorn(p)===starting))
   for(let i=0;i<121;i++)step(m)
   assert.ok(h.samples.has(120))
   Object.assign(m,game(mode,[4,2,4]))
   h.reset(m)
+  assert.ok(m.players.every(p=>h.totalBorn(p)===starting))
   assert.deepEqual([...h.samples.keys()],[0])
   assert.deepEqual(h.events,[])
   const [a,b,c]=m.players

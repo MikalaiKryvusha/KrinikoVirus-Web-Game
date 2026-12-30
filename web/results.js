@@ -44,8 +44,9 @@ export function openResults(m,t,modeName,personName,teamNumber){
   // The shared hint opens itself. Only its text depends on the tab.
   function explain(){
     const hint=$('resultHint')
-    const help=view==='summary'?[t.summaryHelp,modeInfo(t,m.mode,m.objective?.target)]:view==='events'?[t.eventHelp]:
-      [t.graphHelp,metric==='lost'?t.lossHelp:metric==='score'?modeInfo(t,m.mode,m.objective?.target):'']
+    const rule=modeInfo(t,m.mode,m.objective?.target)+(m.mode==='time'?' '+t.harvestStart:'')
+    const help=view==='summary'?[t.summaryHelp,rule]:view==='events'?[t.eventHelp]:
+      [t.graphHelp,metric==='lost'?t.lossHelp:metric==='score'?rule:'']
     hint.innerHTML=help.filter(Boolean).map(text=>'<p>'+text+'</p>').join('')
     hint.scrollTop=0
   }
@@ -78,8 +79,9 @@ export function openResults(m,t,modeName,personName,teamNumber){
   }
   function details(id,source){
     const player=players[id],peak=history.peaks[id]
-    const rows=[[t.startCount,history.initial[id]],[t.endCount,player.count],[t.born,player.born],
-      [t.losses,history.initial[id]+player.born-player.count],[t.kills,player.kills],
+    const born=history.totalBorn(player)
+    const rows=[[t.startCount,history.initial[id]],[t.endCount,player.count],[t.born,born],
+      [t.losses,born-player.count],[t.kills,player.kills],
       [t.peak,peak.count[id]+' <small dir="ltr">· '+time(peak.tick)+'</small>']]
     opener=source
     veil.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="colonyTitle">'+

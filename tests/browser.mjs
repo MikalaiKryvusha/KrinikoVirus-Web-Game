@@ -34,13 +34,13 @@ async function state(p,name) {await p.waitForSelector('#stage[data-state="'+name
 async function crowdedMarkers(page) {
   const samples=await page.evaluate(async()=>{
     const {paint}=await import('/paint.js')
-    const {CAP}=await import('/match.js')
+    // Exercise a denser swarm than the former 720-virus ceiling.
     const canvas=document.createElement('canvas')
     canvas.width=320
     canvas.height=200
     document.body.append(canvas)
     const c=canvas.getContext('2d'),bg=canvas.cloneNode()
-    const swarm=Array.from({length:CAP},(_,i)=>({
+    const swarm=Array.from({length:1200},(_,i)=>({
       team:0,x:70+(i%30)*6,y:28+Math.floor(i/30)*6,phase:0
     }))
     const samples=[]

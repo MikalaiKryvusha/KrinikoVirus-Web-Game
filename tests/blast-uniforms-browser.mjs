@@ -12,6 +12,7 @@ try{
   const proof=await p.evaluate(async()=>{
     const {blastsOf,paintBlasts,blastContext}=await import('./blast.js')
     const {palette}=await import('./match.js')
+    const {BLASTS,BOMB_RADIUS,frontAt}=await import('./boostrules.js')
     const f=document.createElement('canvas');f.width=320;f.height=180
     const c=f.getContext('2d',{alpha:false})
     c.setTransform(.75,0,0,.75,12,16)
@@ -29,7 +30,15 @@ try{
     for(const i of [1,2,3,4,5,6,7,8,1]){
       m.boosts.blasts=events.slice(0,i)
       const list=blastsOf(m,.5),view=c.getTransform()
-      const expected=[list.map(b=>b.pull),
+      const expected=[list.flatMap(b=>{
+        const t=b.age,k=t/BLASTS[b.kind].seconds,rise=Math.min(1,t/.025)
+        return b.kind==='wave'?[frontAt('wave',t),20+42*Math.sqrt(k),(1-k)**1.55*rise*rise*(3-2*rise),0]:
+          [frontAt('biobomb',t),9+31*k,(1-k)**1.45,BOMB_RADIUS*(.12+.88*(1-Math.exp(-6*t)))*(1+.16*k)]
+      }),list.flatMap(b=>{
+        const t=b.age
+        return b.kind==='wave'?[b.pull,Math.exp(-4.2*t)*Math.sin(7.5*t),Math.exp(-16*t),0]:
+          [1-Math.exp(-2.7*t),15*Math.exp(-3.6*t),.42*Math.exp(-3.8*t),.7*Math.exp(-15*t)]
+      }),
         list.flatMap(b=>[b.x*view.a+view.e,b.y*view.d+view.f,b.age,Number(b.kind==='biobomb')]),
         list.flatMap(b=>[...[1,3,5].map(j=>parseInt(palette[b.owner].slice(j,j+2),16)/255),b.from%97])]
       paintBlasts(c,m,list)
@@ -38,5 +47,5 @@ try{
     return {buffers:buffers.size,mismatches,error:gl.getError()}
   })
   console.log('Nine frames of overlapping blasts',proof)
-  assert.deepEqual(proof,{buffers:3,mismatches:[],error:0})
+  assert.deepEqual(proof,{buffers:4,mismatches:[],error:0})
 }finally{await browser.close();server.close()}

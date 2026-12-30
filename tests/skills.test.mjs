@@ -154,6 +154,13 @@ test('each art plays a part in the decisions of each level',()=>{
   }
   const places={
     any:[field],
+    // The ordinary field has no control points. A small colony must choose
+    // whether it can supply a growth site and both neutral points at once.
+    fronts:[level=>{
+      const m=createMatch(1280,720,3,'domination',true,level,3,null,true)
+      m.sites=[{x:980,y:160}]
+      return m
+    }],
     slips:[scenes.slips],caution:[scenes.caution],thrift:[scenes.thrift],quiet:[scenes.quiet],flank:[scenes.flank],pincer:[scenes.pincer],
     decoy:[scenes.decoy],restraint:[scenes.restraint],herding:[scenes.herding],blast:[scenes.blast],ward:[scenes.ward],
     // Many sites are about to go out, a novice notices one in ten.

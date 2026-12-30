@@ -17,7 +17,7 @@ async function freeArea(){
   await p.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
   await p.route('**/match.js*',async route=>{
     const source=await (await route.fetch()).text()
-    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,mode,limitSeconds','const m=globalThis.match={w,h,mode,limitSeconds')})
   })
   await p.goto(origin)
   const covered=[]
@@ -50,9 +50,9 @@ try{
     await p.addInitScript(()=>{localStorage.setItem('kv.musicPaused','yes');localStorage.setItem('kv.boosts','on')})
     // Expose the running match, so the test can place viruses under a block.
     await p.route('**/match.js*',async route=>{
-      const source=(await (await route.fetch()).text()),seam='const m={w,h,capacity:CAP'
+      const source=(await (await route.fetch()).text()),seam='const m={w,h,mode,limitSeconds'
       assert.ok(source.includes(seam))
-      await route.fulfill({contentType:'text/javascript',body:source.replace(seam,'const m=globalThis.match={w,h,capacity:CAP')})
+      await route.fulfill({contentType:'text/javascript',body:source.replace(seam,'const m=globalThis.match={w,h,mode,limitSeconds')})
     })
     await p.goto(origin)
     await p.click('#play');await p.click('#last')
@@ -117,7 +117,7 @@ try{
     await p.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
     await p.route('**/match.js*',async route=>{
       const source=await (await route.fetch()).text()
-      await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+      await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,mode,limitSeconds','const m=globalThis.match={w,h,mode,limitSeconds')})
     })
     await p.goto(origin)
     await p.click('#play');await p.click('#'+mode);await p.click('#begin');await p.click('#action')

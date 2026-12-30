@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,step,flag,moveFlag,outcome,teamScores,INITIAL,CAP,STEP,modeSeconds} from '../web/match.js'
+import {createMatch,step,flag,moveFlag,outcome,teamScores,INITIAL,STEP,modeSeconds} from '../web/match.js'
 import {decide} from '../web/ai.js'
 import {createSession} from '../tools/play.mjs'
 import {applyOrder} from '../web/network.js'
@@ -13,12 +13,12 @@ test('two, three and four colonies have independent flags, life, choices and spa
   for(const teams of [[1,2],[1,2,3],[1,2,1,2],[1,2,3,4]]){
     const m=game(roster(teams))
     assert.equal(m.units.length,teams.length*INITIAL)
-    assert.equal(m.chain.length,teams.length*CAP)
+    assert.ok(m.chain.length>=m.units.length)
     assert.equal(m.human,-1)
     assert.equal(new Set(m.players.map(p=>p.flags)).size,teams.length)
     run(m,720)
     for(const p of m.players) {
-      assert.ok(p.count>0 && p.count<=CAP)
+      assert.ok(p.count>0 && p.count<=m.chain.length)
       assert.equal(p.flags.length,1)
       assert.equal(p.count,m.units.filter(u=>u.team===p.id).length)
     }

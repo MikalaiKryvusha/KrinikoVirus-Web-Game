@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createMatch,step,STEP,flag,dist2,modeSeconds,CRUISE,RADIUS,CAP,randomSource,score,teamScores} from '../web/match.js'
+import {createMatch,step,STEP,flag,dist2,modeSeconds,CRUISE,RADIUS,randomSource,score,teamScores} from '../web/match.js'
 import {bombKills} from '../web/boostrules.js'
 import {createSession,observe} from '../tools/play.mjs'
 
@@ -380,7 +380,7 @@ test('a thrown virus flies over others, lands and can fight again',()=>{
   assert.deepEqual(m.players.map(p=>p.kills),[1,1])
 })
 
-test('fertility boosts only the collector at growth sites for 1200 steps, respecting capacity',()=>{
+test('fertility boosts only the collector at growth sites for 1200 steps, including above the old limit',()=>{
   const regular=1-Math.exp(-.095*STEP)
   // The draw is above ordinary odds but below the boosted ones. Place
   // the growth site only on the sampled tick to isolate random births.
@@ -403,14 +403,14 @@ test('fertility boosts only the collector at growth sites for 1200 steps, respec
   const full=scene('fertility',[[0,500],[1,1000]])
   step(full)
   full.sites=[{x:500,y:320,life:100}]
-  while(full.players[0].count<CAP){
+  while(full.players[0].count<720){
     full.units.push({...full.units[0]})
     full.players[0].count++
   }
   full.random=()=>.001
   step(full)
-  assert.equal(full.players[0].count,CAP)
-  assert.equal(full.players[0].born,0)
+  assert.equal(full.players[0].count,1440)
+  assert.equal(full.players[0].born,720)
 })
 
 // The owner wanted Budding to breed faster and its births to count, 29 December

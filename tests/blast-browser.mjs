@@ -33,7 +33,7 @@ async function play(kind,options={},plain=false){
   },plain)
   await p.route('**/match.js*',async route=>{
     const source=await (await route.fetch()).text()
-    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,mode,limitSeconds','const m=globalThis.match={w,h,mode,limitSeconds')})
   })
   await p.goto(url)
   await p.click('#play');await p.click('#last');await p.click('#begin');await p.click('#action')
@@ -150,7 +150,7 @@ async function firstUse(){
     const send=WebGL2RenderingContext.prototype.texSubImage2D;WebGL2RenderingContext.prototype.texSubImage2D=function(...a){made.push('upload');return send.apply(this,a)}
     const build=WebGL2RenderingContext.prototype.linkProgram;WebGL2RenderingContext.prototype.linkProgram=function(...a){made.push('shader');return build.apply(this,a)}
   })
-  await p.route('**/match.js*',async r=>r.fulfill({contentType:'text/javascript',body:(await (await r.fetch()).text()).replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')}))
+  await p.route('**/match.js*',async r=>r.fulfill({contentType:'text/javascript',body:(await (await r.fetch()).text()).replace('const m={w,h,mode,limitSeconds','const m=globalThis.match={w,h,mode,limitSeconds')}))
   await p.goto(url);await p.waitForSelector('#play');await p.waitForTimeout(1500)
   await p.click('#play');await p.click('#last');await p.click('#begin');await p.waitForTimeout(400)
   const seen=await p.evaluate(async()=>{

@@ -132,7 +132,7 @@ async function allies(width,height){
   await page.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
   await page.route('**/match.js*',async route=>{
     const source=await (await route.fetch()).text()
-    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,mode,limitSeconds','const m=globalThis.match={w,h,mode,limitSeconds')})
   })
   const languages=['en','ru','de','fr','es','ja','it','ar','ko','pl','nl','ro','zh','sv','cs']
   for(const [k,lang] of languages.entries()){

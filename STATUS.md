@@ -1,5 +1,7 @@
 # Krinik-O-Virus — Current status
 
+[AI] 30 December 2026. Krinik-O-Virus 3.2.0 (353). [Release notes](releases/3.2.0.md) · [Plan](plans/36_release_320.md) · [Simulation results and protocol](testcases/reports/2026-12-30_320.md). The measured gain is for Domination on the tested maps. No change to room rules or service.
+
 [AI] 30 December 2026. Krinik-O-Virus 3.1.0 (345). [Release notes](releases/3.1.0.md) · [Plan](plans/33_release_310.md) · [Checks](testcases/reports/2026-12-30_310.md). The room service is unchanged.
 
 ## 3.0.1

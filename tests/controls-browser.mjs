@@ -132,7 +132,7 @@ try{
   await rim.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
   await rim.route('**/match.js*',async route=>{
     const source=await (await route.fetch()).text()
-    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,mode,limitSeconds','const m=globalThis.match={w,h,mode,limitSeconds')})
   })
   await rim.goto(url)
   await rim.click('#play');await rim.click('#last');await rim.click('#begin');await rim.click('#action')

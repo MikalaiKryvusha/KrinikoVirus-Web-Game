@@ -10,6 +10,25 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 ## Project conventions
 
+### Evidence for stronger computer players
+
+[OWNER] 2026-12-30 13:05 +03:00. «Улучшения - доказательный ФАКТ! СТАТИСТИКА должна доказывать на многих прогонах симуляциях, что ИИ с доработкой стал выигрывать ЧАЩЕ.» «Для всего проекта этот критерий фиксируй!» <!-- attribution-ok: current chat, 2026-12-30 13:05 +03:00 -->
+
+Every claimed increase in AI strength across this project must demonstrate more
+wins against the previous AI in many simulated matches before release. Withhold
+an unproven change from a release that promises stronger AI.
+
+[AI] Before tuning, specify the reference build, target mode, population, primary
+win criterion and fresh confirmation maps. Hold game rules, seats, personalities,
+levels and initial conditions constant within each comparison. Rotate which side
+uses the new brain. Count actual victories, losses, draws and timeouts separately.
+Never turn a timeout into a victory. Report sample size, effect and uncertainty
+at the map level. Use a separate tuning set. An inconclusive result does not pass.
+Retain the commands, seed ranges, candidate identity and counts. Check two, three
+and four colonies, and limit the claim to the tested conditions.
+
+### Text and interface
+
 1. For promotional captions, verify both languages through web search and submit the full RU and EN lists to Google Gemini for editorial review. Read mode names and score labels from the shipped game catalogue. Keep the owner's approved slogans verbatim. Check suggestions against the source before applying them. Record the sources and any check that could not run.
 
 [OWNER] 2026-12-29 13:27–13:28 +03:00 · [Trailer wording and provenance](plans/16_trailer_realtime.md#текст-в-кадре). <!-- attribution-ok: current chat, 2026-12-29 13:27 and 13:28 +03:00 -->

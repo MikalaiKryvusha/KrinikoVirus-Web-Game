@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 3.1.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.1.0/Krinik-O-Virus-3.1.0.html) · One HTML file with all fourteen tracks.
+[Download 3.2.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.0/Krinik-O-Virus-3.2.0.html) · One HTML file with all fourteen tracks.
 
 ### Key features
 
@@ -59,7 +59,7 @@ Viruses multiply near golden growth sites. You can see the flags and the golden 
 ### Seven ways to win
 
 - **Deathmatch.** A fight to the death with no rules and no time limit. Destroy every rival colony before they destroy yours. The last team alive wins.
-- **Harvest.** A race for points against the clock. Every virus born and every enemy killed earns your team a point. Breed in peace at the growth sites, or go out and attack. The team with the richest harvest wins.
+- **Harvest.** A race for points against the clock. Your team earns a point for every virus born during the match and every enemy killed. The starting swarm earns no points. Breed in peace at the growth sites, or go out and attack. The team with the richest harvest wins.
 - **Domination.** Teams fight for control of two zones, A and B. While a zone belongs to your team, you earn points. Hold both and your score grows twice as fast. The other teams want to take the zones for themselves. The first team to 100 points wins.
 - **Capture the Flag.** Teams fight over the white flag. While your team has the flag, you earn points. The other teams want to take it for themselves. Protect whoever carries it. The first team to 100 points wins.
 - **Hunt.** Teams hunt for the Queen. Only the colony where the Queen lives earns points for killing enemies. Kill a rival Queen, and you get a Queen of your own. Protect her, because everyone is after her. The team with the most points at the end of the match wins.
@@ -78,6 +78,10 @@ In Domination and Capture the Flag, choose a target of 50 to 300 points in steps
 
 Open **How to play → Modes** for seven illustrated lessons. See how the Hunter role changes hands and how scoring changes when you hold both zones. The Capture the Flag lesson explains where to put your flag to intercept the carrier.
 
+In Domination the foot of a flag marks where the swarm gathers. Computer players aim for the centre of a clear zone. When a rival approaches, they can shift the flag towards it or away from it. A second flag can keep part of the swarm on a growth site.
+
+Colonies can grow beyond 720 viruses. Growth sites and Budding keep producing new viruses as the swarm grows.
+
 ### Frame rate
 
 Open **Settings → Frame rate**. **Auto** picks the closest match to the refresh rate the browser can deliver. Choose **30**, **60** or **120 FPS** to set your own target. If your browser allows local storage, the game remembers your choice. Players in a room can use different frame rates.
@@ -86,7 +90,7 @@ Open **Settings → Benchmark** to run an 18-second battle. Tap the graph to ins
 
 ### Match results
 
-In **Summary**, tap a player’s name to see how many viruses were born, how many died and when the colony reached its peak. Tap **Match timeline** to go straight to that moment.
+**Born** counts the starting swarm and every virus added at growth sites or through Budding. **Kills** includes enemies destroyed by a BioBomb. In **Summary**, tap a player’s name to see how many viruses were born, how many died and when the colony reached its peak. Tap **Match timeline** to go straight to that moment.
 
 In **Graphs**, drag across the chart to see the numbers at any second. Compare colonies or whole teams. Tap a name below the chart to hide or show its line. Tap the last visible line’s name to bring all the lines back.
 
@@ -180,7 +184,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 3.1.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.1.0/Krinik-O-Virus-3.1.0.html) · Игра и все четырнадцать композиций в одном HTML-файле.
+[Скачать 3.2.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.0/Krinik-O-Virus-3.2.0.html) · Игра и все четырнадцать композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -219,7 +223,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 ### Семь способов победить
 
 - **Смертельный матч.** Битва насмерть без правил и ограничений по времени. Уничтожьте чужие колонии раньше, чем они уничтожат вашу. Побеждает команда, которая последней осталась в живых.
-- **Жатва.** Гонка за очками, пока не вышло время. Каждый новый вирус и каждый убитый враг приносят команде очко. Можно спокойно размножаться у точек роста, можно нападать на соперников. Побеждает команда, которая собрала самый богатый урожай.
+- **Жатва.** Гонка за очками, пока не вышло время. Каждый новый вирус и каждый убитый враг приносят команде очко. За начальный рой очки не начисляются. Можно спокойно размножаться у точек роста, можно нападать на соперников. Побеждает команда, которая собрала самый богатый урожай.
 - **Доминирование.** Команды сражаются за власть над двумя точками, A и B. Пока точка принадлежит вашей команде, вы зарабатываете очки. Удержите обе, и счёт будет расти вдвое быстрее. Другие команды стремятся отбить точки себе. Побеждает команда, которая первой наберёт 100 очков.
 - **Захват флага.** Команды сражаются за белый флаг. Пока флаг у вашей команды, вы зарабатываете очки. Другие команды стремятся отобрать флаг себе. Берегите того, кто его несёт. Побеждает команда, которая первой наберёт 100 очков.
 - **Охота.** Команды охотятся за Королевой. Только колония, в которой живёт Королева, зарабатывает очки за убитых врагов. Убейте чужую Королеву, и Королева появится у вас. Берегите свою, за ней охотятся все. Побеждает команда, набравшая больше очков к концу партии.
@@ -238,6 +242,10 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Откройте **«Как играть» → «Режимы»**. У каждого из семи режимов свой урок. На рисунках видно, как звание Охотника переходит от одной колонии к другой и сколько очков приносят одна и две точки. В уроке «Захват флага» вы узнаете, куда поставить свой флаг, чтобы перехватить носителя.
 
+В «Доминировании» рой собирается у основания флага. На свободной точке компьютерные игроки ставят флаг в центре. Когда подходит соперник, они могут сместить флаг от центра в его сторону или от него. Второй флаг помогает удержать часть роя на точке роста.
+
+Колонии растут без ограничения численности. Даже когда в рое больше 720 вирусов, на точках роста и при Почковании продолжают появляться новые.
+
 ### Частота кадров
 
 Откройте **«Настройки» → «Частота кадров»**. В режиме **«Авто»** игра измеряет доступную в браузере частоту обновления экрана и выбирает ближайшее значение. Чтобы задать частоту вручную, выберите **30**, **60** или **120 FPS**. Если браузер разрешает сохранять настройки, игра запомнит ваш выбор. В сетевой партии каждый участник может установить свою частоту кадров.
@@ -246,7 +254,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 ### Итоги партии
 
-На вкладке **«Итоги»** нажмите на имя игрока. В карточке колонии вы увидите, сколько вирусов родилось, сколько погибло и когда колония достигла наибольшей численности. Нажмите **«Ход партии»**, чтобы перейти к этому моменту на графике.
+В «Рождено» входят начальный рой и все вирусы, появившиеся на точках роста и при Почковании. В «Убито» входят и враги, погибшие от БиоБомбы. На вкладке **«Итоги»** нажмите на имя игрока. В карточке колонии вы увидите, сколько вирусов родилось, сколько погибло и когда колония достигла наибольшей численности. Нажмите **«Ход партии»**, чтобы перейти к этому моменту на графике.
 
 На вкладке **«Графики»** проведите пальцем по графику, чтобы посмотреть численность колоний в любую секунду партии. Нажмите **«Команды»**, чтобы сравнить численность команд. Касание имени под графиком скрывает линию, повторное касание возвращает её. Если на графике осталась одна линия, нажатие на её название вернёт остальные.
 

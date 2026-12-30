@@ -42,12 +42,14 @@ async function smallScreen(width,height,teams){
         el.querySelector('.teamMeter i').getBoundingClientRect().left))]
   })
   assert.ok(alignment.every(n=>n<.1),JSON.stringify(alignment))
-  // The pole planted at point A must remain visible above the rim.
+  // The normal-length pole starts at A. Sample the turquoise cloth above
+  // that base, excluding the white ring and letter from the colour count.
   const sample=()=>page.evaluate(()=>{
     const el=document.getElementById('field')
-    const data=el.getContext('2d').getImageData(Math.round(el.width*.35)-3,Math.round(el.height*.5)-42,26,21).data
+    const s=Math.sqrt(el.width*el.height/1000000)
+    const data=el.getContext('2d').getImageData(Math.round(el.width*.35),Math.round(el.height*.5-40*s),Math.ceil(34*s),Math.ceil(27*s)).data
     let count=0
-    for(let i=0;i<data.length;i+=4)if(data[i+1]>175&&data[i+2]>150)count++
+    for(let i=0;i<data.length;i+=4)if(data[i]<145&&data[i+1]>175&&data[i+2]>150)count++
     return count
   })
   const before=await sample()
@@ -136,7 +138,7 @@ async function scoreSigns(){
   await p.addInitScript(()=>localStorage.setItem('kv.musicPaused','yes'))
   await p.route('**/match.js*',async route=>{
     const source=await (await route.fetch()).text()
-    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,capacity:CAP','const m=globalThis.match={w,h,capacity:CAP')})
+    await route.fulfill({contentType:'text/javascript',body:source.replace('const m={w,h,mode,limitSeconds','const m=globalThis.match={w,h,mode,limitSeconds')})
   })
   await p.goto(url)
   await p.click('#play');await p.click('#domination');await p.click('#begin');await p.click('#action')

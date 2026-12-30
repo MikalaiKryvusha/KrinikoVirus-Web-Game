@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { updateSites, SITE_MIN_LIFE, SITE_MAX_LIFE, INITIAL, CRUISE, createMatch, step, drift, flag, moveFlag, randomSource, CAP, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
+import { updateSites, SITE_MIN_LIFE, SITE_MAX_LIFE, INITIAL, CRUISE, createMatch, step, drift, flag, moveFlag, randomSource, RADIUS, HALF_LIFE, STEP, duration } from '../web/match.js'
 import { decide } from '../web/ai.js'
 import { arts } from '../web/skills.js'
 import { language } from '../web/text.js'
@@ -86,7 +86,7 @@ test('crowds grow without hiding inside a flag, close flags stay finite',()=>{
     if (n===2) flag(m,0,{x:p.x+64,y:p.y})
     run(m,600)
     const swarm=m.units.filter(u=>u.team===0)
-    assert.ok(swarm.length>60 && swarm.length<=CAP)
+    assert.ok(swarm.length>60 && swarm.length===m.players[0].count)
     assert.ok(swarm.filter(u=>Math.hypot(u.x-p.x,u.y-p.y)<22).length < swarm.length*.24)
     assert.ok(swarm.every(u=>Number.isFinite(u.x+u.y)))
   }
@@ -192,7 +192,6 @@ test('35 combinations, personality shifts target at constant skill',()=>{
       const [a,b]=m.players
       for(const u of m.units) Object.assign(u,{x:u.team?650:340,y:500})
       m.sites=[{x:665,y:495,life:10}]
-      m.capacity=INITIAL*1.35
       choices.push(decide(m,RADIUS,CRUISE).x)
       assert.equal(a.count,b.count)
       assert.equal(m.players[1].nextBot,arts.ticks[level-1])
