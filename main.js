@@ -9,7 +9,7 @@ import { prepareBlasts, blastShake, paintBlasts } from './blast.js'
 import { isInstant } from './boostrules.js'
 import { loadSounds, playPickup, createEars } from './sounds.js'
 import { strings, language, languageNames } from './text.js'
-import { backdrop, paint, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate, teamDigits } from './paint.js'
+import { backdrop, paint, loudMoment, LOUD_MOMENTS, paintMenu, fitField, flagGeometry, flagSide, prepareTexture, illustrate, teamDigits } from './paint.js'
 import { boostArt, drawBoostCanvas } from './boostart.js'
 import { forgetPictures } from './swarm.js'
 import { OBJECTIVE_TARGET, scoreTargets, isRace, modeInfo, TICKS_PER_SECOND, DECAY_SECONDS } from './objectives.js'
@@ -122,7 +122,7 @@ function lessonButton(topic,isMode){
 const basics=Object.keys(lessons).map(topic=>lessonButton(topic,false))
 const modeLessons=['hunt','domination','ctf',...modes.filter(id=>!['hunt','domination','ctf'].includes(id))]
   .map(id=>lessonButton(id,true))
-let topics=basics
+let topics=basics,redrawLesson=()=>{}
 function openLesson(topic,isMode){
   if(isMode)selectedModeLesson=topic
   else selectedTopic=topic
@@ -130,7 +130,8 @@ function openLesson(topic,isMode){
   const lesson=$('lesson')
   lesson.lastElementChild.textContent=isMode?[modeInfo(t,topic,matchTargets[topic]),t[topic+'Tip']].filter(Boolean).join(' '):t[lessons[topic]]
   lesson.scrollTop=0
-  illustrate(lesson.firstElementChild,isMode?'mode-'+topic:topic)
+  redrawLesson=()=>illustrate(lesson.firstElementChild,isMode?'mode-'+topic:topic)
+  redrawLesson()
 }
 
 // Help is available even when boosts are disabled for the next match.
@@ -516,7 +517,7 @@ for(const type of ['pointerdown','focusin','keydown'])
 // Focus may be inside the top-layer popup during a rotation.
 window.addEventListener('resize',()=>placePicker(document.activeElement?.closest('select')))
 const stillMenu=matchMedia('(prefers-reduced-motion: reduce)')
-let menuTime=0,roomTickAt=0
+let menuTime=0,roomTickAt=0,density
 // Both clients draw from the room seed without advancing any simulation stream.
 // The same seed also survives reshaping the local briefing. Cache by image,
 // since a rematch can keep the viewport size while changing the background.
@@ -530,6 +531,7 @@ for(const image of battleArt)image.addEventListener('load',()=>{
 })
 function resize() {
   cancelGesture()
+  density=window.devicePixelRatio
   const dpr=Math.min(window.devicePixelRatio || 1,2,2000/Math.max(1,field.clientWidth))
   const w=Math.max(1,Math.round(field.clientWidth*dpr))
   const h=Math.max(1,Math.round(field.clientHeight*dpr))
@@ -555,26 +557,46 @@ function resize() {
 }
 // Derive the transform for every frame. A rematch can bring a field of
 // another shape without any change in the size of the canvas.
-function drawMatch(phase=1){
-  const view=fitField(m,field.width,field.height)
-  const jolt=blastShake(m,phase)
+function drawMatch(phase=1,scene=m){
+  const view=fitField(scene,field.width,field.height)
+  const jolt=blastShake(scene,phase)
   if(jolt){
     const {zoom,x,y}=jolt,{width,height}=field
     ctx.setTransform(zoom,0,0,zoom,x*view.scale-(zoom-1)*width/2,y*view.scale-(zoom-1)*height/2)
     ctx.transform(view.scale,0,0,view.scale,view.x,view.y)
   }else ctx.setTransform(view.scale,0,0,view.scale,view.x,view.y)
-  paint(ctx,m,bg,cursors.values(),previews(),view,phase)
-  paintBlasts(ctx,m,phase)
+  paint(ctx,scene,bg,cursors.values(),previews(),view,phase)
+  paintBlasts(ctx,scene,phase)
+}
+// What is drawn for the first time costs time. Go through all of it behind the
+// briefing, one moment a frame, each time with the real field on top.
+let rehearsed=LOUD_MOMENTS
+const rehearse=()=>{rehearsed=0}
+function rehearseOne(){
+  if(!m || document.hidden || rehearsed===LOUD_MOMENTS)return
+  drawMatch(1,loudMoment(m,rehearsed++))
+  drawMatch()
 }
 new ResizeObserver(resize).observe(field)
 // A driver reset or a full memory takes the graphics process away from the
-// browser. Every canvas is blank afterwards, so draw all pictures again.
-field.addEventListener('contextrestored',()=>{
-  forgetPictures()
-  prepareTexture()
-  backgroundMode=undefined
-  resize()
-})
+// browser. Every canvas is blank afterwards, so draw all pictures again. Each
+// canvas has an event of its own. The small ones follow when all are back.
+let healing
+document.addEventListener('contextrestored',e=>{
+  if(e.target===field){
+    forgetPictures()
+    prepareTexture()
+    backgroundMode=undefined
+    resize()
+    if(m)rehearse()
+  }
+  clearTimeout(healing)
+  healing=setTimeout(()=>{
+    for(const el of document.querySelectorAll('canvas'))delete el.phase
+    if(state==='help')redrawLesson()
+    if(m)hud()
+  },60)
+},true)
 
 function focus(el) {
   document.querySelector('.pad')?.classList.remove('pad')
@@ -956,6 +978,7 @@ function beginMatch(roster,seed,w,h,rule,withBoosts,minutes,target){
   listen=createEars()
   if(m.boosts){prepareBlasts();loadSounds()}
   accumulator=0
+  rehearse()
   show('brief')
   resize()
   drawMatch()
@@ -1498,6 +1521,9 @@ function frame(now) {
   if(!$('boot'))gamepad(dt)
   if(!document.hidden && displayRate.measure(now))showRate()
   const render=!document.hidden && displayRate.due(now)
+  // A window can move to a screen of another density and keep its size.
+  if(density!==window.devicePixelRatio)resize()
+  rehearseOne()
   // Menu panels share the background clock. A live or paused match owns its canvas.
   if(!m&&!stillMenu.matches&&!document.hidden){
     menuTime+=dt
@@ -1529,7 +1555,7 @@ function frame(now) {
     if(m.winner!==null)finishMatch()
     else if(render){
       const elapsed=net.active()?(now-roomTickAt)/1000:accumulator
-      drawMatch(displayRate.target>TICKS_PER_SECOND?clamp(elapsed/STEP,0,1):1)
+      drawMatch(clamp(elapsed/STEP,0,1))
       hud()
     }
   }

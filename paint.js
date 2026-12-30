@@ -3,7 +3,7 @@ import { blastRadius, isInstant } from './boostrules.js'
 import { prepareBlasts } from './blast.js'
 import { softSpot, paintBlush, paintSparks, paintAuras, paintFlights, wheel } from './auras.js'
 import { swarmBatch, shelf } from './swarm.js'
-import { applyExpiryWarning, drawBoost, sphereGlyph } from './boostart.js'
+import { applyExpiryWarning, boostArt, drawBoost, sphereGlyph } from './boostart.js'
 import { ZONE_RADIUS, CLAIM_TICKS } from './objectives.js'
 
 const colors = palette
@@ -783,8 +783,12 @@ function paintCarrier(c,m,time,q,width,centre=m.objective.flag){
   for(const key in PLACE_RING)ring[key]=mix(CARRIER_RING[key],PLACE_RING[key])
   // The large ring keeps the size of a control point on every screen.
   const scale=mix(1,objectiveScale(m,width))
+  // Below the buttons in the corner the cloth stands lower than the flag lies.
+  // The ring then goes where the flag can be taken.
+  const middle={x:q.x+q.side*FLAG_MIDDLE.x,y:q.y+FLAG_MIDDLE.y}
+  const astray=Math.max(0,Math.min(1,4*Math.hypot(middle.x-centre.x,middle.y-centre.y)/(RING_RADIUS*scale)-3))
   c.save()
-  c.translate(mix(centre.x,q.x+q.side*FLAG_MIDDLE.x),mix(centre.y,q.y+FLAG_MIDDLE.y))
+  c.translate(mix(centre.x,middle.x+(centre.x-middle.x)*astray),mix(centre.y,middle.y+(centre.y-middle.y)*astray))
   c.scale(scale,scale)
   c.rotate(ringAngle(time))
   c.lineCap=free>.5?'round':'butt'
@@ -1103,9 +1107,10 @@ function paintOvergrowth(c,m,time,units){
   for(const p of m.players)if(shown[p.id]>=.01){
     const halo=haloSprite(p.color-1),alpha=shown[p.id]*(.16+.34*pulse)
     if(batch){
+      // All colonies share one light map, each with a strength of its own.
       batch.globalCompositeOperation='lighten'
+      batch.globalAlpha=alpha
       for(const u of units)if(u.team===p.id)batch.drawImage(halo,u.x-size*HALO_CELL/2,u.y-size*HALO_CELL/2,size*HALO_CELL,size*HALO_CELL)
-      batch.flush(c,{region:[w,h,HALO_CELL],op:'screen',alpha})
       continue
     }
     f.globalCompositeOperation='source-over'
@@ -1116,6 +1121,7 @@ function paintOvergrowth(c,m,time,units){
     c.globalAlpha=alpha
     c.drawImage(plates.haloField,0,0,w*HALO_CELL,h*HALO_CELL)
   }
+  batch?.flush(c,{region:[w,h,HALO_CELL],op:'screen'})
   c.restore()
 }
 
@@ -1151,11 +1157,14 @@ function paintVictims(c,m,blast,age){
 const rings=shelf()
 const deathRing=tint=>wheel(1,48,2*Math.PI,(g,turn,age)=>disk(g,0,0,3+6*age,null,tint,1.25),16,20)
 
-// Above the physics rate, blend two observed positions of the same survivor.
-// Births, skipped ticks and replayed objects start at their actual position.
+// Blend two positions of the same survivor. The clock of a browser and the
+// steps of the match never fall together, so without it a frame now and then
+// repeats the last picture and the next one jumps, even at 60 frames a second.
+// A frame that brings two or three steps starts from an even share of the way.
+// Births, longer gaps and replayed objects start at their actual position.
 // Keep the renderer's coordinates out of collisions and the room digest.
 // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_fps.md]
-const unitPoses=new WeakMap()
+const unitPoses=new WeakMap(),MOST_STEPS=3
 function betweenTicks(unit,tick,phase){
   let pose=unitPoses.get(unit)
   if(!pose){
@@ -1163,9 +1172,9 @@ function betweenTicks(unit,tick,phase){
     unitPoses.set(unit,pose)
   }
   if(tick!==pose.tick){
-    const adjacent=pose.tick===tick-1
-    pose.fromX=adjacent?pose.toX:unit.x
-    pose.fromY=adjacent?pose.toY:unit.y
+    const steps=tick-pose.tick,known=steps>0&&steps<=MOST_STEPS,done=known?(steps-1)/steps:1
+    pose.fromX=known?pose.toX+(unit.x-pose.toX)*done:unit.x
+    pose.fromY=known?pose.toY+(unit.y-pose.toY)*done:unit.y
     pose.toX=unit.x
     pose.toY=unit.y
     pose.tick=tick
@@ -1175,6 +1184,25 @@ function betweenTicks(unit,tick,phase){
   pose.x=pose.fromX+(pose.toX-pose.fromX)*phase
   pose.y=pose.fromY+(pose.toY-pose.fromY)*phase
   return pose
+}
+
+// Moments that hold everything a match can show, one after the other: the icon
+// of every boost beside a growth site, a colony that carries all boosts, both
+// blasts. web/main.js paints them behind the briefing with the real field on
+// top. Pictures, shaders and the graphics card are then ready, and nothing that
+// appears for the first time in a fight makes it stop.
+// [TESTED: 2026-12-30 · tests/blast-browser.mjs]
+const kinds=Object.keys(boostArt)
+export const LOUD_MOMENTS=kinds.length
+export function loudMoment(m,n){
+  const ticks=1000,at=(team,i)=>({team,x:m.w*(.3+.1*i),y:m.h*.5,vx:20,vy:9,phase:i,flight:{x:6,y:2},alive:true})
+  const units=m.players.flatMap(p=>[0,1,2].map(i=>at(p.id,i))),place={x:m.w*.5,y:m.h*.7}
+  const effects=m.players.map(p=>p.id!==n?{}:Object.fromEntries(kinds.filter(kind=>!isInstant(kind))
+    .map(kind=>[kind,{kind,owner:p.id,x:0,y:0,start:0,from:0,until:1e9}])))
+  const blasts=n!==m.players.length?[]:['biobomb','wave'].map((kind,i)=>({kind,owner:i,x:m.w/2,y:m.h/2,from:ticks-8,victims:units.slice(0,2)}))
+  return {...m,ticks,units,sites:[{...place,life:n%2?60:3}],players:m.players.map(p=>({...p,count:2*SMALL_LIMIT})),
+    boosts:m.boosts&&{...m.boosts,item:{...place,x:m.w*.4,kind:kinds[n],until:ticks+600},effects,blasts},
+    effects:[true,false].map(collision=>({x:9,y:9,age:0,team:n<m.players.length?n:0,collision}))}
 }
 
 export function paint(c, m, bg, cursors, previews, view, phase=1) {

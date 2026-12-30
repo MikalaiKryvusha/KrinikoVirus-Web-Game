@@ -181,10 +181,12 @@ function openLens(){
   for(const [name,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],
     [gl.TEXTURE_WRAP_S,gl.MIRRORED_REPEAT],[gl.TEXTURE_WRAP_T,gl.MIRRORED_REPEAT]])gl.texParameteri(gl.TEXTURE_2D,name,value)
   const at=name=>gl.getUniformLocation(program,name)
-  el.addEventListener('webglcontextlost',()=>{lens=undefined})
-  return lens={el,gl,size:at('size'),unit:at('unit'),count:at('count'),blast:at('blast'),tint:at('tint')}
+  const mine={el,gl,size:at('size'),unit:at('unit'),count:at('count'),blast:at('blast'),tint:at('tint')}
+  el.addEventListener('webglcontextlost',()=>{if(lens===mine)lens=undefined})
+  return lens=mine
 }
-// Compile before the first pickup. The match must not stutter on a blast.
+// Compile before the first pickup. The first draw costs time as well, so
+// loudMoment() in web/paint.js shows both blasts once behind the briefing.
 export const prepareBlasts=()=>Boolean(!calmBlasts.matches && openLens())
 
 // The simulation keeps a blast while its front runs.
