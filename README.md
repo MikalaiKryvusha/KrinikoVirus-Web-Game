@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 3.2.0 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.0/Krinik-O-Virus-3.2.0.html) · One HTML file with all fourteen tracks.
+[Download 3.2.1 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.1/Krinik-O-Virus-3.2.1.html) · One HTML file with all fourteen tracks.
 
 ### Key features
 
@@ -86,7 +86,7 @@ Colonies can grow beyond 720 viruses. Growth sites and Budding keep producing ne
 
 Open **Settings → Frame rate**. **Auto** picks the closest match to the refresh rate the browser can deliver. Choose **30**, **60** or **120 FPS** to set your own target. If your browser allows local storage, the game remembers your choice. Players in a room can use different frame rates.
 
-Open **Settings → Benchmark** to run an 18-second battle. Tap the graph to inspect a frame. Tap **CSV** to save all frame times. **Report** shows a summary with device details. In the online game you can tap **Send** to share the summary with the developer alone. The frame log stays on your device.
+Open **Settings → Benchmark** to run an 18-second battle. Watch one colony grow, scatter under a Push and regroup at the flag before a BioBomb strikes. Tap the graph to inspect a frame. Tap **CSV** to save all frame times. **Report** shows a summary with device details. In the online game you can tap **Send** to share the summary with the developer alone. If the report fails to send, tap **Report · JSON** to save the summary. The frame log stays on your device.
 
 ### Match results
 
@@ -184,7 +184,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 3.2.0 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.0/Krinik-O-Virus-3.2.0.html) · Игра и все четырнадцать композиций в одном HTML-файле.
+[Скачать 3.2.1 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.1/Krinik-O-Virus-3.2.1.html) · Игра и все четырнадцать композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -250,7 +250,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 Откройте **«Настройки» → «Частота кадров»**. В режиме **«Авто»** игра измеряет доступную в браузере частоту обновления экрана и выбирает ближайшее значение. Чтобы задать частоту вручную, выберите **30**, **60** или **120 FPS**. Если браузер разрешает сохранять настройки, игра запомнит ваш выбор. В сетевой партии каждый участник может установить свою частоту кадров.
 
-Откройте **«Настройки» → «Бенчмарк»** и запустите бой на 18 секунд. Коснитесь графика, чтобы выбрать кадр. Нажмите **CSV**, чтобы сохранить время каждого кадра. Кнопка **«Отчёт»** открывает сводку с характеристиками устройства. В игре на сайте её можно отправить разработчику. Только он увидит сводку после нажатия **«Отправить»**. Журнал кадров останется на вашем устройстве.
+Откройте **«Настройки» → «Бенчмарк»** и запустите бой на 18 секунд. Одна колония быстро растёт. «Толчок» разбрасывает вирусы по полю. Когда рой вновь собирается у флага, срабатывает БиоБомба. Коснитесь графика, чтобы выбрать кадр. Нажмите **CSV**, чтобы сохранить время каждого кадра. Кнопка **«Отчёт»** открывает сводку с характеристиками устройства. В игре на сайте её можно отправить разработчику. Только он увидит сводку после нажатия **«Отправить»**. Если отправить отчёт не удалось, нажмите **«Отчёт · JSON»**, чтобы сохранить сводку. Журнал кадров останется на вашем устройстве.
 
 ### Итоги партии
 
