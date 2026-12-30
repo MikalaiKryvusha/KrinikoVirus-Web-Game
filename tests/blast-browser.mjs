@@ -172,7 +172,34 @@ async function firstUse(){
   assert.ok(seen.noisePrecision.length>=2&&seen.noisePrecision.every(Boolean),'32-bit noise in the field and the blast')
   assert.deepEqual([seen.carried,seen.all],[0,0],'nothing is made or uploaded at a first pickup')
 }
+// A game without boosts only needs one preparation pass per colony.
+async function withoutBoosts(){
+  const p=await browser.newPage({viewport:{width:853,height:533}})
+  p.on('pageerror',e=>errors.push(e.message))
+  await p.addInitScript(()=>{
+    localStorage.setItem('kv.musicPaused','yes')
+    localStorage.setItem('kv.boosts','off')
+    const raf=requestAnimationFrame
+    window.requestAnimationFrame=f=>f.name==='frame'?(window.advance=f,1):raf(f)
+  })
+  await p.route('**/paint.js*',async route=>{
+    const response=await route.fetch()
+    const body=(await response.text()).replace('function loudMoment(m,n){','function loudMoment(m,n){ window.warm.push(n)\n')
+    await route.fulfill({response,body})
+  })
+  await p.goto(url)
+  for(const name of ['play','last','begin'])await p.click('#'+name)
+  const steps=await p.evaluate(()=>{
+    window.warm=[]
+    for(let i=0;i<15;i++)advance(performance.now()+i*17)
+    return warm
+  })
+  await p.close()
+  console.log('Prepared without boosts',steps)
+  assert.deepEqual(steps,[0,1])
+}
 try{
+  await withoutBoosts()
   await firstUse()
   const [bomb,push,calm,plain]=await Promise.all([play('biobomb'),play('wave'),play('wave',{reducedMotion:'reduce'}),play('biobomb',{},true)])
   console.log('BioBomb',JSON.stringify(bomb));console.log('Push',JSON.stringify(push))

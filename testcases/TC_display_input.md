@@ -1,6 +1,6 @@
 # Pointer targets and the displayed frame
 
-Source: [plan 26](../plans/26_release_301.md), GOAL on removing flags by touching the cloth, and [blast motion](../plans/21_blast_effects.md). [NOT-TESTED]
+Source: [plan 26](../plans/26_release_301.md), GOAL on removing flags by touching the cloth, and [blast motion](../plans/21_blast_effects.md). [TESTED: 2026-12-30 · testcases/reports/2026-12-30_301.md]
 
 1. D1 smoke. Click the visible cloth of a stationary flag. The flag disappears. While the Push bends the field, click the pixels of the moving cloth. The flag must still disappear. Repeat with touch.
 2. D2 transition. Two flags face away from each other. Remove a neighbour, click the exposed side of the remaining flag during the turn. No new flag appears. Check a steady flag at the rim as a control.

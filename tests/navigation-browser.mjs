@@ -69,6 +69,14 @@ try{
     await p.tap('#begin')
     await p.tap('#action')
     await stage('play')
+    // Holding Escape must not resume a match that the first keydown paused.
+    await p.keyboard.down('Escape')
+    await stage('pause')
+    await p.keyboard.down('Escape')
+    await p.keyboard.up('Escape')
+    assert.equal(await p.getAttribute('#stage','data-state'),'pause','held Escape')
+    await p.keyboard.press('Escape')
+    await stage('play')
     for(let i=0;i<3;i++){
       await back('pause')
       await p.tap('#action')

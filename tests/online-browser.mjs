@@ -9,6 +9,8 @@ import {TICKS_PER_SECOND} from '../web/objectives.js'
 import {roomFixture} from './room-fixture.mjs'
 
 const local=process.argv.includes('--local')
+const padDrop=local&&process.argv.includes('--pad-drop')
+let padPauses=0
 const results=local&&process.argv.includes('--results')
 if(local===process.argv.includes('--public'))throw Error('Specify either --local or --public')
 const boosts=process.argv.includes('--boosts')
@@ -62,6 +64,8 @@ try{
     })
     if(local)await p.route('**/room',async route=>{
       const req=route.request()
+      if(padDrop&&p===host&&JSON.parse(req.postData()||'{}').op==='pause'&&++padPauses===1)
+        return route.abort('failed')
       if(delayJoin && p===guest && JSON.parse(req.postData()||'{}').op==='join'){
         delayJoin=false
         await new Promise(resolve=>setTimeout(resolve,1500))
@@ -185,6 +189,13 @@ try{
     oldClock=false
     await host.waitForResponse(r=>r.url().endsWith('/room')&&JSON.parse(r.request().postData()).op==='poll')
   }
+  if(padDrop){
+    await host.evaluate(()=>{
+      window.pad={index:0,connected:true,buttons:Array.from({length:16},()=>({pressed:false})),axes:[0,0]}
+      Object.defineProperty(navigator,'getGamepads',{value:()=>[pad]})
+    })
+    await host.selectOption('#control0','pad0')
+  }
   const startReply=host.waitForResponse(r=>r.url().endsWith('/room')&&JSON.parse(r.request().postData()).op==='start')
   await host.tap('#begin')
   const config=(await (await startReply).json()).match
@@ -264,7 +275,16 @@ try{
     assert.equal(await p.locator('#hud .local b span').getAttribute('id'),slot)
     assert.equal(await p.locator('#hint,#foot').count(),0)
   }
-  if(local&&boosts)await guest.goBack()
+  if(padDrop){
+    await host.evaluate(()=>pad.connected=false)
+    await host.waitForSelector('#reconnect:visible')
+    assert.equal(await host.isEnabled('#action'),false)
+    await guest.waitForSelector('#stage[data-state=pause]',{timeout:8000})
+    assert.equal(padPauses,2,'one lost request and one confirmed pause')
+    await host.evaluate(()=>pad.connected=true)
+    await host.waitForSelector('#action:enabled')
+    console.log('Both sides paused after a dropped controller pause')
+  }else if(local&&boosts)await guest.goBack()
   else await host.tap('#pause')
   const snapshots=[]
   for(const p of [host,guest]){
@@ -299,8 +319,9 @@ try{
     room.sql.exec("UPDATE rooms SET body=json_set(body,'$.paused',json_extract(body,'$.start'))")
     for(const p of [host,guest])await p.waitForSelector('#stats[data-tick="0"]')
   }
-  await guest.click('#action')
+  await (padDrop?host:guest).click('#action')
   await host.waitForSelector('#stage[data-state=play]')
+  if(padDrop)await guest.waitForSelector('#stage[data-state=play]')
   if(results){
     room.sql.exec("UPDATE rooms SET body=json_set(body,'$.start',json_extract(body,'$.start')-61000)")
     const finish=await expectedFinish()

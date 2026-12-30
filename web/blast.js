@@ -5,7 +5,7 @@
 // plain rings of paintBoost().
 // [TESTED: 2026-12-29 · tests/blast-browser.mjs, testcases/reports/2026-12-29_blast.md]
 import {STEP,palette} from './match.js'
-import {BOMB_RADIUS,BLASTS} from './boostrules.js'
+import {BOMB_RADIUS,BLASTS,frontAt} from './boostrules.js'
 
 const calmBlasts=matchMedia('(prefers-reduced-motion: reduce)')
 const MOST_BLASTS=4,number=v=>v.toFixed(2)
@@ -196,13 +196,14 @@ function openLens(){
 export const prepareBlasts=()=>Boolean(!calmBlasts.matches && openLens())
 
 // The simulation keeps a blast while its front runs.
-const blastsOf=(m,phase)=>!m.boosts?.blasts.length||!prepareBlasts()?[]:
+const noBlasts=[]
+export const blastsOf=(m,phase=1)=>!m.boosts?.blasts.length||!prepareBlasts()?noBlasts:
   m.boosts.blasts.slice(-MOST_BLASTS).map(b=>({...b,age:Math.max(0,(m.ticks-1+phase-b.from)*STEP)}))
 
 // A little jolt of the camera after a bomb. The slight zoom hides the edge of the picture.
-export function blastShake(m,phase=1){
+export function blastShake(m,list=blastsOf(m)){
   let x=0,y=0,strength=0
-  for(const b of blastsOf(m,phase)){
+  for(const b of list){
     if(!SHAKE[b.kind])continue
     const [units,seconds]=SHAKE[b.kind],power=units*Math.exp(-b.age/seconds)
     if(power<.05)continue
@@ -214,8 +215,7 @@ export function blastShake(m,phase=1){
 }
 
 // Bend the finished frame. `c` still carries the transform of the field.
-export function paintBlasts(c,m,phase=1){
-  const list=blastsOf(m,phase)
+export function paintBlasts(c,m,list=blastsOf(m)){
   if(!list.length)return
   const {el,gl,...at}=lens,{canvas}=c,view=c.getTransform()
   if(el.width!==canvas.width||el.height!==canvas.height){
@@ -233,10 +233,49 @@ export function paintBlasts(c,m,phase=1){
   }))
   gl.drawArrays(gl.TRIANGLES,0,3)
   // Without its context the lens is blank. Keep the plain frame then.
-  if(gl.isContextLost())return
+  if(gl.isContextLost())return {view,list:noBlasts}
   c.save()
   c.setTransform(1,0,0,1,0,0)
   c.globalCompositeOperation='copy'
   c.drawImage(el,0,0)
   c.restore()
+  return {view,list}
+}
+
+// Sample the last displayed lens at the pointer only. Follow gravity() and
+// the green channel of the front, without a synchronous GPU readback.
+// [TESTED: 2026-12-30 · mouse and touch, testcases/reports/2026-12-30_301.md]
+export function blastPoint({view,list},px,py){
+  let x=(px-view.e)/view.a,y=(py-view.f)/view.d
+  for(const b of list)if(b.kind==='wave'){
+    const dx=x-b.x,dy=y-b.y,r=Math.hypot(dx,dy),t=b.age,side=b.from%97%2?-1:1
+    const pull=Math.exp(-5.2*t)*Math.sin(11.5*t),sway=Math.exp(-4.2*t)*Math.sin(7.5*t)
+    const zoom=1-pull*(.115+.17*r/170*Math.exp(1-r/170))
+    const a=side*(.03*sway+.13*pull*Math.exp(-r/210)),cs=Math.cos(a),sn=Math.sin(a)
+    const u=zoom*(dx*cs-dy*sn),v=zoom*(dx*sn+dy*cs)
+    const tilt=1+.00016*sway*(u*side+.55*v)/Math.hypot(1,.55)
+    x=b.x+u*tilt;y=b.y+v*tilt
+  }
+  // All fronts sample the same point after the camera movement.
+  let sx=x,sy=y
+  for(const b of list){
+    const dx=x-b.x,dy=y-b.y,r=Math.hypot(dx,dy),t=b.age
+    const k=t/BLASTS[b.kind].seconds,front=frontAt(b.kind,t)
+    let bend=0
+    if(b.kind==='wave'){
+      const wide=20+42*Math.sqrt(k),rise=Math.min(1,t/.025)
+      for(let j=0;j<3;j++){
+        let s=(r-front*(1-.2*j))/(wide*(1-.16*j))
+        s*=s>0?1.9:.9
+        bend+=(.62-.84*s)*Math.exp(-s*s)*.56**j
+      }
+      bend*=wide*(1-k)**1.55*rise*rise*(3-2*rise)
+    }else{
+      const wide=9+31*k,s=(r-front)/wide
+      bend=wide*(1-k)**1.45*(.4-.68*s)*Math.exp(-s*s)
+    }
+    sx-=dx/Math.max(1,r)*bend
+    sy-=dy/Math.max(1,r)*bend
+  }
+  return {x:sx,y:sy}
 }

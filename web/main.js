@@ -5,7 +5,7 @@ import { MatchHistory, standings } from './history.js'
 import { openResults } from './results.js'
 import { createMusic } from './music.js'
 import { portrait, dismissHint } from './controls.js'
-import { prepareBlasts, blastShake, paintBlasts } from './blast.js'
+import { prepareBlasts, blastsOf, blastShake, paintBlasts, blastPoint } from './blast.js'
 import { isInstant } from './boostrules.js'
 import { loadSounds, playPickup, createEars } from './sounds.js'
 import { strings, language, languageNames } from './text.js'
@@ -557,23 +557,26 @@ function resize() {
 }
 // Derive the transform for every frame. A rematch can bring a field of
 // another shape without any change in the size of the canvas.
+let displayedLens
 function drawMatch(phase=1,scene=m){
   const view=fitField(scene,field.width,field.height)
-  const jolt=blastShake(scene,phase)
+  const blasts=blastsOf(scene,phase),jolt=blastShake(scene,blasts)
   if(jolt){
     const {zoom,x,y}=jolt,{width,height}=field
     ctx.setTransform(zoom,0,0,zoom,x*view.scale-(zoom-1)*width/2,y*view.scale-(zoom-1)*height/2)
     ctx.transform(view.scale,0,0,view.scale,view.x,view.y)
   }else ctx.setTransform(view.scale,0,0,view.scale,view.x,view.y)
   paint(ctx,scene,bg,cursors.values(),previews(),view,phase)
-  paintBlasts(ctx,scene,phase)
+  displayedLens=paintBlasts(ctx,scene,blasts)
 }
 // What is drawn for the first time costs time. Go through all of it behind the
 // briefing, one moment a frame, each time with the real field on top.
 let rehearsed=LOUD_MOMENTS
 const rehearse=()=>{rehearsed=0}
 function rehearseOne(){
-  if(!m || document.hidden || rehearsed===LOUD_MOMENTS)return
+  // Without boosts only the death rings differ per colony. The first two
+  // passes also cover a fresh and a fading growth site.
+  if(!m || document.hidden || rehearsed>=(m.boosts?LOUD_MOMENTS:m.players.length))return
   drawMatch(1,loudMoment(m,rehearsed++))
   drawMatch()
 }
@@ -1174,13 +1177,15 @@ function hud() {
 // [TESTED: 2026-12-29 · tests/overlap-browser.mjs, testcases/reports/2026-12-29_200.md]
 const VEIL_TICKS=6
 let veilSeen={}
+// The turning cloth narrows, but the pole remains a target throughout.
+function flagBounds(q,width,height){
+  const f=flagGeometry(q,m,width,height),side=flagSide(q)??f.side
+  return {l:f.x+Math.min(-4,34*side),r:f.x+Math.max(4,34*side),y:f.y}
+}
 function veilScore(){
   const {width,height}=fitField(m,field.clientWidth,field.clientHeight)
   // Use the drawn place and direction. Near the top a flag stands lower.
-  const poles=[...m.players.flatMap(p=>p.flags),m.objective?.flag].filter(Boolean).map(q=>{
-    const f=flagGeometry(q,m,width,height),side=flagSide(q)??f.side
-    return {l:f.x-(side<0?34:4),r:f.x+(side<0?4:34),y:f.y}
-  })
+  const poles=[...m.players.flatMap(p=>p.flags),m.objective?.flag].filter(Boolean).map(q=>flagBounds(q,width,height))
   const blocks=[...$('hud').querySelectorAll('.hudTeam,#clock')].map(el=>[el,[el,...el.querySelectorAll('.teamMeter')]])
   if(m.boosts)for(const row of $('boostList').children)blocks.push([row,[...row.children]])
   for(const [el,parts] of blocks){
@@ -1269,10 +1274,10 @@ function flagAt(user,p,touch) {
   const {width,height,scale}=fitField(m,field.clientWidth,field.clientHeight)
   let best=Infinity, hit
   for(const q of user.flags) {
-    const f=flagGeometry(q,m,width,height)
-    const dx=(p.x-f.x)*(flagSide(q)??f.side), dy=p.y-f.y
+    const f=flagBounds(q,width,height)
+    const dx=p.x-q.x,dy=p.y-f.y
     const base=Math.hypot(p.x-q.x,p.y-q.y)*scale
-    const shape=Math.hypot(dx-clamp(dx,-4,34),dy-clamp(dy,-42,0))*scale
+    const shape=Math.hypot(p.x-clamp(p.x,f.l,f.r),dy-clamp(dy,-42,0))*scale
     const distance=touch ? Math.min(base,Math.hypot(dx,dy)*scale,shape+13) :
       (shape===0 ? 0 : base)
     if(distance<best && distance<=(touch?36:Math.max(26*scale,21))) {
@@ -1301,7 +1306,8 @@ function position(e) {
   const [across,down]=portrait.matches?[y,1-x]:[x,y]
   const width=field.clientWidth,height=field.clientHeight
   const view=fitField(m,width,height)
-  const p={x:(across*width-view.x)/view.scale,y:(down*height-view.y)/view.scale}
+  const p=displayedLens?blastPoint(displayedLens,across*field.width,down*field.height):
+    {x:(across*width-view.x)/view.scale,y:(down*height-view.y)/view.scale}
   // Without visible margins the field reaches every edge of the screen.
   return view.margins?p:{x:clamp(p.x,0,m.w),y:clamp(p.y,0,m.h)}
 }
@@ -1370,6 +1376,7 @@ window.addEventListener('keydown',e=>{
   }
 })
 window.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && e.repeat)return
   if(e.key==='Escape' && dismissHint())return
   if(e.key==='Escape' && CSS.supports('selector(select:open)') && document.querySelector('select:open'))return
   if((state==='play'||$('player').hasAttribute('data-results')) && e.code==='KeyM' && !e.repeat)music.reveal()
@@ -1389,7 +1396,11 @@ function padList(){
 function checkControls(pads){
   if(!m || !['play','pause'].includes(state))return
   const lost=m.players.filter(p=>p.count && p.control?.startsWith('pad') && !pads.some(d=>'pad'+d.index===p.control))
-  if(lost.length && state==='play'){if(net.active())net.pause();show('pause')}
+  if(lost.length && state==='play'){
+    // A room only stops on a confirmed reply, as for the pause button.
+    if(net.active())net.pause(true)
+    else show('pause')
+  }
   if(state==='pause'){
     $('action').disabled=!!lost.length
     $('reconnect').hidden=!lost.length
