@@ -62,6 +62,9 @@ function runShader(width,height,body,alpha=false){
       gl_Position=vec4(uv*2.-1.,0.,1.);
     }`],[gl.FRAGMENT_SHADER,`#version 300 es
     precision highp float;
+    // Keep the 32-bit noise used by the liquid and the rays.
+    // [TESTED: 2026-12-30 · menu and rays, testcases/reports/2026-12-30_biobomb.md]
+    precision highp int;
     out vec4 pixel;
     ${body}`]]) {
     const shader=gl.createShader(type)
