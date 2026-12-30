@@ -4,12 +4,14 @@ render.mjs checks the clock of every match while it films.
 import json, pathlib, subprocess, re
 import numpy as np
 
-root=pathlib.Path('dist/instagram/3.0.0')
-proof=pathlib.Path('.work/film')
+root=pathlib.Path('dist/instagram/3.0.1')
+proof=pathlib.Path('.work/film301')
 repo='https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game'
 FPS,N=60,3600
-cut=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import('./design/trailer/cut.mjs').then(c=>console.log(JSON.stringify({shots:c.shots,hits:c.HITS})))"]))
+cut=json.loads(subprocess.check_output(['node','--input-type=module','-e',"import('./design/trailer/cut.mjs').then(c=>console.log(JSON.stringify({shots:c.shots,hits:c.HITS,lights:c.BOOSTS.map((_,i)=>c.litAt(i)),song:c.SONG})))"]))
 cuts=[s['from'] for s in cut['shots'][1:]]
+names=[s['name'] for s in cut['shots']]
+assert names.index('zone')==names.index('ctf')+1
 end=cut['shots'][-1]['from']
 def ff(*args):
     return subprocess.check_output(['ffmpeg','-hide_banner','-v','error','-y',*map(str,args)])
@@ -69,3 +71,32 @@ ru=audit('ru')
 en=audit('en')
 assert np.array_equal(ru,en)
 print('Both audio tracks identical')
+
+# Find transients in the trimmed recording before the game sounds are added.
+# Cross-correlate the decoded AAC around each edit to catch mux or filter lag.
+song=cut['song']
+rate=16000
+samples=np.frombuffer(ff('-ss',song['start'],'-i',song['file'],'-t',60,'-ac',1,'-ar',rate,'-f','f32le','-'),np.float32)
+windows=np.lib.stride_tricks.sliding_window_view(samples,1024)[::80]
+spectrum=np.abs(np.fft.rfft(windows*np.hanning(1024)))[:,:450]
+flux=np.maximum(0,np.diff(np.log1p(3*spectrum),axis=0))
+def strength(a):
+    a=a.sum(axis=1)
+    return a/np.percentile(a,99)
+energy=strength(flux)+.4*strength(flux[:,1:10])+.3*strength(flux[:,130:])
+times=(np.arange(len(energy))*80+552)/rate
+offsets=[]
+for frame in sorted(set(cuts+list(cut['hits'].values())+cut['lights'])):
+    event=frame/FPS
+    j=np.flatnonzero(abs(times-event)<.045)
+    peak=j[energy[j].argmax()]
+    centre=round(event*rate)
+    reference=samples[centre-4000:centre+4000]
+    decoded=ru[::3][centre-4400:centre+4400]
+    corr=np.correlate(decoded,reference,'valid')
+    lag=int(corr.argmax())-400
+    delta=times[peak]+lag/rate-event
+    offsets.append(abs(delta))
+    print('accent',frame,'energy',round(energy[peak],2),'mux samples',lag,'offset ms',round(1000*delta,1))
+    assert energy[peak]>.4 and abs(delta)<=1/FPS
+print('Checked',len(offsets),'cue positions, max error ms',round(1000*max(offsets),1))

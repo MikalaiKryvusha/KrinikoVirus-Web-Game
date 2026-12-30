@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const require=createRequire(import.meta.url)
 const {chromium}=require(require.resolve('playwright',{paths:[process.cwd(),'../KUIPS']}))
 const url=process.argv[2]
-const root='dist/instagram/3.0.0/'
+const root='dist/instagram/3.0.1/'
 const browser=await chromium.launch({channel:'msedge',args:['--mute-audio']})
 try{
   const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'ru-RU',acceptDownloads:true})
@@ -19,7 +19,7 @@ try{
   for(const lang of ['ru','en']){
     if(lang==='en')await p.tap('#en')
     await p.waitForFunction(()=>document.querySelector('video').readyState>=1)
-    await p.screenshot({path:'.work/film/page-'+lang+'.png',fullPage:true})
+    await p.screenshot({path:'.work/film301/page-'+lang+'.png',fullPage:true})
     const meta=await p.evaluate(()=>{const v=document.querySelector('video');return [v.videoWidth,v.videoHeight,v.duration,document.body.scrollWidth]})
     assert.deepEqual(meta,[1080,1920,60,390])
     await p.locator('video').evaluate(async v=>{v.muted=true;await v.play()})
@@ -33,7 +33,7 @@ try{
     }
     for(const ext of lang==='ru'?['jpg','mp4','txt','pack']:['jpg','mp4','txt']){
       const [d]=await Promise.all([p.waitForEvent('download'),p.tap('#'+ext)])
-      const name=ext==='pack'?'Krinik-O-Virus-3.0.0-RU-EN.zip':'krinik-o-virus-'+lang+'.'+ext
+      const name=ext==='pack'?'Krinik-O-Virus-3.0.1-RU-EN.zip':'krinik-o-virus-'+lang+'.'+ext
       assert.equal(d.suggestedFilename(),name)
       assert.ok(readFileSync(await d.path()).equals(readFileSync(root+name)))
       console.log('Verified',name)

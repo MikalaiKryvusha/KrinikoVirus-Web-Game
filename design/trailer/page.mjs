@@ -2,7 +2,7 @@
 // earlier versions stay where they are.
 import {readFileSync,writeFileSync,statSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
-const version='3.0.0',root='dist/instagram/'+version,pack='Krinik-O-Virus-'+version+'-RU-EN.zip'
+const version='3.0.1',root='dist/instagram/'+version,pack='Krinik-O-Virus-'+version+'-RU-EN.zip'
 const repo='https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game'
 const captions={
   ru:`Возглавь войну вирусов 🧬

@@ -1,5 +1,5 @@
-// Film the two trailers of plan 23, Russian and English, from one performance.
-//   node design/trailer/render.mjs --stills [shot …]   boards of single frames in .work/film/
+// Film the two trailers of plan 27, Russian and English, from one performance.
+//   node design/trailer/render.mjs --stills [shot …]   boards of single frames in .work/film301/
 //   node design/trailer/render.mjs [shot …]            films the shots, then joins and encodes everything
 //   node design/trailer/render.mjs --join              only joins, mixes the sound and encodes
 // Every shot has a page of its own, so four of them are filmed at once.
@@ -17,7 +17,7 @@ const QR=require(join(dirname(process.execPath),'node_modules/npm/node_modules/q
 const repo='https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game',languages=['ru','en'],RATE='7M'
 const flags=process.argv.slice(2).filter(a=>a.startsWith('--')),names=process.argv.slice(2).filter(a=>!a.startsWith('--'))
 const stills=flags.includes('--stills'),joinOnly=flags.includes('--join')
-const work='.work/film/',out='dist/instagram/3.0.0/'
+const work='.work/film301/',out='dist/instagram/3.0.1/'
 mkdirSync(work,{recursive:true});mkdirSync(out,{recursive:true})
 const ff=args=>execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-y',...args],{windowsHide:true,maxBuffer:64e6})
 const part=(name,lang)=>work+name+'-'+lang+'.mkv'
@@ -51,7 +51,7 @@ async function film(){
     for(const name of ['studio.js','cut.mjs'])await page.route('**/'+name,r=>r.fulfill({contentType:'text/javascript',body:readFileSync('design/trailer/'+name,'utf8')}))
     await page.route('**/film.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body></body>'}))
     await page.goto('http://127.0.0.1:'+server.address().port+'/film.html')
-    await page.evaluate(async set=>{window.take=await (await import('./studio.js')).studio(set)},{moments,modules:code.modules,version:'3.0.0',repo})
+    await page.evaluate(async set=>{window.take=await (await import('./studio.js')).studio(set)},{moments,modules:code.modules,version:'3.0.1',repo})
     return page
   }
   async function shoot(job){
@@ -113,7 +113,7 @@ function encode(){
     const run=async args=>{const proc=spawn('ffmpeg',['-hide_banner','-loglevel','error','-y',...args],{stdio:['ignore','inherit','inherit'],windowsHide:true});if((await once(proc,'exit'))[0])throw Error('ffmpeg '+lang)}
     const list=['-f','concat','-safe','0','-i',work+lang+'.txt']
     await run([...list,...video,'-pass','1','-an','-f','null','-'])
-    await run([...list,'-i',work+'sound.wav','-map','0:v','-map','1:a',...video,'-pass','2','-c:a','aac','-b:a','192k','-metadata','title=Krinik-O-Virus 3.0.0 | '+lang.toUpperCase(),'-metadata','comment='+repo,'-movflags','+faststart',out+'krinik-o-virus-'+lang+'.mp4'])
+    await run([...list,'-i',work+'sound.wav','-map','0:v','-map','1:a',...video,'-pass','2','-c:a','aac','-b:a','192k','-metadata','title=Krinik-O-Virus 3.0.1 | '+lang.toUpperCase(),'-metadata','comment='+repo,'-movflags','+faststart',out+'krinik-o-virus-'+lang+'.mp4'])
     // The cover is the bomb in full flame.
     ff(['-ss',String((HITS.bomb+14)/FPS),'-i',out+'krinik-o-virus-'+lang+'.mp4','-frames:v','1','-q:v','2',out+'krinik-o-virus-'+lang+'.jpg'])
     console.log(out+'krinik-o-virus-'+lang+'.mp4')

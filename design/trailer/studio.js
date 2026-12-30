@@ -1,4 +1,4 @@
-// The camera of the 3.0.0 trailers, plan 23. It runs in a page of the game's own
+// The camera of the 3.0.1 trailers, plan 27. It runs in a page of the game's own
 // server, so every battle is a real match drawn by the game itself, one tick a
 // frame. render.mjs asks for one frame after the other and gets it in Russian
 // and in English.
@@ -147,7 +147,11 @@ export async function studio({moments,modules,version,repo}){
       const zoom=1+2.3*(jolt.zoom-1)/2.2*Math.min(m.w,m.h)*scale/W
       c.translate(W/2+jolt.x*scale,H/2+jolt.y*scale);c.scale(zoom,zoom);c.translate(-W/2,-H/2)
     }
-    if(bg)c.drawImage(b.bg,0,0)
+    if(bg){
+      // The distant star field tracks only a fraction of the foreground move.
+      const z=1.08+scale*.018
+      c.drawImage(b.bg,X*(1-z)+(FIELD[0]/2-cx)*.095,H*(1-z)/2+(FIELD[1]/2-cy)*.09,W*z,H*z)
+    }
     c.translate(x,y);c.scale(scale,scale);c.translate(-cx,-cy)
     b.paint(c,m,clear)
     if(blast)paintBlasts(c,m)
@@ -267,12 +271,18 @@ export async function studio({moments,modules,version,repo}){
     async blast(kind,s){
       const q=pick(kind),b=await battle({mode:'last',players:4,seed:q.seed,tick:q.tick,at:HITS[kind],from:s.from})
       // The Push needs room, for its victims fly across the field.
-      const scale=kind==='bomb'?2.62:1.82,half=W/scale/2
-      const cx=Math.max(half,Math.min(FIELD[0]-half,q.x)),cy=kind==='bomb'?q.y:FIELD[1]/2
+      const bomb=kind==='bomb'
       return [(t,p,frame)=>{
         advance(b,frame)
         const now=b.m.boosts.blasts.at(-1)
         if(frame===HITS[kind]&&(now?.from!==q.tick||now.kind!==(kind==='bomb'?'biobomb':'wave')))throw Error('No '+kind+' on its frame')
+        // Move into the pickup. Pull back with the front, then settle on the
+        // survivors. The camera moves independently of the simulation clock.
+        const dt=(frame-HITS[kind])/FPS
+        const approach=1-smooth(1+dt/1.26),recoil=smooth(dt/.56),drift=smooth((dt-.56)/2.25)
+        const scale=bomb?3.14-.99*approach-1.10*recoil+.34*drift:2.55-.73*approach-1.05*recoil+.24*drift
+        const cx=q.x+(bomb?-97:104)*approach+(bomb?60:-74)*drift
+        const cy=q.y-46*approach+(FIELD[1]/2-q.y)*recoil
         film(b,cx,cy,scale,{blast:true});veil('blast')
       },({w})=>pitch(w[kind])]
     },
@@ -285,9 +295,10 @@ export async function studio({moments,modules,version,repo}){
         advance(b,frame)
         const flag=b.m.objective.flag
         if(frame===HITS.ctf&&flag.team!==q.team)throw Error('Nobody takes the flag')
-        // The camera goes with the flag, slower than its carrier.
-        eye[0]+=(flag.x-eye[0])*.03;eye[1]+=(flag.y-eye[1])*.03
-        film(b,...eye,scale);veil()
+        const dt=(frame-HITS.ctf)/FPS
+        eye[0]+=(flag.x-eye[0])*.055;eye[1]+=(flag.y-eye[1])*.055
+        const close=smooth(1+dt/1.65),wide=smooth((dt-.24)/2.8)
+        film(b,eye[0]-72*(1-close)+34*wide,eye[1]+40*(1-close),scale*(.78+.48*close-.41*wide));veil()
       },({names,w})=>{
         pitch(w.legends,{lit:1})
         text(names.points,1392,46,{color:palette[q.team-1],weight:800})
@@ -296,11 +307,15 @@ export async function studio({moments,modules,version,repo}){
     },
     async hunt(s){
       const q=pick('hunt'),b=await battle({mode:'hunt',players:2,seed:q.seed,tick:q.tick,at:HITS.hunt,from:s.from}),scale=q.scale??3.2
+      let x=q.x,y=q.y
       return [(t,p,frame)=>{
         advance(b,frame)
         const queen=b.m.hunt.queen?.team,want=frame<HITS.hunt?q.from:q.to
         if(queen!==want)throw Error('The Queen belongs to '+queen+' at frame '+frame)
-        film(b,q.x,q.y,scale);veil()
+        const dt=(frame-HITS.hunt)/FPS,next=b.m.hunt.queen
+        x+=(next.x-x)*.075;y+=(next.y-y)*.075
+        const close=smooth(1+dt/2),wide=smooth(dt/.7),follow=smooth((dt-.7)/2.6)
+        film(b,x+70*(1-close),y,scale*(.84+.52*close-.55*wide+.37*follow));veil()
       },({names,w})=>{
         pitch(w.hunt)
         const team=b.m.hunt.queen.team
@@ -319,7 +334,7 @@ export async function studio({moments,modules,version,repo}){
           const q=box(i)
           c.save();c.beginPath();c.roundRect(q.x,q.y,q.w,q.h,30);c.clip()
           c.drawImage(b.bg,q.x-306,q.y-420,W,H)
-          film(b,x,y,scale,{x:q.x+q.w/2,y:q.y+(q.h-104)/2,bg:false})
+          film(b,x+(i%2?1:-1)*18*(smooth(p)-.5),y,scale*(.96+.12*smooth(p)),{x:q.x+q.w/2,y:q.y+(q.h-104)/2,bg:false})
           c.fillStyle='#030e1bf0';c.fillRect(q.x,q.y+q.h-104,q.w,104)
           c.restore()
           round(c,q.x,q.y,q.w,q.h,30,null,'#9bc6e64d',2)
@@ -343,8 +358,14 @@ export async function studio({moments,modules,version,repo}){
       return [(t,p,frame)=>{
         advance(b,frame)
         if(frame===HITS.zone&&b.m.objective.points[q.point].team!==q.team)throw Error('The zone stays as it was')
-        film(b,cx,cy,scale)
-        if(thinking)orders(b,cx,cy,scale,t)
+        // The first point fills the shot as its ring closes. Keep the same
+        // camera across the caption change and pull out to reveal both orders.
+        const point=b.m.objective.points[q.point],dt=(frame-HITS.zone)/FPS
+        const close=smooth(1+dt/3.85)*(1-smooth((dt-.15)/1.9))
+        const x=cx+(point.x-cx)*close,y=cy+(point.y-cy)*close
+        const k=scale*(1+.72*close+(thinking ? .18*smooth(p) : 0))
+        film(b,x,y,k)
+        if(thinking)orders(b,x,y,k,t)
         veil()
       },({names,w,p})=>{
         if(!thinking){
@@ -401,7 +422,11 @@ export async function studio({moments,modules,version,repo}){
       }]
     },
     async music(){
-      return [(t,p,frame,levels)=>{record(t,levels);veil()},({w})=>{
+      return [(t,p,frame,levels)=>{
+        c.save();c.translate(X,Y)
+        const z=1+.22*(1-smooth(p*3))+.11*smooth((p-.52)/.48)
+        c.scale(z,z);c.translate(-X,-Y);record(t,levels);c.restore();veil()
+      },({w})=>{
         text(w.tracks[0],330,103,{width:900});text(w.tracks[1],440,111,{color:mint})
         text(w.playing,1454,28,{color:mint,spacing:.13,weight:700})
         text('Pathogen Protocol',1546,74,{width:870})
@@ -447,7 +472,7 @@ export async function studio({moments,modules,version,repo}){
           c.drawImage(img,x+115-2000,-1250+30*Math.sin(t+j),4000,2500)
           c.restore()
         })
-        film(b,q.x,q.y,q.scale??2.3,{bg:false});veil()
+        film(b,q.x+84*(.5-smooth(p)),q.y,(q.scale??2.3)*(.87+.43*smooth(p)),{bg:false});veil()
       },({w})=>title(w.fields)]
     },
     async end(){
