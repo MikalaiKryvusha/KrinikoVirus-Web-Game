@@ -45,10 +45,34 @@ test('a commit that changes a rule needs the players and a test, or a reason',()
     git('checkout','-q','--','web/mind.js')
     assert.ok(denied('git add web/match.js && git commit -m x'))
     assert.ok(denied('git commit -am x'))
-    // A comment is no rule.
-    put('web/match.js','// what a means\nexport const a=1\n')
+    // Every ordinary way to write the same commit.
+    for(const command of ['git commit -m "feat: rule" web/match.js','git commit -m "feat: rule" -- web/match.js','git commit -o web/match.js -m x','git commit --all -m x','git commit -vam x',
+      'git commit -m "feat: x" -a','git stage web/match.js && git commit -m x','git -c user.name="a b" commit -am x','git add -A; git commit -m x','git add . && git commit -m "$(cat <<\'EOF\'\nfeat: x (a)\nEOF\n)"',
+      'git commit -i web/match.js -m x','cd web && git add match.js && git commit -m x','npm test && git add web/match.js && git commit -F - <<EOF\nfeat: x\nEOF'])
+      assert.ok(denied(command),'stops '+command)
+    // The players and the test are changed, but they stay behind.
+    put('web/mind.js','export const a=2\n');put('tests/a.test.mjs','2\n')
+    assert.ok(denied('git add web/match.js && git commit -m x'))
+    assert.equal(denied('git add web/match.js web/mind.js tests/a.test.mjs && git commit -m x'),null)
+    assert.equal(denied('git commit -m x web/match.js web/mind.js tests/a.test.mjs'),null)
+    assert.equal(denied('git commit -am x'),null)
+    // A rule that only waits in the tree belongs to another commit.
+    git('checkout','-q','--','web/mind.js','tests/a.test.mjs');put('docs.md','1\n')
+    assert.equal(denied('git add docs.md && git commit -m "docs: a"'),null)
+    assert.equal(denied('git commit -m "docs: a" docs.md'),null)
+    // A new test counts before git knows it.
+    put('web/mind.js','export const a=2\n');put('tests/new.test.mjs','2\n')
+    assert.equal(denied('git add web/match.js web/mind.js tests/new.test.mjs && git commit -m "feat: rule"'),null)
+    // The reason may stand in a message of its own.
     staged('web/match.js')
-    assert.equal(denied(),null)
+    assert.equal(denied('git commit -m "perf: grid" -m "AI: a faster grid, no rule of the game changed"'),null)
+    assert.ok(denied('git commit -m "perf: grid" -m "about AI: a faster grid, no rule of the game changed"'))
+    // A comment is no rule.
+    for(const text of ['// what a means\n','/* what a means */\n','/**\n * what a means\n */\n']){
+      put('web/match.js',text+'export const a=1\n')
+      staged('web/match.js')
+      assert.equal(denied(),null,text)
+    }
   }finally{rmSync(cwd,{recursive:true,force:true})}
 })
 
