@@ -1,6 +1,6 @@
 # Bug 73 — Fire and spores depend on the fragment shader's integer precision
 
-**Status:** Open · **Severity:** S2 · **Fixing:** this session
+**Status:** ✅ DONE · **Severity:** S2 · **Fixing:** this session
 **Build:** 3.0.0 (321) · **Environment:** Chromium, constrained integer sample · **Evidence:** [investigation](../researches/20_blast_shader.md)
 
 ## Goal and acceptance
@@ -26,7 +26,17 @@ With the final noise integer constrained to its low 16 bits, no fire samples rem
 
 ## Plan · 2026-12-30 10:03 +03:00
 
-- [ ] Check the actual shaders sent to WebGL in tests/blast-browser.mjs.
-- [ ] Specify integer precision in both fragments, check fire, menu and rays.
+- [x] Check the actual shaders sent to WebGL in tests/blast-browser.mjs.
+- [x] Specify integer precision in both fragments, check fire, menu and rays.
 
 Risk: a desktop renderer can silently supply 32 bits even with the missing declaration. Check the source reaching WebGL as well as pixels.
+
+## Decisions made without the owner
+
+[AI] Set the default for both fragment programs using the integer sample. Keep the existing algorithm and generated backgrounds.
+
+## ✅ STATUS: DONE (2026-12-30 10:12 +03:00)
+
+Hygiene: TWINS: searched for 1597334677u and 2246822519u. One other implementation in web/paint.js supplies both the menu and the rays. All three compiled fragments now request high precision.
+
+Functional run: [Chromium and WebKit, actual submitted sources and field pixels](../testcases/reports/2026-12-30_biobomb.md). Hardware-specific behaviour remains unmeasured.

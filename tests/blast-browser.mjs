@@ -75,6 +75,25 @@ async function play(kind,options={},plain=false){
       }
       return +(100*n/all).toFixed(2)
     }
+    // @guard BioBomb cloud
+    // THREAT: The front travels but the cloud fades to black or never burns.
+    // PROVED-AGAINST: 3.0.0 (321) and a truncated noise sample.
+    // GAP: The desktop browsers do not measure a particular tablet GPU.
+    // ON-REAL-PATH: Last Colony in Chromium and WebKit, testcases/reports/2026-12-30_biobomb.md
+    // Sample the empty half of the core. Compare channel gains with the same
+    // field before pickup, so stars, background colour and sparks cannot pass.
+    const cloud=()=>{
+      const d=data()
+      let total=0,fire=0,mist=0
+      for(let x=-120;x<-20;x+=2)for(let y=-80;y<=80;y+=2){
+        const q=(Math.round((at.y+y)*k)*field.width+Math.round((at.x+x)*k))*4
+        const r=d[q]-still[q],g=d[q+1]-still[q+1],b=d[q+2]-still[q+2]
+        if(r>80&&r>b+40)fire++
+        if(g>12&&g>Math.max(r,b)+12)mist++
+        total++
+      }
+      return {fire:Math.round(100*fire/total),mist:Math.round(100*mist/total)}
+    }
     const places=rest.map(u=>u.x),out={fronts:[],zooms:[],space:[]}
     // A frame can end a hair before the next tick.
     for(let i=0;i<4&&!m.boosts.effects[0][kind];i++)window.run(1)
@@ -82,10 +101,15 @@ async function play(kind,options={},plain=false){
     out.badges=m.boosts.effects[0][kind]?document.querySelectorAll('#boostList li').length:-1
     m.boosts.next=Infinity
     out.alive=rest.map(u=>u.alive)
-    for(let i=0;i<4;i++){window.run(i?8:4);out.fronts.push(front());out.zooms.push(+(window.zoom/calm).toFixed(4));out.space.push(corner())}
-    window.run(160)
+    for(let i=0;i<4;i++){
+      window.run(i?8:4);out.fronts.push(front());out.zooms.push(+(window.zoom/calm).toFixed(4));out.space.push(corner())
+      if(i===1)out.hot=cloud()
+    }
+    window.run(12);out.cool=cloud()
+    window.run(148)
     out.pushed=rest.map((u,i)=>Math.round(u.x-places[i]))
     out.end=[front(),+(window.zoom/calm).toFixed(4),corner()]
+    out.clear=cloud()
     return out
   },kind)
   if(process.argv.includes('--capture')&&!plain&&!options.reducedMotion){
@@ -114,6 +138,14 @@ async function firstUse(){
   await p.addInitScript(()=>{
     localStorage.setItem('kv.musicPaused','yes');localStorage.setItem('kv.boosts','on')
     window.made=[]
+    // Desktop drivers can silently give a mediump integer 32 bits. Inspect
+    // the code sent to the driver as well as the fire it draws (bug 73).
+    window.noisePrecision=[]
+    const source=WebGL2RenderingContext.prototype.shaderSource
+    WebGL2RenderingContext.prototype.shaderSource=function(shader,code){
+      if(code.includes('1597334677u'))noisePrecision.push(/precision\s+highp\s+int\s*;/.test(code))
+      return source.call(this,shader,code)
+    }
     const create=document.createElement;document.createElement=function(name,...a){const el=create.call(this,name,...a);if(name==='canvas')made.push(el);return el}
     const send=WebGL2RenderingContext.prototype.texSubImage2D;WebGL2RenderingContext.prototype.texSubImage2D=function(...a){made.push('upload');return send.apply(this,a)}
     const build=WebGL2RenderingContext.prototype.linkProgram;WebGL2RenderingContext.prototype.linkProgram=function(...a){made.push('shader');return build.apply(this,a)}
@@ -124,7 +156,7 @@ async function firstUse(){
   const seen=await p.evaluate(async()=>{
     const frames=async n=>{for(let i=0;i<n;i++)await new Promise(requestAnimationFrame)},m=match,before=made.length
     document.getElementById('action').click();await frames(20)
-    const start=made.length,out={briefing:before}
+    const start=made.length,out={briefing:before,noisePrecision}
     for(const [i,e] of m.boosts.effects.entries())for(const kind of ['rush','reserve','fertility','budding','phobia','immunity','berserk'])
       e[kind]={kind,owner:i,x:0,y:0,start:m.ticks,from:m.ticks,until:m.ticks+1200}
     await frames(40)
@@ -137,6 +169,7 @@ async function firstUse(){
   await p.close()
   console.log('First use',JSON.stringify(seen))
   assert.ok(seen.briefing>0&&seen.blasts===2,'the check sees something')
+  assert.ok(seen.noisePrecision.length>=2&&seen.noisePrecision.every(Boolean),'32-bit noise in the field and the blast')
   assert.deepEqual([seen.carried,seen.all],[0,0],'nothing is made or uploaded at a first pickup')
 }
 try{
@@ -162,6 +195,10 @@ try{
   assert.ok(push.fronts[3]>300,'the front crosses the field '+push.fronts)
   assert.deepEqual(calm.space,[0,0,0,0],'space keeps still with reduced motion')
   for(const b of [calm,plain])assert.ok(b.fronts.some(Boolean)&&b.end[0]===0,'rings remain')
+  assert.ok(bomb.hot.fire>=10,'fire at 0.2 s '+JSON.stringify(bomb.hot))
+  assert.ok(bomb.cool.mist>=10,'green cloud at 0.67 s '+JSON.stringify(bomb.cool))
+  for(const b of [push,calm,plain])assert.ok(b.cool.mist<10,'only the bomb leaves a green cloud')
+  for(const b of [bomb,push,calm,plain])assert.deepEqual(b.clear,{fire:0,mist:0},'the cloud clears')
   assert.ok(calm.zooms.every(z=>z===1),'no jolt with reduced motion')
   assert.deepEqual(errors,[])
 }finally{await browser.close();server.close()}

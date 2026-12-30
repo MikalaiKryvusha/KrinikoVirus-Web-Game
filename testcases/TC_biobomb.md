@@ -1,6 +1,6 @@
 # BioBomb in a running battle
 
-[Plan 21](../plans/21_blast_effects.md) and [bug 72](../bugs/72_biobomb_cloud.md). [NOT-TESTED]
+[Plan 21](../plans/21_blast_effects.md) and [bug 72](../bugs/72_DONE_biobomb_cloud.md). [TESTED: 2026-12-30 · B1–4 in testcases/reports/2026-12-30_biobomb.md]
 
 | Case | Action and expected observation |
 |---|---|

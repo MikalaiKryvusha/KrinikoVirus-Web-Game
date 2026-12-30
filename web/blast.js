@@ -16,6 +16,8 @@ const SHAKE={biobomb:[15,.28]}
 
 const lensCode=`#version 300 es
   precision highp float;
+  // The noise sample needs all 32 bits even on a 16-bit mediump driver.
+  precision highp int;
   uniform sampler2D frame;
   uniform vec2 size;
   uniform float unit;
@@ -122,10 +124,14 @@ const lensCode=`#version 300 es
           float burning=smoothstep(.03,.56,heat);
           // What is left is a sickly green mist.
           vec3 mist=mix(vec3(.14,.3,.12),vec3(.66,.9,.32),smoothstep(.28,.72,f));
-          float fog=.62*smoothstep(-.15,.85,1.15*(1.-length(q))+1.9*(f-.47))*(1.-exp(-6.*t))*exp(-3.*max(0.,t-.35));
+          // Let the mist peak as the flame dies down, then clear it before the front ends.
+          float fog=.62*smoothstep(-.15,.85,1.15*(1.-length(q))+1.9*(f-.47))
+                    *smoothstep(.1,.55,t)*(1.-smoothstep(.55,1.45,t));
           float cover=max(fog,.95*burning);
+          // Accumulate premultiplied colour and opacity together.
+          // [TESTED: 2026-12-30 · field colours, testcases/reports/2026-12-30_biobomb.md]
           smoke=mix(smoke,mix(mist,fire,burning),cover);
-          veil=max(veil,cover);
+          veil+=cover*(1.-veil);
         }
         // Glowing spores fly out of the cloud, each at a speed of its own.
         float flying=smoothstep(.55*ball,1.05*ball,r)*pow(1.-k,1.4);
@@ -145,7 +151,7 @@ const lensCode=`#version 300 es
     }
     vec3 c=vec3(scene(px-(bend+rim)*unit).r,scene(px-bend*unit).g,scene(px-(bend-rim)*unit).b);
     c*=1.-min(dark,.5);
-    c=mix(c,smoke,veil)+light;
+    c=c*(1.-veil)+smoke+light;
     pixel=vec4(c,1.);
   }`
 

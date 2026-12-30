@@ -4,6 +4,11 @@
 
 ## Entries
 
+### EXP-0047 · 2026-12-30 · ❌→✅ · #rendering #shader
+class: marker-visibility
+
+**Lesson:** A travelling front can hide missing fire or mist. **Trigger:** changing a multi-stage effect. **Repro:** `node tests/blast-browser.mjs`. **Mechanization:** mechanized: the test checks submitted integer precision, hot and cool pixels, and the empty field at the end.
+
 ### EXP-0046 · 2026-12-30 · ❌→✅ · #rendering #performance
 class: draw-cost
 
