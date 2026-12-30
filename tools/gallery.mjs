@@ -160,7 +160,7 @@ try{
       // A blast moves, so the README shows it as a short loop as well.
       if(lang==='en')await grab(lang,'last',4,seed,[[tick,name+'-clip',tick]])
     }
-    await grab(lang,'hunt',2,1,[[150,'hunt-dna'],[1700,'hunt-before'],[1790,'hunt-after']])
+    await grab(lang,'hunt',2,6,[[12,'hunt-dna'],[2470,'hunt-before'],[2550,'hunt-after']])
     if(lang==='en')await grab(lang,'growth',2,8,[[1550,'field']])
   }
 }finally{await browser.close();server.close()}
