@@ -372,7 +372,7 @@ function chooseSide(f,standing){
   return crowd(1)>crowd(-1)?-1:1
 }
 // Hit testing asks for the direction in which the cloth was drawn.
-export const flagSide=source=>banners.find(b=>b.source===source)?.side
+export const flagSide=source=>banners.find(b=>b.source===source)?.drawnSide
 // Turn the white fabric around its centre, keeping a readable panel
 // across the pole even at the exact instant the wind reverses.
 const whiteWidth=side=>.62+.38*Math.abs(side)
@@ -418,6 +418,7 @@ function trackBanners(shown,width){
     // Keep a sliver of fabric at mid-turn. A sudden carrier jump may
     // require a brief pole offset until the cloth clears the wall.
     f.side=!f.white&&Math.abs(b.facing)<.06?.06*b.side:b.facing
+    b.drawnSide=f.side
     if(f.white){
       const half=15.5*whiteWidth(f.side),centre=16.5*f.side
       f.x=Math.min(width-4-Math.max(0,centre+half),Math.max(4+Math.max(0,half-centre),f.x))
@@ -1167,7 +1168,8 @@ const deathRing=tint=>wheel(1,48,2*Math.PI,(g,turn,age)=>disk(g,0,0,3+6*age,null
 // Births, longer gaps and replayed objects start at their actual position.
 // Keep the renderer's coordinates out of collisions and the room digest.
 // [TESTED: 2026-12-29 · testcases/reports/2026-12-29_fps.md]
-const unitPoses=new WeakMap(),MOST_STEPS=3
+const MOST_STEPS=3
+let unitPoses=new WeakMap(),poseWidth,poseHeight
 function betweenTicks(unit,tick,phase){
   let pose=unitPoses.get(unit)
   if(!pose){
@@ -1209,6 +1211,13 @@ export function loudMoment(m,n){
 }
 
 export function paint(c, m, bg, cursors, previews, view, phase=1) {
+  // A reshape moves the same objects into a different coordinate system,
+  // possibly without advancing the simulation clock.
+  // [TESTED: 2026-12-30 · first resized frame, testcases/reports/2026-12-30_301.md]
+  if(m.w!==poseWidth||m.h!==poseHeight){
+    unitPoses=new WeakMap()
+    poseWidth=m.w;poseHeight=m.h
+  }
   const time=Math.max(0,m.ticks-1+phase)*STEP
   const pose=unit=>phase===1?unit:betweenTicks(unit,m.ticks,phase)
   const units=phase===1?m.units:m.units.map(pose)

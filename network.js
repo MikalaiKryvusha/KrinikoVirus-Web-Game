@@ -236,9 +236,14 @@ export function linkRoom({ready,begin,paused,notice,closed,gate}){
     s.simulated=m.ticks
     return s.simulated===s.tick || m.winner!==null
   }
-  function pause(){
+  function pause(automatic=false){
     const s=session
-    request(s,s.paused?'resume':'pause').catch(e=>failure(s,e))
+    // A missing pad is checked every frame. Wait for the reply, or after a
+    // lost request for the next successful poll, before trying again.
+    // [TESTED: 2026-12-30 · dropped pause, testcases/reports/2026-12-30_301.md]
+    if(s.pausePending || (automatic&&(s.failures||s.paused)))return
+    s.pausePending=true
+    request(s,s.paused?'resume':'pause').catch(e=>failure(s,e)).finally(()=>{s.pausePending=false})
   }
   function leave(){
     const s=session
