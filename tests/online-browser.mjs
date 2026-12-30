@@ -10,7 +10,7 @@ import {roomFixture} from './room-fixture.mjs'
 
 const local=process.argv.includes('--local')
 const padDrop=local&&process.argv.includes('--pad-drop')
-let padPauses=0
+let padPauses=0,pollRecovered=false
 const results=local&&process.argv.includes('--results')
 if(local===process.argv.includes('--public'))throw Error('Specify either --local or --public')
 const boosts=process.argv.includes('--boosts')
@@ -76,6 +76,8 @@ try{
         method:req.method(),headers:req.headers(),body:req.postData()
       }),{DB:room.db})
       const body=await response.json()
+      if(padDrop&&p===host&&padPauses===1&&response.ok&&JSON.parse(req.postData()||'{}').op==='poll')
+        pollRecovered=true
       if(p===guest && boosts && JSON.parse(req.postData()||'{}').op==='confirm')
         await new Promise(resolve=>setTimeout(resolve,350))
       if(legacy)delete body.supportsBoosts
@@ -281,6 +283,7 @@ try{
     assert.equal(await host.isEnabled('#action'),false)
     await guest.waitForSelector('#stage[data-state=pause]',{timeout:8000})
     assert.equal(padPauses,2,'one lost request and one confirmed pause')
+    assert.ok(pollRecovered,'a successful poll precedes the retry')
     await host.evaluate(()=>pad.connected=true)
     await host.waitForSelector('#action:enabled')
     console.log('Both sides paused after a dropped controller pause')

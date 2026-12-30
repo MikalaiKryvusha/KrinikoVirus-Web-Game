@@ -42,6 +42,25 @@ const look=p=>p.evaluate(()=>{
 })
 const pause=ms=>new Promise(done=>setTimeout(done,ms))
 try{
+  // Lose the lens after the camera saw the blast but before the last pass.
+  // paintBoost checks the lens again and the replacement can be unavailable.
+  const interrupted=await play()
+  const fallback=await interrupted.evaluate(async()=>{
+    const {blastsOf,prepareBlasts,paintBlasts}=await import('./blast.js')
+    const c=document.getElementById('field').getContext('2d')
+    const original=c.canvas.toDataURL(),view=c.getTransform()
+    match.boosts.blasts.push({kind:'biobomb',from:match.ticks,owner:0,x:50,y:80,front:0,victims:[]})
+    const selected=blastsOf(match)
+    for(const gl of window.glasses)gl.getExtension('WEBGL_lose_context')?.loseContext()
+    const get=HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext=function(type,...args){
+      return type==='webgl2'?null:get.call(this,type,...args)
+    }
+    const ready=prepareBlasts(),drawn=paintBlasts(c,match,selected)
+    return [selected.length,ready,drawn.list.length,drawn.view.a===view.a,c.canvas.toDataURL()===original]
+  })
+  await interrupted.close()
+  assert.deepEqual(fallback,[1,false,0,true,true],'plain field survives a failed lens replacement')
   const p=await play(),before=await look(p)
   assert.ok(before.seen>.6,'viruses are seen '+JSON.stringify(before))
   // One context after the other disappears right before a frame of the pause.
