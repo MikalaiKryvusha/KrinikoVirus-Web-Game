@@ -28,6 +28,8 @@ Every agent opening a new Krinik-O-Virus chat, including a handover, must always
 
 [OWNER] 2026-12-30 00:57 +03:00. Never invite anybody to host the game on another site, neither in the README nor in release notes nor anywhere else on GitHub. «Убери везде на гитхабе текст про "разместить игру на вашем сайте". Мы не призываем к этому. И в релизноутсах такого больше не пиши, и в ридми не пиши.» [AI] Removed from the notes 1.2.0 to 2.2.0 on 30 December 2026. Before publishing run `git grep -n -i "own site\|своём сайте\|web\.zip" -- README.md releases`, it must find nothing. <!-- attribution-ok: current chat, 2026-12-30 00:57 +03:00 -->
 
+[AI] The address of the private page never enters a tracked file, everything in main goes to GitHub. Write the folder, dist/instagram/…, and send the link in the chat. tests/readme.test.mjs looks for such addresses.
+
 [OWNER] 2026-12-28 18:23 +03:00. «Облако тегов ты так и не сделал в репозиторий проекта. А я просил сделать.» [AI] Maintain the GitHub Topics in the repository About section in addition to the compact README tags. <!-- attribution-ok: current chat, 2026-12-28 18:23 +03:00 -->
 
 [OWNER] 2026-12-29 00:57 +03:00. Centre every sign, digit, letter and icon by its optical weight. Measure the centre of the inked area, not the bounding box, and place that point in the middle. tests/centre-browser.mjs measures the marks in the score, the results and on the field. <!-- attribution-ok: current chat, 2026-12-29 00:57 +03:00 -->

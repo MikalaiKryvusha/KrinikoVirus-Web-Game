@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {checkReadme} from '../tools/check-readme.mjs'
@@ -10,6 +11,13 @@ test('both localized headers, launch actions, gallery and soundtrack survive the
     'design/README.md','KAIF_FRAMEWORK.md','#english','#russian'])assert.ok(paths.has(target),target)
   assert.ok(readme.includes('Command the swarm. Shape its destiny.'))
   assert.ok(readme.includes('Управляй роем. Определи его судьбу.'))
+})
+
+// Everything in main goes to GitHub. The owner's private pages stay private.
+test('no tracked file holds the address of a private page',()=>{
+  let found=''
+  try{found=execFileSync('git',['grep','-n','-I','-i','-E','[a-z0-9-]+\\.ts\\.net\\b'],{encoding:'utf8',maxBuffer:64e6})}catch(e){assert.equal(e.status,1,'git grep finds nothing')}
+  assert.equal(found,'')
 })
 
 test('damaged README controls fail independently of the unmodified half',()=>{
