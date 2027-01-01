@@ -36,9 +36,14 @@ export class MatchHistory {
     return this.initial[player.id]+player.born
   }
 
+  // The graph, colony details and summary include every cause of death.
+  totalLost(player){
+    return this.totalBorn(player)-player.count
+  }
+
   snapshot(m,scores){
     return {tick:m.ticks,count:m.players.map(p=>p.count),
-      lost:m.players.map(p=>this.totalBorn(p)-p.count),
+      lost:m.players.map(p=>this.totalLost(p)),
       score:this.teams.map(team=>scores.get(team))}
   }
 

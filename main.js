@@ -829,6 +829,10 @@ function scoreboard(){
   const allied=[...teams.values()].some(list=>list.length>1)
   const finished=m.winner!==null
   const deathmatchTotal=finished&&m.mode==='last'
+  // A solo deathmatch has no separate team score. Its highlighted total
+  // belongs in the Born column, before Kills and Lost, without a duplicate.
+  const bornFirst=deathmatchTotal&&!allied
+  stats.classList.toggle('bornFirst',bornFirst)
   const born=p=>m.history.totalBorn(p)
   // Survival of the colony or its size decides two of the modes.
   const byCount=m.mode==='last'||m.mode==='growth'
@@ -843,6 +847,7 @@ function scoreboard(){
   const columns=[
     ...(separatePopulation?[population]:[]),
     [t.kills,p=>p.kills],
+    ...(finished?[[t.lost,p=>m.history.totalLost(p)]]:[]),
     // Allies share one score in the objective modes. Elsewhere show each part.
     ...(allied&&!byCount&&!m.objective?[[m.mode==='survival'?t.bestRun:t.points,p=>show(metric(m,p))]]:[])
   ]
@@ -863,8 +868,12 @@ function scoreboard(){
   head.setAttribute('role','row')
   // With allies the same value can stand twice, for a colony and its team.
   const unit=deathmatchTotal?t.born:byCount?t.total:m.mode==='survival'?t.bestRun:t.points
-  head.append(cell(''),cell(''),cell(t.player,'statName'),...columns.map(([label])=>cell(label)),
-    cell(columns.some(([label])=>label===unit)?t.team:unit,'statResult'))
+  function appendStats(line,values,total){
+    if(total)values[bornFirst?'unshift':'push'](total)
+    line.append(...values)
+  }
+  head.append(cell(''),cell(''),cell(t.player,'statName'))
+  appendStats(head,columns.map(([label])=>cell(label)),cell(columns.some(([label])=>label===unit)?t.team:unit,'statResult'))
   for(const el of head.children)el.setAttribute('role','columnheader')
   head.children[0].setAttribute('aria-label',t.win)
   head.children[1].setAttribute('aria-label',t.team)
@@ -891,7 +900,8 @@ function scoreboard(){
       const name=cell(personName(p),'statName'+(p.count?'':' fallen'))
       name.dataset.colony=p.id
       name.style.setProperty('--unit',palette[p.color-1])
-      line.append(...i?[]:[crown,badge],name,...columns.map(([,value])=>cell(value(p))),...i?[]:[total])
+      line.append(...i?[]:[crown,badge],name)
+      appendStats(line,columns.map(([,value])=>cell(value(p))),i?null:total)
       return line
     }))
     return row
@@ -1343,12 +1353,19 @@ field.oncontextmenu=e=>e.preventDefault()
 // taps on the field. The pointer handlers below own the flag gesture.
 field.onclick=e=>e.preventDefault()
 field.onpointerdown=e=>{
-  if(e.button!==0||state!=='play') return
+  const removeOnly=e.pointerType==='mouse'&&e.button===2
+  if(state!=='play'||(e.button!==0&&!removeOnly))return
   const user=hasControl(e.pointerType==='mouse'?'mouse':'touch')
   if(!user||activeGesture(user))return
-  cursors.delete(user.id)
   const p=position(e)
   const hit=flagAt(user,p,e.pointerType!=='mouse')
+  // A secondary click can only remove an existing flag owned by this player.
+  // Reuse the same hit area and room order as a short primary click.
+  if(removeOnly){
+    if(hit)command(user,hit,hit)
+    return
+  }
+  cursors.delete(user.id)
   if(!hit) {command(user,p,null);return}
   field.setPointerCapture(e.pointerId)
   const origin={...hit}
