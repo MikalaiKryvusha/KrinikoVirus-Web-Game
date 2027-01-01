@@ -924,6 +924,7 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 .statTeam .fallen {opacity:.62}
 #stats .statName {text-align:start;grid-column:3}
 #stats .statResult {grid-column:-2;text-align:end;white-space:nowrap}
+#stats.bornFirst .statResult {grid-column:4;text-align:center}
 .statTeam .statResult {grid-row:1/span var(--rows);color:var(--points);font-size:22px;font-weight:800;line-height:1}
 .statCrown,.statTeam .sideNumber {grid-row:1/span var(--rows)}
 .statCrown {grid-column:1;display:grid}
@@ -980,6 +981,8 @@ html[dir=rtl] :is(h2,#bootStatus) {letter-spacing:normal}
 .finished .statTeam.winner {border-color:#f6cb6840}
 .finished .statTeam.winner::before {inset:0;border-radius:inherit;mask:none;background:linear-gradient(95deg,#efae3428,#ffce4d0d,#f9c4471c)}
 .finished .statHead {border-inline:1px solid transparent;font-size:14px}
+.finished :is(.statHead,.statTeam) {column-gap:5px}
+.finished .statHead span {white-space:normal;overflow-wrap:anywhere;line-height:1.15}
 .finished .statTeam .statResult {font-size:24px}
 .finished .statTeam .statName {overflow:visible}
 .finished .statTeam .statName button {color:inherit;min-height:37px;width:100%;padding:0 2px;gap:4px;justify-content:start;line-height:1}

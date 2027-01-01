@@ -143,6 +143,11 @@ try{
   }
   await guest.click('#joinMatch')
   await host.waitForFunction(()=>document.querySelector('#invite1').textContent.includes('в игре'))
+  // The host configures the match. A guest only selects a local device.
+  await guest.waitForSelector('#joinBox:visible')
+  assert.equal(await guest.locator('#roomPanel select:visible').count(),1)
+  assert.equal(await guest.isVisible('#guestControl'),true)
+  assert.equal(await guest.locator('#setup:visible,#minutes:visible,#boosts:visible,#target:visible').count(),0)
   if(local&&boosts){
     await guest.waitForTimeout(2600)
     assert.ok(await guest.isVisible('#roomPanel'),'a delayed join must not displace a newer visit')
@@ -187,6 +192,8 @@ try{
     await host.tap('#boosts')
     await host.tap('#begin')
     await host.waitForFunction(()=>document.querySelector('#netStatus').textContent.includes('5:00'))
+    assert.equal(await guest.isVisible('#netStatus'),false)
+    assert.equal(await guest.isVisible('#setup'),false)
     assert.equal(await host.isVisible('#minutes'),true)
     oldClock=false
     await host.waitForResponse(r=>r.url().endsWith('/room')&&JSON.parse(r.request().postData()).op==='poll')
@@ -272,6 +279,10 @@ try{
   await released
   console.log('Host received the held flag move and its final position')
   await guest.waitForFunction(time=>document.getElementById('clock').textContent===time,!minutes?'0:18':boosts?'9:48':'0:53')
+  const removed=guestOrder('remove')
+  await guest.mouse.click(660,460,{button:'right'})
+  await removed
+  console.log('Host received the guest right-click removal')
   for(const [p,slot] of [[host,'mine'],[guest,'theirs']]){
     assert.equal(await p.locator('#hud .local').count(),1)
     assert.equal(await p.locator('#hud .local b span').getAttribute('id'),slot)

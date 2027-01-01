@@ -81,7 +81,7 @@ export function openResults(m,t,modeName,personName,teamNumber){
     const player=players[id],peak=history.peaks[id]
     const born=history.totalBorn(player)
     const rows=[[t.startCount,history.initial[id]],[t.endCount,player.count],[t.born,born],
-      [t.losses,born-player.count],[t.kills,player.kills],
+      [t.lost,history.totalLost(player)],[t.kills,player.kills],
       [t.peak,peak.count[id]+' <small dir="ltr">· '+time(peak.tick)+'</small>']]
     opener=source
     veil.innerHTML='<section role="dialog" aria-modal="true" aria-labelledby="colonyTitle">'+

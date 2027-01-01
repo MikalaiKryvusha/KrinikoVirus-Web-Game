@@ -54,6 +54,11 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
   // Classifiers in Japanese and Korean can introduce explicit counts such
   // as "one virus" where English has an article. Check the actual rules.
   assert.equal(strings.ru.rushInfo,'На 20 секунд скорость движения колонии выше на 25%.')
+  // The Russian guide describes the purpose of boosts. Other locales
+  // still state the pickup lifetime, independently checked in boosts.test.mjs.
+  assert.equal(strings.ru.boostHelp,'Бусты усиливают вашу колонию и создают неприятности вашим соперникам. Вовремя и умело поднимайте бусты, направив к ним ваших вирусов, чтобы переломить ход партии в самый критический момент.')
+  assert.match(strings.ru.biobombInfo,/75\s*%.*25\s*%\.$/)
+  assert.match(strings.ru.survivalInfo,/времени.*без перерыва\.$/)
   assert.deepEqual([strings.ru.rush,strings.ru.wave,strings.en.rush,strings.en.wave],['Кофеин','Толчок','Caffeine','Push'])
   assert.deepEqual([strings.ru.reserve,strings.en.reserve],['Аутофагия','Autophagy'])
   const expected={boostHelp:[18],rushInfo:[20,25],reserveInfo:[20],immunityInfo:[20],berserkInfo:[20],fertilityInfo:[20,50],
@@ -74,7 +79,8 @@ test('all fifteen catalogues cover every key and preserve game values',()=>{
           ?value.replace('نقطة كل ثانية','1').replace('ونقطتين مقابل الموقعين',' 2 '):value
         const values=[...new Set(numeric.match(/\d+/g)?.map(Number).filter(v=>v>2||!['dominationInfo','ctfInfo'].includes(key)))].sort((a,b)=>a-b)
         if(key==='limit'&&values[0]===1)values.shift()
-        assert.deepEqual(values,expected[key],code+'.'+key)
+        const numbers=code==='ru'?({boostHelp:[],buddingInfo:[20,50]}[key]??expected[key]):expected[key]
+        assert.deepEqual(values,numbers,code+'.'+key)
       }
     }
   }
