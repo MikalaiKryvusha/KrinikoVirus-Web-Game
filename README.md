@@ -20,7 +20,7 @@
 
 <p align="center"><code>RTS</code> <code>Browser Game</code> <code>Swarm AI</code> <code>Multiplayer</code> <code>Simulation</code></p>
 
-[Download 3.2.2 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.2/Krinik-O-Virus-3.2.2.html) · One HTML file with all fourteen tracks.
+[Download 3.2.3 for offline play](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.3/Krinik-O-Virus-3.2.3.html) · One HTML file with all fourteen tracks.
 
 ### Key features
 
@@ -90,7 +90,7 @@ Open **Settings → Benchmark** to run an 18-second battle. Watch one colony gro
 
 ### Match results
 
-**Born** counts the starting swarm and every virus added at growth sites or through Budding. **Kills** includes enemies destroyed by a BioBomb. In **Summary**, tap a player’s name to see how many viruses were born, how many died and when the colony reached its peak. Tap **Match timeline** to go straight to that moment.
+**Summary** shows three counts for each colony. **Born** includes the starting swarm and every virus added at growth sites or through Budding. **Kills** counts enemies destroyed by the colony, including BioBomb victims. **Lost** counts all its own viruses that died, including those that starved. Tap a player’s name to see when the colony reached its peak. Tap **Match timeline** to go straight to that moment.
 
 In **Graphs**, drag across the chart to see the numbers at any second. Compare colonies or whole teams. Tap a name below the chart to hide or show its line. Tap the last visible line’s name to bring all the lines back.
 
@@ -134,7 +134,7 @@ Choose one of seven intelligence levels and five personalities for each AI. Ever
 
 ### Controls and compatibility
 
-Click or tap to plant a flag. Tap it again to remove it. You can drag a flag straight away. It attracts viruses as you move it. On a gamepad, move the cursor with the left stick and press **A** to plant or remove a flag. Press **Start** to pause.
+Left-click or tap the field to plant a flag. Click or tap your flag again to remove it. You can also **right-click your flag** to remove it. You can drag a flag straight away. It attracts viruses as you move it. On a gamepad, move the cursor with the left stick and press **A** to plant or remove a flag. Press **Start** to pause.
 
 Play in landscape on desktop, tablet or phone. Use the top-right button for fullscreen. Choose from 15 languages in the main menu or in Settings. The game remembers your choice. Open **Author** to check the game version and build number or visit the author's GitHub profile and the game repository.
 
@@ -184,7 +184,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 <p align="center"><code>RTS</code> <code>Браузерная игра</code> <code>Роевой ИИ</code> <code>Мультиплеер</code> <code>Симуляция</code></p>
 
-[Скачать 3.2.2 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.2/Krinik-O-Virus-3.2.2.html) · Игра и все четырнадцать композиций в одном HTML-файле.
+[Скачать 3.2.3 для игры без интернета](https://github.com/MikalaiKryvusha/KrinikoVirus-Web-Game/releases/download/v3.2.3/Krinik-O-Virus-3.2.3.html) · Игра и все четырнадцать композиций в одном HTML-файле.
 
 ### Особенности игры
 
@@ -254,7 +254,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 ### Итоги партии
 
-В «Рождено» входят начальный рой и все вирусы, появившиеся на точках роста и при Почковании. В «Убито» входят и враги, погибшие от БиоБомбы. На вкладке **«Итоги»** нажмите на имя игрока. В карточке колонии вы увидите, сколько вирусов родилось, сколько погибло и когда колония достигла наибольшей численности. Нажмите **«Ход партии»**, чтобы перейти к этому моменту на графике.
+На вкладке **«Итоги»** у каждой колонии три счётчика. **«Рождено»** учитывает стартовый рой и всех вирусов, появившихся на Точках роста и при Почковании. **«Убито»** показывает, сколько врагов уничтожила колония, в том числе БиоБомбой. **«Потеряно»** показывает, сколько своих вирусов потеряла колония, в том числе от голода. Нажмите на имя игрока, чтобы узнать, когда колония достигла наибольшей численности. Нажмите **«Ход партии»**, чтобы перейти к этому моменту на графике.
 
 На вкладке **«Графики»** проведите пальцем по графику, чтобы посмотреть численность колоний в любую секунду партии. Нажмите **«Команды»**, чтобы сравнить численность команд. Касание имени под графиком скрывает линию, повторное касание возвращает её. Если на графике осталась одна линия, нажатие на её название вернёт остальные.
 
@@ -298,7 +298,7 @@ At the start of a battle the game picks a battle track that has finished downloa
 
 ### Управление и устройства
 
-Нажмите на поле мышью или коснитесь экрана, чтобы поставить флаг. Повторное нажатие снимает его. Флаг можно тянуть сразу. Вирусы потянутся за ним ещё до того, как вы отпустите его. На геймпаде левый стик управляет курсором, кнопка **A** ставит и снимает флаг, **Start** ставит игру на паузу.
+Щёлкните по полю левой кнопкой мыши или коснитесь экрана, чтобы поставить флаг. Повторное нажатие на флаг снимает его. Свой флаг можно снять и **правой кнопкой мыши**. Флаг можно тянуть сразу. Вирусы потянутся за ним ещё до того, как вы отпустите его. На геймпаде левый стик управляет курсором, кнопка **A** ставит и снимает флаг, **Start** ставит игру на паузу.
 
 Играйте на компьютере, планшете или телефоне в альбомной ориентации. Кнопка вверху справа разворачивает игру на весь экран. Выберите один из 15 языков в главном меню или в настройках. Игра запомнит ваш выбор. В разделе **«Автор»** можно посмотреть версию игры и номер сборки, перейти на страницу автора в GitHub и в репозиторий игры.
 
